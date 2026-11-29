@@ -83,6 +83,11 @@ class GiftVoucher < ApplicationRecord
     ATTRIBUTE_LABELS.fetch(attribute.to_s) { super }
   end
 
+  # La saison des fêtes : du 1er décembre au 6 janvier (l'Épiphanie).
+  def self.festive_season?(on = Date.current)
+    on.month == 12 || (on.month == 1 && on.day <= 6)
+  end
+
   def self.amount_label(cents) = Money.new(cents, "EUR").format(no_cents_if_whole: true)
 
   def amount_label = self.class.amount_label(amount_cents)
