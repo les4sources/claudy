@@ -79,6 +79,7 @@ module Mcp
 
         def plan_ajout(arguments)
           gathering = rassemblement!(arguments["rassemblement"].presence || raise(Error, "Donne le rassemblement."))
+          option_active!(gathering, :agenda)
           titre = arguments["titre"].to_s.strip
           raise Error, "Donne le titre du point." if titre.empty?
 

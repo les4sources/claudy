@@ -138,6 +138,24 @@ module Mcp
             "#{poles.any? ? "pôles #{poles.join(', ')}" : 'transversal'}"
         end
 
+        # Le type du rassemblement active-t-il cette option (ordre du jour,
+        # actions…) ? Sinon on n'y ajoute rien, comme l'écran qui la masque.
+        def option_active!(gathering, option)
+          categorie = gathering.gathering_category
+          return if categorie.nil? || categorie.option_enabled?(option)
+
+          raise Base::Error, "Le type « #{categorie.name} » n'a pas l'option « #{GatheringCategory::OPTIONS.fetch(option)[:label]} » : " \
+                       "active-la dans Organisation › Types de rassemblements."
+        end
+
+        def options_rassemblement(gathering)
+          categorie = gathering.gathering_category
+          return nil if categorie.nil?
+
+          actives = categorie.enabled_options.map { |option| GatheringCategory::OPTIONS[option][:short].downcase }
+          "Options du type : #{actives.any? ? actives.join(', ') : 'aucune'}."
+        end
+
         def ligne_decision(decision)
           "Décision ##{decision.id} du #{decision.taken_at} : #{decision.title} — #{decision.summary}" \
             "#{" (rassemblement ##{decision.gathering_id})" if decision.gathering_id}"

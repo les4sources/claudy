@@ -16,6 +16,8 @@
           | Horaire par défaut
         th.py-3.px-6[scope="col"]
           | Durée par défaut
+        th.py-3.px-6[scope="col"]
+          | Options
     tbody
       - @gathering_categories.each do |category|
         tr.border-b.hover:bg-gray-50
@@ -42,3 +44,8 @@
                 = "#{minutes} min"
             - else
               span.text-gray-400.italic variable
+          td.py-4.px-6
+            .flex.flex-wrap.gap-1
+              - GatheringCategory::OPTIONS.each do |key, option|
+                - if category.option_enabled?(key)
+                  span.inline-flex.items-center.rounded-full.border.border-emerald-100.bg-emerald-50.px-2.py-0.5.text-xs.font-medium.text-emerald-700 = option[:short]

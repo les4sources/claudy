@@ -1,5 +1,5 @@
 class GatheringsController < BaseController
-  before_action :get_gathering, only: [:show, :notes, :edit, :update, :destroy, :update_report]
+  before_action :get_gathering, only: [:show, :notes, :edit, :update, :destroy, :update_report, :update_notes]
 
   breadcrumb "Organisation", :root_path, match: :exact
   breadcrumb "Rassemblements", :gatherings_path, match: :exact
@@ -75,6 +75,18 @@ class GatheringsController < BaseController
     end
   end
 
+  # Les notes collaboratives, écrites sur la page même du rassemblement.
+  def update_notes
+    if @gathering.update(notes_params)
+      redirect_to gathering_path(@gathering, anchor: "gathering_notes_section"),
+                  notice: "Les notes ont été enregistrées."
+    else
+      @gathering = GatheringDecorator.new(@gathering)
+      set_error_flash(@gathering.object, "Les notes n'ont pas pu être enregistrées.")
+      render :show, status: :unprocessable_entity
+    end
+  end
+
   def destroy
     if @gathering.soft_delete!(validate: false)
       redirect_to gatherings_path,
@@ -113,6 +125,10 @@ class GatheringsController < BaseController
 
   def report_params
     params.require(:gathering).permit(:report)
+  end
+
+  def notes_params
+    params.require(:gathering).permit(:notes)
   end
 
   def build_from_category(category, date)

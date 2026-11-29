@@ -31,6 +31,7 @@ module Mcp
           porteurs = arguments.key?("porteurs") ? Array(arguments["porteurs"]).map { |nom| membre!(nom) } : nil
           if geste == "ajouter"
             gathering = rassemblement!(arguments["rassemblement"].presence || raise(Error, "Donne le rassemblement."))
+            option_active!(gathering, :actions)
             libelle = arguments["libelle"].to_s.strip
             raise Error, "Donne le libellé de l'action." if libelle.empty?
 

@@ -84,6 +84,17 @@ RSpec.describe Mcp::Server, "vie du collectif" do
     expect(action.reload).to be_completed
   end
 
+  it "refuse un point ou une action quand le type de rassemblement coupe l'option, et le dit dans la fiche" do
+    collectif.update!(agenda_enabled: false, actions_enabled: false)
+
+    point = outil("point_odj", { "geste" => "ajouter", "rassemblement" => reunion.id, "titre" => "Four à bois" })
+    expect(point[:isError]).to be(true)
+    expect(texte(point)).to include("n'a pas l'option", "Atelier, informations, triages, décisions")
+    action = outil("action_rassemblement", { "geste" => "ajouter", "rassemblement" => reunion.id, "libelle" => "Bois" })
+    expect(action[:isError]).to be(true)
+    expect(texte(outil("fiche_rassemblement", { "rassemblement" => reunion.id }))).to include("Options du type : notes, compte-rendu.")
+  end
+
   it "planifie une action de cycle, la coche fois par fois et la passe au cycle suivant" do
     confirme("enregistrer_action_cycle", { "libelle" => "Tondre", "heures_par_fois" => "1,5", "fois" => 3, "categorie" => "rituelle" })
     action = chloe.cycle_actions.last

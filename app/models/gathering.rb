@@ -57,6 +57,24 @@ class Gathering < ApplicationRecord
 
   def transversal? = teams.empty?
 
+  # La page montre-t-elle cette section ? Oui si le type de rassemblement
+  # l'active, ou si le rassemblement y a déjà du contenu : couper une option
+  # ne cache jamais ce qui a été écrit. Les décisions prises suivent l'ordre
+  # du jour en quatre temps. Sans catégorie (supprimée), tout reste visible.
+  def shows?(option)
+    return true if gathering_category.nil?
+    return true if gathering_category.option_enabled?(option == :decisions ? :agenda : option)
+
+    case option
+    when :agenda then agenda_items.exists? || agenda_item_notes.exists?
+    when :decisions then decisions.exists?
+    when :actions then gathering_actions.exists?
+    when :notes then notes.to_plain_text.present?
+    when :report then report.to_plain_text.present?
+    else raise ArgumentError, "option inconnue : #{option}"
+    end
+  end
+
   # Nom de l'objet dans le titre d'une notification de commentaire (epic #242,
   # phase 2) : « … a commenté le rassemblement du 3 mars ».
   def comment_label

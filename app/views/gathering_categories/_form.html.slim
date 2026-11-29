@@ -36,3 +36,22 @@ hr.my-6
                      hint: "Ex : 60 pour 1h, 360 pour 6h, 1440 pour une journée entière."
 
 hr
+
+.border-l-8.border-emerald-700.-ml-4.pl-4.md:p-0.md:m-0.md:border-0.grid.grid-cols-1.md:grid-cols-3.md:gap-4.mt-6
+  .md:border-r-8.md:border-emerald-700.md:pr-4.md:text-right
+    = section_heading_tw heading: "Options"
+    p.mt-2.text-xs.text-gray-500.md:text-right
+      | Ce que la page d'un rassemblement de ce type propose.
+      br
+      | Une option coupée ne cache jamais ce qui a déjà été écrit.
+
+  .col-span-2.mb-4
+    .grid.grid-cols-1.sm:grid-cols-2.gap-3
+      - GatheringCategory::OPTIONS.each_value do |option|
+        label.flex.items-start.gap-3.rounded-lg.border.border-gray-200.bg-white.px-4.py-3.cursor-pointer.hover:border-emerald-400(class="has-[:checked]:border-emerald-500 has-[:checked]:ring-2 has-[:checked]:ring-emerald-200")
+          = f.check_box option[:column], class: "mt-0.5 h-4 w-4 rounded border-gray-400 text-emerald-600 focus:ring-emerald-500"
+          span
+            span.block.text-sm.font-medium.text-gray-900 = option[:label]
+            span.mt-0.5.block.text-xs.text-gray-500 = option[:hint]
+
+hr
