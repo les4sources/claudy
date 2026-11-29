@@ -1,0 +1,42 @@
+- content_for :page_header do
+  = render "layouts/components/page_header", title: "Bon cadeau vendu à l'accueil"
+
+- field = "w-full rounded-md border-gray-300 text-sm"
+- label = "block text-sm font-medium text-gray-700 mb-1"
+.max-w-xl.bg-white.rounded-lg.border.border-gray-100.p-6
+  p.text-sm.text-gray-500.mb-5
+    | Le bon part par email à l'acheteur dès qu'il est payé. L'argent, lui, entre par la caisse ou la banque : affecte la ligne au compte 489100 « Bons cadeaux à honorer » sur « À affecter ».
+  = form_with model: @voucher, url: gift_vouchers_path, method: :post, class: "space-y-5" do |f|
+    div
+      = label_tag "gift_voucher_amount_euros", "Montant (€)", class: label
+      = number_field_tag "gift_voucher[amount_euros]", (@voucher.amount_cents.to_i / 100.0).then { |e| e == e.to_i ? e.to_i : e },
+          id: "gift_voucher_amount_euros", min: GiftVoucher::MIN_AMOUNT_EUROS, max: GiftVoucher::MAX_AMOUNT_EUROS, step: "0.01", required: true,
+          class: "#{field} max-w-[10rem]"
+    .grid.grid-cols-1.sm:grid-cols-2.gap-4
+      div
+        = f.text_field :buyer_name, label: "Acheteur", required: true
+      div
+        = f.email_field :buyer_email, label: "Email de l'acheteur", required: true
+    div
+      = f.text_field :recipient_name, label: "Pour (prénom, facultatif)"
+    div
+      = f.label :message, "Petit mot imprimé sur le bon (facultatif)", class: label
+      = f.text_area :message, rows: 2, class: field
+    fieldset
+      legend class=label Payé en
+      .flex.gap-6
+        - [["cash", "Liquide"], ["bank_transfer", "Virement"]].each do |value, text|
+          label.inline-flex.items-center.gap-2.text-sm.text-gray-700
+            = f.radio_button :payment_method, value
+            = text
+    label.flex.items-start.gap-2.text-sm.text-gray-700
+      = hidden_field_tag "gift_voucher[paid_now]", "0", id: nil
+      = check_box_tag "gift_voucher[paid_now]", "1", @paid_now, class: "mt-0.5 rounded border-gray-300"
+      span
+        | Déjà encaissé : le bon est valable tout de suite.
+        span.block.text-xs.text-gray-400 Décoche pour un virement pas encore reçu ; tu le marqueras reçu depuis la fiche du bon.
+    div
+      = f.text_field :notes, label: "Note interne (facultatif)"
+    div
+      = f.submit "Créer le bon",
+                 class: "inline-flex items-center rounded-md border border-transparent bg-4s-main px-4 py-2 text-sm font-medium text-white shadow-sm hover:opacity-90 cursor-pointer"

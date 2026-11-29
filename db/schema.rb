@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_29_100000) do
+ActiveRecord::Schema[8.1].define(version: 2026_11_29_200000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "citext"
   enable_extension "pg_catalog.plpgsql"
@@ -1299,6 +1299,35 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_29_100000) do
     t.index ["code"], name: "index_general_accounts_on_code", unique: true
     t.index ["deleted_at"], name: "index_general_accounts_on_deleted_at"
     t.index ["klass"], name: "index_general_accounts_on_klass"
+  end
+
+  create_table "gift_vouchers", force: :cascade do |t|
+    t.string "code", null: false
+    t.string "token", null: false
+    t.integer "amount_cents", null: false
+    t.string "buyer_name", null: false
+    t.string "buyer_email", null: false
+    t.string "recipient_name"
+    t.text "message"
+    t.string "sale_channel", default: "online", null: false
+    t.string "payment_method", default: "card", null: false
+    t.datetime "paid_at"
+    t.date "expires_on"
+    t.string "stripe_checkout_session_id"
+    t.string "stripe_payment_intent_id"
+    t.datetime "purchase_email_sent_at"
+    t.string "recipient_email"
+    t.date "send_on"
+    t.datetime "recipient_email_sent_at"
+    t.text "notes"
+    t.datetime "deleted_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["code"], name: "index_gift_vouchers_on_code", unique: true
+    t.index ["deleted_at"], name: "index_gift_vouchers_on_deleted_at"
+    t.index ["paid_at"], name: "index_gift_vouchers_on_paid_at"
+    t.index ["send_on"], name: "index_gift_vouchers_on_send_on"
+    t.index ["token"], name: "index_gift_vouchers_on_token", unique: true
   end
 
   create_table "guide_chapters", force: :cascade do |t|

@@ -26,6 +26,10 @@
                       coworking_packs_path,
                       class: "px-3 py-1.5 rounded-md transition-colors #{controller_name.start_with?('coworking') ? 'text-4s-main bg-teal-100 font-medium' : 'text-gray-500 hover:text-4s-main hover:bg-teal-50/60'}"
           li
+            = link_to "Bons cadeaux",
+                      gift_vouchers_path,
+                      class: "px-3 py-1.5 rounded-md transition-colors #{controller_name == 'gift_vouchers' ? 'text-4s-main bg-teal-100 font-medium' : 'text-gray-500 hover:text-4s-main hover:bg-teal-50/60'}"
+          li
             = link_to "Facturation",
                       invoicing_path,
                       class: "px-3 py-1.5 rounded-md transition-colors #{controller_name == 'invoicing' ? 'text-4s-main bg-teal-100 font-medium' : 'text-gray-500 hover:text-4s-main hover:bg-teal-50/60'}"

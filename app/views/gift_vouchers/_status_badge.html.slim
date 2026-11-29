@@ -1,0 +1,4 @@
+/ Statut d'un bon cadeau, DÉRIVÉ (payé, expiré, annulé).
+- classes = { "active" => "bg-green-100 text-green-700", "pending" => "bg-amber-100 text-amber-700", "expired" => "bg-gray-100 text-gray-600", "canceled" => "bg-red-100 text-red-700" }
+span class="px-2 py-0.5 text-xs rounded whitespace-nowrap #{classes[voucher.status]}"
+  = voucher.status_label

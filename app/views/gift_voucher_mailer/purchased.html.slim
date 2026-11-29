@@ -1,0 +1,25 @@
+p = "Bonjour #{@voucher.buyer_name.split.first},"
+p
+  | Merci ! Ton bon cadeau des 4 Sources est prêt.
+ul
+  li
+    strong Montant :
+    = " #{@voucher.amount_label}"
+  - if @voucher.recipient_name.present?
+    li
+      strong Pour :
+      = " #{@voucher.recipient_name}"
+  li
+    strong Code :
+    = " #{@voucher.code}"
+  li
+    strong Valable jusqu'au :
+    = " #{l(@voucher.expires_on, format: :long)}"
+- if @voucher.sent_to_recipient?
+  p = "Comme demandé, on l'envoie directement à #{@voucher.recipient_email} #{@send_label}. Tu recevras un petit mot quand ce sera parti."
+p
+  | Tu peux aussi l'imprimer ou le transférer tel quel :
+p = link_to "Voir et imprimer le bon cadeau", @voucher_url
+p
+  | Pour l'utiliser, il suffit de donner le code au moment de réserver : une nuit au gîte ou en chambre, un espace tentes ou pour van aménagé, une salle, des journées au coworking, une activité du domaine ou la location de matériel de disc-golf. Le bon peut servir en plusieurs fois, jusqu'à épuisement du montant.
+p À bientôt au Domaine d'Ahinvaux.

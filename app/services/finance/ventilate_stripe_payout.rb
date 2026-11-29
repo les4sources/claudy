@@ -65,7 +65,12 @@ module Finance
         stay = transaction.stay
         brut = transaction.gross_cents
 
-        if stay.present?
+        # Un bon cadeau vendu n'est pas une recette : c'est une dette envers son
+        # porteur, jusqu'au jour où il sert (Michael, 2026-11-29).
+        if gift_voucher?(transaction)
+          [Line.new(label: "#{transaction.description.presence || 'Bon cadeau'} (Stripe)", amount_cents: brut,
+                    general_account: gift_voucher_account, team: nil, document: nil)]
+        elsif stay.present?
           begin
             VentilateStay.new(stay: stay, amount_cents: brut).run!.map do |ligne|
               Line.new(label: "#{ligne.label} (Stripe)", amount_cents: ligne.amount_cents,
@@ -132,6 +137,13 @@ module Finance
       Line.new(label: transaction.description.presence || "Encaissement Stripe",
                amount_cents: brut, general_account: default_revenue_account,
                team: transaction.stay.present? ? accueil : nil, document: transaction.payment)
+    end
+
+    def gift_voucher?(transaction) = transaction.category == GiftVoucher::STRIPE_CATEGORY
+
+    def gift_voucher_account
+      @gift_voucher_account ||= GeneralAccount.find_by(code: GiftVoucher::LIABILITY_ACCOUNT_CODE) ||
+                                raise(MissingMapping, "Le compte #{GiftVoucher::LIABILITY_ACCOUNT_CODE} « Bons cadeaux à honorer » n'existe pas.")
     end
 
     # Même quand sa ventilation échoue, l'encaissement d'un séjour reste une

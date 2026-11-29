@@ -46,6 +46,24 @@ RSpec.describe Finance::VentilateStripePayout do
     expect(lignes.map(&:label)).to include("Frais mensuels")
   end
 
+  # Un bon cadeau vendu en ligne est une dette envers son porteur (489100),
+  # pas une recette : elle ne devient recette qu'à l'usage (Michael, 2026-11-29).
+  it "range la vente d'un bon cadeau au passif 489100, pas en recette" do
+    bons = build_general_account(code: "489100", name: "Bons cadeaux à honorer", klass: 4, nature: "liability")
+    payout.update!(amount_cents: 9_725)
+    StripeBalanceTransaction.create!(stripe_payout: payout, stripe_id: "txn_bon", kind: "charge",
+                                     gross_cents: 10_000, fee_cents: 275, net_cents: 9_725,
+                                     category: "bon_cadeau", description: "Bon cadeau des 4 Sources")
+
+    lignes = described_class.new(payout: payout).run!
+
+    expect(lignes.sum(&:amount_cents)).to eq(9_725)
+    recette = lignes.find { |l| l.amount_cents.positive? }
+    expect(recette.general_account).to eq(bons)
+    expect(recette.amount_cents).to eq(10_000)
+    expect(lignes.map(&:general_account)).not_to include(hebergement)
+  end
+
   # La transaction de type `payout` est la contrepartie du versement lui-même :
   # la compter reviendrait à soustraire le versement de lui-même.
   it "ignore la transaction qui représente le versement lui-même" do

@@ -1,0 +1,7 @@
+Bonjour <%= @voucher.buyer_name.split.first %>,
+
+C'est parti ! Ton bon cadeau de <%= @voucher.amount_label %> vient de partir chez <%= @voucher.recipient_name.presence || @voucher.recipient_email %> (<%= @voucher.recipient_email %>).
+
+Si la personne ne le trouve pas, qu'elle jette un œil dans ses courriers indésirables. Tu peux aussi lui transférer ce lien : <%= @voucher_url %>
+
+Merci encore !

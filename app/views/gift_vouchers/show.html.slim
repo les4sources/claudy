@@ -1,0 +1,64 @@
+- btn = "inline-flex items-center rounded-md border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 shadow-sm hover:bg-gray-50"
+- links = []
+- links << link_to("🖨️ Voir le bon", public_gift_voucher_path(@voucher.token), target: "_blank", rel: "noopener", class: btn) if @voucher.paid?
+- links << button_to("✅ Virement reçu", mark_paid_gift_voucher_path(@voucher), method: :patch, form: { data: { turbo_confirm: "Marquer ce bon payé et l'envoyer à #{@voucher.buyer_email} ?" } }, class: btn) unless @voucher.paid?
+- links << button_to("🗑️ Annuler le bon", gift_voucher_path(@voucher), method: :delete, form: { data: { turbo_confirm: "Annuler le bon #{@voucher.code} ? Son code ne vaudra plus rien." } }, class: btn)
+- content_for :page_header do
+  = render "layouts/components/page_header", title: "Bon cadeau #{@voucher.code}", links: links
+
+.grid.gap-6.lg:grid-cols-3
+  .bg-white.rounded-lg.border.border-gray-100.p-5.space-y-3
+    div
+      .text-xs.uppercase.text-gray-400 Montant
+      .text-2xl.font-semibold.text-gray-900 = @voucher.amount_label
+    div
+      .text-xs.uppercase.text-gray-400 Statut
+      div = render "gift_vouchers/status_badge", voucher: @voucher
+    div
+      .text-xs.uppercase.text-gray-400 Valable jusqu'au
+      .text-gray-900 = @voucher.expires_on ? l(@voucher.expires_on, format: :long) : "Dès le paiement, pour #{GiftVoucher::VALIDITY_YEARS} ans"
+    div
+      .text-xs.uppercase.text-gray-400 Code
+      .text-gray-900.font-mono = @voucher.code
+
+  .lg:col-span-2.bg-white.rounded-lg.border.border-gray-100.p-5
+    dl.grid.grid-cols-1.sm:grid-cols-2.gap-4.text-sm
+      div
+        dt.text-xs.uppercase.text-gray-400 Acheteur
+        dd.text-gray-900
+          = @voucher.buyer_name
+          .text-gray-500 = mail_to @voucher.buyer_email
+      div
+        dt.text-xs.uppercase.text-gray-400 Pour
+        dd.text-gray-900
+          = @voucher.recipient_name.presence || "—"
+          - if @voucher.sent_to_recipient?
+            .text-gray-500 = mail_to @voucher.recipient_email
+      - if @voucher.sent_to_recipient?
+        div
+          dt.text-xs.uppercase.text-gray-400 Envoi à la personne
+          dd.text-gray-900
+            - if @voucher.recipient_email_sent?
+              = "Parti le #{l(@voucher.recipient_email_sent_at, format: :long)}"
+            - else
+              = "Programmé le #{l(@voucher.send_on, format: :long)}, vers 8 h"
+      div
+        dt.text-xs.uppercase.text-gray-400 Vente
+        dd.text-gray-900
+          = @voucher.online? ? "En ligne" : "À l'accueil"
+          = " · #{@voucher.payment_method_label}"
+      div
+        dt.text-xs.uppercase.text-gray-400 Encaissé le
+        dd.text-gray-900 = @voucher.paid_at ? l(@voucher.paid_at, format: :long) : "Pas encore"
+      - if @voucher.message.present?
+        .sm:col-span-2
+          dt.text-xs.uppercase.text-gray-400 Petit mot
+          dd.text-gray-900.whitespace-pre-line = @voucher.message
+      - if @voucher.notes.present?
+        .sm:col-span-2
+          dt.text-xs.uppercase.text-gray-400 Note interne
+          dd.text-gray-900 = @voucher.notes
+      - if @voucher.stripe_payment_intent_id.present?
+        .sm:col-span-2
+          dt.text-xs.uppercase.text-gray-400 Stripe
+          dd.text-gray-500.font-mono.text-xs = @voucher.stripe_payment_intent_id

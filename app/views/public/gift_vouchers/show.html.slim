@@ -1,0 +1,39 @@
+/ Le bon cadeau à imprimer ou à transférer (Michael, 2026-11-29). Dessin :
+  gift_voucher.css, au Design System des 4 Sources. Pas de gem PDF :
+  « Imprimer → Enregistrer en PDF » du navigateur suffit.
+- content_for :title, "Bon cadeau des 4 Sources · #{@voucher.code}"
+- content_for :print_body_class, "gv-body"
+
+nav.gv-toolbar(aria-label="Bon cadeau")
+  span Imprime-le, découpe-le, ou transfère simplement ce lien.
+  button.gv-print(type="button" onclick="window.print()") Imprimer
+
+article.gv-card
+  .gv-main
+    p.gv-overline Bon cadeau
+    h1.gv-title
+      span.gv-highlight Un temps aux 4&nbsp;Sources
+    - if @voucher.recipient_name.present?
+      p.gv-for = "Pour #{@voucher.recipient_name}"
+    - if @voucher.message.present?
+      p.gv-message = @voucher.message
+    p.gv-uses
+      | Une nuit au gîte ou en chambre, un espace tentes ou pour van aménagé, une salle, des journées au coworking, une activité du domaine ou la location de matériel de disc-golf : à toi de choisir. Le bon peut servir en plusieurs fois, jusqu'à épuisement du montant.
+    p.gv-uses
+      | Pour l'utiliser, réserve sur les4sources.be ou écris à sejours@les4sources.be, et donne ton code.
+
+  aside.gv-side
+    = vite_image_tag "images/les-4-sources-logo-seul.png", alt: "Les 4 Sources", class: "gv-mark"
+    p.gv-amount = @voucher.amount_label
+    div
+      span.gv-label Ton code
+      span.gv-code = @voucher.code
+    p.gv-validity
+      - if @voucher.expired?
+        = "Ce bon a expiré le #{l(@voucher.expires_on, format: :long)}."
+      - else
+        = "Valable jusqu'au #{l(@voucher.expires_on, format: :long)}"
+
+  footer.gv-footer
+    span Les 4 Sources · Domaine d'Ahinvaux · Yvoir
+    span www.les4sources.be
