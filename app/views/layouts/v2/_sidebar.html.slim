@@ -30,7 +30,8 @@ nav.ui-side(aria-label="Navigation principale" data-controller="ui-side" data-ac
   .ui-nav
     - interface_nav_groups.each do |label, entries|
       .ui-nav-g
-        p.ui-nav-l = label
+        - if label
+          p.ui-nav-l = label
         = render "layouts/v2/nav_links", entries: entries
   .ui-nav.ui-side-foot
     = render "layouts/v2/nav_links", entries: interface_nav_footer

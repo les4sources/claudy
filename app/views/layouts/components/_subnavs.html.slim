@@ -1,11 +1,14 @@
 / Sub-navigation menus
+/ `skip` (nouvelle interface, 2026-11-29) : les barres que `layouts/v2/_subnavs`
+  remplace par les onglets d'Accueil ou de Situation.
+- skip = local_assigns.fetch(:skip, [])
 / Sous-navigations de section. Fond LÉGER dans la famille du header (Michael
   2026-07-26) : un `teal-50/70` sous la bande `4s-main` rattache la barre
   secondaire à la principale, là où le blanc la faisait flotter contre le
   contenu. L'entrée active garde son `bg-teal-50` plein — d'où le `/70` sur le
   fond, qui laisse la pastille active se détacher.
 / Sous-navigation « Accueil » (Michael 2026-07-26) — remplace l'ancien dropdown.
-- if !@home_view.nil?
+- if !@home_view.nil? && !skip.include?(:home)
   nav.border-b#subnav-home.lg:px-6(class="bg-teal-50/70 border-teal-100")
     .max-w-screen-xl.px-4.mx-auto(class="py-2.5")
       .flex.items-center
@@ -109,7 +112,7 @@
                       class: "px-2.5 py-1 rounded transition-colors #{(controller_name == 'reports' && action_name == 'lodging' && @lodging.id == 1) ? 'text-4s-main bg-teal-100 font-medium' : 'text-gray-500 hover:text-4s-main hover:bg-teal-50/60'}"
 
 
-- if !@settings_view.nil?
+- if !@settings_view.nil? && !skip.include?(:settings)
   nav.border-b#subnav-settings.lg:px-6(class="bg-teal-50/70 border-teal-100")
     .max-w-screen-xl.px-4.mx-auto(class="py-2.5")
       .flex.items-center
@@ -296,7 +299,7 @@
                 line[x1="12" y1="17" x2="12.01" y2="17"]
               = libelle
 
-- if !@organisation_view.nil?
+- if !@organisation_view.nil? && !skip.include?(:organisation)
   nav.border-b#subnav-organisation.lg:px-6(class="bg-teal-50/70 border-teal-100")
     .max-w-screen-xl.px-4.mx-auto(class="py-2.5")
       .flex.items-center
@@ -317,10 +320,12 @@
             = link_to "Pôles",
                       organisation_teams_path,
                       class: "px-3 py-1.5 rounded-md transition-colors #{(controller_name == 'organisation' && action_name == 'teams') || controller_name == 'teams' ? 'text-4s-main bg-teal-100 font-medium' : 'text-gray-500 hover:text-4s-main hover:bg-teal-50/60'}"
-          li
-            = link_to "Ligne de garde",
-                      on_call_path,
-                      class: "px-3 py-1.5 rounded-md transition-colors #{controller_name == 'on_call' ? 'text-4s-main bg-teal-100 font-medium' : 'text-gray-500 hover:text-4s-main hover:bg-teal-50/60'}"
+          / Nouvelle interface : la Ligne de garde est un onglet d'Accueil.
+          - unless skip.include?(:on_call)
+            li
+              = link_to "Ligne de garde",
+                        on_call_path,
+                        class: "px-3 py-1.5 rounded-md transition-colors #{controller_name == 'on_call' ? 'text-4s-main bg-teal-100 font-medium' : 'text-gray-500 hover:text-4s-main hover:bg-teal-50/60'}"
           - Human.cycle_active.roles_enabled.each do |human|
             li
               = link_to human.name,
