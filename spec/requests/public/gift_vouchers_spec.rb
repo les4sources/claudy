@@ -2,6 +2,8 @@ require "rails_helper"
 
 # Page publique d'achat d'un bon cadeau (Michael, 2026-11-29), au tutoiement.
 RSpec.describe "Bons cadeaux (public)", type: :request do
+  include ActiveSupport::Testing::TimeHelpers
+
   before do
     allow(StripeService.instance).to receive(:create_checkout_session)
       .and_return(OpenStruct.new(url: "https://checkout.stripe.test/bon"))
@@ -19,6 +21,20 @@ RSpec.describe "Bons cadeaux (public)", type: :request do
     expect(response.body).to include("Offre un temps aux 4 Sources")
     expect(response.body).to include("Tes coordonnées")
     expect(response.body).to include("Payer et recevoir le bon")
+  end
+
+  it "montre l'aperçu vivant du bon à côté du formulaire" do
+    get "/bons-cadeaux"
+
+    expect(response.body).to include('data-controller="public--gift-preview"', "Aperçu de ton bon", "gvp-bow")
+  end
+
+  it "fait neiger sur la photo du 1er décembre au 6 janvier seulement" do
+    travel_to(Date.new(2026, 12, 24)) { get "/bons-cadeaux" }
+    expect(response.body).to include("gvp-snow")
+
+    travel_to(Date.new(2027, 1, 7)) { get "/bons-cadeaux" }
+    expect(response.body).not_to include("gvp-snow")
   end
 
   it "crée le bon et part sur Stripe" do

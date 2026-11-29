@@ -11,6 +11,8 @@
 /* Funnel public /reservation — même identité sous-bois, appliquée en amont du
    paiement (portal.css doit précéder : funnel.css consomme ses tokens --p-*). */
 @import 'funnel.css';
+/* Achat d'un bon cadeau : aperçu vivant, ruban, neige des fêtes. */
+@import 'gift_preview.css';
 /* Grille « Espaces » — feuille partagée avec l'admin (epic #234, phase 3). */
 @import 'spaces_grid.css';
 /* Cellules « nuit » — feuille partagée avec le formulaire séjour admin. */

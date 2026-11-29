@@ -5,6 +5,7 @@ class Public::GiftVouchersController < Public::BaseController
   layout "funnel"
 
   before_action :find_voucher, only: [:thanks, :show]
+  before_action :set_snow, only: [:new, :create]
 
   def new
     @voucher = GiftVoucher.new(amount_cents: 100_00)
@@ -49,6 +50,12 @@ class Public::GiftVouchersController < Public::BaseController
   end
 
   private
+
+  # La neige des fêtes, du 1er décembre au 6 janvier. `?neige=1` la montre
+  # hors saison, hors production seulement (captures, essais).
+  def set_snow
+    @snow = GiftVoucher.festive_season? || (params[:neige] == "1" && !Rails.env.production?)
+  end
 
   def find_voucher
     @voucher = GiftVoucher.find_by(token: params[:token].to_s)

@@ -50,6 +50,13 @@ RSpec.describe GiftVoucher do
     expect(bon.errors.full_messages).to include("Ton nom est obligatoire")
   end
 
+  it "connaît la saison des fêtes : du 1er décembre au 6 janvier" do
+    expect(described_class.festive_season?(Date.new(2026, 12, 1))).to be(true)
+    expect(described_class.festive_season?(Date.new(2027, 1, 6))).to be(true)
+    expect(described_class.festive_season?(Date.new(2027, 1, 7))).to be(false)
+    expect(described_class.festive_season?(Date.new(2026, 11, 30))).to be(false)
+  end
+
   it "devient valable deux ans à partir du paiement, une seule fois" do
     bon = voucher
     paid_at = Time.zone.local(2026, 12, 3, 10)
