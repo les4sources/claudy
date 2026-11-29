@@ -205,6 +205,42 @@ RSpec.describe "Agenda en rubans", type: :request do
   # Deux agendas séparés (Michael 2026-11-29) : plus de bascule « Accueil |
   # Sourciers » sur l'agenda du Pôle Accueil ; l'ancienne adresse de la vue
   # Sourciers mène à sa page, en gardant le mois demandé.
+  # Semaines passées repliées sur le mois en cours (Michael 2026-11-29), sur
+  # les deux agendas, comme l'ancien. Le 29 novembre 2026 (un dimanche), les
+  # semaines du 26 octobre au 22 novembre sont passées.
+  describe "semaines passées du mois en cours" do
+    def folded(selector)
+      Nokogiri::HTML(response.body).css(selector).count { |node| node["class"].to_s.split.include?("hidden") }
+    end
+
+    it "sont repliées derrière un bouton sur l'agenda du Pôle Accueil" do
+      travel_to(Date.new(2026, 11, 29)) { get "/" }
+
+      expect(folded(".ui-ag-desk .ui-ag-week")).to eq(4)
+      button = Nokogiri::HTML(response.body).at_css("[data-past-weeks-target='toggler'] button")
+      expect(button.text).to include("Afficher les 4 semaines précédentes")
+      expect(button["type"]).to eq("button")
+    end
+
+    it "restent dépliées sur un autre mois, ou quand l'adresse nomme un de leurs jours" do
+      travel_to(Date.new(2026, 11, 29)) { get "/", params: { date: "2026-10-01" } }
+      expect(folded(".ui-ag-desk .ui-ag-week")).to eq(0)
+
+      travel_to(Date.new(2026, 11, 29)) { get "/", params: { jour: "2026-11-10" } }
+      expect(folded(".ui-ag-desk .ui-ag-week")).to eq(0)
+    end
+
+    it "sont repliées aussi sur l'agenda des Sourciers, bandeaux de cycles compris" do
+      travel_to(Date.new(2026, 11, 29)) { get "/sourciers/agenda" }
+
+      expect(folded("#organisation-calendar .week")).to eq(4)
+      expect(response.body).to include("Afficher les 4 semaines précédentes")
+
+      travel_to(Date.new(2026, 11, 29)) { get "/sourciers/agenda", params: { date: "2026-10-01" } }
+      expect(folded("#organisation-calendar .week")).to eq(0)
+    end
+  end
+
   describe "agenda des Sourciers" do
     it "a sa propre page, sans les séjours" do
       get "/sourciers/agenda", params: { date: "2026-10-12" }

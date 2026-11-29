@@ -611,6 +611,9 @@ a.ui-row:hover .ui-row-t, a.ui-row-t:hover { text-decoration: underline; text-de
 
 .ui-ag-grid { display: flex; flex-direction: column; gap: 14px; }
 .ui-ag-week { position: relative; background: #fff; border: 1.5px solid var(--ui-line); border-radius: 16px; overflow: hidden; }
+.ui-ag-week.hidden { display: none; }
+/* Le bouton qui déplie les semaines passées du mois en cours (2026-11-29). */
+.ui-ag-past { display: flex; justify-content: center; }
 .ui-ag-cols { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); pointer-events: none; }
 .ui-ag-cols i { border-left: 1.5px solid var(--ui-line-soft); }
 .ui-ag-cols i:first-child { border-left: 0; }

@@ -59,9 +59,20 @@ div(data-controller="stay-details stay-merge agenda-filter" data-stay-merge-setu
           i.ui-rib-swatch.ui-rib-wait(aria-hidden="true")
           | En attente
 
-    .ui-ag-grid(data-agenda-filter-target="grid" data-agenda-filter="all")
-      - agenda.weeks.each do |week|
-        = render "pages/v2/agenda_week", week: week, month: month, agenda: agenda
+    /  Sur le mois en cours, les semaines déjà passées sont repliées (Michael
+       2026-11-29, comme l'ancien agenda) ; un bouton les déplie. Pas de repli
+       quand l'adresse nomme un jour de ces semaines-là.
+    - this_week = Date.current.beginning_of_week
+    - fold = month == Date.current.beginning_of_month && !(@agenda_date && @agenda_date < this_week)
+    - past_weeks = fold ? agenda.weeks.count { |week| week.days.last < this_week } : 0
+    .ui-ag-grid(data-controller="past-weeks" data-agenda-filter-target="grid" data-agenda-filter="all")
+      - if past_weeks.positive?
+        .ui-ag-past(data-past-weeks-target="toggler")
+          button.ui-btn.ui-btn-s(type="button" data-action="past-weeks#show")
+            = ui_icon(:up, size: 16)
+            = past_weeks == 1 ? "Afficher la semaine précédente" : "Afficher les #{past_weeks} semaines précédentes"
+      - agenda.weeks.each_with_index do |week, index|
+        = render "pages/v2/agenda_week", week: week, month: month, agenda: agenda, folded: index < past_weeks
     p.ui-ag-note
       | Une bande commence l’après-midi de l’arrivée et finit le matin du départ : deux séjours qui se suivent partagent la même journée.
     - if section_writable?(:full)
