@@ -29,7 +29,7 @@ RSpec.describe "Barre latérale de la nouvelle interface", type: :request do
     get stays_path
 
     expect(sidebar_labels).to eq(
-      ["Aujourd’hui", "Accueil", "Cycles", "Rassemblements", "Projets", "Comptes", "Guide", "Documents",
+      ["Aujourd’hui", "Accueil", "Agenda", "Cycles", "Rassemblements", "Projets", "Comptes", "Guide", "Documents",
        "Situation", "Comptabilité", "Activité récente", "Paramètres"]
     )
     expect(page.css(".ui-side .ui-nav-l").map(&:text)).to eq(%w[Sourciers Argent])

@@ -163,6 +163,7 @@ module InterfaceHelper
         section_entry(:home, "Accueil", :home, count: -> { interface_home_count })
       ]],
       ["Sourciers", [
+        nav_entry(:sourciers_agenda, "Agenda", :calendar, sourciers_agenda_path, section_readable?(:calendar)),
         nav_entry(:cycles, "Cycles", :cycle, organisation_path, section_readable?(:full)),
         nav_entry(:gatherings, "Rassemblements", :users, gatherings_path, section_readable?(:full)),
         nav_entry(:projects, "Projets", :folder, projects_path, section_readable?(:full)),
@@ -256,6 +257,7 @@ module InterfaceHelper
       if controller_name == "pages" && action_name == "today" then :today
       elsif controller_name == "pages" && action_name == "calendar" then :home
       elsif controller_name == "pages" && action_name == "dashboard" then :projects
+      elsif controller_name == "sourciers_agenda" then :sourciers_agenda
       elsif action_name == "recent_activity" then :activity
       elsif %w[invoicing payments].include?(controller_name) || @situation_view then :situation
       elsif controller_path.start_with?("kitchen/orders", "kitchen/reporting") then :home

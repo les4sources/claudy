@@ -2,7 +2,7 @@
   = render 'layouts/components/page_header',
            title: @gathering.display_name,
            links: [ \
-             link_to("🗓 Agenda", root_path(view: "organisation", start_date: @gathering.object.starts_at.to_date.iso8601), class: "btn-page-header-no-background"),
+             link_to("🗓 Agenda", sourciers_agenda_path(start_date: @gathering.object.starts_at.to_date.iso8601), class: "btn-page-header-no-background"),
              delete_link(@gathering.object),
              link_to( \
                "Mettre à jour",

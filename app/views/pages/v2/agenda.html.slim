@@ -2,8 +2,9 @@
   le mois en semaines, chaque séjour en une bande qui court de l'après-midi de
   son arrivée au matin de son départ ; en bas, dans un tiroir, le jour choisi. Sur téléphone,
   la semaine en pastilles puis la liste des sept jours qui viennent. Données :
-  `Agenda::Month` (bandes) et `Agenda::Day` (une journée). La vue Sourciers et
-  l'ancienne interface gardent `pages/calendar`.
+  `Agenda::Month` (bandes) et `Agenda::Day` (une journée). C'est l'agenda du
+  Pôle Accueil ; celui des Sourciers a sa page (`sourciers_agenda/show`,
+  2026-11-29) et l'ancienne interface garde `pages/calendar`.
 - agenda = @agenda
 - month = agenda.month
 - previous_month = month.prev_month
@@ -39,7 +40,6 @@ div(data-controller="stay-details stay-merge agenda-filter" data-stay-merge-setu
           - label = l(target, format: "%b").capitalize
           - label = "#{label} #{target.strftime('%y')}" if target.year != month.year
           = link_to label, root_path(date: target.iso8601), class: "ui-seg-i", title: l(target, format: "%B %Y").capitalize, aria: { current: (offset.zero? ? "page" : nil) }
-      = render "pages/v2/agenda_views", date: month
 
     .ui-ag-bar
       .ui-ag-filters(role="group" aria-label="Montrer")
@@ -79,7 +79,6 @@ div(data-controller="stay-details stay-merge agenda-filter" data-stay-merge-setu
 
   / ---- Téléphone ---------------------------------------------------------------
   .ui-ag-mob
-    = render "pages/v2/agenda_views", date: month
     = render "pages/v2/agenda_strip", agenda: agenda
     - @agenda_week.each_with_index do |day, index|
       = render "pages/v2/agenda_list_day", day: day, first: index.zero?

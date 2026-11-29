@@ -1,0 +1,14 @@
+/ L'agenda des Sourciers (Michael 2026-11-29), séparé de celui du Pôle Accueil.
+  L'ancienne interface garde son bouton « Accueil | Sourciers » pour passer de
+  l'un à l'autre ; la nouvelle a une entrée par agenda.
+- content_for :page_header do
+  = render "layouts/components/page_header",
+           title: l(@date, format: :month_year).capitalize,
+           date: @date,
+           links: [ \
+             (render("pages/calendar/view_toggle", view: @calendar_view, date: @date) unless new_interface?), \
+             buttons_to_previous_months(@date), \
+             buttons_to_next_months(@date) \
+           ].compact
+
+= render "pages/calendar/organisation"

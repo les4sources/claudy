@@ -196,12 +196,34 @@ RSpec.describe "Agenda en rubans", type: :request do
     expect(mobile.at_css(".ui-ag-wd.is-sel").text).to include("26")
   end
 
-  it "garde l'ancien calendrier pour la vue Sourciers et pour l'ancienne interface" do
-    get "/", params: { view: "organisation" }
-    expect(response.body).not_to include("ui-ag-desk")
-
+  it "garde l'ancien calendrier pour l'ancienne interface" do
     user.update!(new_interface: false)
     get "/"
     expect(response.body).not_to include("ui-ag-desk")
+  end
+
+  # Deux agendas séparés (Michael 2026-11-29) : plus de bascule « Accueil |
+  # Sourciers » sur l'agenda du Pôle Accueil ; l'ancienne adresse de la vue
+  # Sourciers mène à sa page, en gardant le mois demandé.
+  describe "agenda des Sourciers" do
+    it "a sa propre page, sans les séjours" do
+      get "/sourciers/agenda", params: { date: "2026-10-12" }
+
+      expect(response).to have_http_status(:ok)
+      expect(response.body).to include("Agenda du collectif")
+      expect(response.body).not_to include("ui-ag-desk")
+    end
+
+    it "redirige l'ancienne adresse vers la nouvelle" do
+      get "/", params: { view: "organisation", date: "2026-10-12" }
+
+      expect(response).to redirect_to("/sourciers/agenda?date=2026-10-12")
+    end
+
+    it "n'est plus proposé en bascule sur l'agenda du Pôle Accueil" do
+      get "/"
+
+      expect(Nokogiri::HTML(response.body).css("nav[aria-label='Quel agenda']")).to be_empty
+    end
   end
 end

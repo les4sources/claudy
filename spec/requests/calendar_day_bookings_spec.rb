@@ -78,7 +78,7 @@ RSpec.describe "Calendrier — séjours dans les cellules", type: :request do
     confirmed_booking(from: Date.today.next_occurring(:friday),
                       to: Date.today.next_occurring(:friday) + 2)
 
-    get "/?view=organisation"
+    get "/sourciers/agenda"
 
     expect(response).to have_http_status(:ok)
     expect(response.body).not_to include("data-booking-day-entry")
