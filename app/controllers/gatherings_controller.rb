@@ -112,7 +112,7 @@ class GatheringsController < BaseController
           @gathering = GatheringDecorator.new(gathering)
           @date = date
         end
-        format.html { redirect_to root_path(view: "organisation", start_date: date.iso8601) }
+        format.html { redirect_to sourciers_agenda_path(start_date: date.iso8601) }
       end
     end
   end

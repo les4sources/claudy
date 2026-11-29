@@ -161,7 +161,7 @@ RSpec.describe "Calendrier — regroupement par séjour (epic #66, Phase 4)", ty
       from = Date.today.next_occurring(:friday)
       stay_with_lodging(from: from, to: from + 1)
 
-      get "/?view=organisation"
+      get "/sourciers/agenda"
 
       expect(response).to have_http_status(:ok)
       expect(response.body).not_to include("data-booking-day-entry")

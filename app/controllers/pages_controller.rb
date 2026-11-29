@@ -8,24 +8,19 @@ class PagesController < BaseController
   # viennent, pas tout le planning.
   DASHBOARD_ROLES = 6
 
+  # L'agenda du Pôle Accueil : les séjours. Celui des Sourciers (rassemblements
+  # et cycles) a sa propre page depuis le 2026-11-29 (`SourciersAgendaController`) ;
+  # l'ancienne adresse `/?view=organisation` y mène.
   def calendar
-    set_dates
-    @calendar_view = params[:view] == "organisation" ? :organisation : :bookings
-    # Cycles réservés à la vue Organisation (demande Michael 2026-07-20) : en
-    # mode Accueil, les bandeaux de cycles n'apportent rien à la gestion des
-    # séjours et chargent visuellement le calendrier.
-    @cycles = @calendar_view == :organisation ? Cycle.overlapping(@first.to_date, @last.to_date) : Cycle.none
+    return redirect_to(sourciers_agenda_path(request.query_parameters.except("view"))) if params[:view] == "organisation"
 
-    if @calendar_view == :organisation
-      @gatherings = GatheringDecorator.decorate_collection(
-        Gathering.includes(:gathering_category).between_times(@first, @last)
-      )
-      @gathering_categories = GatheringCategory.ordered
-    else
-      agenda_window if current_user&.new_interface?
-      load_occupation
-      return render_agenda if current_user&.new_interface?
-    end
+    set_dates
+    @calendar_view = :bookings
+    # Pas de bandeaux de cycles sur l'agenda des séjours (Michael 2026-07-20).
+    @cycles = Cycle.none
+    agenda_window if current_user&.new_interface?
+    load_occupation
+    render_agenda if current_user&.new_interface?
   end
 
   # « Aujourd'hui » (redesign, Michael 2026-10-24) : la journée du domaine en

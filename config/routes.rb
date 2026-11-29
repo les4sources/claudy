@@ -768,6 +768,9 @@ Rails.application.routes.draw do
   end
 
   # Organisation
+  # L'agenda des Sourciers (Michael 2026-11-29) : séparé de celui du Pôle
+  # Accueil (`/`), les deux évoluent chacun de leur côté.
+  get "sourciers/agenda", to: "sourciers_agenda#show", as: :sourciers_agenda
   get "organisation", to: "organisation#index", as: :organisation
   # L'annuaire des pôles, côté lecture (epic #239, phase 3). Le CRUD reste dans
   # les Paramètres : ici on cherche un pôle pour le lire, pas pour le régler.

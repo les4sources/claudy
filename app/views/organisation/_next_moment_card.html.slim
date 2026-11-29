@@ -75,7 +75,7 @@ article.rounded-2xl.border.border-emerald-100.bg-white.shadow-sm.overflow-hidden
       .text-4xl.mb-3 📅
       .text-sm.font-medium.text-stone-700 Aucun moment à venir pour l'instant.
       .mt-1.text-xs.text-stone-500 Ajoute-en un depuis l'agenda.
-      = link_to "Aller à l'agenda", root_path(view: "organisation"),
+      = link_to "Aller à l'agenda", sourciers_agenda_path,
                 class: "mt-4 inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-2 text-sm font-medium text-white hover:bg-emerald-700"
       - if previous
         .mt-3

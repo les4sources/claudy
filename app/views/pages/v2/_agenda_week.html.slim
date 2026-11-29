@@ -2,7 +2,8 @@
   les bandes sur une grille de quatorze demi-journées. Un clic sur un jour
   l'ouvre dans le panneau de droite sans recharger la grille.
 - today = Date.current
-section.ui-ag-week(aria-label="Semaine du #{l(week.days.first, format: '%-d %B')}" style="--lanes: #{week.lanes}")
+- folded = local_assigns.fetch(:folded, false)
+section.ui-ag-week(class=("hidden" if folded) aria-label="Semaine du #{l(week.days.first, format: '%-d %B')}" style="--lanes: #{week.lanes}" data-past-weeks-target=("past" if folded))
   .ui-ag-cols(aria-hidden="true")
     - week.days.each do |date|
       i(class=[("is-today" if date == today), ("is-out" if date.month != month.month), ("is-sel" if date == @agenda_date)].compact.join(" "))
