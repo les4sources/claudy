@@ -44,6 +44,13 @@ class GiftVouchersController < BaseController
   end
 
   def destroy
+    # Un bon déjà utilisé ne s'annule pas d'un coup : son argent a payé des
+    # séjours. On annule d'abord ses utilisations, depuis leur fiche.
+    if @voucher.redemptions.exists?
+      return redirect_to gift_voucher_path(@voucher),
+                         alert: "Ce bon a déjà servi : annule d'abord ses utilisations, depuis la fiche du séjour ou du coworking."
+    end
+
     @voucher.soft_delete!(validate: false)
     redirect_to gift_vouchers_path, notice: "Le bon #{@voucher.code} est annulé."
   end

@@ -44,7 +44,7 @@ class Public::GiftVouchersController < Public::BaseController
   # Le bon à imprimer. Un bon non payé ou annulé ne s'affiche pas : son code
   # ne vaut rien et ne doit pas circuler.
   def show
-    return render(:unavailable, status: :not_found) unless @voucher.status.in?(%w[active expired])
+    return render(:unavailable, status: :not_found) unless @voucher.status.in?(%w[active used expired])
 
     render layout: "print"
   end

@@ -23,7 +23,7 @@ module Mcp
 
         METHODES = {
           "cash" => "espèces", "bank_transfer" => "virement", "card" => "carte", "stripe" => "en ligne (Stripe)",
-          "ota" => "via Airbnb ou Booking", "airbnb" => "via Airbnb", "bookingdotcom" => "via Booking.com", "tranchesdevie" => "Tranches de Vie"
+          "ota" => "via Airbnb ou Booking", "airbnb" => "via Airbnb", "bookingdotcom" => "via Booking.com", "tranchesdevie" => "Tranches de Vie", "gift_voucher" => "bon cadeau"
         }.freeze
 
         STATUTS_PAIEMENT = { "pending" => "en attente", "paid" => "payé", "refunded" => "remboursé" }.freeze

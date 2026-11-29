@@ -202,6 +202,8 @@ class PaymentDecorator < ApplicationDecorator
       "En ligne"
     when Payment::TRANCHESDEVIE_METHOD
       "Tranches de Vie (Pizza Party)"
+    when Payment::GIFT_VOUCHER_METHOD
+      "Bon cadeau"
     end
   end
 
@@ -215,6 +217,8 @@ class PaymentDecorator < ApplicationDecorator
       h.content_tag(:div, "💳", class: "ml-1")
     when Payment::TRANCHESDEVIE_METHOD
       h.content_tag(:div, "🍕", class: "ml-1")
+    when Payment::GIFT_VOUCHER_METHOD
+      h.content_tag(:div, "🎁", class: "ml-1")
     when Payment::OTA_METHOD
       h.content_tag(:div, "🏨", class: "ml-1")
     when "airbnb"

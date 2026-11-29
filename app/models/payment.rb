@@ -102,6 +102,18 @@ class Payment < ApplicationRecord
   # canal booking historique se lisent encore, et `payments:via_plateforme`
   # les ramène sur celui-ci.
   OTA_METHOD = "ota".freeze
+
+  # Payé AVEC UN BON CADEAU (Michael, 2026-11-29, lot 2). Posé seulement par
+  # `GiftVouchers::Redeem`, jamais choisi à la main : l'utilisation porte aussi
+  # l'écriture qui solde la dette du bon. Il ne passe pas par la banque.
+  GIFT_VOUCHER_METHOD = "gift_voucher".freeze
+
+  def gift_voucher? = payment_method == GIFT_VOUCHER_METHOD
+
+  # L'utilisation de bon qui a créé ce paiement.
+  def gift_voucher_redemption
+    GiftVoucherRedemption.find_by(payment_id: id) if gift_voucher?
+  end
   LEGACY_OTA_METHODS = %w[airbnb bookingdotcom].freeze
 
   # Moyens proposés à la main sur la fiche séjour (ajout d'un paiement). La
@@ -176,7 +188,7 @@ class Payment < ApplicationRecord
   #   * un paiement encaissé par Stripe se rembourse depuis Stripe — l'effacer
   #     ici laisserait l'argent reçu sans paiement en face.
   def deletable_from_stay?
-    stay_id.present? && !tranchesdevie? && stripe_payment_intent_id.blank? && !bank_linked?
+    stay_id.present? && !tranchesdevie? && !gift_voucher? && stripe_payment_intent_id.blank? && !bank_linked?
   end
 
   # Relié à une ligne de trésorerie : ni modifiable ni supprimable depuis la

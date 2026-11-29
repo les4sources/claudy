@@ -11,6 +11,8 @@
     div
       .text-xs.uppercase.text-gray-400 Montant
       .text-2xl.font-semibold.text-gray-900 = @voucher.amount_label
+      - if @voucher.used_cents.positive?
+        .text-sm.text-gray-500 = "Reste #{@voucher.balance_label}"
     div
       .text-xs.uppercase.text-gray-400 Statut
       div = render "gift_vouchers/status_badge", voucher: @voucher
@@ -62,3 +64,22 @@
         .sm:col-span-2
           dt.text-xs.uppercase.text-gray-400 Stripe
           dd.text-gray-500.font-mono.text-xs = @voucher.stripe_payment_intent_id
+
+/ Les utilisations du bon (lot 2) : chacune a payé un séjour ou un coworking.
+- utilisations = @voucher.redemptions.includes(:stay, :coworking_pack).ordered
+.mt-6.bg-white.rounded-lg.border.border-gray-100.p-5
+  h3.text-sm.font-semibold.text-gray-700.mb-3 Utilisations
+  - if utilisations.empty?
+    p.text-sm.text-gray-500 Pas encore utilisé. On l'utilise depuis la fiche du séjour ou du pack de coworking (« Payer avec un bon cadeau »).
+  - else
+    ul.divide-y.divide-gray-100.text-sm
+      - utilisations.each do |utilisation|
+        li.flex.items-center.justify-between.gap-3.py-2
+          span
+            = l(utilisation.redeemed_on, format: :long)
+            = " · "
+            - if utilisation.stay
+              = link_to utilisation.target_label, stay_path(utilisation.stay), class: "text-indigo-600 hover:text-indigo-800"
+            - else
+              = link_to utilisation.target_label, coworking_pack_path(utilisation.coworking_pack_id), class: "text-indigo-600 hover:text-indigo-800"
+          span.font-semibold.text-gray-900 = utilisation.amount_label

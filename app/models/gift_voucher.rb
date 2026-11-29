@@ -30,6 +30,7 @@ class GiftVoucher < ApplicationRecord
   STATUS_LABELS = {
     "pending" => "Paiement en attente",
     "active" => "Valable",
+    "used" => "Utilisé",
     "expired" => "Expiré",
     "canceled" => "Annulé"
   }.freeze
@@ -39,6 +40,9 @@ class GiftVoucher < ApplicationRecord
 
   has_paper_trail
   has_soft_deletion default_scope: true
+
+  # Les utilisations du bon (lot 2) : chacune paie un séjour ou un coworking.
+  has_many :redemptions, class_name: "GiftVoucherRedemption", dependent: :restrict_with_error
 
   before_validation :assign_code_and_token, on: :create
   before_validation :normalize_fields
@@ -99,10 +103,14 @@ class GiftVoucher < ApplicationRecord
   def status(on = Date.current)
     return "canceled" if deleted_at.present?
     return "pending" unless paid?
+    return "used" unless balance_cents.positive?
     return "expired" if expired?(on)
 
     "active"
   end
+
+  # Un bon peut payer : encaissé, pas annulé, pas expiré, avec un solde.
+  def usable?(on = Date.current) = status(on) == "active"
 
   def status_label = STATUS_LABELS.fetch(status, status)
 
@@ -127,9 +135,22 @@ class GiftVoucher < ApplicationRecord
     sent_to_recipient? && !recipient_email_sent? && send_on.present? && send_on > on
   end
 
-  # Le solde restant. Tant que l'imputation sur un séjour n'existe pas (lot 2),
-  # c'est le montant entier.
-  def balance_cents = amount_cents
+  # Le solde restant : le montant moins ce qui a déjà servi.
+  def balance_cents = amount_cents - used_cents
+
+  def used_cents = redemptions.sum(:amount_cents).to_i
+
+  def balance_label = self.class.amount_label(balance_cents)
+
+  # Retrouve un bon à partir de ce que tape l'accueil : casse, espaces et
+  # tirets n'y changent rien (« 4s abcd efgh » = « 4S-ABCD-EFGH »).
+  def self.find_by_typed_code(typed)
+    compact = typed.to_s.upcase.gsub(/[^A-Z0-9]/, "")
+    compact = compact.delete_prefix("4S")
+    return nil unless compact.length == 8
+
+    find_by(code: "4S-#{compact[0, 4]}-#{compact[4, 4]}")
+  end
 
   # Marque le bon payé et fixe sa validité à partir du jour de l'encaissement.
   # Idempotent : un webhook rejoué ne repousse pas la date d'expiration.

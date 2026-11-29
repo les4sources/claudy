@@ -43,6 +43,8 @@ class CoworkingPack < ApplicationRecord
   belongs_to :customer
   has_many :coworking_reservations, dependent: :destroy
   has_many :payments, dependent: :nullify
+  # Bons cadeaux utilisés pour payer le pack (Michael, 2026-11-29, lot 2).
+  has_many :gift_voucher_redemptions
 
   has_paper_trail
   has_soft_deletion default_scope: true
@@ -113,6 +115,11 @@ class CoworkingPack < ApplicationRecord
   end
 
   def paid? = payment_status == "paid"
+
+  # Ce qu'un bon cadeau peut encore payer : le prix moins ce qui est encaissé.
+  def gift_voucher_redeemable_cents
+    [price_cents.to_i - payments.paid.sum(:amount_cents).to_i, 0].max
+  end
 
   # Le paiement par carte est encaissé immédiatement (hors ligne en Phase 1) ;
   # virement et espèces créent un `Payment` en attente à la création du pack.

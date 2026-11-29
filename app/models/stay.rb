@@ -220,6 +220,8 @@ class Stay < ApplicationRecord
   # 2026-10-13) : sans occupation calendrier, comme les draps. Elles comptent
   # dans le total, donc dans la facture du séjour.
   has_many :bar_consumptions, dependent: :destroy
+  # Bons cadeaux utilisés sur le séjour (Michael, 2026-11-29, lot 2).
+  has_many :gift_voucher_redemptions
   # Services annexes (Michael, 2026-10-23) : prêt d'un set de disc-golf…, un
   # libellé et un montant par ligne, ajoutés au total comme le bar.
   has_many :service_lines, class_name: "StayServiceLine", dependent: :destroy
@@ -498,6 +500,21 @@ class Stay < ApplicationRecord
   # Total des consommations du bar du séjour (Michael, 2026-10-13).
   def bar_amount_cents
     bar_consumptions.sum(:price_cents).to_i
+  end
+
+  # Ce qu'un bon cadeau peut payer (Michael, 2026-11-29) : le total du séjour
+  # SANS les repas, le bar ni les Pizza Party. Hébergement, salles, camping,
+  # activités, draps et services annexes (disc-golf) restent payables.
+  def gift_voucher_eligible_cents
+    [total_amount_cents.to_i - meal_orders.billable.sum(:price_cents).to_i -
+      bar_amount_cents - party_reservations_amount_cents, 0].max
+  end
+
+  # Ce qu'un bon peut encore payer MAINTENANT : la part éligible moins les bons
+  # déjà utilisés, sans dépasser le reste dû exigible.
+  def gift_voucher_redeemable_cents
+    restant = gift_voucher_eligible_cents - gift_voucher_redemptions.sum(:amount_cents).to_i
+    [[restant, balance_due_cents].min, 0].max
   end
 
   # Total des services annexes du séjour (Michael, 2026-10-23).

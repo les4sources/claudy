@@ -40,7 +40,10 @@
           tr.border-b
             td.py-3.px-6.font-medium.text-gray-900.whitespace-nowrap[scope="row"]
               = link_to voucher.code, gift_voucher_path(voucher), class: "text-blue-500 border-b-2 border-blue-200 hover:text-blue-700 font-mono"
-            td.py-3.px-6.whitespace-nowrap = voucher.amount_label
+            td.py-3.px-6.whitespace-nowrap
+              = voucher.amount_label
+              - if voucher.paid? && voucher.used_cents.positive?
+                .text-xs.text-gray-500 = "reste #{voucher.balance_label}"
             td.py-3.px-6
               .text-gray-900 = voucher.buyer_name
               .text-xs.text-gray-400 = voucher.buyer_email
