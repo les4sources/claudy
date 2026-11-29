@@ -11,13 +11,18 @@ module CommandPaletteHelper
   def command_screens(query)
     screens = interface_nav_groups.flat_map(&:last).map { |e| { label: e[:label], hint: nil, icon: e[:icon], path: e[:path] } }
     screens += interface_nav_footer.map { |e| { label: e[:label], hint: nil, icon: e[:icon], path: e[:path] } }
+    # Les onglets d'Accueil et de Situation (Séjours, Cuisine, Paiements…) n'ont
+    # plus d'entrée propre dans la barre depuis le 2026-11-29 : on les cherche ici.
+    %i[home situation].each do |section|
+      screens += interface_tabs_for(section).map { |t| { label: t[:label], hint: nil, icon: t[:icon], path: t[:path] } }
+    end
     if section_readable?(:accounting)
       accounting = accounting_nav_direct + accounting_nav_groups.flat_map(&:last) + [accounting_nav_guide]
       screens += accounting.map do |label, path, _|
         { label: label == "Guide" ? "Guide de la comptabilité" : label, hint: accounting_nav_hint(label), icon: :book, path: path }
       end
     end
-    screens = screens.uniq { |screen| screen[:path] }
+    screens = screens.uniq { |screen| [screen[:label], screen[:path]] }
     return screens.first(SCREEN_LIMIT) if query.blank?
 
     screens.select { |screen| command_match?(query, screen[:label], screen[:hint]) }.first(SCREEN_LIMIT)

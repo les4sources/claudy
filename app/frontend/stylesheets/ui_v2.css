@@ -1382,14 +1382,16 @@ a.ui-kt-who:hover { text-decoration: underline; text-decoration-color: var(--ui-
    de l'écran ; plein écran sur téléphone. */
 .ui-side-search {
   display: flex; align-items: center; gap: 10px; width: 100%; min-height: 42px; padding: 0 10px 0 12px;
-  border-radius: 12px; border: 1.5px solid rgba(255, 255, 255, .22); background: rgba(255, 255, 255, .06);
-  color: #dbe4e4; font: 500 14.5px/1 var(--ui-f-ui); cursor: pointer; text-align: left;
+  /* Fond blanc (Michael 2026-11-29) : le champ se lit comme un champ, posé
+     sur le teal de la barre. */
+  border-radius: 12px; border: 1.5px solid #fff; background: #fff;
+  color: var(--ui-ink3); font: 500 14.5px/1 var(--ui-f-ui); cursor: pointer; text-align: left;
 }
-.ui-side-search:hover { background: rgba(255, 255, 255, .12); color: #fff; }
+.ui-side-search:hover { background: var(--ui-surface); color: var(--ui-ink); }
 .ui-side-search span { flex: 1; }
 .ui-side-search kbd {
-  padding: 3px 6px; border-radius: 6px; border: 1px solid rgba(255, 255, 255, .3);
-  font: 600 11px/1 var(--ui-f-ui); color: #dbe4e4;
+  padding: 3px 6px; border-radius: 6px; border: 1px solid var(--ui-line);
+  font: 600 11px/1 var(--ui-f-ui); color: var(--ui-ink3);
 }
 @media (min-width: 761px) {
   .ui-side-collapsed .ui-side-search { justify-content: center; padding: 0; }
