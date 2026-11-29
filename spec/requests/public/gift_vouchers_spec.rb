@@ -30,6 +30,22 @@ RSpec.describe "Bons cadeaux (public)", type: :request do
     expect(bon.recipient_name).to eq("Léa")
   end
 
+  it "programme l'envoi à la personne quand la case est cochée" do
+    post "/bons-cadeaux", params: valid_params.deep_merge(
+      gift_voucher: { send_to_recipient: "1", recipient_email: "lea@example.com", send_on: (Date.current + 10).iso8601 }
+    )
+
+    expect(GiftVoucher.last).to have_attributes(recipient_email: "lea@example.com", send_on: Date.current + 10)
+  end
+
+  it "ignore l'email de la personne quand la case n'est pas cochée" do
+    post "/bons-cadeaux", params: valid_params.deep_merge(
+      gift_voucher: { send_to_recipient: "0", recipient_email: "lea@example.com", send_on: (Date.current + 10).iso8601 }
+    )
+
+    expect(GiftVoucher.last).to have_attributes(recipient_email: nil, send_on: nil)
+  end
+
   it "accepte un autre montant, en euros" do
     post "/bons-cadeaux", params: valid_params.deep_merge(gift_voucher: { amount_choice: "other", custom_amount: "75,50" })
 

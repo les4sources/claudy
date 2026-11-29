@@ -30,7 +30,18 @@
           .text-gray-500 = mail_to @voucher.buyer_email
       div
         dt.text-xs.uppercase.text-gray-400 Pour
-        dd.text-gray-900 = @voucher.recipient_name.presence || "—"
+        dd.text-gray-900
+          = @voucher.recipient_name.presence || "—"
+          - if @voucher.sent_to_recipient?
+            .text-gray-500 = mail_to @voucher.recipient_email
+      - if @voucher.sent_to_recipient?
+        div
+          dt.text-xs.uppercase.text-gray-400 Envoi à la personne
+          dd.text-gray-900
+            - if @voucher.recipient_email_sent?
+              = "Parti le #{l(@voucher.recipient_email_sent_at, format: :long)}"
+            - else
+              = "Programmé le #{l(@voucher.send_on, format: :long)}, vers 8 h"
       div
         dt.text-xs.uppercase.text-gray-400 Vente
         dd.text-gray-900

@@ -1,0 +1,22 @@
+p = @voucher.recipient_name.present? ? "Bonjour #{@voucher.recipient_name}," : "Bonjour,"
+p
+  = "#{@voucher.buyer_name} t'offre un bon cadeau de #{@voucher.amount_label} pour un temps aux 4 Sources, au Domaine d'Ahinvaux à Yvoir."
+- if @voucher.message.present?
+  blockquote style="margin: 16px 0; padding: 8px 16px; border-left: 3px solid #eac20b; font-style: italic; white-space: pre-line"
+    = @voucher.message
+ul
+  li
+    strong Montant :
+    = " #{@voucher.amount_label}"
+  li
+    strong Ton code :
+    = " #{@voucher.code}"
+  li
+    strong Valable jusqu'au :
+    = " #{l(@voucher.expires_on, format: :long)}"
+p = link_to "Voir et imprimer ton bon cadeau", @voucher_url
+p
+  | Tu peux l'utiliser pour une nuit au gîte ou en chambre, un espace tentes ou pour van aménagé, une salle, des journées au coworking, une activité du domaine ou la location de matériel de disc-golf. Le bon peut servir en plusieurs fois, jusqu'à épuisement du montant.
+p
+  | Pour l'utiliser, réserve sur les4sources.be ou écris à sejours@les4sources.be, et donne ton code.
+p Au plaisir de t'accueillir au Domaine d'Ahinvaux.

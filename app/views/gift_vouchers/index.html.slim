@@ -44,7 +44,10 @@
             td.py-3.px-6
               .text-gray-900 = voucher.buyer_name
               .text-xs.text-gray-400 = voucher.buyer_email
-            td.py-3.px-6 = voucher.recipient_name.presence || "—"
+            td.py-3.px-6
+              = voucher.recipient_name.presence || "—"
+              - if voucher.recipient_delivery_scheduled?
+                .text-xs.text-gray-500 = "Envoi programmé le #{l(voucher.send_on, format: :short)}"
             td.py-3.px-6.whitespace-nowrap
               = l(voucher.created_at.to_date, format: :short)
               span.text-xs.text-gray-400.ml-1 = voucher.online? ? "en ligne" : "à l'accueil"

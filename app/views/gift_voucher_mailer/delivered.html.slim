@@ -1,0 +1,7 @@
+p = "Bonjour #{@voucher.buyer_name.split.first},"
+p
+  = "C'est parti ! Ton bon cadeau de #{@voucher.amount_label} vient de partir chez #{@voucher.recipient_name.presence || @voucher.recipient_email} (#{@voucher.recipient_email})."
+p
+  | Si la personne ne le trouve pas, qu'elle jette un œil dans ses courriers indésirables. Tu peux aussi lui transférer ce lien :
+p = link_to "Voir le bon cadeau", @voucher_url
+p Merci encore !

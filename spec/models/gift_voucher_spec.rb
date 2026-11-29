@@ -31,6 +31,25 @@ RSpec.describe GiftVoucher do
     expect(bon.errors[:buyer_email]).to be_present
   end
 
+  it "programme l'envoi à la personne : email valable, date ni passée ni à plus d'un an" do
+    base = { amount_cents: 50_00, buyer_name: "A", buyer_email: "a@example.com" }
+
+    expect(described_class.new(base.merge(recipient_email: "pas-un-email"))).not_to be_valid
+    expect(described_class.new(base.merge(recipient_email: "lea@example.com", send_on: Date.yesterday))).not_to be_valid
+    expect(described_class.new(base.merge(recipient_email: "lea@example.com", send_on: Date.current + 13.months))).not_to be_valid
+
+    sans_date = described_class.create!(base.merge(recipient_email: " Lea@Example.com"))
+    expect(sans_date).to have_attributes(recipient_email: "lea@example.com", send_on: Date.current)
+    expect(described_class.create!(base.merge(send_on: Date.tomorrow)).send_on).to be_nil
+  end
+
+  it "dit les erreurs en français, au tutoiement" do
+    bon = described_class.new(amount_cents: 50_00, buyer_name: "", buyer_email: "a@example.com")
+    bon.valid?
+
+    expect(bon.errors.full_messages).to include("Ton nom est obligatoire")
+  end
+
   it "devient valable deux ans à partir du paiement, une seule fois" do
     bon = voucher
     paid_at = Time.zone.local(2026, 12, 3, 10)

@@ -30,6 +30,11 @@ class CreateGiftVouchers < ActiveRecord::Migration[8.1]
       t.string :stripe_checkout_session_id
       t.string :stripe_payment_intent_id
       t.datetime :purchase_email_sent_at
+      # Envoi direct à la personne qui reçoit le bon, à la date choisie par
+      # l'acheteur (le 24 décembre…) : tâche quotidienne `gift_vouchers:send_scheduled`.
+      t.string :recipient_email
+      t.date :send_on
+      t.datetime :recipient_email_sent_at
       t.text :notes
       t.datetime :deleted_at
 
@@ -39,6 +44,7 @@ class CreateGiftVouchers < ActiveRecord::Migration[8.1]
     add_index :gift_vouchers, :token, unique: true
     add_index :gift_vouchers, :paid_at
     add_index :gift_vouchers, :deleted_at
+    add_index :gift_vouchers, :send_on
 
     execute <<~SQL
       INSERT INTO general_accounts (code, name, klass, nature, reconcilable, active, long_term, created_at, updated_at)

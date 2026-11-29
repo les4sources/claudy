@@ -67,6 +67,35 @@ div
                 placeholder: "Facultatif. Par exemple : « Joyeux Noël ! Pour souffler un peu au vert. »",
                 class: input_class
 
+          / Envoi direct à la personne, à la date choisie (Michael, 2026-11-29).
+          .mt-6(data-controller="public--gift-delivery")
+            label.flex.items-start.gap-3.cursor-pointer
+              = hidden_field_tag "gift_voucher[send_to_recipient]", "0", id: nil
+              = check_box_tag "gift_voucher[send_to_recipient]", "1", @send_to_recipient,
+                  id: "gift_voucher_send_to_recipient",
+                  data: { "public--gift-delivery-target": "toggle", action: "change->public--gift-delivery#toggle" },
+                  class: "mt-1 h-5 w-5 rounded border-bark text-forest focus:ring-forest"
+              span
+                span.block.text-base.font-semibold.text-ink On l'envoie directement à la personne
+                span.funnel-hint Par email, le jour que tu choisis : le 24 décembre, son anniversaire… Tu reçois quand même le bon tout de suite.
+            .grid.grid-cols-1.sm:grid-cols-2.gap-4.mt-4(data-public--gift-delivery-target="fields")
+              label.block
+                span.funnel-label Son email
+                = email_field_tag "gift_voucher[recipient_email]", @voucher&.recipient_email,
+                    id: "gift_voucher_recipient_email", autocomplete: "off", inputmode: "email",
+                    autocapitalize: "off", spellcheck: "false",
+                    placeholder: "prenom@exemple.com",
+                    data: { "public--gift-delivery-target": "email" },
+                    class: input_class
+              label.block
+                span.funnel-label Le jour de l'envoi
+                = date_field_tag "gift_voucher[send_on]", (@voucher&.send_on || Date.current),
+                    id: "gift_voucher_send_on",
+                    min: Date.current, max: Date.current + GiftVoucher::MAX_SEND_DELAY,
+                    data: { "public--gift-delivery-target": "date" },
+                    class: input_class
+                span.funnel-hint.mt-1.block Le bon part vers 8 h du matin. Aujourd'hui : dès le paiement reçu.
+
         / ══ Coordonnées ═════════════════════════════════════════
         section.mb-8
           h2.funnel-section-title.flex.items-center.gap-2.mb-4
@@ -94,7 +123,7 @@ div
             span Comment ça marche
           ol.funnel-next-steps__list
             li Tu paies en ligne, par carte.
-            li Tu reçois le bon par email, à imprimer ou à transférer.
+            li Tu reçois le bon par email, à imprimer ou à transférer. Ou on l'envoie à la personne, le jour choisi.
             li La personne donne le code en réservant : un hébergement, un espace tentes ou pour van aménagé, une salle, des journées au coworking, une activité du domaine ou la location de matériel de disc-golf. Le bon peut servir en plusieurs fois.
 
         button(type="submit" class="funnel-submit-cta w-full inline-flex items-center justify-center gap-2 rounded-xl bg-forest text-sand py-4 text-base font-semibold hover:bg-forest-soft shadow-sm cursor-pointer transition-colors")

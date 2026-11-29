@@ -11,6 +11,12 @@ div
           - if @voucher.recipient_name.present?
             = " pour #{@voucher.recipient_name}"
           = ", valable jusqu'au #{l(@voucher.expires_on, format: :long)}. On te l'a aussi envoyé à #{@voucher.buyer_email}."
+        - if @voucher.sent_to_recipient?
+          p.mt-3.text-base.leading-relaxed.text-moss
+            - if @voucher.recipient_email_sent?
+              = "Il vient aussi de partir chez #{@voucher.recipient_email}."
+            - else
+              = "Il partira chez #{@voucher.recipient_email} #{@voucher.send_on_label}, vers 8 h. On te prévient quand c'est fait."
         .mt-8
           = link_to public_gift_voucher_path(@voucher.token),
               class: "inline-flex items-center justify-center gap-2 rounded-xl bg-forest text-sand px-6 py-4 text-base font-semibold hover:bg-forest-soft shadow-sm transition-colors" do

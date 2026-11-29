@@ -26,10 +26,20 @@ module GiftVouchers
 
       @voucher.mark_paid!(at: @at, **@stripe)
       send_purchase_email
+      deliver_to_recipient_today
       true
     end
 
     private
+
+    # L'envoi direct à la personne, s'il est pour aujourd'hui (ou pour une
+    # date déjà passée : un paiement confirmé en retard part tout de suite).
+    def deliver_to_recipient_today
+      return unless @voucher.sent_to_recipient?
+      return if @voucher.send_on.present? && @voucher.send_on > Date.current
+
+      DeliverToRecipient.new(voucher: @voucher).run
+    end
 
     def send_purchase_email
       return if @voucher.purchase_email_sent_at.present?

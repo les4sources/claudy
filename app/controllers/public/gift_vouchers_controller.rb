@@ -13,6 +13,7 @@ class Public::GiftVouchersController < Public::BaseController
 
   def create
     @amount_choice = voucher_params[:amount_choice].to_s
+    @send_to_recipient = voucher_params[:send_to_recipient] == "1"
     service = GiftVouchers::StartOnlinePurchase.new(
       attributes: voucher_attributes,
       success_url: public_gift_voucher_thanks_url("TOKEN"),
@@ -56,12 +57,17 @@ class Public::GiftVouchersController < Public::BaseController
 
   def voucher_params
     params.fetch(:gift_voucher, {}).permit(:amount_choice, :custom_amount, :buyer_name, :buyer_email,
-                                           :recipient_name, :message)
+                                           :recipient_name, :message, :send_to_recipient,
+                                           :recipient_email, :send_on)
   end
 
   def voucher_attributes
-    voucher_params.slice(:buyer_name, :buyer_email, :recipient_name, :message)
-                  .merge(amount_cents: chosen_amount_cents)
+    attributes = voucher_params.slice(:buyer_name, :buyer_email, :recipient_name, :message)
+                               .merge(amount_cents: chosen_amount_cents)
+    # Sans la case cochée, l'email et la date restent dans le formulaire mais
+    # ne comptent pas.
+    attributes.merge!(voucher_params.slice(:recipient_email, :send_on)) if @send_to_recipient
+    attributes
   end
 
   def chosen_amount_cents
