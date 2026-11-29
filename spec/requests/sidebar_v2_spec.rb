@@ -36,10 +36,10 @@ RSpec.describe "Barre latérale de la nouvelle interface", type: :request do
   end
 
   it "montre les onglets d'Accueil sur chacun de ses écrans" do
-    expected = ["Agenda", "Séjours", "Activités", "Cuisine", "Coworking", "Clients", "Ligne de garde", "Reporting"]
+    expected = ["Agenda", "Séjours", "Activités", "Cuisine", "Coworking", "Bons cadeaux", "Clients", "Ligne de garde", "Reporting"]
     {
       root_path => "Agenda", stays_path => "Séjours", experience_bookings_path => "Activités",
-      kitchen_orders_path => "Cuisine", customers_path => "Clients", on_call_path => "Ligne de garde",
+      kitchen_orders_path => "Cuisine", gift_vouchers_path => "Bons cadeaux", customers_path => "Clients", on_call_path => "Ligne de garde",
       reports_path => "Reporting"
     }.each do |path, tab|
       get path

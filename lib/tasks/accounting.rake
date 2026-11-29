@@ -48,6 +48,7 @@ namespace :accounting do
       ["451000", "TVA à payer", 4, "liability"],
       ["455000", "Rémunérations à payer", 4, "liability"],
       ["489000", "Comptes courants sourciers", 4, "asset", true],
+      [GiftVoucher::LIABILITY_ACCOUNT_CODE, "Bons cadeaux à honorer", 4, "liability"],
       # Classe 5 — trésorerie
       ["550000", "Banque", 5, "asset", true],
       ["551000", "Stripe", 5, "asset", true],

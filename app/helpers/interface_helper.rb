@@ -12,6 +12,7 @@ module InterfaceHelper
     utensils: '<path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2M7 2v20M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/>',
     compass: '<circle cx="12" cy="12" r="10"/><path d="m16.24 7.76-2.12 6.36-6.36 2.12 2.12-6.36z"/>',
     brief: '<path d="M16 20V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/><rect x="2" y="6" width="20" height="14" rx="2"/>',
+    gift: '<rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7M7.5 8a2.5 2.5 0 0 1 0-5C10 3 12 8 12 8s2-5 4.5-5a2.5 2.5 0 0 1 0 5"/>',
     cycle: '<path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/>',
     users: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>',
     folder: '<path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/>',
@@ -200,6 +201,7 @@ module InterfaceHelper
           ["Activités", experience_bookings_path, :compass, section_readable?(:events), controller_name == "experience_bookings"],
           ["Cuisine", kitchen_orders_path, :chef, section_readable?(:full), controller_path == "kitchen/orders"],
           ["Coworking", coworking_packs_path, :brief, section_readable?(:full), controller_name.start_with?("coworking")],
+          ["Bons cadeaux", gift_vouchers_path, :gift, section_readable?(:full), controller_name == "gift_vouchers"],
           ["Clients", customers_path, :users, section_readable?(:full), controller_name == "customers"],
           ["Ligne de garde", on_call_path, :phone, section_readable?(:full), controller_name == "on_call"],
           ["Reporting", reports_path, :chart, section_readable?(:full), @reports_view.present? || controller_name == "site_stats" || controller_path == "kitchen/reporting"]
@@ -261,7 +263,7 @@ module InterfaceHelper
       elsif action_name == "recent_activity" then :activity
       elsif %w[invoicing payments].include?(controller_name) || @situation_view then :situation
       elsif controller_path.start_with?("kitchen/orders", "kitchen/reporting") then :home
-      elsif controller_name.start_with?("coworking") then :home
+      elsif controller_name.start_with?("coworking") || controller_name == "gift_vouchers" then :home
       elsif %w[experience_bookings on_call].include?(controller_name) then :home
       elsif controller_name == "gatherings" then :gatherings
       elsif %w[projects tasks bundles].include?(controller_name) then :projects

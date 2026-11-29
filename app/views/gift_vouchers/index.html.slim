@@ -1,0 +1,52 @@
+- btn = "inline-flex items-center rounded-md border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 shadow-sm hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2"
+- content_for :page_header do
+  = render "layouts/components/page_header",
+           title: "Bons cadeaux",
+           links: [ \
+             link_to("Page d'achat", public_gift_vouchers_path, target: "_blank", rel: "noopener", class: btn),
+             link_to("➕ Vendu à l'accueil", new_gift_voucher_path, class: btn) \
+           ]
+
+.grid.gap-4.sm:grid-cols-3.mb-6
+  .bg-white.rounded-lg.border.border-gray-100.p-5
+    .text-xs.uppercase.text-gray-400 À honorer
+    .text-2xl.font-semibold.text-gray-900 = GiftVoucher.amount_label(@outstanding_cents)
+    p.text-xs.text-gray-400.mt-1 Solde des bons valables : c'est le compte 489100.
+  .bg-white.rounded-lg.border.border-gray-100.p-5
+    .text-xs.uppercase.text-gray-400 Bons valables
+    .text-2xl.font-semibold.text-gray-900 = @active_count
+  .bg-white.rounded-lg.border.border-gray-100.p-5
+    .text-xs.uppercase.text-gray-400 Paiement en attente
+    .text-2xl.font-semibold.text-gray-900 = @pending_count
+    p.text-xs.text-gray-400.mt-1 Achats en ligne abandonnés ou virements pas encore reçus.
+
+- if @vouchers.empty?
+  .p-6.text-sm.text-gray-500.bg-white.rounded-lg.border.border-gray-100
+    | Aucun bon cadeau pour l'instant.
+- else
+  .overflow-x-auto.relative.bg-white.rounded-lg.border.border-gray-100
+    table.w-full.text-sm.text-left.text-gray-500
+      thead.text-xs.text-gray-700.uppercase.bg-gray-50
+        tr
+          th.py-3.px-6[scope="col"] Code
+          th.py-3.px-6[scope="col"] Montant
+          th.py-3.px-6[scope="col"] Acheteur
+          th.py-3.px-6[scope="col"] Pour
+          th.py-3.px-6[scope="col"] Vendu
+          th.py-3.px-6[scope="col"] Valable jusqu'au
+          th.py-3.px-6[scope="col"] Statut
+      tbody
+        - @vouchers.each do |voucher|
+          tr.border-b
+            td.py-3.px-6.font-medium.text-gray-900.whitespace-nowrap[scope="row"]
+              = link_to voucher.code, gift_voucher_path(voucher), class: "text-blue-500 border-b-2 border-blue-200 hover:text-blue-700 font-mono"
+            td.py-3.px-6.whitespace-nowrap = voucher.amount_label
+            td.py-3.px-6
+              .text-gray-900 = voucher.buyer_name
+              .text-xs.text-gray-400 = voucher.buyer_email
+            td.py-3.px-6 = voucher.recipient_name.presence || "—"
+            td.py-3.px-6.whitespace-nowrap
+              = l(voucher.created_at.to_date, format: :short)
+              span.text-xs.text-gray-400.ml-1 = voucher.online? ? "en ligne" : "à l'accueil"
+            td.py-3.px-6.whitespace-nowrap = voucher.expires_on ? l(voucher.expires_on, format: :long) : "—"
+            td.py-3.px-6 = render "gift_vouchers/status_badge", voucher: voucher

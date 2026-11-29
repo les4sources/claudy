@@ -1,0 +1,105 @@
+/ Achat d'un bon cadeau (Michael, 2026-11-29). Une seule page, au tutoiement,
+/ dans l'identité du funnel : montant, pour qui, coordonnées, puis Stripe.
+- content_for :meta_title, "Offrir un bon cadeau"
+- input_class = "mt-1.5 w-full rounded-xl border-bark bg-white text-base text-ink shadow-sm focus:border-forest focus:ring-forest"
+
+- content_for :funnel_hero do
+  .relative.w-full.overflow-hidden(style="height: clamp(11rem, 24vw, 18rem)")
+    = vite_image_tag "images/les-4-sources-tiers-lieu-yvoir-vue-drone.avif",
+        class: "w-full h-full object-cover",
+        alt: "Vue aérienne des 4 Sources : les prés, les étangs et les bâtiments du domaine, à Yvoir"
+    .absolute.inset-x-0.bottom-0.h-24.pointer-events-none(
+      style="background: linear-gradient(to bottom, rgba(247,242,233,0), var(--p-bg))")
+
+div
+  .max-w-2xl.mx-auto.px-4.py-8.md:py-12
+
+    .mb-8.funnel-rise
+      h1.funnel-title Offre un temps aux 4 Sources
+      p.mt-3.text-base.leading-relaxed.text-moss
+        | Une nuit au gîte, une salle pour un projet, une balade avec les ânes, une partie de disc-golf… La personne choisit, quand elle veut, pendant deux ans.
+
+    .funnel-card.p-5.sm:p-8.funnel-rise style="animation-delay:80ms"
+      = form_with url: public_gift_vouchers_path, method: :post,
+          data: { turbo: false, controller: "public--gift-amount" } do
+
+        / ══ Montant ═════════════════════════════════════════════
+        section.mb-9
+          h2.funnel-section-title.flex.items-center.gap-2.mb-4
+            = funnel_icon :sparkles, css_class: "w-5 h-5 text-ember"
+            | Le montant
+
+          .grid.grid-cols-2.sm:grid-cols-5.gap-3
+            - (GiftVoucher::PRESET_AMOUNTS_EUROS.map { |euros| [euros.to_s, GiftVoucher.amount_label(euros * 100)] } + [["other", "Autre"]]).each do |value, label|
+              label.funnel-choice
+                = radio_button_tag "gift_voucher[amount_choice]", value, @amount_choice == value,
+                    id: "gift_voucher_amount_choice_#{value}",
+                    data: { "public--gift-amount-target": "choice", action: "change->public--gift-amount#toggle" }
+                span.funnel-choice__body.justify-center
+                  span.text-lg.font-semibold = label
+
+          div.mt-4(data-public--gift-amount-target="custom")
+            label.funnel-label(for="gift_voucher_custom_amount") Autre montant, en euros
+            = number_field_tag "gift_voucher[custom_amount]", (@amount_choice == "other" ? params.dig(:gift_voucher, :custom_amount) : nil),
+                id: "gift_voucher_custom_amount",
+                min: GiftVoucher::MIN_AMOUNT_EUROS, max: GiftVoucher::MAX_AMOUNT_EUROS, step: 1,
+                inputmode: "numeric",
+                placeholder: "75",
+                data: { "public--gift-amount-target": "input" },
+                class: "#{input_class} sm:max-w-[12rem]"
+            p.funnel-hint.mt-1 = "À partir de #{GiftVoucher::MIN_AMOUNT_EUROS} €."
+
+        / ══ Pour qui ═════════════════════════════════════════════
+        section.mb-9
+          h2.funnel-section-title.flex.items-center.gap-2.mb-4
+            = funnel_icon :leaf, css_class: "w-5 h-5 text-ember"
+            | Pour qui ?
+
+          label.block.mb-5
+            span.funnel-label Le prénom de la personne à qui tu l'offres
+            = text_field_tag "gift_voucher[recipient_name]", @voucher&.recipient_name,
+                id: "gift_voucher_recipient_name", autocapitalize: "words", maxlength: 80,
+                placeholder: "Facultatif",
+                class: input_class
+          label.block
+            span.funnel-label Un petit mot, imprimé sur le bon
+            = text_area_tag "gift_voucher[message]", @voucher&.message, id: "gift_voucher_message", rows: 3, maxlength: 400,
+                placeholder: "Facultatif. Par exemple : « Joyeux Noël ! Pour souffler un peu au vert. »",
+                class: input_class
+
+        / ══ Coordonnées ═════════════════════════════════════════
+        section.mb-8
+          h2.funnel-section-title.flex.items-center.gap-2.mb-4
+            = funnel_icon :users, css_class: "w-5 h-5 text-ember"
+            | Tes coordonnées
+
+          .grid.grid-cols-1.sm:grid-cols-2.gap-4
+            label.block
+              span.funnel-label Ton nom *
+              = text_field_tag "gift_voucher[buyer_name]", @voucher&.buyer_name,
+                  id: "gift_voucher_buyer_name", required: true, autocomplete: "name", autocapitalize: "words",
+                  class: input_class
+            label.block
+              span.funnel-label Ton email *
+              = email_field_tag "gift_voucher[buyer_email]", @voucher&.buyer_email,
+                  id: "gift_voucher_buyer_email", required: true, autocomplete: "email", inputmode: "email",
+                  autocapitalize: "off", spellcheck: "false",
+                  placeholder: "toi@exemple.com",
+                  class: input_class
+          p.funnel-hint.mt-2 On t'envoie le bon à cette adresse, dès le paiement reçu.
+
+        .funnel-next-steps.mb-6(role="note" aria-labelledby="gift-steps-title")
+          p#gift-steps-title.funnel-next-steps__title
+            = funnel_icon :check, css_class: "w-6 h-6 flex-shrink-0"
+            span Comment ça marche
+          ol.funnel-next-steps__list
+            li Tu paies en ligne, par carte.
+            li Tu reçois le bon par email, à imprimer ou à transférer.
+            li La personne donne le code en réservant : un hébergement, une salle, une activité du domaine ou le disc-golf. Le bon peut servir en plusieurs fois.
+
+        button(type="submit" class="funnel-submit-cta w-full inline-flex items-center justify-center gap-2 rounded-xl bg-forest text-sand py-4 text-base font-semibold hover:bg-forest-soft shadow-sm cursor-pointer transition-colors")
+          | Payer et recevoir le bon
+          = funnel_icon :arrow_right, css_class: "w-4 h-4"
+
+        p.funnel-hint.mt-3.text-center
+          = "Valable #{GiftVoucher::VALIDITY_YEARS} ans à partir de l'achat. Pas valable sur les repas, pas remboursable."

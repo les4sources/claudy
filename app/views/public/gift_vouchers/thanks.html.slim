@@ -1,0 +1,28 @@
+/ Retour de Stripe après l'achat d'un bon cadeau.
+- content_for :meta_title, "Merci pour ton bon cadeau"
+div
+  .max-w-2xl.mx-auto.px-4.py-10.md:py-16
+    .funnel-card.p-6.sm:p-10.text-center.funnel-rise
+      - if @voucher.paid?
+        = funnel_icon :check, css_class: "w-10 h-10 mx-auto text-forest", stroke_width: 2
+        h1.funnel-title.mt-4 Merci, ton bon cadeau est prêt
+        p.mt-3.text-base.leading-relaxed.text-moss
+          = "Bon de #{@voucher.amount_label}"
+          - if @voucher.recipient_name.present?
+            = " pour #{@voucher.recipient_name}"
+          = ", valable jusqu'au #{l(@voucher.expires_on, format: :long)}. On te l'a aussi envoyé à #{@voucher.buyer_email}."
+        .mt-8
+          = link_to public_gift_voucher_path(@voucher.token),
+              class: "inline-flex items-center justify-center gap-2 rounded-xl bg-forest text-sand px-6 py-4 text-base font-semibold hover:bg-forest-soft shadow-sm transition-colors" do
+            | Voir et imprimer le bon
+            = funnel_icon :arrow_right, css_class: "w-4 h-4"
+      - else
+        div(data-controller="public--reload")
+          = funnel_icon :sparkles, css_class: "w-10 h-10 mx-auto text-ember", stroke_width: 2
+          h1.funnel-title.mt-4 Merci ! On confirme ton paiement
+          p.mt-3.text-base.leading-relaxed.text-moss
+            = "Ça prend quelques secondes. Cette page s'actualise toute seule, et ton bon part aussi par email à #{@voucher.buyer_email}."
+          p.funnel-hint.mt-6
+            | Tu as fermé le paiement avant la fin ?
+            = " "
+            = link_to "Recommencer l'achat", public_gift_vouchers_path, class: "text-forest underline"

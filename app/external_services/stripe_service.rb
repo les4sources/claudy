@@ -73,7 +73,9 @@ class StripeService
     intent_metadata = {
       "source"     => "Claudy",
       "categorie"  => category.presence || "sejour",
-      "payment_id" => item[:id].to_s
+      # Un bon cadeau n'a pas de `Payment` (sa vente n'est pas une recette) :
+      # sans `item[:id]`, la clé disparaît au lieu de porter une chaîne vide.
+      "payment_id" => item[:id]&.to_s
     }.merge(references.transform_values(&:to_s)).compact
 
     intent_description = ["#{(category.presence || 'sejour').capitalize} Claudy", item[:name]].join(" — ")

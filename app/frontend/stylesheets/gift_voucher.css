@@ -1,0 +1,97 @@
+/* ==========================================================================
+   BON CADEAU À IMPRIMER (Michael, 2026-11-29)
+   Même Design System des 4 Sources que la fiche du bar (bar_sheet.css) :
+   teal #224246 sur blanc, Averia Serif Libre pour le texte, Be Vietnam Pro en
+   capitales pour les étiquettes, surligneur jaune derrière le titre, un aplat
+   de pôle (Accueil) et pas d'ombre sur le papier.
+   Le bon occupe le haut d'un A4 : on l'imprime, on le découpe ou on le plie.
+   Tout est préfixé `.gv-`.
+   ========================================================================== */
+
+.gv-body {
+  --gv-teal: #224246;
+  --gv-ink-2: #4b6265;
+  --gv-paper: #faf6f0;
+  --gv-yellow: #eac20b;
+  --gv-tone: #fbe6e2;
+  --gv-f-d: 'Averia Serif Libre', Georgia, serif;
+  --gv-f-ui: 'Be Vietnam Pro', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  margin: 0;
+  background: var(--gv-paper);
+  color: var(--gv-teal);
+  font-family: var(--gv-f-d);
+  -webkit-font-smoothing: antialiased;
+}
+
+.gv-toolbar {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
+  max-width: 190mm; margin: 0 auto; padding: 20px 16px 16px;
+  font-family: var(--gv-f-ui); font-size: 14px; color: var(--gv-ink-2);
+}
+.gv-print {
+  display: inline-flex; align-items: center; min-height: 44px; padding: 0 22px;
+  border: 0; border-radius: 999px; background: var(--gv-teal); color: #fff;
+  font-family: var(--gv-f-ui); font-size: 14px; font-weight: 700; cursor: pointer;
+}
+.gv-print:hover { background: #2e585d; }
+
+@page { size: A4 portrait; margin: 12mm; }
+
+.gv-card {
+  box-sizing: border-box;
+  display: grid; grid-template-columns: 1fr 62mm; gap: 8mm;
+  width: 186mm; max-width: calc(100vw - 32px); min-height: 118mm; margin: 0 auto 40px; padding: 10mm 11mm;
+  background: #fff; border: 1.5pt solid var(--gv-teal); border-radius: 6mm;
+}
+
+.gv-overline {
+  margin: 0 0 2mm; font-family: var(--gv-f-ui); font-size: 8pt; font-weight: 700;
+  letter-spacing: .12em; text-transform: uppercase; color: var(--gv-ink-2);
+}
+.gv-title { margin: 0; font-size: 26pt; font-weight: 700; line-height: 1.1; }
+.gv-highlight {
+  padding: 0 1.5mm;
+  background: linear-gradient(transparent 68%, var(--gv-yellow) 68%, var(--gv-yellow) 96%, transparent 96%);
+  -webkit-box-decoration-break: clone; box-decoration-break: clone;
+  -webkit-print-color-adjust: exact; print-color-adjust: exact;
+}
+.gv-for { margin: 5mm 0 0; font-size: 15pt; line-height: 1.25; }
+.gv-message {
+  margin: 5mm 0 0; padding-left: 4mm; border-left: 1.5pt solid var(--gv-yellow);
+  font-size: 12pt; font-style: italic; line-height: 1.4; white-space: pre-line;
+}
+.gv-uses { margin: 6mm 0 0; font-size: 10pt; line-height: 1.45; color: var(--gv-ink-2); }
+
+.gv-side {
+  display: flex; flex-direction: column; justify-content: space-between; gap: 6mm;
+  padding: 6mm; border-radius: 4mm; background: var(--gv-tone); text-align: center;
+  -webkit-print-color-adjust: exact; print-color-adjust: exact;
+}
+.gv-mark { display: block; width: 14mm; height: 19mm; margin: 0 auto; object-fit: cover; object-position: left center; mix-blend-mode: multiply; }
+.gv-amount { margin: 0; font-size: 34pt; font-weight: 700; line-height: 1; }
+.gv-label {
+  display: block; margin-bottom: 1.5mm; font-family: var(--gv-f-ui); font-size: 7pt; font-weight: 700;
+  letter-spacing: .1em; text-transform: uppercase; color: var(--gv-ink-2);
+}
+.gv-code {
+  display: block; padding: 2.5mm 1mm; border: 1pt dashed var(--gv-teal); border-radius: 2mm; background: #fff;
+  font-family: var(--gv-f-ui); font-size: 13pt; font-weight: 700; letter-spacing: .06em;
+}
+.gv-validity { margin: 0; font-family: var(--gv-f-ui); font-size: 8.5pt; line-height: 1.35; }
+
+.gv-footer {
+  grid-column: 1 / -1; display: flex; justify-content: space-between; gap: 6mm;
+  padding-top: 4mm; border-top: .6pt solid rgba(34, 66, 70, .38);
+  font-family: var(--gv-f-ui); font-size: 8pt; color: var(--gv-ink-2);
+}
+
+@media (max-width: 640px) {
+  .gv-card { grid-template-columns: 1fr; padding: 24px 20px; }
+  .gv-footer { flex-direction: column; gap: 4px; }
+}
+
+@media print {
+  .gv-body { background: #fff; }
+  .gv-toolbar { display: none; }
+  .gv-card { margin: 0 auto; max-width: none; }
+}

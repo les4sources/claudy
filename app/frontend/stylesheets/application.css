@@ -52,6 +52,8 @@
 @import 'documents.css';
 /* Fiche du bar à imprimer (Catalogue), au Design System des 4 Sources. */
 @import 'bar_sheet.css';
+/* Bon cadeau à imprimer, même Design System. */
+@import 'gift_voucher.css';
 
 /* --- Averia Serif Libre ---------------------------------------------------
    PLACÉ APRÈS LES @import : en CSS, `@import` doit précéder toute autre règle.

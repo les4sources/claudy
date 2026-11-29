@@ -77,6 +77,11 @@ Rails.application.routes.draw do
   resources :coworking_packs, only: [:index, :show, :new, :create, :destroy] do
     resources :coworking_reservations, only: [:create, :destroy]
   end
+  # Bons cadeaux (Michael, 2026-11-29) : la liste de l'équipe, la vente à
+  # l'accueil et le virement reçu. La vente en ligne vit sous /bons-cadeaux.
+  resources :gift_vouchers, only: [:index, :show, :new, :create, :destroy] do
+    patch :mark_paid, on: :member
+  end
   resources :decisions
   # Le Guide des 4 Sources (Michael, 2026-10-19) : le manuel interne, lu par
   # tous les rôles. Écrire (chapitres, pages, retour à une version) demande
@@ -1031,6 +1036,13 @@ Rails.application.routes.draw do
   # les 39 images dans CHAQUE /reservation/composer alourdissait la page pour
   # tout le monde et faisait passer la suite de tests de 38 s à 2 min 23.
   get  "reservation/gite/:slug/photos", to: "public/reservations#lodging_photos", as: :public_reservation_lodging_photos
+
+  # Bons cadeaux (Michael, 2026-11-29) — page publique d'achat, retour de
+  # Stripe, et le bon lui-même à imprimer (par jeton, sans compte).
+  get  "bons-cadeaux",               to: "public/gift_vouchers#new",    as: :public_gift_vouchers
+  post "bons-cadeaux",               to: "public/gift_vouchers#create"
+  get  "bons-cadeaux/:token/merci",  to: "public/gift_vouchers#thanks", as: :public_gift_voucher_thanks
+  get  "bon-cadeau/:token",          to: "public/gift_vouchers#show",   as: :public_gift_voucher
 
   # Page client du séjour-composite (epic #26, Phase 1) — jeton, sans Devise.
   # Route à la racine (et non sous /public) : c'est l'URL envoyée aux clients et

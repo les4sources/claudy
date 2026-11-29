@@ -1,0 +1,10 @@
+- content_for :meta_title, "Bon cadeau"
+div
+  .max-w-2xl.mx-auto.px-4.py-10.md:py-16
+    .funnel-card.p-6.sm:p-10.text-center
+      h1.funnel-title Ce bon cadeau n'est pas disponible
+      p.mt-3.text-base.leading-relaxed.text-moss
+        | Son paiement n'est pas encore confirmé, ou il a été annulé. Si tu viens de payer, attends une minute et recharge la page. Sinon, écris-nous à
+        = " "
+        = mail_to ReservationMailer::TEAM_EMAIL, nil, class: "text-forest underline"
+        | .
