@@ -19,9 +19,19 @@ module Finance
 
     Line = Struct.new(:category, :label, :amount_cents, :general_account, :team, keyword_init: true)
 
-    def initialize(stay:, amount_cents:)
+    # `gift_voucher: true` ventile l'utilisation d'un bon cadeau (Michael,
+    # 2026-11-29) : un bon ne paie jamais les repas, ils sortent des poids.
+    def initialize(stay:, amount_cents:, gift_voucher: false)
       @stay = stay
       @amount_cents = amount_cents.to_i
+      @gift_voucher = gift_voucher
+    end
+
+    # La clé de ventilation d'une ligne, telle que la garde une utilisation de
+    # bon (`GiftVoucherRedemption#ventilation`) : la nature, et le compte pour
+    # les services annexes, qui en ont plusieurs.
+    def self.coverage_key(category, general_account)
+      category == "services" ? "services:#{general_account&.id}" : category.to_s
     end
 
     def run
@@ -50,6 +60,8 @@ module Finance
       # recette, elle prend tout : il n'y a rien à répartir.
       poids = single_nature_weights if poids.values.sum <= 0 && services.empty?
       poids = poids.merge(services)
+      poids = poids.except("meals") if @gift_voucher
+      poids = minus_gift_voucher_coverage(poids)
       if poids.values.sum <= 0
         raise EmptyQuote,
               "Le devis reconstruit du séjour ##{@stay.id} est vide, et sa composition ne porte aucun prix " \
@@ -143,6 +155,28 @@ module Finance
         cle = ligne.general_account ? ["services", ligne.general_account] : "services"
         poids[cle] += ligne.amount_cents.to_i
       end.reject { |_cle, montant| montant <= 0 }
+    end
+
+    # Ce que les bons cadeaux ont déjà payé sur ce séjour, nature par nature,
+    # ne se paie pas deux fois : l'argent reçu ensuite se répartit sur ce qui
+    # reste (les repas, typiquement). Les poids sont des proportions : si plus
+    # rien ne reste, on garde les proportions d'origine plutôt que de bloquer.
+    def minus_gift_voucher_coverage(poids)
+      couvert = gift_voucher_coverage
+      return poids if couvert.empty?
+
+      reste = poids.to_h do |cle, montant|
+        nature, compte = cle.is_a?(Array) ? cle : [cle, nil]
+        compte ||= mappings[nature]&.general_account
+        [cle, [montant - couvert.fetch(self.class.coverage_key(nature, compte), 0), 0].max]
+      end
+      reste.values.sum.positive? ? reste.reject { |_cle, montant| montant <= 0 } : poids
+    end
+
+    def gift_voucher_coverage
+      @stay.gift_voucher_redemptions.each_with_object(Hash.new(0)) do |utilisation, total|
+        utilisation.ventilation.each { |cle, montant| total[cle] += montant.to_i }
+      end
     end
 
     def mappings

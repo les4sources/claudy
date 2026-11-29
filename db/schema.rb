@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_29_200000) do
+ActiveRecord::Schema[8.1].define(version: 2026_11_30_090000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "citext"
   enable_extension "pg_catalog.plpgsql"
@@ -1299,6 +1299,28 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_29_200000) do
     t.index ["code"], name: "index_general_accounts_on_code", unique: true
     t.index ["deleted_at"], name: "index_general_accounts_on_deleted_at"
     t.index ["klass"], name: "index_general_accounts_on_klass"
+  end
+
+  create_table "gift_voucher_redemptions", force: :cascade do |t|
+    t.bigint "gift_voucher_id", null: false
+    t.bigint "stay_id"
+    t.bigint "coworking_pack_id"
+    t.uuid "payment_id"
+    t.bigint "journal_entry_id"
+    t.bigint "user_id"
+    t.integer "amount_cents", null: false
+    t.date "redeemed_on", null: false
+    t.jsonb "ventilation", default: {}, null: false
+    t.datetime "deleted_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["coworking_pack_id"], name: "index_gift_voucher_redemptions_on_coworking_pack_id"
+    t.index ["deleted_at"], name: "index_gift_voucher_redemptions_on_deleted_at"
+    t.index ["gift_voucher_id"], name: "index_gift_voucher_redemptions_on_gift_voucher_id"
+    t.index ["journal_entry_id"], name: "index_gift_voucher_redemptions_on_journal_entry_id"
+    t.index ["payment_id"], name: "index_gift_voucher_redemptions_on_payment_id"
+    t.index ["stay_id"], name: "index_gift_voucher_redemptions_on_stay_id"
+    t.index ["user_id"], name: "index_gift_voucher_redemptions_on_user_id"
   end
 
   create_table "gift_vouchers", force: :cascade do |t|
@@ -3105,6 +3127,11 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_29_200000) do
   add_foreign_key "gathering_teams", "gatherings"
   add_foreign_key "gathering_teams", "teams"
   add_foreign_key "gatherings", "gathering_categories"
+  add_foreign_key "gift_voucher_redemptions", "coworking_packs"
+  add_foreign_key "gift_voucher_redemptions", "gift_vouchers"
+  add_foreign_key "gift_voucher_redemptions", "journal_entries"
+  add_foreign_key "gift_voucher_redemptions", "stays"
+  add_foreign_key "gift_voucher_redemptions", "users"
   add_foreign_key "guide_page_revisions", "guide_pages"
   add_foreign_key "guide_page_revisions", "users"
   add_foreign_key "guide_pages", "guide_chapters"

@@ -76,6 +76,7 @@ Rails.application.routes.draw do
   # journées achetés par un client, journées posées dans la limite des crédits.
   resources :coworking_packs, only: [:index, :show, :new, :create, :destroy] do
     resources :coworking_reservations, only: [:create, :destroy]
+    resources :gift_voucher_redemptions, only: [:create, :destroy]
   end
   # Bons cadeaux (Michael, 2026-11-29) : la liste de l'équipe, la vente à
   # l'accueil et le virement reçu. La vente en ligne vit sous /bons-cadeaux.
@@ -934,6 +935,8 @@ Rails.application.routes.draw do
     # modale. Le paiement porte TOUJOURS le séjour dans l'URL — jamais un paiement
     # sans séjour d'attache. URLs admin en anglais.
     resources :payments, only: [:create, :update, :destroy], controller: "stay_payments"
+    # Payer avec un bon cadeau (Michael, 2026-11-29, lot 2).
+    resources :gift_voucher_redemptions, only: [:create, :destroy]
     # Pizza Party privées payées sur Tranches de Vie (issue #339) : rattachement
     # manuel depuis la fiche séjour, lecture seule de l'API de l'autre app.
     resources :party_reservations, only: [:index, :create, :update, :destroy], controller: "stay_party_reservations" do

@@ -29,9 +29,14 @@ article.gv-card
       span.gv-label Ton code
       span.gv-code = @voucher.code
     p.gv-validity
-      - if @voucher.expired?
+      - if @voucher.status == "used"
+        | Ce bon a été entièrement utilisé. Merci !
+      - elsif @voucher.expired?
         = "Ce bon a expiré le #{l(@voucher.expires_on, format: :long)}."
       - else
+        - if @voucher.used_cents.positive?
+          = "Reste à utiliser : #{@voucher.balance_label}"
+          br
         = "Valable jusqu'au #{l(@voucher.expires_on, format: :long)}"
 
   footer.gv-footer

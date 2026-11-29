@@ -35,6 +35,8 @@ module Mcp
       Tools::Sejours::ServicesAnnexesSejour,
       Tools::Sejours::EnregistrerPaiementSejour,
       Tools::Sejours::ModifierPaiementSejour,
+      Tools::Sejours::BonsCadeaux,
+      Tools::Sejours::UtiliserBonCadeau,
       Tools::Sejours::SupprimerSejour,
       Tools::Sejours::ModifierClient,
       Tools::Activites::ChercherActivites,
