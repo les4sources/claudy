@@ -53,6 +53,7 @@ Rails.application.routes.draw do
     end
     member do
       patch :update_report
+      patch :update_notes
       get :notes
     end
     resources :agenda_items, except: [:index, :show] do

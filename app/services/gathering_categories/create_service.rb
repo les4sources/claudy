@@ -30,7 +30,11 @@ module GatheringCategories
           :name,
           :color,
           :default_start_time,
-          :default_duration_minutes
+          :default_duration_minutes,
+          :agenda_enabled,
+          :actions_enabled,
+          :notes_enabled,
+          :report_enabled
         )
     end
   end

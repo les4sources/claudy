@@ -40,3 +40,17 @@
                 = "#{@gathering_category.default_duration_minutes} minutes"
               - else
                 span.italic.text-gray-400 variable
+          .px-4.py-5.sm:grid.sm:grid-cols-3.sm:gap-4.sm:px-6.bg-gray-50
+            dt.text-sm.font-medium.text-gray-500
+              | Options
+            dd.mt-1.text-sm.text-gray-900.sm:col-span-2.sm:mt-0
+              ul.space-y-2
+                - GatheringCategory::OPTIONS.each do |key, option|
+                  - on = @gathering_category.option_enabled?(key)
+                  li.flex.items-start.gap-2
+                    span.mt-0.5.shrink-0.inline-flex.h-4.w-4.items-center.justify-center.rounded-full.text-xs.font-semibold(class=(on ? "bg-emerald-100 text-emerald-700" : "bg-gray-100 text-gray-400"))
+                      = on ? "✓" : "–"
+                    div
+                      span(class=(on ? "font-medium text-gray-900" : "text-gray-400 line-through")) = option[:label]
+                      - if on
+                        .text-xs.text-gray-500 = option[:hint]

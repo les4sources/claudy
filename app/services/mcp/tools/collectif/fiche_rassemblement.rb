@@ -10,12 +10,13 @@ module Mcp
              title: "Fiche d'un rassemblement",
              description: "Le détail d'un rassemblement : ordre du jour par liste (informations, triage, décisions, " \
                           "atelier) avec auteur, porteur, état et notes prises en réunion ; actions décidées et qui les " \
-                          "porte ; décisions rattachées ; notes de préparation ; compte rendu ; commentaires.",
+                          "porte ; décisions rattachées ; notes ; compte rendu ; commentaires. Dit aussi quelles " \
+                          "options le type de rassemblement active (ordre du jour, actions, notes, compte rendu).",
              schema: { properties: { rassemblement: RASSEMBLEMENT }, required: %w[rassemblement] }
 
         def call(arguments)
           g = rassemblement!(arguments["rassemblement"])
-          [ligne_rassemblement(g), texte_bloc("Notes de préparation", g.notes), odj(g), actions(g), decisions(g),
+          [ligne_rassemblement(g), options_rassemblement(g), texte_bloc("Notes", g.notes), odj(g), actions(g), decisions(g),
            texte_bloc("Compte rendu", g.report), commentaires(g)].compact.join("\n\n")
         end
 

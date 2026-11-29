@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_12_170000) do
+ActiveRecord::Schema[8.1].define(version: 2026_11_29_100000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "citext"
   enable_extension "pg_catalog.plpgsql"
@@ -1249,12 +1249,16 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_12_170000) do
   end
 
   create_table "gathering_categories", force: :cascade do |t|
+    t.boolean "actions_enabled", default: true, null: false
+    t.boolean "agenda_enabled", default: true, null: false
     t.string "color", null: false
     t.datetime "created_at", null: false
     t.integer "default_duration_minutes"
     t.time "default_start_time"
     t.datetime "deleted_at"
     t.string "name", null: false
+    t.boolean "notes_enabled", default: true, null: false
+    t.boolean "report_enabled", default: true, null: false
     t.datetime "updated_at", null: false
   end
 
