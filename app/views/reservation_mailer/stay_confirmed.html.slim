@@ -74,13 +74,15 @@ p
       Vous pouvez le payer en ligne depuis votre page de réservation, ou sur place à
       votre arrivée.
 
-h3 Pains et Pizza Party au four à bois
-p
-  | Notre boulangerie-épicerie Tranches de Vie prépare votre arrivée : pain au
-    levain et produits du coin à pré-commander, et la possibilité de réserver
-    une Pizza Party privée au four à bois.
-p
-  = link_to "Commander sur Tranches de Vie", "https://tranchesdevie.les4sources.be"
+/ Suspendu tant que `PublicFoodOffer` est masqué (Michael, 2026-11-30).
+- if PublicFoodOffer.visible?
+  h3 Pains et Pizza Party au four à bois
+  p
+    | Notre boulangerie-épicerie Tranches de Vie prépare votre arrivée : pain au
+      levain et produits du coin à pré-commander, et la possibilité de réserver
+      une Pizza Party privée au four à bois.
+  p
+    = link_to "Commander sur Tranches de Vie", "https://tranchesdevie.les4sources.be"
 
 p
   | Si vous constatez une erreur ou qu'un détail a changé, écrivez-nous ou

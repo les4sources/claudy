@@ -240,7 +240,9 @@ module Reservations
       # faut alors que des dates (le séjour n'a rien d'autre pour se situer).
       # Le funnel public, lui, exige toujours quelque chose à réserver.
       unless bookable_content?
-        raise_invalid("Veuillez choisir un hébergement, un espace, une activité ou un repas.") unless @admin
+        unless @admin
+          raise_invalid(PublicFoodOffer.visible? ? "Veuillez choisir un hébergement, un espace, une activité ou un repas." : "Veuillez choisir un hébergement, un espace ou une activité.")
+        end
         raise_invalid("Veuillez choisir les dates du séjour.") unless empty_stay_dates?(draft)
       end
       raise_invalid("Veuillez indiquer si vous venez avec un animal (champ obligatoire).") if draft.dogs_count.nil?

@@ -37,6 +37,16 @@ RSpec.describe "Paramètres > Cuisine", type: :request do
     expect(Kitchen::Config.coordinator_email).to eq("accueil@les4sources.be")
   end
 
+  it "montre ou masque repas, pain et épicerie au grand public" do
+    expect(PublicFoodOffer.visible?).to be(false)
+
+    patch kitchen_settings_path, params: { kitchen: { public_food_offer: "1" } }
+    expect(PublicFoodOffer.visible?).to be(true)
+
+    patch kitchen_settings_path, params: { kitchen: { public_food_offer: "0" } }
+    expect(PublicFoodOffer.visible?).to be(false)
+  end
+
   it "relit les valeurs enregistrées à la réouverture" do
     patch kitchen_settings_path, params: {
       kitchen: { repas: { enabled: "1", default_human_id: steph.id, max_people: "30", lead_days: "10" },

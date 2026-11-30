@@ -184,7 +184,15 @@ RSpec.describe ReservationMailer, type: :mailer do
       expect(html).to include("à confirmer")
     end
 
-    it "renvoie vers Tranches de Vie pour le pain et la Pizza Party" do
+    it "ne parle ni de pain ni de Pizza Party tant que l'offre est masquée au public" do
+      [mail.html_part.body.decoded, mail.text_part.body.decoded].each do |body|
+        expect(body).not_to include("tranchesdevie.les4sources.be")
+        expect(body).not_to include("Pains et Pizza Party")
+      end
+    end
+
+    it "renvoie vers Tranches de Vie pour le pain et la Pizza Party quand l'offre est montrée" do
+      PublicFoodOffer.set_visible(true)
       html = mail.html_part.body.decoded
       text = mail.text_part.body.decoded
 

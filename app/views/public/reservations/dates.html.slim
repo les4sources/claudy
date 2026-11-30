@@ -149,7 +149,10 @@ div(data-controller="public--avail-modal")
             | De quoi avez-vous envie ?
           p.funnel-hint.mb-4 Facultatif — cochez ce qui vous tente, tout reste ajustable à l'étape suivante.
           .grid.grid-cols-1.sm:grid-cols-2.gap-3
-            - [["gite", :house, "Gîte pour groupe"], ["salles", :hall, "Salles et cuisine pro"], ["camping", :tent, "Espace camping"], ["van", :van, "Espace van"], ["repas", :utensils, "Repas"], ["activites", :leaf, "Activités"]].each do |token, icon, label_text|
+            / « Repas » suspendu face au public tant que `PublicFoodOffer` est masqué.
+            - needs_choices = [["gite", :house, "Gîte pour groupe"], ["salles", :hall, "Salles et cuisine pro"], ["camping", :tent, "Espace camping"], ["van", :van, "Espace van"], ["repas", :utensils, "Repas"], ["activites", :leaf, "Activités"]]
+            - needs_choices = needs_choices.reject { |token, *| token == "repas" } if PublicFoodOffer.hidden?
+            - needs_choices.each do |token, icon, label_text|
               label.funnel-choice
                 input(type="checkbox" name="reservation[needs][]" value=token checked=@draft.needs.include?(token))
                 span.funnel-choice__body

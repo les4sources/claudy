@@ -24,14 +24,21 @@ RSpec.describe "Public::Reservations — needs & spaces_note", type: :request do
   end
 
   describe "étape 1 — cards de besoins (feature 5)" do
-    it "affiche les 6 cards cochables" do
+    it "affiche les 5 cards cochables, sans « Repas » tant que l'offre est masquée au public" do
       get "/reservation/sejour"
       expect(response).to have_http_status(:ok)
       expect(response.body).to include('name="reservation[needs][]"')
       ["Gîte pour groupe", "Salles et cuisine pro", "Espace camping",
-       "Espace van", "Repas", "Activités"].each do |label|
+       "Espace van", "Activités"].each do |label|
         expect(response.body).to include(label)
       end
+      expect(response.body).not_to include('value="repas"')
+    end
+
+    it "remet la card « Repas » quand l'offre est montrée" do
+      PublicFoodOffer.set_visible(true)
+      get "/reservation/sejour"
+      expect(response.body).to include('value="repas"')
     end
   end
 
