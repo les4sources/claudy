@@ -152,7 +152,7 @@ module Pricing
     # et au Grand-Duc. La Hulotte n'a pas de poêle — elle n'affiche rien. Jamais
     # une ligne de prix ni un champ de saisie : c'est une information.
     LODGINGS_WITH_FIREWOOD = ["La Chevêche", "Le Grand-Duc"].freeze
-    FIREWOOD_NOTICE = "Brouette de bûches incluse".freeze
+    FIREWOOD_NOTICE = "Une brouette de bûches incluse, les suivantes à 10 €".freeze
 
     # Van / camping-car : forfait/nuit/véhicule.
     VAN_PER_NIGHT_CENTS = 1_500 # 15 €/nuit
@@ -270,9 +270,10 @@ module Pricing
       "apero"         => 500    # provisoire, à ajuster dans Paramètres > Tarifs
     }.freeze
 
-    # Pizza Party : forfait + €/pers (40 € allumage + 7 €/pers patons).
+    # Pizza Party : forfait + €/pâton (40 € allumage + 5 € par pâton, un pâton par
+    # personne). Prix du site confirmé par Michael le 2026-11-30.
     PIZZA_PARTY_BASE_CENTS = 4_000
-    PIZZA_PARTY_PER_PERSON_CENTS = 700
+    PIZZA_PARTY_PER_PERSON_CENTS = 500
 
     # Part d'un événement qui revient à ses organisateurs, une fois les frais
     # fixes déduits (epic #245). 70 % par défaut, mais le taux est PAR

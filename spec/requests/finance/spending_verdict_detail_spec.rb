@@ -6,6 +6,7 @@ require Rails.root.join("spec/support/finance_builders")
 # l'encart.
 RSpec.describe "Comptabilité > Peut-on dépenser ? > détail", type: :request do
   include FinanceBuilders
+  include ActiveSupport::Testing::TimeHelpers
 
   let(:user) { User.create!(email: "compta-verdict@les4sources.be", password: "password123") }
   let!(:entity) { build_legal_entity(name: "Fondation Les 4 Sources") }
@@ -83,15 +84,19 @@ RSpec.describe "Comptabilité > Peut-on dépenser ? > détail", type: :request d
   end
 
   it "détaille les dettes et litiges qui tombent après l'horizon" do
-    dette = Liability.create!(legal_entity: entity, label: "Taxe d'hébergement", retained_cents: 1_200_000,
-                              expected_on: Date.current + 30, installments: 6)
+    # Date figée : en fin de mois, la 3e mensualité (le 30 tombe au 28 février)
+    # entre pile dans l'horizon de 90 jours et le décompte passe de 4 à 3.
+    travel_to Time.zone.local(2026, 11, 15, 10) do
+      dette = Liability.create!(legal_entity: entity, label: "Taxe d'hébergement", retained_cents: 1_200_000,
+                                expected_on: Date.current + 30, installments: 6)
 
-    html = frame_get("liabilities_later")
+      html = frame_get("liabilities_later")
 
-    ligne = html.at_css("tr[data-liability-id='#{dette.id}']")
-    expect(ligne.text).to include("Taxe d'hébergement", "4 mensualités")
-    expect(ligne.at_css("a")["data-turbo-frame"]).to eq("_top")
-    expect(verdict.liabilities_later_cents).to eq(800_000)
+      ligne = html.at_css("tr[data-liability-id='#{dette.id}']")
+      expect(ligne.text).to include("Taxe d'hébergement", "4 mensualités")
+      expect(ligne.at_css("a")["data-turbo-frame"]).to eq("_top")
+      expect(verdict.liabilities_later_cents).to eq(800_000)
+    end
   end
 
   it "détaille les prêts à rendre, sans les prêts à long terme" do
