@@ -6,6 +6,7 @@ require Rails.root.join("spec/support/finance_builders")
 # l'encart.
 RSpec.describe "Comptabilité > Peut-on dépenser ? > détail", type: :request do
   include FinanceBuilders
+  include ActiveSupport::Testing::TimeHelpers
 
   let(:user) { User.create!(email: "compta-verdict@les4sources.be", password: "password123") }
   let!(:entity) { build_legal_entity(name: "Fondation Les 4 Sources") }
