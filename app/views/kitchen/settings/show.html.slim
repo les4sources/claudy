@@ -39,6 +39,16 @@
             = number_field_tag "kitchen[#{key}][lead_days]", Kitchen::Config.lead_days(key), min: 0, placeholder: "Aucun", class: "mt-1 w-full rounded-md border-gray-300 shadow-sm sm:text-sm"
             p.mt-1.text-xs.text-gray-400 En deçà, un avertissement à la saisie.
 
+    / Repas, pain et épicerie face au grand public (Michael, 2026-11-30) :
+      masqués par défaut, le temps de suspendre cette communication.
+    section.bg-white.rounded-2xl.ring-1.ring-gray-200.px-5.py-4
+      label.flex.items-start.gap-3.cursor-pointer
+        = hidden_field_tag "kitchen[public_food_offer]", "0", id: nil
+        = check_box_tag "kitchen[public_food_offer]", "1", PublicFoodOffer.visible?, class: "mt-0.5 h-4 w-4 rounded border-gray-300 text-4s-main focus:ring-4s-main"
+        span
+          span.block.text-sm.font-medium.text-gray-700 Montrer les repas, le pain et l'épicerie au grand public
+          span.mt-0.5.block.text-sm.text-gray-500 Dans le formulaire de réservation en ligne et l'email de confirmation. Décoché, rien n'en parle ; les pages séjour des clients ne changent pas.
+
     section.bg-white.rounded-2xl.ring-1.ring-gray-200.px-5.py-4
       = label_tag "kitchen[coordinator_email]", "Email de coordination", class: "block text-sm font-medium text-gray-700"
       p.mt-0.5.text-sm.text-gray-500 Prévenu quand la cuisine refuse une demande ou se désiste.

@@ -174,7 +174,7 @@ RSpec.describe Reservations::Builder do
 
         expect(builder.run).to be(false)
         # Issue #80 : message élargi (hébergement / espace / activité / repas).
-        expect(builder.error_message).to match(/hébergement, un espace, une activité ou un repas/i)
+        expect(builder.error_message).to match(/hébergement, un espace ou une activité/i)
       end
     end
   end

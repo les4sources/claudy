@@ -41,7 +41,7 @@ div(data-controller="public--avail-modal")
       = form_with url: public_reservation_quote_path, method: :post,
           class: "space-y-6",
           data: { controller: "public--needs",
-                  "public--needs-selected-value": @draft.needs.to_json,
+                  "public--needs-selected-value": (PublicFoodOffer.hidden? ? @draft.needs - ["repas"] : @draft.needs).to_json,
                   "public--reservation-quote-target": "form",
                   action: "change->public--reservation-quote#refresh" } do |f|
 
@@ -57,7 +57,9 @@ div(data-controller="public--avail-modal")
         .rounded-2xl.border.border-bark.bg-white.p-4.sm:p-5(data-public--needs-target="addZone")
           p.text-base.font-semibold.text-ink.mb-3 Votre réservation comprend
           .flex.flex-wrap.gap-2
-            - [["gite", :house, "Gîte"], ["salles", :hall, "Salles & cuisine"], ["camping", :tent, "Camping"], ["van", :van, "Van"], ["repas", :utensils, "Repas"], ["activites", :leaf, "Activités"]].each do |token, icon, label_text|
+            - need_chips = [["gite", :house, "Gîte"], ["salles", :hall, "Salles & cuisine"], ["camping", :tent, "Camping"], ["van", :van, "Van"], ["repas", :utensils, "Repas"], ["activites", :leaf, "Activités"]]
+            - need_chips = need_chips.reject { |token, *| token == "repas" } if PublicFoodOffer.hidden?
+            - need_chips.each do |token, icon, label_text|
               button(type="button" data-needs-add-token=token aria-pressed="false" data-action="click->public--needs#add" class="funnel-need-chip")
                 span.funnel-need-chip__icon
                   = funnel_icon icon, css_class: "w-5 h-5"
@@ -79,32 +81,34 @@ div(data-controller="public--avail-modal")
         / ── Repas & pain (feature 5 : bloc du besoin « repas ») ─
         / Trois offres distinctes (Michael, 2026-10-03) : repas sur demande,
         / pain de Tranches de Vie commandé en ligne, épicerie sur place.
-        .bg-white.rounded-2xl.shadow-sm.border.border-bark.p-5.sm:p-6(data-needs-block="repas")
-          h2.funnel-section-title.flex.items-center.gap-2.mb-4
-            = funnel_icon :utensils, css_class: "w-5 h-5 text-ember flex-shrink-0"
-            | Repas & pain
-          .grid.grid-cols-1.md:grid-cols-3.gap-3
-            .funnel-offer
-              span.funnel-offer__icon
-                = funnel_icon :utensils, css_class: "w-5 h-5"
-              h3.text-base.font-semibold.text-ink Repas sur demande
-              p.text-base.text-moss.mt-1 15 € par personne, selon disponibilité.
-              p.text-sm.text-moss.mt-2
-                | Écrivez-nous à
-                =< link_to "sejours@les4sources.be", "mailto:sejours@les4sources.be", class: "text-forest underline underline-offset-2"
-            .funnel-offer
-              span.funnel-offer__icon
-                = funnel_icon :bread, css_class: "w-5 h-5"
-              h3.text-base.font-semibold.text-ink Pain au levain
-              p.text-base.text-moss.mt-1 Cuit au feu de bois, à commander en ligne chez Tranches de Vie.
-              = link_to "https://tranchesdevie.les4sources.be", target: "_blank", rel: "noopener", class: "mt-2 inline-flex items-center gap-1.5 text-sm font-semibold text-forest underline underline-offset-2" do
-                | Commander mon pain
-                = funnel_icon :arrow_right, css_class: "w-4 h-4"
-            .funnel-offer
-              span.funnel-offer__icon
-                = funnel_icon :basket, css_class: "w-5 h-5"
-              h3.text-base.font-semibold.text-ink Épicerie sur place
-              p.text-base.text-moss.mt-1 Produits en vrac, jus de pomme et tout le nécessaire pour le petit déjeuner.
+        / Suspendues face au public tant que `PublicFoodOffer` est masqué.
+        - if PublicFoodOffer.visible?
+          .bg-white.rounded-2xl.shadow-sm.border.border-bark.p-5.sm:p-6(data-needs-block="repas")
+            h2.funnel-section-title.flex.items-center.gap-2.mb-4
+              = funnel_icon :utensils, css_class: "w-5 h-5 text-ember flex-shrink-0"
+              | Repas & pain
+            .grid.grid-cols-1.md:grid-cols-3.gap-3
+              .funnel-offer
+                span.funnel-offer__icon
+                  = funnel_icon :utensils, css_class: "w-5 h-5"
+                h3.text-base.font-semibold.text-ink Repas sur demande
+                p.text-base.text-moss.mt-1 15 € par personne, selon disponibilité.
+                p.text-sm.text-moss.mt-2
+                  | Écrivez-nous à
+                  =< link_to "sejours@les4sources.be", "mailto:sejours@les4sources.be", class: "text-forest underline underline-offset-2"
+              .funnel-offer
+                span.funnel-offer__icon
+                  = funnel_icon :bread, css_class: "w-5 h-5"
+                h3.text-base.font-semibold.text-ink Pain au levain
+                p.text-base.text-moss.mt-1 Cuit au feu de bois, à commander en ligne chez Tranches de Vie.
+                = link_to "https://tranchesdevie.les4sources.be", target: "_blank", rel: "noopener", class: "mt-2 inline-flex items-center gap-1.5 text-sm font-semibold text-forest underline underline-offset-2" do
+                  | Commander mon pain
+                  = funnel_icon :arrow_right, css_class: "w-4 h-4"
+              .funnel-offer
+                span.funnel-offer__icon
+                  = funnel_icon :basket, css_class: "w-5 h-5"
+                h3.text-base.font-semibold.text-ink Épicerie sur place
+                p.text-base.text-moss.mt-1 Produits en vrac, jus de pomme et tout le nécessaire pour le petit déjeuner.
 
         / ── Activités ───────────────────────────────────────
         / Le module Activités de Claudy n'est pas encore ouvert au public
@@ -137,14 +141,16 @@ div(data-controller="public--avail-modal")
 
     / ── Infos complémentaires ────────────────────────────────
     / « Nuitée individuelle » retirée (Michael, 2026-10-03), comme à l'étape 1.
+    / « Pré-commande pain » suspendue face au public avec `PublicFoodOffer`.
     .mt-8.grid.grid-cols-1.sm:grid-cols-2.gap-4
 
-      .funnel-card.p-5
-        h3.text-base.font-semibold.text-ink.mb-1.flex.items-center.gap-2
-          = funnel_icon :bread, css_class: "w-5 h-5 text-ember flex-shrink-0"
-          span Pré-commande pain
-        p.text-base.text-moss.mb-2 Pains au levain disponibles pour votre arrivée.
-        = link_to "Commander sur Tranches de Vie", "https://tranchesdevie.les4sources.be", target: "_blank", rel: "noopener", class: "text-forest font-semibold underline underline-offset-2 text-sm"
+      - if PublicFoodOffer.visible?
+        .funnel-card.p-5
+          h3.text-base.font-semibold.text-ink.mb-1.flex.items-center.gap-2
+            = funnel_icon :bread, css_class: "w-5 h-5 text-ember flex-shrink-0"
+            span Pré-commande pain
+          p.text-base.text-moss.mb-2 Pains au levain disponibles pour votre arrivée.
+          = link_to "Commander sur Tranches de Vie", "https://tranchesdevie.les4sources.be", target: "_blank", rel: "noopener", class: "text-forest font-semibold underline underline-offset-2 text-sm"
 
       .funnel-card.p-5
         h3.text-base.font-semibold.text-ink.mb-1.flex.items-center.gap-2

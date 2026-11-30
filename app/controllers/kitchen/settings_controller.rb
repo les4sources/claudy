@@ -21,6 +21,10 @@ module Kitchen
         end
       end
       Setting.set("kitchen.coordinator_email", params.dig(:kitchen, :coordinator_email).to_s.strip)
+      # Absent du formulaire (ancien onglet ouvert) = on ne touche à rien.
+      if params.dig(:kitchen, :public_food_offer)
+        PublicFoodOffer.set_visible(params.dig(:kitchen, :public_food_offer) == "1")
+      end
       Setting.set(Kitchen::Config::EXPENSE_ACCOUNTS_KEY, submitted_expense_account_ids.join(","))
 
       redirect_to kitchen_settings_path, notice: "Les paramètres de la cuisine ont été enregistrés."

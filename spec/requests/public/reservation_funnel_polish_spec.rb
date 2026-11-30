@@ -48,7 +48,18 @@ RSpec.describe "Public::Reservations — finitions du funnel", type: :request do
     expect(grille).not_to match(/dès\s+\d+\s*€\/nuit/)
   end
 
-  it "affiche les trois offres « Repas & pain » et le catalogue des activités" do
+  it "masque repas, pain et épicerie au public par défaut (Michael, 2026-11-30)" do
+    compose
+    expect(response.body).not_to include("Repas sur demande")
+    expect(response.body).not_to include("Épicerie sur place")
+    expect(response.body).not_to include("Pré-commande pain")
+    expect(response.body).not_to include("tranchesdevie.les4sources.be")
+    expect(response.body).not_to include('data-needs-add-token="repas"')
+    expect(response.body).to include('name="reservation[activities_note]"')
+  end
+
+  it "affiche les trois offres « Repas & pain » et le catalogue des activités quand l'offre est montrée" do
+    PublicFoodOffer.set_visible(true)
     compose
     expect(response.body).to include("Repas sur demande")
     expect(response.body).to include("15 € par personne")
