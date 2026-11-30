@@ -232,9 +232,9 @@ RSpec.describe PricingModel do
       expect(quote.total_cents).to eq(15_000)
     end
 
-    it "forfait + €/pers (Pizza Party) — 40 € + 8 pers × 7 € = 96 €" do
+    it "forfait + €/pers (Pizza Party) — 40 € + 8 pers × 5 € = 80 €" do
       quote = described_class.quote(draft(pizza_parties: [{ people: 8 }]))
-      expect(quote.total_cents).to eq(9_600)
+      expect(quote.total_cents).to eq(8_000)
     end
 
     it "compose plusieurs structures dans un même devis" do
