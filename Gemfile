@@ -55,12 +55,14 @@ gem "bootsnap", require: false
 # gem "sassc-rails"
 
 # Use Active Storage variants [https://guides.rubyonrails.org/active_storage_overview.html#transforming-images]
-# NB : image_processing tire ruby-vips en dépendance transitive — c'est voulu qu'il ne soit
-# PAS listé ici en direct. Une entrée directe le ferait charger par Bundler.require, qui
-# enveloppe tout échec en GemRequireError fatale ; en transitif, seul Active Storage le
-# require, et il rescue proprement l'absence de libvips (retiré du serveur : 8.12 < 8.13
+# NB : depuis image_processing 2.0, ruby-vips et mini_magick ne sont plus tirés par lui et
+# doivent être listés ici. Ils le sont avec `require: false` : Bundler.require ne les charge
+# pas (il envelopperait tout échec en GemRequireError fatale) ; seul Active Storage require
+# ruby-vips, et il rescue proprement l'absence de libvips (retiré du serveur : 8.12 < 8.13
 # exigé par la garde de sécurité de Rails 8.1.3.1 ; les uploaders sont MiniMagick).
-gem "image_processing", "~> 1.2"
+gem "image_processing", "~> 2.2"
+gem "ruby-vips", require: false
+gem "mini_magick", require: false
 
 gem "dotenv-rails", groups: [:development, :test]
 
