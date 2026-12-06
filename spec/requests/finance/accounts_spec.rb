@@ -223,6 +223,74 @@ RSpec.describe "Finances > Comptes", type: :request do
     end
   end
 
+  # La frise de l'année (Michael, 2026-12-06) : une case par poste et par mois.
+  describe "la frise de l'année" do
+    include ActiveSupport::Testing::TimeHelpers
+    def frise = Nokogiri::HTML(response.body).at_css("#frise")
+
+    it "montre chaque poste mois par mois, chaque case menant au détail du mois" do
+      account = create_account(name: "Béné", kind: "household", household: household)
+      account.account_entries.create!(entry_date: Date.new(2026, 7, 31), amount_cents: 8_842,
+                                      label: "Moinette", flow: "bar")
+
+      travel_to Date.new(2026, 12, 6) do
+        get finance_account_path(account)
+      end
+
+      expect(frise.text).to include("L'année 2026, mois par mois").and include("Bar")
+      lien = frise.at_css("a[href='#{mois_finance_account_path(account, flow: "bar", mois: "2026-07")}']")
+      expect(lien["aria-label"]).to eq("Bar, juillet 2026 : En attente, reste 88,42 €")
+    end
+
+    it "reste affichée sur un compte à jour" do
+      account = create_account(name: "Béné", kind: "household", household: household)
+      account.account_entries.create!(entry_date: Date.new(2026, 3, 31), amount_cents: 5_000, label: "Conso", flow: "bar")
+      account.account_entries.create!(entry_date: Date.new(2026, 4, 2), amount_cents: -5_000, label: "Virement",
+                                      kind: "settlement", flow: "bar")
+
+      travel_to Date.new(2026, 12, 6) do
+        get finance_account_path(account)
+      end
+
+      expect(frise.at_css("a[aria-label^='Bar, mars 2026 : Réglé']")).to be_present
+    end
+
+    it "feuillette l'année précédente" do
+      account = create_account(name: "Béné", kind: "household", household: household)
+      account.account_entries.create!(entry_date: Date.new(2025, 9, 30), amount_cents: 1_000, label: "Conso", flow: "bar")
+
+      travel_to Date.new(2026, 12, 6) do
+        get finance_account_path(account, annee: 2025)
+      end
+
+      expect(frise.text).to include("L'année 2025")
+      expect(frise.at_css("a[href*='annee=2026']")).to be_present
+    end
+
+    it "ouvre le détail d'un mois avec ce qu'il reste de chaque ligne" do
+      account = create_account(name: "Béné", kind: "household", household: household)
+      account.account_entries.create!(entry_date: Date.new(2026, 6, 10), amount_cents: 3_000, label: "Moinette", flow: "bar")
+      account.account_entries.create!(entry_date: Date.new(2026, 6, 30), amount_cents: 5_000, label: "Chips", flow: "bar")
+      account.account_entries.create!(entry_date: Date.new(2026, 7, 2), amount_cents: -4_000, label: "Virement",
+                                      kind: "settlement", flow: "bar")
+
+      get mois_finance_account_path(account, flow: "bar", mois: "2026-06")
+
+      expect(response).to have_http_status(:ok)
+      lignes = Nokogiri::HTML(response.body).css("tbody tr").map { |tr| tr.css("td").map { |td| td.text.squish } }
+      expect(lignes).to eq([["10/06/2026", "Moinette", "30,00 €", "✓ réglé"], ["30/06/2026", "Chips", "50,00 €", "40,00 €"]])
+      expect(response.body).to include("Réglé en partie")
+    end
+
+    it "renvoie sur la fiche pour un mois sans facturation" do
+      account = create_account(name: "Béné", kind: "household", household: household)
+
+      get mois_finance_account_path(account, flow: "bar", mois: "2026-06")
+
+      expect(response).to redirect_to(finance_account_path(account))
+    end
+  end
+
   describe "le callout des paiements dûs" do
     # La table des écritures, en bas de page, porte les mêmes libellés :
     # une assertion sur la page entière passerait sans que le callout existe.

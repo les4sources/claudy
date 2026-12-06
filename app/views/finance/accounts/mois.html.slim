@@ -1,0 +1,51 @@
+/  Une case de la frise, ouverte en fenêtre : ce qu'un poste a facturé ce
+   mois-là, ligne par ligne, et ce qu'il en reste APRÈS lettrage. Le lettrage
+   est celui du bloc « À régler » : les règlements du poste éteignent ses
+   lignes les plus anciennes d'abord, donc un mois peut avoir été réglé par un
+   virement arrivé plus tard.
+- titre = "#{AccountEntry::FLOW_LABELS.fetch(@case.flow, 'Divers')} — #{l(@case.mois, format: '%B %Y')}"
+- pill = { regle: "bg-emerald-50 text-emerald-800", partiel: "bg-orange-50 text-orange-800", en_attente: "bg-red-50 text-red-800", en_cours: "bg-gray-100 text-gray-800" }
+= render TurboModal::Component.new(title: titre, width: :md) do
+  p.mb-4.flex.flex-wrap.items-center.gap-2.text-sm.text-gray-600
+    span.inline-flex.rounded-full.px-2.5.py-0.5.text-xs.font-semibold(class=pill.fetch(@case.etat, "bg-gray-100 text-gray-800"))
+      = @case.etat_label
+    = @account.name
+
+  .mb-4.grid.grid-cols-3.gap-3
+    - [["Facturé", @case.facture_cents, "text-gray-900"], ["Réglé", @case.regle_cents, "text-emerald-800"], ["Reste", @case.reste_cents, (@case.reste_cents.positive? ? "text-red-700" : "text-emerald-800")]].each do |libelle, cents, couleur|
+      .rounded-lg.bg-gray-50.px-3.py-2
+        .text-xs.text-gray-500 = libelle
+        .text-lg.font-semibold.tabular-nums.whitespace-nowrap(class=couleur) = number_to_currency(cents / 100.0)
+
+  .max-h-96.overflow-y-auto.rounded.border.border-gray-200
+    table.w-full.text-sm
+      thead.bg-gray-50.text-xs.uppercase.text-gray-500
+        tr
+          th.py-2.px-3.text-left[scope="col"] Date
+          th.py-2.px-3.text-left[scope="col"] Libellé
+          th.py-2.px-3.text-right[scope="col"] Montant
+          th.py-2.px-3.text-right[scope="col"] Reste dû
+      tbody
+        - @lignes.each do |ligne, reste|
+          tr.border-t.border-gray-100
+            td.py-2.px-3.whitespace-nowrap.text-gray-500= l(ligne.entry_date, format: :ddmmyyyy)
+            td.py-2.px-3.text-gray-900
+              = ligne.label
+              - if ligne.quantity.present? && ligne.unit_price_cents.present?
+                span.ml-2.text-gray-400
+                  = "#{number_with_precision(ligne.quantity, precision: 3, strip_insignificant_zeros: true)} × #{number_to_currency(ligne.unit_price_cents / 100.0)}"
+            td.py-2.px-3.text-right.tabular-nums.whitespace-nowrap.text-gray-900
+              = number_to_currency(ligne.amount_cents / 100.0)
+            td.py-2.px-3.text-right.tabular-nums.whitespace-nowrap
+              - if reste.zero?
+                span.text-emerald-700 ✓ réglé
+              - else
+                span.font-medium.text-red-700= number_to_currency(reste / 100.0)
+      tfoot.bg-gray-50
+        tr.border-t.border-gray-200
+          td.py-2.px-3.font-medium.text-gray-700(colspan="2") Total
+          td.py-2.px-3.text-right.font-semibold.tabular-nums.text-gray-900= number_to_currency(@case.facture_cents / 100.0)
+          td.py-2.px-3.text-right.font-semibold.tabular-nums.text-gray-900= number_to_currency(@case.reste_cents / 100.0)
+
+  p.mt-4.text-xs.text-gray-500
+    | Les règlements d'un poste en éteignent les lignes des plus anciennes aux plus récentes : un mois peut avoir été réglé par un virement arrivé plus tard. Quelques centimes restants comptent comme réglés.

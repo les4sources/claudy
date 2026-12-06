@@ -301,6 +301,8 @@ Rails.application.routes.draw do
         # a bu. Le poste est dans l'URL parce que la fenêtre doit être un lien
         # partageable et rechargeable, pas un état de page.
         get "poste/:flow", action: :poste, as: :poste
+        # Une case de la frise de l'année : un poste, un mois (« 2026-07 »).
+        get "mois/:flow/:mois", action: :mois, as: :mois, constraints: { mois: /\d{4}-\d{2}/ }
       end
       resources :entries, only: [:create, :destroy], controller: "account_entries"
       resources :settlements, only: [:create]
