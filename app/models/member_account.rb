@@ -9,6 +9,7 @@
 #  deleted_at            :datetime
 #  kind                  :string           not null
 #  name                  :string           not null
+#  on_bar_sheet          :boolean          default(TRUE), not null
 #  opening_balance_cents :bigint           default(0), not null
 #  opening_balance_on    :date
 #  created_at            :datetime         not null

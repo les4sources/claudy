@@ -2,6 +2,8 @@ require "rails_helper"
 
 # Fiche du bar à imprimer (Catalogue, Michael 2026-11-01).
 RSpec.describe Catalog::BarSheet do
+  include ActiveSupport::Testing::TimeHelpers
+
   def item(name, category: nil, channel: "bar", active: true, member_cents: 200, from: Date.new(2026, 1, 1))
     CatalogItem.create!(name: name, channel: channel, category: category, unit: "piece", active: active).tap do |record|
       next if member_cents.nil?
@@ -38,7 +40,28 @@ RSpec.describe Catalog::BarSheet do
     expect(groups.first.tone).to eq("socioculturel")
   end
 
-  it "prend le prix sourcier en vigueur à la fin du mois, celui de l'encodage" do
+  it "prend le prix sourcier du jour d'impression" do
+    travel_to(Date.new(2026, 11, 20))
+    moinette = item("Moinette", category: "Bières", member_cents: 210)
+    moinette.catalog_prices.first.update!(active_until: Date.new(2026, 11, 14))
+    moinette.catalog_prices.create!(active_from: Date.new(2026, 11, 15), purchase_price_cents: 110,
+                                    member_price_cents: 230, public_price_cents: 420)
+
+    sheet = described_class.new(month: november)
+
+    expect(sheet.price_date).to eq(Date.new(2026, 11, 20))
+    expect(sheet.groups.first.lines.first.price_cents).to eq(230)
+  end
+
+  it "borne la date des prix au mois de la fiche" do
+    travel_to(Date.new(2026, 12, 6))
+
+    expect(described_class.new(month: november).price_date).to eq(Date.new(2026, 11, 30))
+    expect(described_class.new(month: Date.new(2027, 1, 1)).price_date).to eq(Date.new(2027, 1, 1))
+  end
+
+  it "prend le prix sourcier en vigueur à la fin d'un mois passé" do
+    travel_to(Date.new(2026, 12, 6))
     moinette = item("Moinette", category: "Bières", member_cents: 210)
     moinette.catalog_prices.first.update!(active_until: Date.new(2026, 11, 14))
     moinette.catalog_prices.create!(active_from: Date.new(2026, 11, 15), purchase_price_cents: 110,
@@ -63,6 +86,13 @@ RSpec.describe Catalog::BarSheet do
 
     # Sans tenir compte des accents : Émilie entre Béné et Seb & Mag.
     expect(described_class.new(month: november).accounts.map(&:name)).to eq(["Béné", "Émilie", "Seb & Mag"])
+  end
+
+  it "laisse de côté un compte actif retiré de la fiche" do
+    MemberAccount.create!(kind: "entity", name: "Béné")
+    MemberAccount.create!(kind: "entity", name: "Eline", on_bar_sheet: false)
+
+    expect(described_class.new(month: november).accounts.map(&:name)).to eq(["Béné"])
   end
 
   it "lit le mois AAAA-MM, le mois en cours sinon" do

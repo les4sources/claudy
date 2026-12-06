@@ -63,10 +63,6 @@
 .bs-brand { display: flex; align-items: flex-end; gap: 4mm; }
 /* Le PNG du logo a de l'air à droite de l'arche : on recadre sur l'arche. */
 .bs-mark { display: block; width: 11.5mm; height: 16mm; object-fit: cover; object-position: left center; }
-.bs-overline {
-  margin: 0 0 1mm; font-family: var(--bs-f-ui); font-size: 7.5pt; font-weight: 700;
-  letter-spacing: .08em; text-transform: uppercase; color: var(--bs-ink-2);
-}
 .bs-title { margin: 0; font-size: 24pt; font-weight: 700; line-height: 1.1; }
 /* Surligneur du DS : un aplat jaune décalé sous le bas des lettres. */
 .bs-highlight {
@@ -75,7 +71,6 @@
   -webkit-box-decoration-break: clone; box-decoration-break: clone;
 }
 .bs-month { margin: 1mm 0 0; font-size: 14pt; font-weight: 400; line-height: 1.1; }
-.bs-note { margin: 0; max-width: 62mm; font-size: 9pt; line-height: 1.35; text-align: right; color: var(--bs-ink-2); }
 
 /* --- Le tableau ------------------------------------------------------------ */
 .bs-table { width: 100%; border-collapse: collapse; table-layout: fixed; }
@@ -113,9 +108,10 @@
 .bs-line .bs-price-missing { color: #b83a2a; }
 .bs-blank td { height: 5.4mm; }
 
+/* Une seule mention, centrée, un gris plus soutenu que l'encre secondaire. */
 .bs-foot {
-  display: flex; justify-content: space-between; gap: 6mm; margin-top: 3mm;
-  font-family: var(--bs-f-ui); font-size: 7pt; color: var(--bs-ink-2);
+  margin-top: 3mm; text-align: center;
+  font-family: var(--bs-f-ui); font-size: 7pt; color: #2f4a4e;
 }
 
 /* --- Sur papier : la feuille seule ----------------------------------------- */

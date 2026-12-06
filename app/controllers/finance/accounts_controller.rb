@@ -116,7 +116,7 @@ module Finance
     def account_params
       attrs = params.require(:member_account).permit(
         :kind, :household_id, :human_id, :name, :contact_email,
-        :opening_balance_on, :active
+        :opening_balance_on, :active, :on_bar_sheet
       )
 
       attrs[:human_id] = nil unless attrs[:kind] == "human"

@@ -57,4 +57,10 @@
     = f.check_box :active
     = f.label :active, "Compte actif"
 
+    div
+      = f.check_box :on_bar_sheet
+      = f.label :on_bar_sheet, "Colonne sur la fiche du bar"
+      p.mt-1.text-sm.text-gray-500
+        | Décoche pour un compte actif qui ne consomme pas au bar : il n'aura pas de colonne sur la fiche imprimable. Il reste encodable dans les fiches papier.
+
 hr
