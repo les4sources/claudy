@@ -1,0 +1,74 @@
+/  La frise de l'année (Michael, 2026-12-06) : une case par poste et par mois.
+   Le bloc « À régler » dit COMBIEN ; la frise dit QUAND. « 337,32 € de bar »
+   se lit enfin « cinq mois de bar non réglés ».
+
+   Le statut se dit par la couleur ET par une forme (✓, demi-disque, !) et un
+   mot dans l'infobulle et le nom accessible : jamais la couleur seule. Le
+   petit trait sous chaque case est la part déjà réglée du mois.
+- cell_styles = { \
+    regle: "bg-emerald-50 text-emerald-800 ring-1 ring-emerald-200 hover:ring-emerald-400", \
+    partiel: "bg-orange-50 text-orange-800 ring-1 ring-orange-200 hover:ring-orange-400", \
+    en_attente: "bg-red-50 text-red-800 ring-1 ring-red-200 hover:ring-red-400", \
+    en_cours: "bg-white text-gray-800 ring-2 ring-gray-700 hover:ring-gray-900", \
+    avance: "bg-white text-emerald-800 border-2 border-dashed border-emerald-500", \
+    rien: "border border-dashed border-gray-200 text-gray-400", \
+    a_venir: "bg-gray-50 text-gray-400 ring-1 ring-gray-100" \
+  }
+- half_disc = capture do
+  span.inline-block.h-3.w-3.rounded-full.border-2.border-current(style="background: linear-gradient(90deg, currentColor 50%, transparent 50%)" aria-hidden="true")
+- icons = { regle: "✓", partiel: half_disc, en_attente: "!", en_cours: "…", avance: "✓", rien: "–", a_venir: "·" }
+
+section#frise.mb-6.rounded-2xl.bg-white.p-5.ring-1.ring-gray-200
+  .mb-4.flex.flex-wrap.items-center.justify-between.gap-3
+    div
+      h2.text-base.font-semibold.text-gray-900 = "L'année #{frise.annee}, mois par mois"
+      p.text-sm.text-gray-500 Clique sur un mois pour voir ce qui a été facturé, réglé et ce qu'il reste.
+    /  Les flèches rechargent la page sur l'année voisine : la frise est un
+       lien comme un autre, partageable et rechargeable.
+    nav.flex.items-center.gap-2(aria-label="Changer d'année")
+      - year_link = "inline-flex min-h-[44px] items-center rounded-md border border-gray-300 bg-white px-3 text-sm font-medium text-gray-700 hover:bg-gray-50"
+      - if frise.annee_precedente
+        = link_to "‹ #{frise.annee_precedente}", finance_account_path(account, annee: frise.annee_precedente, anchor: "frise"), class: year_link
+      span.px-1.text-sm.font-semibold.text-gray-900 = frise.annee
+      - if frise.annee_suivante
+        = link_to "#{frise.annee_suivante} ›", finance_account_path(account, annee: frise.annee_suivante, anchor: "frise"), class: year_link
+
+  - if frise.any?
+    .overflow-x-auto
+      .grid.gap-1.5(class="min-w-[760px]" style="grid-template-columns: 6rem repeat(12, minmax(0, 1fr))")
+        div
+        - frise.mois.each do |debut|
+          - courant = debut == frise.mois_en_cours
+          .pb-1.text-center.text-xs(class=(courant ? "font-semibold text-gray-900" : "text-gray-500"))
+            = l(debut, format: "%b")
+
+        - frise.rangs.each do |rang|
+          .flex.items-center.text-sm.font-medium.text-gray-900 = rang.label
+          - rang.cases.each do |kase|
+            - nom = l(kase.mois, format: "%B %Y")
+            - montant = kase.etat == :regle ? kase.facture_cents : (kase.etat == :avance ? kase.avance_cents : kase.reste_cents)
+            - libelle = "#{rang.label}, #{nom} : #{kase.etat_label}"
+            - libelle += ", reste #{number_to_currency(kase.reste_cents / 100.0)}" if kase.detail? && kase.etat != :regle
+            - classes = "relative flex h-14 flex-col justify-between overflow-hidden rounded-lg px-1.5 pt-1 text-left #{cell_styles.fetch(kase.etat)}"
+            - contenu = capture do
+              span.flex.items-center.text-xs.font-bold.leading-none = icons.fetch(kase.etat)
+              - if kase.detail? || kase.etat == :avance
+                span.pb-2.text-xs.font-semibold.tabular-nums.whitespace-nowrap
+                  = number_to_currency(montant / 100.0, precision: (montant % 100).zero? ? 0 : 2)
+              - if kase.detail?
+                span.absolute.inset-x-0.bottom-0.h-1(class="bg-black/5")
+                  span.block.h-full.bg-emerald-500(style="width: #{(kase.regle_cents * 100.0 / kase.facture_cents).round}%")
+            - if kase.detail?
+              = link_to contenu, mois_finance_account_path(account, flow: rang.flow, mois: kase.mois.strftime("%Y-%m")),
+                        class: "#{classes} focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-1",
+                        title: libelle, aria: { label: libelle }, data: { turbo_frame: "modal" }
+            - else
+              div(class=classes title=libelle aria-label=libelle role="img")= contenu
+
+    ul.mt-4.flex.flex-wrap.gap-x-5.gap-y-2.text-xs.text-gray-600
+      - %i[regle partiel en_attente en_cours avance rien a_venir].each do |etat|
+        li.flex.items-center.gap-1.5
+          span.inline-flex.h-4.w-5.items-center.justify-center.rounded(class="text-[10px] font-bold #{cell_styles.fetch(etat)}") = icons.fetch(etat)
+          = MemberAccounts::YearStrip::ETATS.fetch(etat)
+  - else
+    p.text-sm.text-gray-500 = "Rien n'a été facturé à ce compte en #{frise.annee}."

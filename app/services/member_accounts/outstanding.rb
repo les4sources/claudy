@@ -65,7 +65,10 @@ module MemberAccounts
     # `quantity` et `unit_price_cents` viennent de la feuille de bar : « Vin
     # rosé bouteille 40,00 € » se lit comme une bouteille à 40 € tant qu'on ne
     # voit pas que c'en sont cinq à 8 € (Michael, 2026-10-06).
-    Ligne = Struct.new(:entry_date, :label, :flow, :amount_cents, :mois_vise, :quantity, :unit_price_cents,
+    # `cle` relie une ligne restée due à l'écriture qui l'a portée (son id, ou
+    # `:ouverture`) : la frise de l'année en a besoin pour dire, ligne par
+    # ligne, ce qui reste du montant facturé.
+    Ligne = Struct.new(:entry_date, :label, :flow, :amount_cents, :mois_vise, :quantity, :unit_price_cents, :cle,
                        keyword_init: true) do
       def flow_label = AccountEntry::FLOW_LABELS[flow]
     end
@@ -152,6 +155,19 @@ module MemberAccounts
       postes.find { |p| p.flow == flow }
     end
 
+    # Tout ce qui a été facturé au compte (les mouvements positifs), dans
+    # l'ordre du grand livre, avec leur montant d'origine.
+    def lignes_facturees
+      mouvements.select { |ligne| ligne.amount_cents.positive? }
+    end
+
+    # Ce qui reste dû de chaque ligne facturée, par `cle`, après lettrage. Une
+    # ligne absente de ce hash est entièrement éteinte. C'est le MÊME lettrage
+    # que celui du bloc « À régler » : la frise ne peut pas dire autre chose.
+    def restes_par_ligne
+      postes.flat_map(&:lignes).each_with_object(Hash.new(0)) { |ligne, restes| restes[ligne.cle] += ligne.amount_cents }
+    end
+
     private
 
     def calcul
@@ -229,7 +245,8 @@ module MemberAccounts
       Ligne.new(entry_date: @account.opening_balance_on || @account.created_at.to_date,
                 label: "Solde repris à l'ouverture du compte",
                 flow: nil,
-                amount_cents: @account.opening_balance_cents)
+                amount_cents: @account.opening_balance_cents,
+                cle: :ouverture)
     end
 
     def mois_vise(entry)
@@ -245,7 +262,7 @@ module MemberAccounts
       @account.account_entries.chronological.includes(:account_settlement).map do |entry|
         Ligne.new(entry_date: entry.entry_date, label: entry.label.presence || entry.flow_label,
                   flow: entry.flow, amount_cents: entry.amount_cents, mois_vise: mois_vise(entry),
-                  quantity: entry.quantity, unit_price_cents: entry.unit_price_cents)
+                  quantity: entry.quantity, unit_price_cents: entry.unit_price_cents, cle: entry.id)
       end
     end
   end

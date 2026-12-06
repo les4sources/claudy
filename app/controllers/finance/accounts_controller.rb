@@ -3,7 +3,7 @@ module Finance
   class AccountsController < Finance::BaseController
     FILTERS = %w[active inactive all].freeze
 
-    before_action :get_account, only: [:show, :retrospective, :poste, :edit, :update, :destroy]
+    before_action :get_account, only: [:show, :retrospective, :poste, :mois, :edit, :update, :destroy]
 
     breadcrumb "Comptes", :finance_accounts_path, match: :exact
 
@@ -18,6 +18,9 @@ module Finance
       breadcrumb @account.name, finance_account_path(@account), match: :exact
 
       @outstanding = MemberAccounts::Outstanding.new(@account)
+      # La frise de l'année (Michael, 2026-12-06) lit le MÊME lettrage que le
+      # bloc « À régler » : on lui passe le calcul plutôt que de le refaire.
+      @frise = MemberAccounts::YearStrip.new(@account, annee: params[:annee], outstanding: @outstanding)
       # Le grand livre est REPLIÉ par mois et par canal : cinq cents lignes de
       # bar déroulées une par une ne se lisent pas.
       # `account_settlement` préchargé : la table affiche la communication de
@@ -49,6 +52,24 @@ module Finance
       # Hors requête de cadre, ce layout rend une page autonome — l'URL d'un
       # poste reste partageable.
       render layout: "modal"
+    end
+
+    # Le détail d'une case de la frise : ce qu'un poste a facturé un mois donné,
+    # ligne par ligne, et ce qu'il en reste après lettrage. Même layout que
+    # `poste`, pour la même raison.
+    def mois
+      debut = Date.strptime(params[:mois].to_s, "%Y-%m")
+      flow = params[:flow].to_s
+      frise = MemberAccounts::YearStrip.new(@account, annee: debut.year)
+      @case = frise.case_de(flow, debut) if MemberAccounts::Outstanding::POSTES.include?(flow)
+
+      return redirect_to finance_account_path(@account), alert: "Rien n'a été facturé sur ce poste ce mois-là." unless @case&.detail?
+
+      @lignes = frise.lignes_du_mois(flow, debut)
+      @account = MemberAccountDecorator.new(@account)
+      render layout: "modal"
+    rescue Date::Error
+      redirect_to finance_account_path(@account), alert: "Mois inconnu."
     end
 
     # La lecture agrégée d'un compte : le rythme, la répartition, ce qui revient

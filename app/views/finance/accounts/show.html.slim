@@ -20,6 +20,8 @@
       = @account.anchor_label
       span.ml-2= @account.status_badge
 
+= render "year_strip", frise: @frise, account: @account
+
 = render "outstanding_callout", outstanding: @outstanding, account: @account
 
 = render "credit_callout", account: @account
