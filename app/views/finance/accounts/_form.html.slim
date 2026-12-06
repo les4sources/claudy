@@ -31,7 +31,7 @@
 
     div(data-controller="searchable-select" data-searchable-select-placeholder-value="Aucune personne" data-searchable-select-clearable-value="true" class="relative md:w-1/2")
       = f.select :human_id,
-                 Human.all.map { |human| [human.name, human.id] },
+                 Human.including_inactive.order(:name).map { |human| [human.inactive? ? "#{human.name} (inactif·ve)" : human.name, human.id] },
                  { label: "Personne (si type « Personne »)", include_blank: "—" },
                  { data: { searchable_select_target: "select" } }
       = render "shared/searchable_select_search", label: "Chercher une personne"
