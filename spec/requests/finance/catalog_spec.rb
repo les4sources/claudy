@@ -233,6 +233,22 @@ RSpec.describe "Finances > Catalogue", type: :request do
     end
   end
 
+  describe "fiche du bar du mois" do
+    it "n'a de colonnes que pour les comptes présents sur la fiche, et un seul pied de page" do
+      MemberAccount.create!(kind: "entity", name: "Béné")
+      MemberAccount.create!(kind: "entity", name: "Eline", on_bar_sheet: false)
+
+      get finance_catalog_bar_sheet_path(month: Date.current.strftime("%Y-%m"))
+
+      expect(response).to have_http_status(:ok)
+      expect(response.body).to include("Béné").and include("Moinette")
+      expect(response.body).not_to include("Eline")
+      expect(response.body).to include("Prix sourciers au #{I18n.l(Date.current, format: :long).squish}")
+      expect(response.body).not_to include("Imprimée le")
+      expect(response.body).not_to include("Note tes consommations")
+    end
+  end
+
   describe "listes imprimables" do
     # La liste sourcier est affichée AU BAR : le prix d'achat n'a rien à y faire.
     it "n'affiche jamais le prix d'achat sur la liste sourcier" do

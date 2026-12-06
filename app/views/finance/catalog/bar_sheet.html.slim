@@ -1,6 +1,8 @@
 / Fiche du bar du mois, à imprimer et poser au bar (Michael, 2026-11-01).
   Une ligne par article ACTIF du canal Bar, une colonne par compte sourcier
-  actif : c'est la même matrice que l'écran d'encodage des Fiches papier. Le
+  actif présent sur la fiche (`on_bar_sheet`). En-tête réduit au logo, au
+  titre et au mois (Michael, 2026-12-06). C'est la même matrice que l'écran
+  d'encodage des Fiches papier. Le
   prix est le prix SOURCIER, jamais le prix d'achat. Dessin : bar_sheet.css.
 - month_label = l(@sheet.month, format: "%B %Y")
 - content_for :title, "Fiche du bar — #{month_label}"
@@ -25,21 +27,16 @@ article.bs-sheet
     .bs-brand
       = vite_image_tag "images/les-4-sources-logo-seul.png", alt: "Les 4 Sources", class: "bs-mark"
       div
-        p.bs-overline Les 4 Sources · bar des sourciers
         h1.bs-title
           span.bs-highlight Fiche du bar
         p.bs-month= month_label.capitalize
-    p.bs-note
-      | Note tes consommations dans ta colonne, sur la ligne de l'article.
-      br
-      | Prix sourciers.
 
   - if @sheet.empty? || @sheet.accounts.empty?
     p
       - if @sheet.empty?
         | Aucun article actif dans le canal Bar du catalogue.
       - else
-        | Aucun compte sourcier actif.
+        | Aucun compte sourcier actif avec une colonne sur la fiche du bar.
   - else
     table.bs-table
       colgroup
@@ -69,14 +66,6 @@ article.bs-sheet
                 td.bs-price.bs-price-missing —
               - @sheet.accounts.each do
                 td
-        / Deux lignes libres pour ce qui n'est pas (encore) au catalogue.
-        - 2.times do
-          tr.bs-line.bs-blank
-            td
-            td
-            - @sheet.accounts.each do
-              td
 
   footer.bs-foot
-    span Prix sourciers au #{l(@sheet.price_date, format: :long).squish}
-    span Imprimée le #{l(Date.current, format: :long).squish} depuis Claudy
+    | Prix sourciers au #{l(@sheet.price_date, format: :long).squish}

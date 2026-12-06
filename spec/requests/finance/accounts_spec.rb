@@ -150,6 +150,20 @@ RSpec.describe "Finances > Comptes", type: :request do
       expect(account.active).to be(false)
     end
 
+    it "retire un compte actif de la fiche du bar" do
+      account = create_account
+
+      get edit_finance_account_path(account)
+      expect(response.body).to include("Colonne sur la fiche du bar")
+
+      patch finance_account_path(account), params: {
+        member_account: { kind: "entity", name: "Semisto", active: "1", on_bar_sheet: "0" }
+      }
+
+      expect(account.reload.active).to be(true)
+      expect(account.on_bar_sheet).to be(false)
+    end
+
     it "propose aussi une personne inactive dans le champ Personne, sans les fiches supprimées" do
       Human.create!(name: "Manon", status: "inactive")
       Human.create!(name: "Ada Lovelace", status: "active")

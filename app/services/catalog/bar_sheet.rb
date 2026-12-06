@@ -6,9 +6,10 @@ module Catalog
   # Mêmes règles que l'écran d'encodage, pour que le papier et l'écran se
   # répondent ligne pour ligne :
   # - articles ACTIFS du canal Bar, groupés par catégorie ;
-  # - une colonne par compte sourcier actif (`MemberAccount`) ;
-  # - prix SOURCIER à la date d'encodage de la fiche (`PaperSheet#entry_date`,
-  #   fin du mois) : ce qui est imprimé est ce qui sera compté.
+  # - une colonne par compte sourcier actif (`MemberAccount`), sauf ceux qu'on
+  #   a retirés de la feuille (`on_bar_sheet`, Michael 2026-12-06 : un compte
+  #   actif qui ne consomme pas au bar n'y prend pas une colonne) ;
+  # - prix SOURCIER du jour d'impression, borné au mois (voir `price_date`).
   class BarSheet
     CHANNEL = "bar".freeze
 
@@ -44,12 +45,17 @@ module Catalog
       @month = month.to_date.beginning_of_month
     end
 
-    def price_date = month.end_of_month
+    # Les prix imprimés sont ceux du jour d'impression (Michael, 2026-12-06 :
+    # le pied de page dit « Prix sourciers au <date d'impression> »), bornés au
+    # mois de la fiche : une fiche d'un mois passé garde les prix de sa fin de
+    # mois, une fiche préparée d'avance ceux de son premier jour. L'encodage,
+    # lui, applique toujours les prix de la fin du mois (`PaperSheet#entry_date`).
+    def price_date = Date.current.clamp(month.beginning_of_month, month.end_of_month)
 
     def accounts
       # Trié sans tenir compte des accents : « Émilie » parmi les E, pas après
       # « Seb & Mag » comme le ferait l'ordre de la base.
-      @accounts ||= MemberAccount.where(active: true).to_a.sort_by { |account| normalized(account.name) }
+      @accounts ||= MemberAccount.where(active: true, on_bar_sheet: true).to_a.sort_by { |account| normalized(account.name) }
     end
 
     def groups
