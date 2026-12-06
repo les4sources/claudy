@@ -99,14 +99,15 @@
 .bs-tone-nature td { background: #dcf3ea; }
 .bs-tone-microferme td { background: #f1f5d9; }
 
-.bs-line td { height: 5.4mm; padding: 0 1.6mm; font-size: 9.5pt; line-height: 1.1; }
+/* Lignes hautes de 6,8 mm (Michael, 2026-12-06) : de la place pour tracer les
+   bâtons, tout en tenant sur une A4 avec la trentaine d'articles du bar. */
+.bs-line td { height: 6.8mm; padding: 0 1.6mm; font-size: 9.5pt; line-height: 1.1; }
 .bs-line .bs-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .bs-line .bs-price {
   padding: 0 1.2mm; text-align: right; white-space: nowrap;
   font-family: var(--bs-f-ui); font-size: 8.5pt; font-weight: 600; font-variant-numeric: tabular-nums;
 }
 .bs-line .bs-price-missing { color: #b83a2a; }
-.bs-blank td { height: 5.4mm; }
 
 /* Une seule mention, centrée, un gris plus soutenu que l'encre secondaire. */
 .bs-foot {

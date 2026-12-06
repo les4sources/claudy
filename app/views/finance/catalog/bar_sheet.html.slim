@@ -66,13 +66,6 @@ article.bs-sheet
                 td.bs-price.bs-price-missing —
               - @sheet.accounts.each do
                 td
-        / Deux lignes libres pour ce qui n'est pas (encore) au catalogue.
-        - 2.times do
-          tr.bs-line.bs-blank
-            td
-            td
-            - @sheet.accounts.each do
-              td
 
   footer.bs-foot
     | Prix sourciers au #{l(@sheet.price_date, format: :long).squish}
