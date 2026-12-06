@@ -40,7 +40,7 @@ module Mcp
       POSTE = {
         type: "string",
         description: "Poste : bar, grocery (épicerie), meal (repas), pot (cagnotte), dome, pet (animaux), " \
-                     "charges ou other (divers). Le libellé français est accepté."
+                     "charges, rent (loyer) ou other (divers). Le libellé français est accepté."
       }.freeze
       DATE = { type: "string", format: "date", description: "Date ISO, AAAA-MM-JJ." }.freeze
 

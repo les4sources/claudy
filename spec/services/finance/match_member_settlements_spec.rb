@@ -180,6 +180,16 @@ RSpec.describe Finance::MatchMemberSettlements do
         expect(match.flow).to eq("charges")
       end
 
+      it "le propose sur un IBAN connu pour un loyer payé d'avance" do
+        iban_deja_vu
+
+        match = described_class.new.for_entry(entrante(35_000, iban: "BE68539007547034", communication: "Loyer"))
+                               .find { |m| m.member_account == compte_bene }
+
+        expect(match).to be_present
+        expect(match.flow).to eq("rent")
+      end
+
       it "ne le propose pas sur un IBAN connu pour un achat à l'épicerie" do
         iban_deja_vu
 
@@ -248,10 +258,18 @@ RSpec.describe Finance::MatchMemberSettlements do
       expect(poste_propose(ligne, compte_menage)).to eq("bar")
     end
 
-    it "reconnaît les charges, le loyer et la participation" do
+    it "reconnaît les charges et la participation" do
       ligne = entrante(35_000, communication: "Participation famille Vanhamme")
 
       expect(poste_propose(ligne, compte_menage)).to eq("charges")
+    end
+
+    # Le loyer a son propre poste (Michael, 2026-12-06) : « Loyer » ne doit plus
+    # retomber dans les charges.
+    it "range un virement de loyer dans le poste Loyer" do
+      ligne = entrante(35_000, communication: "Loyer 001MLLE BENEDICTE")
+
+      expect(poste_propose(ligne, compte_menage)).to eq("rent")
     end
 
     # Le ménage doit 350 € de charges et 500 € de bar : sans indice dans la

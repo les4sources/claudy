@@ -153,8 +153,11 @@ module Finance
       [/\bbar\b/i, "bar"],
       [/batch ?cooking|repas/i, "meal"],
       [/d[oô]me/i, "dome"],
+      # Le loyer a son propre poste (Michael, 2026-12-06) : « Loyer » passe
+      # avant « charges », sinon le virement de loyer retombait dans les frais.
+      [/loyer/i, "rent"],
       # La cagnotte se lettre avec les charges (`Outstanding::LETTRES_ENSEMBLE`).
-      [/loyer|frais|charges|participation|cagnotte/i, "charges"]
+      [/frais|charges|participation|cagnotte/i, "charges"]
     ].freeze
 
     def poste_probable(entry, compte)
@@ -225,7 +228,8 @@ module Finance
     # de charges. Jamais sur un nom ou un montant, et jamais pour un virement
     # d'épicerie ou de pain parti du même compte en banque : sans dette en
     # face, rien d'autre ne distingue des charges payées d'avance d'un achat.
-    CHARGES_MOTIF = POSTES_PAR_MOTIF.to_h.invert.fetch("charges")
+    # Le loyer se paie d'avance comme les charges : il ouvre la même exception.
+    CHARGES_MOTIF = Regexp.union(POSTES_PAR_MOTIF.to_h.invert.values_at("charges", "rent"))
 
     def a_jour_designes(entry)
       a_jour.select do |compte, _|

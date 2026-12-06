@@ -62,7 +62,11 @@ class AccountEntry < ApplicationRecord
   # Levée dès qu'on tente de toucher une écriture verrouillée.
   class Locked < StandardError; end
 
-  FLOWS = %w[bar grocery meal pot dome pet charges other].freeze
+  # « Loyer » (`rent`) est un poste à part des charges (Michael, 2026-12-06) :
+  # le loyer d'un habitant qui loue (Béné, la Glycine) se paie par son propre
+  # virement, et le ranger dans « Charges » mêlait ce virement aux frais
+  # mensuels au moment de l'affecter.
+  FLOWS = %w[bar grocery meal pot dome pet charges rent other].freeze
 
   # Le KIND dit D'OÙ vient l'écriture ; le FLOW dit à QUEL POSTE elle se
   # rattache. Deux axes distincts : la portion facturée à un ménage
@@ -95,6 +99,7 @@ class AccountEntry < ApplicationRecord
     "dome"    => "Dôme",
     "pet"     => "Animaux",
     "charges" => "Charges",
+    "rent"    => "Loyer",
     "other"   => "Divers"
   }.freeze
 
