@@ -101,6 +101,11 @@ class Human < ApplicationRecord
 
   def self.ordered_all = order(:name)
 
+  # Les personnes passées inactives restent rattachables à ce qui les
+  # concerne encore (un compte courant à solder, par exemple). Seul le filtre
+  # de statut tombe : les fiches supprimées restent cachées.
+  def self.including_inactive = unscope(where: :status)
+
   def inactive?
     self.status == "inactive"
   end

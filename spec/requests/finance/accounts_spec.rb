@@ -149,6 +149,32 @@ RSpec.describe "Finances > Comptes", type: :request do
       expect(account.reload.name).to eq("Semisto ASBL")
       expect(account.active).to be(false)
     end
+
+    it "propose aussi une personne inactive dans le champ Personne, sans les fiches supprimées" do
+      Human.create!(name: "Manon", status: "inactive")
+      Human.create!(name: "Ada Lovelace", status: "active")
+      Human.create!(name: "Fiche effacée", status: "inactive").soft_delete!
+      account = create_account
+
+      get edit_finance_account_path(account)
+
+      expect(response.body).to include("Manon (inactif·ve)")
+      expect(response.body).to include(">Ada Lovelace<")
+      expect(response.body).not_to include("Fiche effacée")
+    end
+
+    it "rattache un compte à une personne inactive et la relit ensuite" do
+      manon = Human.create!(name: "Manon", email: "manon@example.org", status: "inactive")
+      account = create_account
+
+      patch finance_account_path(account), params: {
+        member_account: { kind: "human", human_id: manon.id, name: "Manon" }
+      }
+
+      expect(account.reload.human_id).to eq(manon.id)
+      expect(account.human).to eq(manon)
+      expect(account.human.email).to eq("manon@example.org")
+    end
   end
 
   describe "écritures manuelles" do
