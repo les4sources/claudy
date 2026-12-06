@@ -44,7 +44,9 @@
 # ⚠️ `Human` porte `default_scope -> { where(status: "active") }`. On ne joint
 # donc JAMAIS `humans` depuis ici : le compte d'une personne partie doit rester
 # lisible, avec son solde. C'est pour ça que `name` est NOT NULL sur le compte
-# lui-même plutôt que dérivé de l'association.
+# lui-même plutôt que dérivé de l'association. L'association, elle, lit aussi
+# une personne inactive (`including_inactive`) : son compte garde son email et
+# son tiers.
 class MemberAccount < ApplicationRecord
   KINDS = %w[household human entity].freeze
 
@@ -61,7 +63,7 @@ class MemberAccount < ApplicationRecord
   has_soft_deletion default_scope: true
 
   belongs_to :household, optional: true
-  belongs_to :human, optional: true
+  belongs_to :human, -> { including_inactive }, optional: true
   has_many :account_entries, dependent: :destroy
   has_many :account_settlements, dependent: :destroy
 
