@@ -35,6 +35,7 @@ module MemberAccounts
       "dome" => "#3C7C8C",
       "pet" => "#8C6239",
       "charges" => "#5C6659",
+      "rent" => "#4F6B4A",
       "other" => "#A79D89"
     }.freeze
     COULEUR_PAR_DEFAUT = "#A79D89".freeze

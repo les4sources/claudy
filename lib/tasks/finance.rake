@@ -329,6 +329,29 @@ namespace :finance do
     puts "Rien n'est écrit. Relancer avec APPLY=1 pour appliquer." unless apply
   end
 
+  desc "Range le loyer dans son propre poste « Loyer » (depuis DEPUIS=2026-01-01) — dry-run par défaut, APPLY=1 pour écrire"
+  task poste_loyer: :environment do
+    apply = ENV["APPLY"] == "1"
+    since = Date.parse(ENV["DEPUIS"].presence || "2026-01-01")
+    euros = ->(cents) { format("%.2f €", cents / 100.0) }
+    ligne = ->(entry) { "  ##{entry.id} #{entry.member_account.code} #{entry.entry_date} #{euros.(entry.amount_cents).rjust(10)}  #{entry.label}" }
+    report = Finance::MoveRentToOwnPoste.new(since: since, dry_run: !apply, whodunnit: "poste-loyer").run!
+
+    puts "=== Loyer → poste « Loyer », depuis le #{since} (#{apply ? 'APPLY' : 'DRY-RUN'}) ==="
+    puts "Règles récurrentes : #{report.rules.size}"
+    report.rules.each { |rule| puts "  ##{rule.id} #{rule.label} (#{rule.member_account&.code || rule.scope_label})" }
+    puts "Lignes déplacées : #{report.moved.size}"
+    report.moved.each { |entry| puts ligne.(entry) }
+    puts "Lignes verrouillées (décompte émis), reclassées par une paire datée du jour : #{report.reclassed.size}"
+    report.reclassed.each { |entry| puts ligne.(entry) }
+    puts "Laissées en Charges : #{report.skipped.size}"
+    report.skipped.each { |entry, cause| puts "#{ligne.(entry)} — #{cause}" }
+    report.moved.chain(report.reclassed).group_by(&:member_account).each do |account, lot|
+      puts "Net déplacé pour #{account.code} #{account.name} : #{euros.(lot.sum(&:amount_cents))}"
+    end
+    puts "Rien n'est écrit. Relancer avec APPLY=1 pour appliquer." unless apply
+  end
+
   desc "Génère les charges récurrentes d'un mois — MONTH=2026-08, dry-run par défaut, APPLY=1 pour écrire"
   task generate_recurring: :environment do
     month = ENV["MONTH"].presence || Date.current.strftime("%Y-%m")
