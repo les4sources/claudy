@@ -9,7 +9,7 @@ li class="flex items-center gap-3 px-4 py-2.5"
     span = style[:label]
   .flex-1.min-w-0
     / Faite = barrée, comme dans la liste au moment où on l'a cochée.
-    span.text-sm.truncate class=(action.outcome_done? ? "line-through decoration-stone-300 text-stone-400" : "text-stone-600")
+    span.text-sm.truncate class=(action.outcome_done? ? "line-through decoration-stone-300 decoration-1 text-stone-600" : "text-stone-600")
       = action.label
     - if action.outcome_deferred? && action.deferred_to
       span.text-xs.text-sky-600.ml-2
