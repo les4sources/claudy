@@ -55,17 +55,9 @@ div id="flash_toasts"
                  cycle: @cycle,
                  readonly: readonly
 
-    / Déjà tranchées dans ce cycle (reportées au suivant, archivées)
-    - if @settled_actions.any?
-      .mt-10.pt-6.border-t.border-stone-200
-        .flex.items-center.gap-2.mb-4
-          .w-8.h-8.rounded-full.bg-stone-100.flex.items-center.justify-center
-            span.text-sm 🗂
-          h3.text-base.font-semibold.text-stone-700 Déjà tranchées dans ce cycle
-          span.text-xs.text-stone-400.tabular-nums = "· #{@settled_actions.size}"
-        ul.divide-y.divide-stone-100.bg-white.rounded-lg.border.border-stone-200
-          - @settled_actions.each do |action|
-            = render "cycle_actions/settled_row", action: action, cycle: @cycle, readonly: readonly
+    / Déjà tranchées dans ce cycle (faites, reportées au suivant, abandonnées ;
+      archivées comprises)
+    = render "organisation/settled_actions", actions: @settled_actions, cycle: @cycle, readonly: readonly
 
     / Actions décidées en rassemblement
     - if @gathering_actions.any?

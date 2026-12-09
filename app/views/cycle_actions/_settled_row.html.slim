@@ -8,7 +8,9 @@ li class="flex items-center gap-3 px-4 py-2.5"
     span = style[:icon]
     span = style[:label]
   .flex-1.min-w-0
-    span.text-sm.text-stone-600.truncate = action.label
+    / Faite = barrée, comme dans la liste au moment où on l'a cochée.
+    span.text-sm.truncate class=(action.outcome_done? ? "line-through decoration-stone-300 text-stone-400" : "text-stone-600")
+      = action.label
     - if action.outcome_deferred? && action.deferred_to
       span.text-xs.text-sky-600.ml-2
         | → #{action.deferred_to.cycle.name}
@@ -19,6 +21,14 @@ li class="flex items-center gap-3 px-4 py-2.5"
       = action.decorate.hours_total
   span class="text-[0.65rem] uppercase tracking-wider font-semibold text-#{outcome[1]}-600 w-24 text-right"
     = outcome[0]
+  / Archivée depuis la liste d'un cycle ouvert : on peut la remettre en jeu.
+  - if !readonly && action.archived?
+    = button_to unarchive_cycle_action_path(action),
+                method: :patch,
+                form: { data: { turbo: "false" } },
+                class: "text-xs text-stone-400 hover:text-stone-700 underline decoration-stone-300",
+                title: "Remettre l'action dans la liste du cycle"
+      | Remettre
   - if !readonly && action.outcome_deferred?
     = button_to undo_defer_next_cycle_action_path(action),
                 method: :patch,
