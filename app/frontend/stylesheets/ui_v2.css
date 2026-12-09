@@ -169,6 +169,7 @@ body.ui-v2-map .ui-main { height: 100dvh; }
 .ui-me-item {
   display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 0 12px;
   border-radius: 10px; font: 600 14px/1.2 var(--ui-f-ui); color: var(--ui-ink); text-align: left; background: none; cursor: pointer;
+  text-decoration: none;
 }
 .ui-me-item:hover { background: var(--ui-surface); }
 
@@ -302,6 +303,9 @@ a.ui-row:hover .ui-row-t, a.ui-row-t:hover { text-decoration: underline; text-de
 .ui-time small { display: block; font-weight: 500; font-size: 12px; color: var(--ui-ink3); }
 .ui-row-act { display: flex; gap: 8px; flex: none; }
 .ui-row-act form { display: contents; }
+/* Le montant d'une ligne (Mes notes de frais, 2026-12-09) : chiffres alignés. */
+.ui-row-amt { flex: none; font-weight: 700; font-size: 14.5px; color: var(--ui-ink); font-variant-numeric: tabular-nums; }
+.ui-my-notes { margin-top: 8px; }
 .ui-btn-s { min-height: 36px; padding: 0 14px; font-size: 13.5px; }
 .ui-rows-sub { margin-top: 4px; border-top: 1.5px solid var(--ui-line-soft); }
 .ui-card-me .ui-row { flex-wrap: wrap; }
@@ -1456,3 +1460,13 @@ a.ui-kt-who:hover { text-decoration: underline; text-decoration-color: var(--ui-
   .ui-cmd-esc { padding: 8px 12px; font-size: 13.5px; }
   .ui-cmd-esc-m { display: inline; }
 }
+
+/* Les liens du menu du compte (Mon tableau de bord, Mes notes de frais —
+   2026-12-09) vivent dans `.ui-nav` : sans ce garde-fou, ils prendraient le
+   texte clair et la mise en rail des entrées de la barre. Ils gardent l'allure
+   des boutons du menu, quelle que soit la largeur. */
+.ui-nav .ui-me-menu a.ui-me-item {
+  flex-direction: row; justify-content: flex-start; gap: 10px; min-height: 44px; padding: 0 12px;
+  font: 600 14px/1.2 var(--ui-f-ui); color: var(--ui-ink); text-align: left; background: none; box-shadow: none;
+}
+.ui-nav .ui-me-menu a.ui-me-item:hover { background: var(--ui-surface); color: var(--ui-ink); }

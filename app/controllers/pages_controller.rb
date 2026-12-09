@@ -7,6 +7,8 @@ class PagesController < BaseController
   # Les prochains rôles du jour d'un membre : de quoi voir les semaines qui
   # viennent, pas tout le planning.
   DASHBOARD_ROLES = 6
+  # Les dernières notes de frais du membre ; la liste complète est dans « Mes notes de frais ».
+  DASHBOARD_EXPENSE_REPORTS = 5
 
   # L'agenda du Pôle Accueil : les séjours. Celui des Sourciers (rassemblements
   # et cycles) a sa propre page depuis le 2026-11-29 (`SourciersAgendaController`) ;
@@ -112,6 +114,7 @@ class PagesController < BaseController
     @kitchen_unconfirmed = kitchen_unconfirmed_orders
     @tasks = TaskDecorator.decorate_collection(@human.tasks)
     load_collective_work if section_readable?(:full)
+    load_my_expense_reports
   end
 
   # « Qui d'autre est sur place pendant cette réservation ? » — vue d'OCCUPATION
@@ -180,6 +183,18 @@ class PagesController < BaseController
     return Human.find_by(id: requested) if requested
 
     current_user&.human
+  end
+
+  # Ses notes de frais (Michael 2026-12-09) : seulement sur SON tableau de bord,
+  # celui du membre rattaché au compte. Sur celui d'un autre, rien : le
+  # sélecteur montre la vue de n'importe qui, pas ses remboursements.
+  def load_my_expense_reports
+    return unless current_user.human_id.present? && @human.id == current_user.human_id
+
+    @my_expense_reports = ExpenseReportDecorator.decorate_collection(
+      ExpenseReport.for_human(@human.id).includes(:expense_lines).recent_first.limit(DASHBOARD_EXPENSE_REPORTS).to_a
+    )
+    @my_open_expense_reports_count = ExpenseReport.for_human(@human.id).where(status: %w[recorded processing]).count
   end
 
   # Le travail du membre dans le collectif (Michael 2026-10-18) : ses actions du

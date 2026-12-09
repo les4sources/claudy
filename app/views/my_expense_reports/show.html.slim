@@ -1,0 +1,108 @@
+/ UNE DE MES NOTES DE FRAIS (Michael 2026-12-09) : ce que le membre a remis,
+  où ça en est, les numéros à écrire sur ses tickets papier, et le fil où la
+  compta lui pose ses questions. Les gestes de la compta (traiter, rejeter,
+  payer) restent sur sa fiche à elle, `finance/expense_reports#show`.
+- can_edit = @report.editable? && section_writable?(:accounts)
+- content_for :page_header do
+  = render "layouts/components/page_header",
+           title: @report.title,
+           links: [(link_to("Modifier", edit_my_expense_report_path(@report), class: "btn-page-header") if can_edit)].compact
+
+- status_tones = { "recorded" => "border-gray-200 bg-gray-50 text-gray-800", "processing" => "border-amber-200 bg-amber-50 text-amber-900", "paid" => "border-teal-200 bg-teal-50 text-teal-900", "rejected" => "border-red-200 bg-red-50 text-red-800" }
+.mb-4.flex.flex-wrap.items-center.gap-3.rounded-lg.border.px-4.py-3(class=status_tones.fetch(@report.status, status_tones["recorded"]))
+  = render "finance/expense_reports/status_badge", report: @report
+  p.text-sm = @report.status_hint
+
+/ Les tickets remis sur papier : le même encart que sur la fiche de la compta,
+  tant qu'elle n'a pas traité la note.
+- paper_lines = @lines.select(&:paper_receipt_label)
+- if @report.recorded? && paper_lines.any?
+  .mb-4.rounded-lg.border.border-amber-200.bg-amber-50.px-4.py-4
+    h3.text-sm.font-semibold.text-amber-900 Tes tickets papier : numérote-les et dépose-les
+    p.mt-1.text-sm.text-amber-900
+      | Écris sur chaque ticket le numéro de sa ligne. Dépose ensuite tous les tickets dans le bac
+      strong< « Admin »
+      | , attachés ensemble, dans la farde plastique à ton nom.
+    ul.mt-3.flex.flex-wrap.gap-2
+      - paper_lines.each do |line|
+        li.rounded-md.border.border-amber-200.bg-white.px-3.py-2.text-sm
+          span.font-mono.text-base.font-semibold.text-gray-900 = line.paper_receipt_label
+          span.ml-2.text-gray-700 = line.label
+          span.ml-2.tabular-nums.text-gray-500 = expense_amount(line.amount_cents)
+
+.overflow-hidden.bg-white.rounded-lg.border.border-gray-100
+  .flex.flex-wrap.items-start.justify-between.gap-3.px-4.py-4
+    div
+      .text-xs.uppercase.tracking-wide.text-gray-400 Bénéficiaire
+      .text-lg.font-semibold.text-gray-900 = @report.human&.name
+      .mt-1.text-xs.text-gray-500
+        - if @report.human&.iban.present?
+          = "Remboursée sur l’IBAN #{@report.human.iban_masked}"
+        - else
+          span.text-amber-600 Pas d’IBAN sur ta fiche : la compta ne saura pas où virer. Demande-lui de l’ajouter.
+    .text-right
+      .text-xs.uppercase.tracking-wide.text-gray-400 Total
+      .text-2xl.font-semibold.tabular-nums.text-gray-900 = expense_amount(@report.total_cents)
+
+  dl.grid.grid-cols-2.gap-px.border-t.border-gray-100.bg-gray-100(class="sm:grid-cols-4")
+    - [["Entité", @report.legal_entity&.name], \
+       ["Remise le", @report.submitted_on && l(@report.submitted_on, format: :long)], \
+       ["Traitée le", @report.processed_on && l(@report.processed_on, format: :long)], \
+       ["Payée le", @report.paid_on && l(@report.paid_on, format: :long)]].each do |label, value|
+      .bg-white.px-4.py-3
+        dt.text-xs.uppercase.tracking-wide.text-gray-400 = label
+        dd.mt-1.text-sm.text-gray-900 = value.presence || "—"
+
+  - if @report.notes.present?
+    .border-t.border-gray-100.px-4.py-3
+      .text-xs.uppercase.tracking-wide.text-gray-400 Notes
+      .mt-1.text-sm.text-gray-700 = simple_format(@report.notes)
+
+.mt-4.overflow-x-auto.bg-white.rounded-lg.border.border-gray-100
+  .px-4.py-3.border-b.border-gray-100
+    h3.text-sm.font-semibold.text-gray-900 = @report.mileage? ? "Les trajets" : "Les dépenses"
+  table.w-full.text-sm.text-left.text-gray-500
+    thead.text-xs.text-gray-700.uppercase.bg-gray-50
+      tr
+        th.py-2.px-4[scope="col"] Date
+        th.py-2.px-4[scope="col"] = @report.mileage? ? "Trajet" : "Dépense"
+        th.py-2.px-4[scope="col"] Pôle
+        th.py-2.px-4[scope="col"] Pièce
+        th.py-2.px-4.text-right[scope="col"] Montant
+    tbody
+      - @lines.each do |line|
+        tr.border-b.bg-white
+          td.py-3.px-4.align-top.whitespace-nowrap.text-xs.text-gray-500 = l(line.spent_on, format: :long)
+          td.py-3.px-4.align-top
+            .font-medium.text-gray-900 = line.label
+            - if line.supplier_name.present?
+              .text-xs.text-gray-400 = line.supplier_name
+          td.py-3.px-4.align-top.text-xs.text-gray-500 = line.team&.name || "—"
+          td.py-3.px-4.align-top.text-xs
+            - if line.receipt.attached?
+              = link_to (line.doc_kind_label || "Pièce"), rails_blob_path(line.receipt, disposition: "inline"), target: "_blank", rel: "noopener", class: "text-4s-main hover:underline"
+            - elsif line.receipt_on_paper?
+              span.text-gray-700 = "#{line.doc_kind_label || "Pièce"} sur papier"
+              - if line.paper_receipt_label
+                .font-mono.text-gray-500 = "n° #{line.paper_receipt_label}"
+            - elsif line.mileage?
+              span.text-gray-300 —
+            - else
+              span.text-amber-600 = "#{line.doc_kind_label || "Justificatif"} manquant"
+          td.py-3.px-4.align-top.text-right.font-medium.tabular-nums.text-gray-900 = expense_amount(line.amount_cents)
+    tfoot
+      tr.bg-gray-50
+        td.py-3.px-4.text-xs.font-medium.uppercase.tracking-wide.text-gray-500[colspan="4"] Total
+        td.py-3.px-4.text-right.font-semibold.tabular-nums.text-gray-900 = expense_amount(@report.total_cents)
+
+.mt-4.flex.flex-wrap.items-center.gap-4
+  = link_to "← Toutes mes notes", my_expense_reports_path, class: "text-sm text-gray-500 hover:text-gray-700"
+  - if can_edit
+    = button_to "Supprimer la note", my_expense_report_path(@report), method: :delete,
+                class: "text-sm font-medium text-red-600 hover:underline",
+                form: { data: { turbo_confirm: "Supprimer cette note ? La compta ne la verra plus." } }
+
+/ Le fil de la note : la compta y pose ses questions (« Demander une info »),
+  le membre y répond. Le même composant que sur la fiche de la compta.
+.mt-6
+  = render Comments::ThreadComponent.new(commentable: @report.object, current_user: current_user, title: "Échanges avec la compta")

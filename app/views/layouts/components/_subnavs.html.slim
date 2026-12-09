@@ -55,6 +55,13 @@
             = link_to "Tableau de bord",
                       dashboard_path,
                       class: "px-3 py-1.5 rounded-md transition-colors #{controller_name == 'pages' && action_name == 'dashboard' ? 'text-4s-main bg-teal-100 font-medium' : 'text-gray-500 hover:text-4s-main hover:bg-teal-50/60'}"
+          / Mes notes de frais (Michael 2026-12-09) : l'espace du membre, à côté de
+            son tableau de bord, pour qui a un membre rattaché à son compte.
+          - if current_user&.human_id.present?
+            li
+              = link_to "Mes notes de frais",
+                        my_expense_reports_path,
+                        class: "px-3 py-1.5 rounded-md transition-colors #{controller_name == 'my_expense_reports' ? 'text-4s-main bg-teal-100 font-medium' : 'text-gray-500 hover:text-4s-main hover:bg-teal-50/60'}"
           li
             = link_to "Projets",
                       projects_path,

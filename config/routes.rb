@@ -1008,6 +1008,10 @@ Rails.application.routes.draw do
   get "pages/day", to: "pages#day", as: :day_details
   get "recent-activity", to: "pages#recent_activity", as: :recent_activity
   get "pages/dashboard", to: "pages#dashboard", as: :dashboard
+  # Mes notes de frais et de mission (Michael 2026-12-09) : chaque membre
+  # retrouve les siennes, leur statut, et corrige celles que la compta n'a pas
+  # encore traitées. La liste de la Comptabilité reste aux Administratifs.
+  resources :my_expense_reports, path: "mes-notes-de-frais", only: %i[index show edit update destroy]
   # Nouvelle interface (redesign, Michael 2026-10-24) : l'écran « Aujourd'hui »
   # et l'interrupteur qui fait passer un compte d'une interface à l'autre.
   get "aujourdhui", to: "pages#today", as: :today

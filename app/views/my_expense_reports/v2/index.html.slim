@@ -1,0 +1,59 @@
+/ MES NOTES DE FRAIS, nouvelle interface (Michael 2026-12-09). Même contenu que
+  `my_expense_reports/index` : celles qui attendent la compta ou leur paiement,
+  puis les réglées et les refusées ; le statut = forme + mot, et une phrase qui
+  dit ce qu'on peut encore y faire.
+- open_count = @open_reports.size
+header.ui-phead
+  .ui-phead-t
+    p.ui-over Mon espace
+    h1.ui-h1 Mes notes de frais
+    p.ui-phrase
+      - if @human.nil?
+        | Ton compte n’est rattaché à aucun membre.
+      - elsif open_count.zero?
+        | Rien en attente :
+        mark.ui-hl< tout ce que tu as remis est réglé.
+      - else
+        = open_count == 1 ? "Une note en cours, " : "#{open_count} notes en cours, "
+        mark.ui-hl = "#{expense_amount(@owed_cents)} encore à te rembourser"
+        | .
+  - if @human && section_writable?(:accounts)
+    .ui-actions
+      = link_to new_finance_expense_report_path(kind: "expenses", human_id: @human.id), class: "ui-btn" do
+        = ui_icon(:receipt, size: 16)
+        | Note de frais
+      = link_to new_finance_expense_report_path(kind: "mileage", human_id: @human.id), class: "ui-btn ui-btn-p" do
+        = ui_icon(:plus, size: 16)
+        | Note de mission
+
+- if @human
+  .ui-stack.ui-my-notes
+    - [["En cours", @open_reports, "Aucune note en cours."], \
+       ["Réglées et refusées", @closed_reports, "Aucune note réglée pour l’instant."]].each_with_index do |(title, reports, empty_label), index|
+      section.ui-card(aria-labelledby="mes-notes-#{index}")
+        .ui-card-h
+          h2.ui-h3(id="mes-notes-#{index}")
+            = title
+            - if reports.any?
+              span.ui-pill-y = reports.size
+        .ui-card-b
+          - if reports.empty?
+            p.ui-empty
+              = ui_status(:ok, "Rien ici")
+              = empty_label
+          - else
+            .ui-rows
+              - reports.each do |report|
+                .ui-row
+                  span.ui-row-ico = ui_icon(:receipt, size: 16)
+                  span.ui-row-m
+                    = link_to report.title, my_expense_report_path(report), class: "ui-row-t"
+                    span.ui-row-s = [(report.submitted_on ? "remise le #{l(report.submitted_on, format: '%-d %B %Y')}" : nil), report.lines_summary, report.legal_entity&.name].compact.join(" · ")
+                    span.ui-row-s = report.status_hint
+                  span.ui-row-amt = expense_amount(report.expense_lines.sum(&:amount_cents))
+                  = ui_status(report.status_shape, report.status_label)
+                  - if report.editable? && section_writable?(:accounts)
+                    .ui-row-act
+                      = link_to edit_my_expense_report_path(report), class: "ui-btn ui-btn-s" do
+                        = ui_icon(:pencil, size: 14)
+                        | Modifier

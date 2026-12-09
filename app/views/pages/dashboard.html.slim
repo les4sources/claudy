@@ -60,6 +60,8 @@
         = render "pages/dashboard/gathering_actions",
                  actions: @gathering_actions, agenda_items: @carried_agenda_items
       = render "pages/dashboard/tasks", tasks: @tasks
+      - unless @my_expense_reports.nil?
+        = render "pages/dashboard/expense_reports", reports: @my_expense_reports, open_count: @my_open_expense_reports_count
 
   / `mt-6` sous `lg` : hors grille, les deux colonnes s'empilent sans gouttière —
     le `gap-6` du parent ne s'applique qu'en mode grille.

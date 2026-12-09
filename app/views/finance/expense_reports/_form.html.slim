@@ -1,4 +1,8 @@
-= form_with model: [:finance, report], class: "space-y-6" do |f|
+/ Partagé avec « Mes notes de frais » (Michael 2026-12-09) : `url` et
+  `cancel_path` y pointent vers l'espace du membre, et `lock_human` fige le
+  bénéficiaire (la note quitterait sinon la liste de qui l'a remise).
+- lock_human = local_assigns[:lock_human]
+= form_with model: (local_assigns[:url] ? report : [:finance, report]), url: local_assigns[:url], class: "space-y-6" do |f|
   = render "finance/shared/form_errors", record: report
 
   .p-4.bg-white.rounded-lg.border.border-gray-100
@@ -6,10 +10,16 @@
     p.mb-3.text-xs.text-gray-500
       | Le bénéficiaire est celui à qui on doit l'argent ; l'entité est la structure qui le doit. Une note qui mêle deux structures = deux notes.
     .grid.gap-4(class="md:grid-cols-4")
-      div(data-controller="searchable-select" data-searchable-select-placeholder-value="Chercher une personne…" class="relative")
-        = f.label :human_id, "Bénéficiaire *", class: "mb-1 block text-sm font-medium text-gray-700"
-        = f.collection_select :human_id, humans, :id, :name, { include_blank: "Choisir une personne…" }, class: "block w-full rounded-md border-gray-300 shadow-sm", required: true, data: { searchable_select_target: "select" }
-        = render "shared/searchable_select_search", label: "Chercher un bénéficiaire"
+      - if lock_human
+        div
+          span.mb-1.block.text-sm.font-medium.text-gray-700 Bénéficiaire
+          .mt-1.inline-flex.items-center.rounded-md.bg-gray-100.px-3.py-2.text-sm.font-medium.text-gray-700
+            = report.human&.name
+      - else
+        div(data-controller="searchable-select" data-searchable-select-placeholder-value="Chercher une personne…" class="relative")
+          = f.label :human_id, "Bénéficiaire *", class: "mb-1 block text-sm font-medium text-gray-700"
+          = f.collection_select :human_id, humans, :id, :name, { include_blank: "Choisir une personne…" }, class: "block w-full rounded-md border-gray-300 shadow-sm", required: true, data: { searchable_select_target: "select" }
+          = render "shared/searchable_select_search", label: "Chercher un bénéficiaire"
       div(data-controller="searchable-select" data-searchable-select-placeholder-value="Chercher une entité…" class="relative")
         = f.label :legal_entity_id, "Entité *", class: "mb-1 block text-sm font-medium text-gray-700"
         = f.collection_select :legal_entity_id, entities, :id, :name, {}, class: "block w-full rounded-md border-gray-300 shadow-sm", required: true, data: { searchable_select_target: "select" }
@@ -65,4 +75,4 @@
 
   .flex.items-center.gap-3
     = f.submit "Enregistrer la note", class: "inline-flex items-center rounded-md border border-transparent bg-4s-main px-4 py-2 text-sm font-medium text-white shadow-sm hover:opacity-90"
-    = link_to "Annuler", (report.persisted? ? finance_expense_report_path(report) : (section_readable?(:accounting) ? finance_expense_reports_path : dashboard_path)), class: "text-sm text-gray-500 hover:text-gray-700"
+    = link_to "Annuler", local_assigns[:cancel_path] || (report.persisted? ? finance_expense_report_path(report) : (section_readable?(:accounting) ? finance_expense_reports_path : dashboard_path)), class: "text-sm text-gray-500 hover:text-gray-700"

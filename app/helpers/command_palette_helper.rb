@@ -11,6 +11,10 @@ module CommandPaletteHelper
   def command_screens(query)
     screens = interface_nav_groups.flat_map(&:last).map { |e| { label: e[:label], hint: nil, icon: e[:icon], path: e[:path] } }
     screens += interface_nav_footer.map { |e| { label: e[:label], hint: nil, icon: e[:icon], path: e[:path] } }
+    # Son espace (Michael 2026-12-09) : « mes notes » se trouve en tapant son nom.
+    if section_readable?(:everyone) && current_user&.human_id.present?
+      screens << { label: "Mes notes de frais", hint: "notes de mission, remboursements", icon: :receipt, path: my_expense_reports_path }
+    end
     # Les onglets d'Accueil et de Situation (Séjours, Cuisine, Paiements…) n'ont
     # plus d'entrée propre dans la barre depuis le 2026-11-29 : on les cherche ici.
     %i[home situation].each do |section|

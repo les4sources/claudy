@@ -171,6 +171,14 @@
                   span.ui-row-m
                     span.ui-row-t = board.my_gathering_actions_count == 1 ? "1 action de rassemblement à faire" : "#{board.my_gathering_actions_count} actions de rassemblement à faire"
                   = ui_icon(:right, size: 16)
+              - if board.my_open_expense_reports_count.positive?
+                - by_status = board.my_open_expense_reports
+                = link_to my_expense_reports_path, class: "ui-row ui-row-link" do
+                  span.ui-row-ico = ui_icon(:receipt, size: 16)
+                  span.ui-row-m
+                    span.ui-row-t = board.my_open_expense_reports_count == 1 ? "1 note de frais en cours" : "#{board.my_open_expense_reports_count} notes de frais en cours"
+                    span.ui-row-s = [(by_status["recorded"].to_i.positive? ? "#{by_status['recorded']} pas encore vue#{'s' if by_status['recorded'] > 1} par la compta" : nil), (by_status["processing"].to_i.positive? ? "#{by_status['processing']} en attente de paiement" : nil)].compact.join(" · ")
+                  = ui_icon(:right, size: 16)
               - board.my_open_tasks.each do |task|
                 = link_to task.project ? project_path(task.project) : projects_path, class: "ui-row ui-row-link" do
                   span.ui-row-ico = ui_icon(:folder, size: 16)
