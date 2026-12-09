@@ -1,0 +1,7 @@
+- content_for :page_header do
+  = render "layouts/components/page_header", title: "Modifier ma #{@report.kind_label.downcase} #{@report.reference.presence || "##{@report.id}"}"
+
+.max-w-6xl
+  = render "finance/expense_reports/form",
+           report: @report.object, humans: [], entities: @entities, teams: @teams,
+           url: my_expense_report_path(@report), cancel_path: my_expense_report_path(@report), lock_human: true

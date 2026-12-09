@@ -35,7 +35,8 @@ class CommentsController < BaseController
       # NOMMÉMENT le bénéficiaire. `CommentPosted` le prévient déjà, mais sous
       # un titre qui dit « quelqu'un a commenté » — pas « on attend quelque
       # chose de toi ».
-      Notifications::InfoRequested.call(@comment) if params[:info_request] == "1"
+      # Réservé à qui traite la note : le bénéficiaire qui répond ne s'interpelle pas lui-même.
+      Notifications::InfoRequested.call(@comment) if params[:info_request] == "1" && section_writable?(:accounting)
       render_thread
     else
       render_thread(draft: @comment, status: :unprocessable_entity)
@@ -67,8 +68,19 @@ class CommentsController < BaseController
   def authorize_commentable_section!
     type = @comment&.commentable_type || params.dig(:comment, :commentable_type).to_s
     return if section_writable?(COMMENTABLE_SECTIONS.fetch(type, :full))
+    return if own_expense_report?(type)
 
     head :forbidden
+  end
+
+  # Le bénéficiaire d'une note de frais répond à la compta depuis « Mes notes
+  # de frais » (Michael 2026-12-09) : la question lui est posée, il doit
+  # pouvoir y répondre sans ouvrir la Comptabilité. Sa note, et elle seule.
+  def own_expense_report?(type)
+    return false unless type == "ExpenseReport" && current_user&.human_id.present?
+
+    report_id = @comment&.commentable_id || params.dig(:comment, :commentable_id)
+    ExpenseReport.for_human(current_user.human_id).exists?(id: report_id)
   end
 
   # Un utilisateur ne touche qu'à ses commentaires ; un admin global peut

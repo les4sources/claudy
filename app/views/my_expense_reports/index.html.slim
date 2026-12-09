@@ -1,0 +1,67 @@
+/ MES NOTES DE FRAIS (Michael 2026-12-09) : les notes dont le membre rattaché
+  au compte est le bénéficiaire. D'abord celles qui attendent encore la compta
+  ou leur paiement, puis les réglées et les refusées. Les montants s'affichent :
+  c'est son argent, il les a tapés lui-même.
+- note_links = []
+- if section_writable?(:accounts) && @human
+  - note_links << link_to("➕ Note de frais", new_finance_expense_report_path(kind: "expenses", human_id: @human.id),
+                          class: "inline-flex items-center rounded-md border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 shadow-sm hover:bg-gray-50")
+  - note_links << link_to("➕ Note de mission", new_finance_expense_report_path(kind: "mileage", human_id: @human.id),
+                          class: "inline-flex items-center rounded-md border border-transparent bg-4s-main px-4 py-2 text-sm font-medium text-white shadow-sm hover:opacity-90")
+- content_for :page_header do
+  = render "layouts/components/page_header", title: "Mes notes de frais", links: note_links.presence
+
+- if @human.nil?
+  .rounded-lg.border.border-dashed.border-gray-300.bg-white.px-6.py-10.text-center
+    p.text-sm.text-gray-600 Ton compte n’est rattaché à aucun membre : il n’a donc pas de notes de frais.
+- else
+  .mb-6.p-4.rounded-lg.border.border-teal-100(class="bg-teal-50/50")
+    p.text-sm.text-gray-700
+      | Une note
+      strong<> enregistrée
+      | n’a pas encore été vue par la compta : tu peux encore la modifier. Une fois
+      strong< en traitement
+      | , elle est validée et attend son paiement : elle ne bouge plus.
+
+  .mb-6.grid.grid-cols-1.gap-3(class="sm:grid-cols-2")
+    .rounded-lg.border.border-gray-100.bg-white.p-4
+      .text-xs.uppercase.tracking-wide.text-gray-400 Notes en cours
+      .mt-1.text-2xl.font-semibold.tabular-nums.text-gray-900 = @open_reports.size
+    .rounded-lg.border.border-amber-100.p-4(class="bg-amber-50/50")
+      .text-xs.uppercase.tracking-wide.text-amber-700 Encore à te rembourser
+      .mt-1.text-2xl.font-semibold.tabular-nums.text-amber-900 = expense_amount(@owed_cents)
+
+  - [["En cours", @open_reports, "Aucune note en cours : tout ce que tu as remis est réglé."], \
+     ["Réglées et refusées", @closed_reports, "Aucune note réglée pour l’instant."]].each do |title, reports, empty_label|
+    section.mb-6
+      h2.mb-2.text-base.font-semibold.text-gray-900
+        = title
+        - if reports.any?
+          span.ml-2.rounded-full.bg-teal-50.px-2.py-0.5.text-xs.font-medium.text-4s-main = reports.size
+      - if reports.empty?
+        p.rounded-lg.border.border-gray-100.bg-white.px-4.py-4.text-sm.text-gray-500 = empty_label
+      - else
+        .overflow-x-auto.rounded-lg.border.border-gray-100
+          table.w-full.text-sm.text-left.text-gray-500
+            thead.text-xs.text-gray-700.uppercase.bg-gray-50
+              tr
+                th.py-3.px-4[scope="col"] Note
+                th.py-3.px-4[scope="col"] Remise le
+                th.py-3.px-4[scope="col"] Statut
+                th.py-3.px-4.text-right[scope="col"] Montant
+                th.py-3.px-4[scope="col"]
+                  span.sr-only Gestes
+            tbody
+              - reports.each do |report|
+                tr.border-b.bg-white(class="hover:bg-gray-50")
+                  td.py-3.px-4.align-top
+                    = link_to report.title, my_expense_report_path(report), class: "font-medium text-4s-main hover:underline"
+                    .text-xs.text-gray-400 = [report.lines_summary, report.legal_entity&.name].compact.join(" · ")
+                  td.py-3.px-4.align-top.whitespace-nowrap.text-xs = report.submitted_on ? l(report.submitted_on, format: :long) : "—"
+                  td.py-3.px-4.align-top
+                    = render "finance/expense_reports/status_badge", report: report
+                    p.mt-1.max-w-md.text-xs.text-gray-500 = report.status_hint
+                  td.py-3.px-4.align-top.text-right.font-medium.tabular-nums.text-gray-900 = expense_amount(report.expense_lines.sum(&:amount_cents))
+                  td.py-3.px-4.align-top.text-right.whitespace-nowrap
+                    - if report.editable? && section_writable?(:accounts)
+                      = link_to "Modifier", edit_my_expense_report_path(report), class: "text-sm font-medium text-4s-main hover:underline"

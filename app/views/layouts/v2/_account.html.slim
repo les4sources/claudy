@@ -7,6 +7,16 @@ details.ui-me
       b = current_user.display_name
       span = current_user.access_roles.map { |role| Access.label(role) }.join(" · ").presence || "Compte"
   .ui-me-menu
+    / Son espace (Michael 2026-12-09) : le tableau de bord a quitté la barre
+      latérale le 2026-11-29 ; ses notes de frais n'avaient aucune entrée.
+    - if section_readable?(:everyone)
+      = link_to dashboard_path, class: "ui-me-item" do
+        = ui_icon(:grid, size: 18)
+        span Mon tableau de bord
+    - if section_readable?(:everyone) && current_user.human_id.present?
+      = link_to my_expense_reports_path, class: "ui-me-item" do
+        = ui_icon(:receipt, size: 18)
+        span Mes notes de frais
     = button_to interface_preference_path, method: :patch, params: { new_interface: false }, class: "ui-me-item" do
       = ui_icon(:swap, size: 18)
       span Revenir à l’ancienne interface

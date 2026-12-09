@@ -19,6 +19,10 @@ module Finance
     # qui écrit dans les Comptes (Sourciers compris). Le traitement, lui, reste
     # en Comptabilité.
     access_section :accounts, only: %i[new create]
+    # La fiche s'ouvre aussi à son bénéficiaire (Michael, 2026-12-09) : les
+    # notifications (« payée », « information demandée », commentaire) pointent
+    # ici ; sans la Comptabilité, il est renvoyé vers « Mes notes de frais ».
+    access_section %i[accounting everyone], only: :show
 
     before_action :get_report, only: %i[show edit update destroy start_processing reject pay_in_cash unprocess]
 
@@ -32,6 +36,8 @@ module Finance
     end
 
     def show
+      return redirect_to_member_note unless current_user.can_read?(:accounting)
+
       breadcrumb @report.reference.presence || "Note ##{@report.id}",
                  finance_expense_report_path(@report), match: :exact
       @lines = @report.expense_lines.chronological.includes(:general_account, :team, :purchase_invoice)
@@ -60,9 +66,17 @@ module Finance
 
       if @report.save
         notice = "Note enregistrée — #{@report.expense_lines.size} ligne(s), #{helpers.expense_amount(@report.total_cents)}."
-        # Sans la Comptabilité, la fiche de la note est fermée : retour au
+        # Sans la Comptabilité, la fiche de la compta est fermée : sa note
+        # s'ouvre dans « Mes notes de frais », celle d'un autre ramène au
         # tableau de bord du membre, d'où vient le bouton.
-        target = current_user.can_read?(:accounting) ? finance_expense_report_path(@report) : dashboard_path(human_id: @report.human_id)
+        target = if current_user.can_read?(:accounting)
+                   finance_expense_report_path(@report)
+                 elsif @report.human_id == current_user.human_id
+                   # Sa propre note : la fiche dit quel numéro écrire sur chaque ticket papier.
+                   my_expense_report_path(@report)
+                 else
+                   dashboard_path(human_id: @report.human_id)
+                 end
         redirect_to target, notice: notice
       else
         load_form_collections
@@ -154,6 +168,16 @@ module Finance
     private
 
     def get_report = @report = ExpenseReport.includes(:expense_lines).find(params[:id])
+
+    # Hors Comptabilité, seul le bénéficiaire passe, vers sa propre fiche ; aux
+    # autres, la même porte fermée qu'avant.
+    def redirect_to_member_note
+      if current_user.human_id.present? && @report.human_id == current_user.human_id
+        redirect_to my_expense_report_path(@report)
+      else
+        deny_access!(AccessControl::NO_ACCESS)
+      end
+    end
 
     def chosen_for(key)
       return {} if params[key].blank?

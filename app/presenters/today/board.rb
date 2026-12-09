@@ -179,9 +179,21 @@ module Today
                               .order(Arel.sql("due_date IS NULL, due_date"), :created_at).limit(3).to_a
     end
 
+    # Ses notes de frais pas encore remboursées (Michael 2026-12-09) : encore
+    # chez la compta ou en attente du paiement. Un nombre, jamais un montant.
+    def my_open_expense_reports
+      return {} if human.nil?
+
+      @my_open_expense_reports ||= ExpenseReport.for_human(human.id).where(status: %w[recorded processing])
+                                                .group(:status).count
+    end
+
+    def my_open_expense_reports_count = my_open_expense_reports.values.sum
+
     def for_me_empty?
       my_kitchen_to_answer.empty? && my_next_service.nil? && my_unread_notifications.empty? &&
-        my_agenda_items.empty? && my_gathering_actions_count.zero? && my_open_tasks.empty?
+        my_agenda_items.empty? && my_gathering_actions_count.zero? && my_open_tasks.empty? &&
+        my_open_expense_reports_count.zero?
     end
 
     # ---- Rôles du jour -------------------------------------------------------

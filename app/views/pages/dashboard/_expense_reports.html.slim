@@ -1,0 +1,23 @@
+/ « MES NOTES DE FRAIS » (Michael 2026-12-09) : les dernières notes du membre
+  et leur statut, pour savoir où en est son remboursement. SANS MONTANT, comme
+  tout le tableau de bord ; les montants sont sur « Mes notes de frais ».
+  Même enveloppe que `pages/dashboard/_section`, mais la liste s'affiche aussi
+  quand rien n'est en cours : les notes réglées restent utiles à voir.
+  Locals : reports, open_count.
+section.rounded-2xl.bg-white.ring-1.ring-gray-200
+  .flex.flex-wrap.items-center.justify-between.gap-2.border-b.border-gray-100.px-5.py-3
+    h2.text-base.font-semibold.text-gray-900
+      | Mes notes de frais
+      - if open_count.positive?
+        span.ml-2.rounded-full.bg-teal-50.px-2.py-0.5.text-xs.font-medium.text-4s-main(title="en cours") = open_count
+    = link_to "Tout voir", my_expense_reports_path, class: "text-sm text-blue-500 hover:text-blue-700"
+  - if reports.empty?
+    p.px-5.py-4.text-sm.text-gray-500 Aucune note de frais pour l’instant.
+  - else
+    ul.divide-y.divide-gray-100.px-5.py-1
+      - reports.each do |report|
+        li.flex.flex-wrap.items-start.justify-between.gap-x-3.gap-y-1.py-3
+          .min-w-0
+            = link_to report.title, my_expense_report_path(report), class: "text-sm font-medium text-4s-main hover:underline"
+            p.text-xs.text-gray-500 = [(report.submitted_on ? "remise le #{l(report.submitted_on, format: '%-d %B %Y')}" : nil), report.lines_summary].compact.join(" · ")
+          = render "finance/expense_reports/status_badge", report: report
