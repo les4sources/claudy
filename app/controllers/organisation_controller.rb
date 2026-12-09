@@ -86,9 +86,10 @@ class OrganisationController < BaseController
     if @cycle
       live = @human.cycle_actions.for_cycle(@cycle).live
       @cycle_actions = live.ordered.includes(:team, copy_in_next_cycle: :cycle).group_by(&:category)
-      @settled_actions = @human.cycle_actions.for_cycle(@cycle).settled.includes(:deferred_to).order(:category, :position)
-      # Cycle ouvert : les archivées ont déjà leur page, on ne montre que les reportées.
-      @settled_actions = @settled_actions.not_archived if @cycle.open?
+      # Tout ce qui est tranché reste visible dans son cycle, archivé compris
+      # (Michael, 2026-12-09) : on relit les actions faites en fin de cycle,
+      # et sur les cycles précédents.
+      @settled_actions = Cycles::SettledActions.for(human: @human, cycle: @cycle)
       @demandees = CycleAction.for_cycle(@cycle).demandee.live.active.where.not(human_id: @human.id).includes(:human)
       # Hors activités économiques (epic #330, phase 1) : une prestation qui
       # rapporte ne mange pas le budget d'heures du cycle. Le bloc de charge les

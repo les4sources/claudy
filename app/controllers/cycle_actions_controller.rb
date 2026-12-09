@@ -262,6 +262,13 @@ class CycleActionsController < BaseController
           turbo_stream.remove("cycle_action_#{@cycle_action.id}"),
           replace_hours_total,
           replace_count(@cycle_action.category),
+          # L'action quitte la liste mais reste visible, barrée, dans « Déjà
+          # tranchées dans ce cycle ».
+          turbo_stream.replace(
+            "settled_actions",
+            partial: "organisation/settled_actions",
+            locals: { actions: Cycles::SettledActions.for(human: @human, cycle: @cycle), cycle: @cycle, readonly: false }
+          ),
           turbo_stream.replace(
             "archives_link",
             partial: "organisation/archives_link",

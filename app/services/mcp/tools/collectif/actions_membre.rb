@@ -40,7 +40,7 @@ module Mcp
           if objectifs.any?
             blocs << "Objectifs :\n#{objectifs.map { |o| "- Objectif ##{o.id} #{o.achieved? ? '[atteint] ' : ''}#{o.label}" }.join("\n")}"
           end
-          tranchees = actions.reject(&:live?).reject { |a| cycle.open? && a.archived? }
+          tranchees = actions.reject(&:live?)
           blocs << "Tranchées :\n#{tranchees.map { |a| "- #{ligne_action_cycle(a)}" }.join("\n")}" if tranchees.any?
           demandees = CycleAction.for_cycle(cycle).demandee.live.active.where.not(human_id: membre.id).includes(:human)
           if demandees.any?

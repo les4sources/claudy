@@ -1,0 +1,17 @@
+/ Déjà tranchées dans ce cycle : faites (barrées), passées au suivant,
+  abandonnées — archivées comprises. Remplacé en Turbo Stream quand une action
+  est archivée depuis la liste. locals: actions, cycle, readonly
+div id="settled_actions"
+  - if actions.any?
+    - done_count = actions.count(&:outcome_done?)
+    .mt-10.pt-6.border-t.border-stone-200
+      .flex.items-center.gap-2.mb-4
+        .w-8.h-8.rounded-full.bg-stone-100.flex.items-center.justify-center
+          span.text-sm 🗂
+        h3.text-base.font-semibold.text-stone-700 Déjà tranchées dans ce cycle
+        span.text-xs.text-stone-400.tabular-nums = "· #{actions.size}"
+        - if done_count > 0
+          span.text-xs.text-teal-700.tabular-nums = "dont #{done_count} faite#{'s' if done_count > 1}"
+      ul.divide-y.divide-stone-100.bg-white.rounded-lg.border.border-stone-200
+        - actions.each do |action|
+          = render "cycle_actions/settled_row", action: action, cycle: cycle, readonly: readonly
