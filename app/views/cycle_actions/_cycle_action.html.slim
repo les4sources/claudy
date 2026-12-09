@@ -59,7 +59,7 @@ div[id="cycle_action_#{cycle_action.id}"
 
   / Label
   .flex-1.min-w-0.flex.items-baseline.gap-2
-    span.text-sm class=(cycle_action.completed? ? "line-through text-gray-400" : "text-gray-800")
+    span.text-sm class=(cycle_action.completed? ? "line-through decoration-gray-300 decoration-1 text-gray-600" : "text-gray-800")
       = cycle_action.label
     - if cycle_action.deferred_before?
       span.deferral-badge title="Reportée #{cycle_action.deferral_count} fois"
