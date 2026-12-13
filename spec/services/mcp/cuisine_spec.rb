@@ -141,7 +141,9 @@ RSpec.describe Mcp::Server, "cuisine" do
 
   it "fait le bilan de la période" do
     repas(validation: "accepted", status: "confirmed")
-    expect(texte(outil("bilan_cuisine", { "detail" => true }))).to include("Facturé : 150,00 € (1 service(s), 10 couverts)")
+    # Période explicite : le repas tombe à J+20, l'année suivante dès la mi-décembre.
+    periode = { "du" => Date.current.iso8601, "au" => (Date.current + 60).iso8601 }
+    expect(texte(outil("bilan_cuisine", periode.merge("detail" => true)))).to include("Facturé : 150,00 € (1 service(s), 10 couverts)")
   end
 
   it "reste fermé à un porteur d'activité" do
