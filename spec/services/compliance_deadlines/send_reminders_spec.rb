@@ -33,6 +33,11 @@ RSpec.describe ComplianceDeadlines::SendReminders do
     expect(notification.url).to end_with("/finance/deadlines/#{deadline.id}")
   end
 
+  it "rappelle dans la cloche seulement, sans email" do
+    expect { remind(Date.new(2026, 9, 26)) }.not_to(change { ActionMailer::Base.deliveries.count })
+    expect(Notification.sole.emailed_at).to be_nil
+  end
+
   it "rappelle de nouveau à J-3, puis en retard chaque semaine" do
     remind(Date.new(2026, 9, 26))
     remind(Date.new(2026, 10, 7))

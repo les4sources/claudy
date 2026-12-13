@@ -9,6 +9,9 @@ module ComplianceDeadlines
   #
   # Une échéance soldée par sa facture n'est plus ouverte (`outstanding`) : elle
   # ne relance donc plus personne, sans qu'on ait eu à la cocher.
+  #
+  # La cloche seule, jamais d'email (Michael, 2026-12-13) : l'échéancier reste
+  # utile à l'écran, mais ses rappels ne remplissent plus les boîtes mail.
   class SendReminders < ServiceBase
     include Routing
 
@@ -45,7 +48,8 @@ module ComplianceDeadlines
         title: title_for(deadline, stage),
         body: body_for(deadline),
         url: finance_compliance_deadline_url(deadline),
-        notifiable: deadline
+        notifiable: deadline,
+        email: false
       )
       deadline.update_columns(last_reminder_stage: stage, last_reminded_on: @on)
       true
