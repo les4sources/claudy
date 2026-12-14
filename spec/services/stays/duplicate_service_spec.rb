@@ -118,4 +118,59 @@ RSpec.describe Stays::DuplicateService, type: :service do
       expect(new_stay.meal_orders).to be_present
     end
   end
+
+  # Michael, 2026-12-14 : sans dates, le formulaire ne montre rien de daté et
+  # Malau ne retrouvait que le client. Avec une nouvelle arrivée, tout glisse.
+  describe ".call(arrival_date:) — composition recalée sur la nouvelle arrivée" do
+    let(:experience) { Experience.create!(name: "Balade avec les ânes", fixed_price_cents: 0, price_cents: 2_000) }
+    let(:new_arrival) { arrival + 21 }
+    let!(:source_slot) { ExperienceAvailability.create!(experience: experience, available_on: arrival + 1, starts_at: "10:00") }
+    let!(:target_slot) { ExperienceAvailability.create!(experience: experience, available_on: new_arrival + 1, starts_at: "10:00") }
+    let(:source) do
+      stay = build_source_stay
+      ExperienceBooking.create!(stay: stay, experience_availability: source_slot, participants: 4)
+      stay.reload
+    end
+    let(:service) { described_class.new(stay: source, arrival_date: new_arrival) }
+    subject(:draft) { service.call }
+
+    it "décale l'arrivée et garde la durée" do
+      expect(draft.arrival_date).to eq(new_arrival)
+      expect(draft.departure_date).to eq(new_arrival + 2)
+    end
+
+    it "décale les espaces et les repas du même écart, sans reprendre leurs ids" do
+      expect(draft.halls.first).to include(kind: "grande_salle", date: new_arrival.iso8601, period: "journee")
+      expect(draft.meals.first).to include(kind: "buffet_vege", date: new_arrival.iso8601, people: 3)
+      expect(draft.meals.first).not_to have_key(:id)
+    end
+
+    it "garde le gîte nuit par nuit" do
+      expect(draft.lodging_night_ids).to eq([lodging.id.to_s, lodging.id.to_s])
+    end
+
+    it "reporte l'activité sur le créneau de la même activité au même écart" do
+      expect(draft.experiences).to eq([{ id: experience.id, availability_id: target_slot.id, participants: 4 }])
+      expect(service.unmatched_experiences).to be_empty
+    end
+
+    it "nomme l'activité qui n'a pas de créneau à la nouvelle date" do
+      target_slot.destroy!
+      expect(draft.experiences).to be_empty
+      expect(service.unmatched_experiences).to eq([{ name: "Balade avec les ânes", date: new_arrival + 1 }])
+    end
+
+    it "crée, une fois soumis, le même séjour aux nouvelles dates" do
+      builder = Reservations::Builder.new(draft: draft, admin: true, source: "manual")
+      builder.run!
+      copy = builder.stay
+
+      booking = copy.stay_items.find_by(bookable_type: "Booking").bookable
+      expect([booking.from_date, booking.to_date]).to eq([new_arrival, new_arrival + 2])
+      expect(copy.stay_items.find_by(bookable_type: "SpaceBooking").bookable.space_reservations.map(&:date)).to eq([new_arrival])
+      expect(copy.meal_orders.map(&:date)).to eq([new_arrival])
+      expect(copy.experience_bookings.map(&:experience_availability_id)).to eq([target_slot.id])
+      expect(source.reload.meal_orders.map(&:date)).to eq([arrival])
+    end
+  end
 end

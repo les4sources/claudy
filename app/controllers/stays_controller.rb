@@ -110,6 +110,7 @@ class StaysController < BaseController
   # préremplit selon les params :
   #   - `duplicate_from` → reprise du séjour source (client + composition, sans
   #     dates ni paiement ni prix imposé), via `Stays::DuplicateService` ;
+  #     avec `arrival_date`, la composition est recalée sur cette arrivée ;
   #   - `date`           → arrivée = date, départ = date + 1 (1 nuit, hébergement) ;
   #   - `date` + `space` → une ligne d'espace datée, SANS dates de séjour (journée
   #     sèche : composition d'espace légitime).
@@ -728,7 +729,12 @@ class StaysController < BaseController
       # existant » (sinon le prérempli n'atterrissait que dans les champs masqués
       # du panneau « Nouveau client » et une soumission partait sans customer_id).
       @preselected_customer_id = source.customer_id
-      return Stays::DuplicateService.call(stay: source)
+      # Nouvelle arrivée choisie : toute la composition s'y recale (voir le
+      # service). Sans elle, le form s'ouvre sans dates et le contrôleur
+      # stay-duplicate rappelle cette page dès qu'une arrivée est saisie.
+      @duplicate_source  = source
+      @duplicate_service = Stays::DuplicateService.new(stay: source, arrival_date: parse_form_date(params[:arrival_date]))
+      return @duplicate_service.call
     end
 
     date = parse_form_date(params[:date])

@@ -43,7 +43,10 @@
 / `stay-availability-exclude-stay-id-value` : en édition, on transmet l'id du
 / séjour pour que la vérif de dispo du form IGNORE ses propres chambres (sinon
 / un séjour confirmé s'affiche « indisponible » à tort au chargement).
-= form_with url: url, method: method, data: { controller: "stay-form stay-quote stay-availability stay-grids", "stay-quote-url-value": quote_stays_path, "stay-availability-url-value": availability_stays_path, "stay-availability-exclude-stay-id-value": (@stay&.persisted? ? @stay.id : nil), "stay-grids-url-value": compose_grids_stays_path, "stay-grids-exclude-stay-id-value": (@stay&.persisted? ? @stay.id : nil), action: "change->stay-quote#check input->stay-quote#check" } do
+/ Duplication sans dates encore : la première arrivée saisie recharge la page
+/ avec la composition recalée dessus (contrôleur stay-duplicate).
+- retime_duplicate = @duplicate_source.present? && @draft&.arrival_date.blank?
+= form_with url: url, method: method, data: { controller: ["stay-form stay-quote stay-availability stay-grids", ("stay-duplicate" if retime_duplicate)].compact.join(" "), "stay-duplicate-url-value": (new_stay_path(duplicate_from: @duplicate_source.id) if retime_duplicate), "stay-quote-url-value": quote_stays_path, "stay-availability-url-value": availability_stays_path, "stay-availability-exclude-stay-id-value": (@stay&.persisted? ? @stay.id : nil), "stay-grids-url-value": compose_grids_stays_path, "stay-grids-exclude-stay-id-value": (@stay&.persisted? ? @stay.id : nil), action: "change->stay-quote#check input->stay-quote#check" } do
   /  DEUX COLONNES (Michael 2026-07-27). Le formulaire est un outil de laptop,
      jamais de téléphone : on exploite la largeur. À gauche la composition, à
      droite un rail COLLANT qui garde le prix sous les yeux pendant qu'on assemble
@@ -138,7 +141,7 @@
                secondaires (repas, terrasse, salles) restent compactes : elles
                vivent dans des rangées à trois colonnes qu'un champ haut ferait
                exploser.
-            = date_field_tag "stay[arrival_date]", @draft&.arrival_date&.iso8601, data: { action: "change->stay-availability#check change->stay-grids#reload" }, class: "block w-full rounded-xl border-gray-300 px-4 py-3 text-lg shadow-sm focus:border-indigo-500 focus:ring-indigo-500"
+            = date_field_tag "stay[arrival_date]", @draft&.arrival_date&.iso8601, data: { action: ["change->stay-availability#check change->stay-grids#reload", ("change->stay-duplicate#retime" if retime_duplicate)].compact.join(" ") }, class: "block w-full rounded-xl border-gray-300 px-4 py-3 text-lg shadow-sm focus:border-indigo-500 focus:ring-indigo-500"
           .space-y-1
             label.block.text-sm.font-medium.text-gray-700 Départ
             = date_field_tag "stay[departure_date]", @draft&.departure_date&.iso8601, data: { action: "change->stay-grids#reload change->stay-availability#check" }, class: "block w-full rounded-xl border-gray-300 px-4 py-3 text-lg shadow-sm focus:border-indigo-500 focus:ring-indigo-500"
