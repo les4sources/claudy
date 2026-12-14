@@ -192,4 +192,37 @@ module StaysHelper
       tag.span("+ ajouter", class: "text-xs font-normal text-gray-400")
     end
   end
+
+  # --- Saisie conservée après un échec d'enregistrement (Michael 2026-12-14) ---
+  # Le contrôleur pose `@submitted` (la saisie brute) quand il re-rend le
+  # formulaire en 422 (`StaysController#keep_submitted_form`). Ces trois helpers
+  # la font passer AVANT les valeurs du séjour ou du Draft, pour que rien de ce
+  # qui a été tapé ne disparaisse.
+  def stay_form_resubmitted?
+    @submitted.present?
+  end
+
+  # Valeur saisie au chemin `keys` quand le formulaire revient, sinon `fallback`.
+  # Une valeur saisie VIDE reste vide : c'est ce que l'utilisateur a laissé.
+  def stay_submitted_value(*keys, fallback: nil)
+    return fallback unless stay_form_resubmitted?
+
+    @submitted.dig(*keys)
+  end
+
+  # Lignes saisies (repas, terrasse, espaces sans dates) TELLES QUELLES, même
+  # incomplètes — le Draft, lui, écarte une ligne sans convives ou sans date.
+  # Une ligne entièrement vide est ignorée (le form en rajoute de vierges).
+  # nil hors re-rendu : l'appelant garde alors les lignes du Draft.
+  def stay_submitted_rows(key, fields)
+    return nil unless stay_form_resubmitted?
+
+    rows = @submitted[key]
+    rows = rows.respond_to?(:values) ? rows.values : Array(rows)
+    rows.filter_map do |row|
+      next unless row.respond_to?(:[])
+
+      fields.index_with { |field| row[field].to_s.presence }.compact.presence
+    end
+  end
 end

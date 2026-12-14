@@ -137,6 +137,7 @@ module Stays
       if @draft.email.present? && !Customer.exploitable_email?(@draft.email)
         raise_invalid("Veuillez préciser une adresse email valide pour le client.")
       end
+      raise_invalid(Reservations::Draft::ORGANIZATION_NAME_MISSING) if @draft.organization_name_missing?
       # Chambres seules (epic #81, Phase 5) : au moins une chambre cochée.
       if @draft.lodging.present? && @draft.rooms_mode? && @draft.room_ids.blank?
         raise_invalid("Veuillez sélectionner au moins une chambre pour une réservation de chambres seules.")

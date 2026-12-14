@@ -254,6 +254,7 @@ module Reservations
       # seulement que le séjour soit rattachable à quelqu'un.
       if @admin
         raise_invalid("Veuillez préciser un client (prénom, nom, organisation ou email).") unless admin_contact_identified?
+        raise_invalid(Reservations::Draft::ORGANIZATION_NAME_MISSING) if draft.organization_name_missing?
       elsif draft.first_name.blank?
         raise_invalid("Veuillez préciser votre prénom.")
       end

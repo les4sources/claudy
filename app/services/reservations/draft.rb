@@ -166,6 +166,19 @@ module Reservations
       booking_type.to_s == "rooms"
     end
 
+    # NOUVEAU client « organisation » sans nom d'organisation (Michael
+    # 2026-12-14) : la fiche ne passerait pas la validation de `Customer`
+    # (`organization_name` exigé), et le `save!` tombait en erreur générique.
+    # Builder et AdminUpdater refusent donc le brouillon AVANT d'écrire quoi que
+    # ce soit, avec un message qui dit quoi compléter. Un client existant
+    # (`customer_id`) n'est jamais concerné : sa fiche ne change pas ici.
+    def organization_name_missing?
+      customer_id.blank? && customer_type.to_s == "organization" && organization_name.blank?
+    end
+
+    ORGANIZATION_NAME_MISSING = "Indique le nom du groupe / de l'organisation du nouveau client " \
+                                "(ou repasse le client en « Particulier »).".freeze
+
     # Une grille par nuit ne peut JAMAIS déborder la fenêtre du séjour : on la
     # borne à `nights`, même garde qu'à la persistance (`night_value_ranges`,
     # revue Forge F1). Deux cas réels sans ce garde-fou : une grille forgée plus

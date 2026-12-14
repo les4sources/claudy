@@ -36,7 +36,7 @@
   / --- Espaces (salles / cuisine pro) -------------------------------------
   - space_kind_options = [["Grande salle", "grande_salle"], ["Petite salle", "petite_salle"], ["Cuisine pro", "cuisine_pro"]]
   - period_options = [["Journée", "journee"], ["Demi-journée", "demi_journee"], ["Soirée", "soiree"], ["Journée + soirée", "journee_et_soiree"]]
-  - existing_halls = Array(@draft&.halls).map { |h| h.respond_to?(:symbolize_keys) ? h.symbolize_keys : h }
+  - existing_halls = stay_submitted_rows(:halls, %i[kind date period]) || Array(@draft&.halls).map { |h| h.respond_to?(:symbolize_keys) ? h.symbolize_keys : h }
   - space_rows = existing_halls + Array.new([3 - existing_halls.size, 1].max) { {} }
   / Grille date-par-date (issue parité funnel) : dès que le séjour a des dates,
   / on réutilise la grille JOURS × espaces du funnel (space_slots) au lieu des
