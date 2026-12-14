@@ -2,4 +2,23 @@
   .mb-6
     h1.text-xl.font-semibold.text-gray-900 Nouveau séjour
     p.mt-1.text-sm.text-gray-600 Créez un séjour composable (hébergement + activités). Aucun paiement n'est déclenché à la création.
+  / Duplication (Michael, 2026-12-14) : dire d'où vient la composition et, tant
+    qu'il n'y a pas de dates, que la première arrivée saisie la recale.
+  - if @duplicate_source
+    - source = @duplicate_source
+    - period = [source.arrival_date, source.departure_date].compact.map { |d| l(d, format: "%-d %B %Y") }.uniq.join(" → ")
+    .mb-6.rounded-2xl.bg-indigo-50.p-4.text-sm(class="ring-1 ring-indigo-100" data-stay-duplicate-banner="true")
+      p.font-medium.text-indigo-900
+        = "Copie du séjour ##{source.id} — #{source.customer&.display_name}"
+        - if period.present?
+          span.font-normal.text-indigo-700 = " (#{period})"
+      - if @draft&.arrival_date.blank?
+        p.mt-1.text-indigo-800 Choisis la date d'arrivée : hébergement, espaces, repas, camping et activités s'y recalent, avec la même durée.
+      - else
+        p.mt-1.text-indigo-800 Toute la composition est recalée sur cette arrivée. Change l'arrivée ou le départ si besoin, vérifie, puis crée le séjour.
+        - missing = Array(@duplicate_service&.unmatched_experiences)
+        - if missing.any?
+          p.mt-2.text-amber-800
+            = "Pas de créneau à la nouvelle date, à reprogrammer : "
+            = missing.map { |m| "#{m[:name]} (#{l(m[:date], format: '%-d %B')})" }.join(", ")
   = render "form", url: stays_path, method: :post, submit_label: "Créer le séjour"

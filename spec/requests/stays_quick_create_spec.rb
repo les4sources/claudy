@@ -81,6 +81,40 @@ RSpec.describe "Stays — saisie rapide datée & duplication (epic #81, Phase 7)
     end
   end
 
+  describe "GET /stays/new?duplicate_from=…&arrival_date=… — composition recalée" do
+    let!(:source) do
+      draft = Reservations::Draft.new(
+        lodging_id: lodging.id, arrival_date: date, departure_date: date + 2,
+        adults: 2, dogs_count: 0,
+        first_name: "Alice", last_name: "Martin", email: "alice@example.com", phone: "0470111222",
+        meals: [{ kind: "buffet_vege", date: (date + 1).iso8601, people: 3 }]
+      )
+      builder = Reservations::Builder.new(draft: draft, admin: true, source: "manual")
+      builder.run!
+      builder.stay
+    end
+
+    it "sans arrivée, attend la première date saisie pour recaler la composition" do
+      get new_stay_path(duplicate_from: source.id)
+      expect(response.body).to include('data-controller="stay-form stay-quote stay-availability stay-grids stay-duplicate"')
+      expect(response.body).to include("change-&gt;stay-duplicate#retime")
+      expect(response.body).to include("Copie du séjour ##{source.id}")
+    end
+
+    it "avec une arrivée, préremplit les dates décalées et la composition" do
+      new_day = date + 14
+      get new_stay_path(duplicate_from: source.id, arrival_date: new_day.iso8601)
+      expect(response).to have_http_status(:ok)
+      expect(response.body).to match(/name="stay\[arrival_date\]"[^>]*value="#{new_day.iso8601}"/)
+      expect(response.body).to match(/name="stay\[departure_date\]"[^>]*value="#{(new_day + 2).iso8601}"/)
+      expect(response.body).to match(/name="stay\[meals\]\[0\]\[date\]"[^>]*value="#{(new_day + 1).iso8601}"/)
+      # Le gîte est repris nuit par nuit dans la grille (lue par Stimulus).
+      expect(response.body).to include("Nuit 2")
+      expect(response.body).not_to include("stay-duplicate#retime")
+      expect(response.body).to include("Toute la composition est recalée")
+    end
+  end
+
   describe "modale séjour — bouton Dupliquer" do
     let!(:stay) do
       draft = Reservations::Draft.new(
