@@ -24,6 +24,8 @@ export default class extends Controller {
     "lodgingSelectPanel",
     "lodgingSelect",
     "lodgingGridHint",
+    "orgToggle",
+    "orgName",
   ]
 
   connect() {
@@ -90,6 +92,31 @@ export default class extends Controller {
       "existing"
     this.togglePanel(this.existingPanelTarget, mode === "existing")
     this.togglePanel(this.newPanelTarget, mode === "new")
+    this.syncOrganizationName()
+  }
+
+  // Nouveau client « Organisation » : le nom du groupe / de l'organisation est
+  // OBLIGATOIRE (Michael 2026-12-14). Sans lui, la fiche client est refusée et
+  // l'enregistrement échouait après coup. On bloque donc l'envoi dans le
+  // navigateur, avec un message en français : `required` + `setCustomValidity`,
+  // posés seulement quand le panneau « Nouveau client » est ouvert et le switch
+  // sur « Organisation » — un champ masqué requis bloquerait le formulaire sans
+  // que personne puisse le voir. Le serveur refuse aussi (`Draft#organization_name_missing?`).
+  syncOrganizationName() {
+    if (!this.hasOrgNameTarget || !this.hasOrgToggleTarget) return
+
+    const mode =
+      this.element.querySelector('input[name="stay[customer_mode]"]:checked')?.value ||
+      "existing"
+    const required = mode === "new" && this.orgToggleTarget.checked
+    const input = this.orgNameTarget
+    input.required = required
+    input.placeholder = required ? "Nom du groupe / organisation (obligatoire)" : "Nom du groupe / organisation"
+    input.setCustomValidity(
+      required && input.value.trim() === ""
+        ? "Indique le nom du groupe / de l'organisation (ou repasse le client en « Particulier »)."
+        : ""
+    )
   }
 
   togglePanel(panel, active) {

@@ -154,6 +154,7 @@ class StaysController < BaseController
       @stay  = Stay.new(status: requested_status.presence || "pending")
       @quote = safe_quote(@draft)
       flash.now[:alert] = builder.error_message(default: "Le séjour n'a pas pu être créé.")
+      keep_submitted_form
       prepare_form
       render :new, status: :unprocessable_entity
     end
@@ -229,6 +230,7 @@ class StaysController < BaseController
     else
       @quote = safe_quote(@draft)
       flash.now[:alert] = updater.error_message(default: "Le séjour n'a pas pu être mis à jour.")
+      keep_submitted_form
       prepare_form
       render :edit, status: :unprocessable_entity
     end
@@ -950,6 +952,24 @@ class StaysController < BaseController
 
   def combined_warning(service)
     [service.availability_warning, service.space_warning].compact.join(" ").presence
+  end
+
+  #  RIEN NE SE PERD QUAND L'ENREGISTREMENT ÉCHOUE (Michael 2026-12-14). Le
+  #  formulaire re-rendu en 422 se remplit d'abord depuis le Draft, qui ne porte
+  #  que ce qu'il sait tarifer : le mode client, le client choisi, le canal, la
+  #  plateforme, le statut, la case de forçage, les notes, la facture, le
+  #  paiement initial et les lignes de repas / terrasse / espaces encore
+  #  incomplètes y étaient perdus — l'équipe revenait sur un formulaire à moitié
+  #  vide, et un nouveau client disparaissait derrière « Client existant ».
+  #  `@submitted` garde la saisie telle quelle ; `_form` la lit en priorité
+  #  (`submitted_value` / `submitted_rows`) sur tout ce que le Draft ne porte pas.
+  def keep_submitted_form
+    @submitted = stay_params
+    # Client existant choisi dans la saisie : il doit rester sélectionné (et
+    # présent dans le <select> de repli, réduit aux clients connus du form).
+    if stay_params[:customer_mode].to_s != "new" && (chosen = Customer.where(id: stay_params[:customer_id]).pick(:id))
+      @preselected_customer_id = chosen
+    end
   end
 
   # Données partagées par les vues new/edit.
