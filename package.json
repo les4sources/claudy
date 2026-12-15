@@ -1,12 +1,17 @@
 {
   "name": "claudy",
   "private": "true",
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run"
+  },
   "dependencies": {
     "@37signals/lexxy": "^0.9.32",
     "@geoman-io/leaflet-geoman-free": "^2.20.1",
     "@hotwired/stimulus": "^3.2.1",
     "@hotwired/turbo": "^7.2.4",
     "@hotwired/turbo-rails": "^7.2.4",
+    "@inertiajs/react": "^3.11.0",
     "@popperjs/core": "^2.11.0",
     "@rails/actioncable": "^7.0.4",
     "@rails/activestorage": "^8.1.301",
@@ -30,6 +35,8 @@
     "leaflet": "^1.9.4",
     "moment": "latest",
     "postcss": "^8.4.19",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
     "sortablejs": "^1.15.7",
     "tailwindcss": "^3.2.4",
     "tailwindcss-stimulus-components": "^3.0.4",
@@ -38,7 +45,15 @@
   },
   "devDependencies": {
     "@tailwindcss/forms": "^0.5.3",
+    "@testing-library/dom": "^10.4.2",
+    "@testing-library/react": "^16.3.3",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^2.2.0",
+    "jsdom": "^26.1.0",
+    "typescript": "^7.0.2",
     "vite": "^3.2.0",
-    "vite-plugin-rails": "^0.1.0"
+    "vite-plugin-rails": "^0.1.0",
+    "vitest": "^3.2.4"
   }
 }

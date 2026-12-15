@@ -1015,6 +1015,8 @@ Rails.application.routes.draw do
   # Nouvelle interface (redesign, Michael 2026-10-24) : l'écran « Aujourd'hui »
   # et l'interrupteur qui fait passer un compte d'une interface à l'autre.
   get "aujourdhui", to: "pages#today", as: :today
+  # Écran d'exemple React (Inertia, 2026-12-15), voir docs/ecrans-react.md.
+  get "exemple-react", to: "react_example#show", as: :react_example
   patch "interface", to: "interface_preferences#update", as: :interface_preference
   get "pages/other_bookings", to: "pages#other_bookings"
   get "pages/other_space_bookings", to: "pages#other_space_bookings"
