@@ -1,8 +1,14 @@
 import { defineConfig } from 'vite'
 import ViteRails from 'vite-plugin-rails'
+import react from '@vitejs/plugin-react'
 
 export default defineConfig({
   plugins: [
+    // Écrans React de la nouvelle interface (Inertia, 2026-12-15) : seuls les
+    // fichiers .tsx / .jsx passent par le plugin (JSX + Fast Refresh en dev).
+    // Les contrôleurs Stimulus (.js) ne sont pas touchés. Voir
+    // docs/ecrans-react.md.
+    react({ include: /\.[jt]sx$/ }),
     ViteRails({
       fullReload: {
         additionalPaths: [

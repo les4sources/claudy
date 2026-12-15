@@ -8,6 +8,8 @@ module.exports = {
     './app/components/**/*.{html.erb,html.slim,rb,js}',
     './app/decorators/**/*.{html.erb,html.slim,rb,js}',
     './app/frontend/**/*.{html.erb,html.slim,rb,js}',
+    // Écrans React (Inertia) : leurs classes Tailwind vivent dans les .tsx.
+    './app/frontend/**/*.{ts,tsx}',
     './app/lib/form_builders/**/*.rb',
     './app/inputs/**/*.{html.erb,html.slim,rb,js}',
     './app/presenters/**/*.{html.erb,html.slim,rb,js}',

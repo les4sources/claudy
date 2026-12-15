@@ -9,6 +9,8 @@ abort("The Rails environment is running in production mode!") if Rails.env.produ
 require 'rspec/rails'
 require 'view_component/test_helpers'
 require 'capybara/rspec'
+# Écrans React (Inertia) : `inertia`, `have_props`… dans les request specs.
+require 'inertia_rails/rspec'
 # Appels sortants coupés par défaut (issue #339) : une spec qui sort vraiment sur
 # le réseau n'est pas une spec — elle est lente, dépendante d'un tiers, et verte
 # ou rouge pour de mauvaises raisons. `allow_localhost` laisse passer ce qui

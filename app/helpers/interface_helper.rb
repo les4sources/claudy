@@ -80,6 +80,9 @@ module InterfaceHelper
   # dans l'ancienne interface.
   def new_interface?
     return false if request.nil? || request.env["warden"].nil?
+    # Un écran React n'existe que dans la nouvelle interface (2026-12-15) : il
+    # s'affiche dans sa coquille, quel que soit le choix de la personne.
+    return true if respond_to?(:inertia_rendering?) && inertia_rendering?
 
     current_user&.new_interface? || false
   end

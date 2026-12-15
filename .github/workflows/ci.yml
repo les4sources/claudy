@@ -76,6 +76,14 @@ jobs:
       - name: Installer les dépendances JS
         run: yarn install --frozen-lockfile
 
+      # Écrans React (Inertia, 2026-12-15 ; docs/ecrans-react.md) : les types
+      # TypeScript, puis les tests des pages et composants (Vitest, jsdom).
+      - name: Vérifier les types TypeScript
+        run: yarn typecheck
+
+      - name: Tests des écrans React
+        run: yarn test
+
       - name: Construire les assets Vite
         run: bin/vite build
 

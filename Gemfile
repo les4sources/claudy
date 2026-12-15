@@ -120,6 +120,10 @@ gem "vite_rails"
 # prend de rack-proxy que le correctif Rack 3 (HeaderHash supprimé → 0.8+).
 gem "vite_ruby", "~> 3.2.12"
 gem "rack-proxy", ">= 0.8"
+# Écrans React de la nouvelle interface (2026-12-15) : un contrôleur Rails rend
+# une page React avec ses props (`render inertia:`), sans API à écrire. Le client
+# est @inertiajs/react 3 (package.json). Voir docs/ecrans-react.md.
+gem "inertia_rails", "~> 3.24"
 
 group :development, :test do
   # See https://guides.rubyonrails.org/debugging_rails_applications.html#debugging-with-the-debug-gem

@@ -201,6 +201,8 @@ GEM
     importmap-rails (1.1.5)
       actionpack (>= 6.0.0)
       railties (>= 6.0.0)
+    inertia_rails (3.24.0)
+      railties (>= 6)
     io-console (0.8.2)
     irb (1.18.0)
       pp (>= 0.6.0)
@@ -502,6 +504,7 @@ DEPENDENCIES
   draper
   image_processing (~> 2.2)
   importmap-rails
+  inertia_rails (~> 3.24)
   jbuilder
   lexxy (~> 0.9.32)
   loaf
