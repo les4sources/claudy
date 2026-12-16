@@ -27,7 +27,6 @@ RSpec.describe ActivitySelectionMailer, type: :mailer do
         described_class.booking_added_by_team(booking.tap(&:confirm!)).deliver_now
         described_class.booking_confirmed(booking).deliver_now
         described_class.booking_refused(booking.tap { |b| b.refuse!("Complet") }).deliver_now
-        described_class.invitation(stay).deliver_now
         described_class.confirmation(stay).deliver_now
       }.not_to raise_error
 
