@@ -173,7 +173,6 @@ Claudy envoie plusieurs emails par des tâches rake idempotentes, lancées par l
 
 | Tâche | Cadence | Ce qu'elle fait |
 |---|---|---|
-| `bundle exec rake activity_emails:send` | quotidienne | Invitation à choisir ses activités, ~30 jours avant l'arrivée. |
 | `bundle exec rake activity_emails:balance_reminder` | quotidienne | Relance du solde exigible, ~14 jours avant l'arrivée. |
 | `bundle exec rake coworking:send_expiry_reminders` | quotidienne | Rappel d'expiration des packs de coworking. |
 | `bundle exec rake kitchen:weekly_digest` | **vendredi 07:00** | Programme cuisine des 14 prochains jours, un email par responsable. |

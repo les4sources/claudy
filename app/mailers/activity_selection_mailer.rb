@@ -1,22 +1,6 @@
 class ActivitySelectionMailer < ApplicationMailer
   MALAU_EMAIL = "malau@les4sources.be".freeze
 
-  # Email envoyé au client ~1 mois avant son arrivée pour sélectionner les activités.
-  def invitation(stay)
-    @stay = stay
-    @booking = stay.bookables.find { |b| b.is_a?(Booking) }
-    @selection_url = public_activity_selection_url(stay.activity_selection_token,
-                                                   host: ENV.fetch("APPLICATION_HOST", "app.les4sources.be"))
-    # Garde issue #232 : un client peut vivre sans email. On ne compte pas sur
-    # les seuls appelants — un mailer sans destinataire lèverait, ici il se tait.
-    return if stay.customer&.email.blank?
-
-    mail(
-      to: stay.customer.email,
-      subject: "Réservez vos activités pour votre séjour aux 4 Sources"
-    )
-  end
-
   # Confirmation au client après sélection.
   def confirmation(stay)
     @stay = stay

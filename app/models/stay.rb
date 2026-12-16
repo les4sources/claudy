@@ -320,10 +320,6 @@ class Stay < ApplicationRecord
     CATEGORIES[category]
   end
 
-  def activity_email_pending?
-    activity_email_sent_at.nil? && arrival_date.present? && arrival_date > Date.today
-  end
-
   # Plateformes de réservation tierces (OTA) connues des Booking legacy.
   OTA_PLATFORMS = %w[airbnb bookingdotcom].freeze
 
