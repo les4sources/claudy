@@ -4,9 +4,12 @@ namespace :activity_emails do
     window_start = Date.today + 28
     window_end   = Date.today + 35
 
+    # Une demande EN ATTENTE n'a pas encore été regardée par le Pôle Accueil :
+    # on n'écrit pas au client avant que l'équipe se soit engagée (pré-confirmé
+    # ou confirmé). Michael 2026-12-16, séjour #651.
     stays = Stay.where(activity_email_sent_at: nil)
                 .where(arrival_date: window_start..window_end)
-                .where.not(status: Stay::CANCELED_STATUSES)
+                .where(status: Stay::BLOCKING_STATUSES)
                 .includes(:customer)
 
     puts "#{stays.count} séjour(s) éligible(s)."
@@ -40,9 +43,14 @@ namespace :activity_emails do
     window_start = Date.today + 12
     window_end   = Date.today + 14
 
+    # CONFIRMÉS SEULEMENT (Michael 2026-12-16, séjour #651) : l'email dit « il
+    # reste un solde » et « votre réservation reste bien confirmée ». Une
+    # demande en attente n'a rien d'exigible (la page client ne montre aucun
+    # bouton de paiement) ; un séjour pré-confirmé attend son acompte, déjà
+    # réclamé par l'email de pré-confirmation, et n'est pas encore confirmé.
     stays = Stay.where(balance_reminder_sent_at: nil)
                 .where(arrival_date: window_start..window_end)
-                .where.not(status: Stay::CANCELED_STATUSES)
+                .where(status: "confirmed")
                 .includes(:customer)
 
     # `balance_due_cents` est CALCULÉ en Ruby (barème activités) : on filtre en
