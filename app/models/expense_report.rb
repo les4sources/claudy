@@ -213,8 +213,12 @@ class ExpenseReport < ApplicationRecord
     highest.to_i + 1
   end
 
-  def self.format_reference(prefix:, year:, number:)
-    "#{prefix}-#{year}-#{format('%03d', number)}"
+  # Chaque structure tient sa propre séquence (index par exercice), mais la
+  # référence est unique dans toute l'app : la première note de la SSI ne peut
+  # pas reprendre le `NF-2026-001` de la Fondation (Sentry CLAUDY-8S). D'où la
+  # marque de l'entité, quand elle en a une : `NF-SSI-2026-001`.
+  def self.format_reference(prefix:, year:, number:, entity_tag: nil)
+    [prefix, entity_tag.presence, year, format('%03d', number)].compact.join("-")
   end
 
   # Le bénéficiaire apprend que sa note est payée (epic #242, phase 3). Posé sur

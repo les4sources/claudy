@@ -219,5 +219,10 @@ RSpec.describe ExpenseReport, type: :model do
       expect(described_class.format_reference(prefix: "NF", year: 2026, number: 14)).to eq("NF-2026-014")
       expect(described_class.format_reference(prefix: "NM", year: 2026, number: 3)).to eq("NM-2026-003")
     end
+
+    it "marque la structure quand elle en a une : NF-SSI-2026-001" do
+      expect(described_class.format_reference(prefix: "NF", year: 2026, number: 1, entity_tag: "SSI"))
+        .to eq("NF-SSI-2026-001")
+    end
   end
 end
