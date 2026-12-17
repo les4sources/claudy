@@ -29,6 +29,20 @@ export default defineConfig({
       },
     })
   ],
+  resolve: {
+    // Une seule copie de ProseMirror dans le bundle (2026-12-17) : quand yarn
+    // en installait deux (`prosemirror-model` 1.25.7 et 1.25.12), l'éditeur
+    // du Guide n'allait plus à la ligne et ne faisait plus de listes. Le test
+    // `utils/guide_editor.test.ts` (sans cette option) signale un
+    // `yarn.lock` qui se dédouble à nouveau : `npx yarn-deduplicate
+    // --packages prosemirror-model prosemirror-transform yarn.lock`.
+    dedupe: [
+      'prosemirror-model',
+      'prosemirror-transform',
+      'prosemirror-state',
+      'prosemirror-view',
+    ],
+  },
   server: {
     port: 3000,
     hmr: {
