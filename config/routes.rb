@@ -266,6 +266,8 @@ Rails.application.routes.draw do
   # Reporting des activités (ânes, grimpe…), avant `resources :reports` pour la
   # même raison.
   get "reports/activites", to: "reports#activities", as: :activity_reports
+  # L'année des porteurs d'activité (dû, relevé, payé), même raison.
+  get "reports/porteurs", to: "carrier_reports#show", as: :carrier_reports
   resources :reports
   # Paramètres › Accès : les rôles d'accès des comptes (2026-10-09).
   get "access", to: "access_roles#index", as: :access_roles
