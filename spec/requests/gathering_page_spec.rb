@@ -50,6 +50,18 @@ RSpec.describe "Page d'un rassemblement (React)", type: :request do
     expect(inertia.props[:gathering]["nextOfCategory"]["url"]).to eq(gathering_path(suivant))
   end
 
+  it "passe les pièces jointes d'un point, avec un lien vers chaque fichier" do
+    item = point("Plan du potager")
+    item.attachments.attach(io: StringIO.new("%PDF-1.4"), filename: "plan.pdf", content_type: "application/pdf")
+
+    get gathering_path(gathering)
+
+    files = inertia.props[:lists].flat_map { |l| l["items"] }.find { |i| i["id"] == item.id }["attachments"]
+    expect(files.size).to eq(1)
+    expect(files.first).to include("name" => "plan.pdf")
+    expect(files.first["url"]).to eq(rails_blob_path(item.attachments.first))
+  end
+
   it "dit « À venir » avant et « Terminé » après" do
     travel_to Time.zone.parse("2026-12-16 18:00")
     get gathering_path(gathering)

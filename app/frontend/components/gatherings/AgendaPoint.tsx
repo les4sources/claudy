@@ -5,9 +5,10 @@
 import { router } from '@inertiajs/react'
 import { useState, type DragEvent, type FormEvent } from 'react'
 
-import { Avatar, Menu, PeoplePicker, RichTextEditor, RichTextView, type MenuItem } from '../ui'
+import { Menu, PeoplePicker, RichTextEditor, RichTextView, type MenuItem } from '../ui'
+import { CarrierPicker } from './CarrierPicker'
 import { ActionForm, DecisionForm, PointNoteEditor } from './forms'
-import type { AgendaList, Decision, EditorConfig, Person, Point } from './types'
+import type { AgendaList, Attachment, Decision, EditorConfig, Person, Point } from './types'
 
 const keep = { preserveScroll: true, preserveState: true } as const
 
@@ -131,19 +132,20 @@ export function AgendaPoint({
           onToggle={() => togglePoint(point)}
           label={point.done ? `Marquer « ${point.title} » comme non traité` : `Marquer « ${point.title} » comme traité`}
         />
-        <button type="button" className="gm-pt-main" aria-expanded={open} onClick={onToggleOpen}>
-          <span className="gm-pt-t">{point.title}</span>
-          <span className="gm-pt-meta">
-            <span className="gm-pt-who">
-              {point.carrier ? <Avatar person={point.carrier} small /> : <span className="ui-av ui-av-s gm-av-none" aria-hidden="true">?</span>}
-              {point.carrier ? `porté par ${point.carrier.name}` : 'personne ne le porte'}
-            </span>
+        <div className="gm-pt-body">
+          <button type="button" className="gm-pt-main" aria-expanded={open} onClick={onToggleOpen}>
+            <span className="gm-pt-t">{point.title}</span>
+          </button>
+          <div className="gm-pt-meta">
+            <CarrierPicker point={point} people={context.people} />
             {point.author && <span>proposé par {point.author}</span>}
             {point.noteHtml && <span className="gm-pt-flag">Notes</span>}
             {decisions.length > 0 && <span className="gm-pt-flag">Décidé</span>}
-            {point.hasAttachments && <span>Pièce jointe</span>}
-          </span>
-        </button>
+            {point.attachments.length > 0 && (
+              <span>{point.attachments.length === 1 ? '1 pièce jointe' : `${point.attachments.length} pièces jointes`}</span>
+            )}
+          </div>
+        </div>
         <Menu label={`Plus d’actions sur « ${point.title} »`} items={items} />
       </div>
 
@@ -154,6 +156,8 @@ export function AgendaPoint({
           ) : (
             point.descriptionHtml && <RichTextView html={point.descriptionHtml} className="gm-pt-desc" />
           )}
+
+          <Attachments files={point.attachments} />
 
           {decisions.map((decision) => (
             <a key={decision.id} className="gm-decided" href={decision.url}>
@@ -258,5 +262,29 @@ function PointEditForm({ point, context, onDone }: { point: Point; context: Poin
         </button>
       </div>
     </form>
+  )
+}
+
+// Les pièces jointes d'un point, cliquables (nouvel onglet).
+export function Attachments({ files }: { files: Attachment[] }) {
+  if (files.length === 0) return null
+  return (
+    <ul className="gm-files" aria-label="Pièces jointes">
+      {files.map((file) => (
+        <li key={file.id}>
+          <a href={file.url} target="_blank" rel="noopener" className="gm-file">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                d="M15.172 7l-6.586 6.586a2 2 0 102.828 2.828l6.414-6.586a4 4 0 00-5.656-5.656l-6.415 6.585a6 6 0 108.486 8.486L20.5 13"
+              />
+            </svg>
+            <span className="gm-file-n">{file.name}</span>
+            <span className="gm-muted gm-small">{file.size}</span>
+          </a>
+        </li>
+      ))}
+    </ul>
   )
 }

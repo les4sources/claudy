@@ -5,8 +5,9 @@
 import { router } from '@inertiajs/react'
 import { useEffect, useState } from 'react'
 
-import { Avatar, Menu, RichTextView, Status } from '../ui'
-import { togglePoint } from './AgendaPoint'
+import { Menu, RichTextView, Status } from '../ui'
+import { Attachments, togglePoint } from './AgendaPoint'
+import { CarrierPicker } from './CarrierPicker'
 import { ActionForm, DecisionForm, PointNoteEditor } from './forms'
 import { flatPoints, progressOf } from './progress'
 import type { PageProps } from './types'
@@ -99,11 +100,11 @@ export function MeetingMode({ props, start, onClose }: { props: PageProps; start
             </div>
             <h1 className={`gm-meeting-h1${current.point.done ? ' is-done' : ''}`}>{current.point.title}</h1>
             <div className="gm-pt-who">
-              {current.point.carrier && <Avatar person={current.point.carrier} />}
-              {current.point.carrier ? `porté par ${current.point.carrier.name}` : 'personne ne le porte'}
-              {current.point.author && ` · proposé par ${current.point.author}`}
+              <CarrierPicker point={current.point} people={people} />
+              {current.point.author && <span>· proposé par {current.point.author}</span>}
             </div>
             {current.point.descriptionHtml && <RichTextView html={current.point.descriptionHtml} className="gm-pt-desc" />}
+            <Attachments files={current.point.attachments} />
             <div className="gm-meeting-notes">
               <div className="gm-label">Notes de réunion · enregistrées au fil de l’eau</div>
               <PointNoteEditor

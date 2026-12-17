@@ -10,7 +10,7 @@ const pt = (id: number, done = false): Point => ({
   carrier: null,
   author: null,
   descriptionHtml: null,
-  hasAttachments: false,
+  attachments: [],
   noteHtml: null,
   earlierNotes: [],
   urls: { update: '', toggle: '', move: '', note: '', newDecision: '' },

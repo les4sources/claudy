@@ -10,6 +10,10 @@ export type Person = {
   photoUrl: string | null
 }
 
+// Une pièce jointe d'un point : s'ouvre dans un nouvel onglet (PDF, image)
+// ou se télécharge.
+export type Attachment = { id: number; name: string; size: string; url: string }
+
 export type Point = {
   id: number
   title: string
@@ -17,7 +21,7 @@ export type Point = {
   carrier: Person | null
   author: string | null
   descriptionHtml: string | null
-  hasAttachments: boolean
+  attachments: Attachment[]
   noteHtml: string | null
   earlierNotes: { date: string; html: string }[]
   urls: { update: string; toggle: string; move: string; note: string; newDecision: string }
