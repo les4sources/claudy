@@ -691,6 +691,8 @@ Rails.application.routes.draw do
       # Une tâche naît sur son porteur : le type polymorphe vient de la route,
       # jamais d'un paramètre.
       resources :map_tasks, path: "tasks", only: %i[create]
+      # Les notes vocales d'un nœud de réseau (Michael, 2026-12-17).
+      resources :voice_notes, controller: "map_voice_notes", only: %i[create destroy]
     end
     # Les commentaires en fil (phase 11). Le point et son premier message
     # naissent ENSEMBLE (`POST /map/comments` avec lat, lng et le texte) : rien

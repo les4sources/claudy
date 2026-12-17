@@ -44,8 +44,11 @@ const OVERZOOM = 2;
 // Plantes (phase 7) : le pictogramme de strate apparaît un cran avant les noms.
 const PLANT_GLYPH_MIN_ZOOM = 17;
 // Une seule couche à la fois (Michael, 2026-09-28 : plusieurs couches
-// superposées, « on s'y perd ») : on retient la dernière choisie.
-const ACTIVE_LAYER_KEY = 'claudy.map.layer.active';
+// superposées, « on s'y perd ») : on retient la dernière choisie. La clé a
+// changé quand la vue par défaut est devenue celle des réseaux (Michael,
+// 2026-12-17) : l'ancien choix retenu (souvent la carte du jour) ne la masque
+// pas, chacun repart une fois de l'Eau.
+const ACTIVE_LAYER_KEY = 'claudy.map.layer.active.v2';
 // Valeur retenue quand on a choisi « Aucune » couche.
 const NO_LAYER = 'none';
 
@@ -407,14 +410,17 @@ export default class extends Controller {
     this.updateLabels();
     this.observePanel();
 
-    // La couche choisie la dernière fois ; sinon la carte du jour (phase 3),
-    // vue par défaut, et la Gestion à défaut.
+    // La couche choisie la dernière fois ; sinon le réseau d'eau, vue par
+    // défaut (Michael, 2026-12-17), puis le premier réseau, la carte du jour
+    // et la Gestion à défaut.
     // « Aucune » choisie la dernière fois : la carte s'ouvre sans couche.
     const remembered = this.readActiveLayer();
     const initial =
       remembered === NO_LAYER
         ? null
         : this.layerNameTargets.find((b) => b.dataset.layerId === remembered) ||
+          this.layerNameTargets.find((b) => b.dataset.network === 'water') ||
+          this.layerNameTargets.find((b) => b.dataset.layerKind === 'network') ||
           this.layerNameTargets.find((b) => b.dataset.layerKind === 'venues') ||
           this.layerNameTargets.find((b) => b.dataset.layerKind === 'management');
     this.layerToggleTargets.forEach((toggle) => {
@@ -676,9 +682,12 @@ export default class extends Controller {
     this.activeLayerId = id == null ? null : String(id);
     this.activeLayerKind = kind;
     const buttons = this.hasLayerNoneTarget ? [...this.layerNameTargets, this.layerNoneTarget] : this.layerNameTargets;
+    // Les réseaux ont leur section, au-dessus des couches : un réseau choisi,
+    // les couches disent « Aucune ».
+    const noOtherLayer = this.activeLayerId === null || kind === 'network';
     buttons.forEach((button) => {
       const active =
-        button === this.layerNoneTarget ? this.activeLayerId === null : button.dataset.layerId === this.activeLayerId;
+        button === this.layerNoneTarget ? noOtherLayer : button.dataset.layerId === this.activeLayerId;
       button.classList.toggle('bg-teal-50', active);
       button.classList.toggle('font-medium', active);
       button.classList.toggle('text-4s-main', active);

@@ -1,0 +1,93 @@
+/ Les notes vocales d'un nœud de réseau (Michael, 2026-12-17) : un journal,
+  la plus récente en haut. On enregistre au micro (contrôleur `voice-note`,
+  MediaRecorder) ; sans micro accessible, on joint un mémo audio du téléphone.
+  Hors du formulaire de la fiche, remplacée seule en Turbo Stream
+  (`MapVoiceNotesController`). Écouter reste possible en lecture seule.
+- invalid = local_assigns[:invalid_note]
+- notes = feature.map_notes.voice.includes(:author, audio_attachment: :blob).to_a
+- prefix = dom_id(feature, :new_voice_note)
+- messages = invalid ? invalid.errors.full_messages.uniq : []
+section[id=dom_id(feature, :voice_notes) class="mt-5" data-voice-notes="true"]
+  p class="mb-2 text-[0.65rem] font-semibold uppercase tracking-wide text-stone-400" = "Notes vocales (#{notes.size})"
+
+  = map_edit_guard do
+    = form_with scope: :map_note, url: map_feature_voice_notes_path(feature), method: :post, multipart: true,
+                builder: ActionView::Helpers::FormBuilder,
+                html: { id: "#{prefix}_form", class: "rounded-xl border border-stone-200 p-3",
+                        data: { controller: "voice-note", action: "turbo:submit-start->voice-note#sending turbo:submit-end->voice-note#sent" } } do |f|
+      - if messages.any?
+        .mb-2.rounded-lg.border.border-red-200.bg-red-50.px-3.py-2.text-xs.text-red-800 role="alert"
+          = messages.to_sentence
+
+      / Au repos : un seul gros bouton, au pouce.
+      div data-voice-note-target="idle"
+        button[type="button"
+               class="flex h-12 w-full items-center justify-center gap-2 rounded-lg bg-forest px-4 text-sm font-semibold text-white hover:bg-forest-soft"
+               data-voice-note-target="startButton"
+               data-action="voice-note#start"]
+          svg.h-5.w-5 xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"
+            rect x="9" y="2" width="6" height="12" rx="3"
+            path d="M5 10a7 7 0 0 0 14 0"
+            path d="M12 17v5M8 22h8"
+          span Enregistrer une note vocale
+        / Sans MediaRecorder ou sans micro autorisé : le mémo du téléphone.
+        label.mt-2.hidden.cursor-pointer.items-center.justify-center.gap-2.text-xs.font-medium.text-forest data-voice-note-target="fallback"
+          span Joindre un mémo audio
+          = f.file_field :audio, accept: "audio/*", id: "#{prefix}_audio", class: "sr-only",
+                         data: { voice_note_target: "file", action: "change->voice-note#picked" }
+        = f.hidden_field :duration_seconds, id: "#{prefix}_duration", data: { voice_note_target: "duration" }
+
+      / Pendant l'enregistrement : le temps qui passe, et « Arrêter ».
+      div.hidden.items-center.gap-3 data-voice-note-target="recording" role="status" aria-live="polite"
+        span.relative.flex.h-3.w-3 aria-hidden="true"
+          span.absolute.inline-flex.h-full.w-full.animate-ping.rounded-full.bg-red-400.opacity-75
+          span.relative.inline-flex.h-3.w-3.rounded-full.bg-red-600
+        span.text-sm.font-semibold.tabular-nums.text-stone-800 data-voice-note-target="timer" 0:00
+        span.flex-1.text-xs.text-stone-500 Enregistrement…
+        button[type="button"
+               class="flex h-11 items-center gap-1.5 rounded-lg bg-red-600 px-4 text-sm font-semibold text-white hover:bg-red-700"
+               data-action="voice-note#stop"]
+          span.inline-block.h-3.w-3.rounded-sm.bg-white aria-hidden="true"
+          | Arrêter
+
+      / Après : réécouter, ajouter un mot, envoyer ou recommencer.
+      div.hidden.space-y-2 data-voice-note-target="review"
+        audio.w-full controls=true preload="metadata" data-voice-note-target="preview"
+        = f.label :body, "Légende", for: "#{prefix}_body", class: "sr-only"
+        = f.text_field :body, id: "#{prefix}_body", maxlength: 500, placeholder: "Légende (facultatif) : vanne principale, fuite…",
+                       class: "w-full rounded-lg border-stone-300 text-sm shadow-sm focus:border-forest focus:ring-forest"
+        .flex.items-center.gap-2
+          button[type="submit" class="h-11 flex-1 rounded-lg bg-forest px-4 text-sm font-semibold text-white hover:bg-forest-soft disabled:opacity-60"
+                 data-voice-note-target="submit"]
+            | Enregistrer la note
+          button[type="button" class="h-11 rounded-lg px-3 text-sm text-stone-600 hover:bg-stone-100" data-action="voice-note#discard"]
+            | Recommencer
+
+      p.mt-2.hidden.text-xs.text-red-700 data-voice-note-target="error" role="alert"
+
+  - if notes.empty?
+    p.mt-2.text-xs.text-stone-500 Aucune note vocale : explique à voix haute comment s'en servir, pour la personne qui passera après toi.
+  - else
+    ol.mt-1.divide-y.divide-stone-100 data-voice-notes-list="true"
+      - notes.each do |note|
+        - date = plant_note_date(note.noted_on)
+        li.py-2.5 data-voice-note-id=note.id
+          .flex.items-center.gap-2
+            time.text-xs.font-semibold.text-stone-700 datetime=note.created_at.iso8601 title=l(note.created_at, format: "%-d %B %Y à %H:%M")
+              = date
+            - if note.author
+              span.min-w-0.truncate.text-xs.text-stone-400 = note.author.display_name
+            - if (seconds = note.duration_seconds)
+              span class="text-[0.7rem] tabular-nums text-stone-400" = "#{seconds.round / 60}:#{format('%02d', seconds.round % 60)}"
+            - if map_editable?
+              = button_to map_feature_voice_note_path(feature, note), method: :delete,
+                          form: { class: "ml-auto", data: { turbo_confirm: "Supprimer la note vocale du #{date} ?" } },
+                          class: "flex h-8 w-8 items-center justify-center rounded-full text-lg leading-none text-stone-300 hover:bg-red-50 hover:text-red-600",
+                          "aria-label": "Supprimer la note vocale du #{date}"
+                | ×
+          audio.mt-1.w-full controls=true preload="none" src=url_for(note.audio)
+            | Ton navigateur ne sait pas lire cet enregistrement :
+            = link_to " le télécharger", rails_blob_path(note.audio, disposition: "attachment"), class: "text-forest underline"
+            | .
+          - if note.body.present?
+            p.mt-0.5.whitespace-pre-line.text-sm.text-stone-800 = note.body

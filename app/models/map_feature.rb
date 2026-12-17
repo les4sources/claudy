@@ -138,6 +138,9 @@ class MapFeature < ApplicationRecord
 
   # Réseaux (phase 9).
   def node? = feature_kind == "node"
+  # Les notes vocales (Michael, 2026-12-17) se posent sur un nœud de réseau :
+  # vanne, tableau, switch… là où l'on se tient quand on intervient.
+  def voice_notes? = node? && map_layer&.network?
   def line? = feature_kind == "line"
   def network = map_layer&.network
   def node_type = properties.to_h["node_type"].presence

@@ -137,6 +137,9 @@ div[class="pointer-events-auto flex h-full flex-col bg-white shadow-2xl md:round
         pas encore enregistré n'en a pas : ses tâches n'auraient pas de porteur.
       - if layer&.management?
         = render "maps/feature_tasks", subject: feature
+      / Les notes vocales d'un nœud de réseau (Michael, 2026-12-17).
+      - if feature.voice_notes?
+        = render "maps/voice_notes", feature: feature
       - photos = feature.photos.select(&:persisted?)
       - if photos.any?
         .mt-5

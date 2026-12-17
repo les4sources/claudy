@@ -38,6 +38,23 @@ RSpec.describe "Carte du domaine — panneau en deux onglets", type: :request do
     expect(work.at_css("[data-layer-extra='comments'] input[data-comments-filter]")).to be_present
   end
 
+  # Michael, 2026-12-17 : la vue par défaut est celle des réseaux techniques.
+  it "met les réseaux en tête, dans l'ordre eau, électricité, gaz, ethernet, au-dessus des couches" do
+    # Les couches réseau créées dans le désordre gardent l'ordre du panneau.
+    %w[ethernet gas].each do |network|
+      MapLayer.create!(kind: "network", name: MapLayer::NETWORKS.dig(network, :name), settings: { "network" => network })
+    end
+    get map_path
+    work = pane("work")
+    source = work.to_html
+    positions = ["data-map-networks-section", ">Couches<", "data-map-sketches"].map { |marker| source.index(marker) }
+    expect(positions).to all(be_present)
+    expect(positions).to eq(positions.sort)
+    networks = work.css("[data-map-networks-section] button[data-map-target='layerName']")
+    expect(networks.map { |b| b["data-network"] }).to eq(%w[water electric gas ethernet])
+    expect(work.at_css("[data-map-target='layerNone']").text.strip).to eq("Aucune")
+  end
+
   it "met « Nouvelle plante » et « À placer » sous la couche des plantes, avec elle seulement" do
     get map_path
     extra = pane("work").at_css("li[data-layer-extra='plants']")
