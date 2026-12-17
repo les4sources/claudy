@@ -46,6 +46,9 @@ export function RichTextEditor({
     const container = host.current
     if (!container) return
     const editor = document.createElement('lexxy-editor') as HTMLElement & { value: string }
+    // Les styles de contenu de Lexxy (listes, titres, citations) ne
+    // s'appliquent que sous `.lexxy-content`, comme sur les éditeurs Slim.
+    editor.classList.add('lexxy-content')
     editor.setAttribute('value', initialHtml ?? '')
     editor.setAttribute('aria-label', label)
     if (placeholder) editor.setAttribute('placeholder', placeholder)

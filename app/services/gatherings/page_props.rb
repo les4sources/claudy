@@ -169,7 +169,10 @@ module Gatherings
         carrier: item.carrier && person(item.carrier),
         author: item.author&.name,
         description_html: rich_html(item.description),
-        has_attachments: item.attachments.attached?,
+        attachments: item.attachments.map do |file|
+          { id: file.id, name: file.filename.to_s, size: h.number_to_human_size(file.byte_size),
+            url: h.rails_blob_path(file) }
+        end,
         note_html: note && rich_html(note.body),
         earlier_notes: item.earlier_notes(gathering).map do |earlier|
           { date: h.l(earlier.gathering.starts_at.to_date, format: :long), html: rich_html(earlier.body) }

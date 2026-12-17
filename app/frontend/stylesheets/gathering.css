@@ -95,8 +95,9 @@
 }
 .gm-chk:hover { border-color: var(--ui-green-ink); color: var(--ui-green-tint); }
 .gm-chk[aria-pressed="true"] { background: var(--ui-green-ink); border-color: var(--ui-green-ink); color: #fff; }
+.gm-pt-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .gm-pt-main {
-  flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; text-align: left;
+  display: flex; text-align: left; width: 100%;
   background: none; border: 0; padding: 4px 0; cursor: pointer; font: inherit; color: inherit;
 }
 .gm-pt-t { font-weight: 600; font-size: 15px; line-height: 1.35; color: var(--ui-ink); overflow-wrap: anywhere; }
@@ -264,3 +265,30 @@
 /* Type de rassemblement sans aucune option : on propose de les choisir. */
 .gm-empty-options { padding: 16px 18px; margin-bottom: 16px; color: var(--ui-ink2); }
 .gm-empty-options a { color: var(--ui-teal); font-weight: 600; }
+
+/* Pièces jointes d'un point : une ligne cliquable par fichier. */
+.gm-files { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.gm-file {
+  display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 6px 12px;
+  border: 1px solid var(--ui-line); border-radius: 10px; background: #fff;
+  color: var(--ui-ink); text-decoration: none; max-width: 100%;
+}
+.gm-file:hover { border-color: var(--ui-teal); color: var(--ui-teal); }
+.gm-file svg { flex: none; color: #00744b; }
+.gm-file-n { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 28ch; }
+
+/* Porteur d'un point : « porté par … » ouvre la liste des personnes. */
+.gm-carrier { position: relative; display: inline-flex; }
+.gm-carrier-btn {
+  display: inline-flex; align-items: center; gap: 8px; min-height: 32px; margin-left: -6px; padding: 2px 8px 2px 6px;
+  border: 0; border-radius: 999px; background: none; font: inherit; font-size: 13px; color: var(--ui-ink3); cursor: pointer;
+}
+.gm-carrier-btn:hover, .gm-carrier-btn[aria-expanded="true"] { background: var(--ui-surface); color: var(--ui-ink); }
+.gm-pt-who .gm-carrier-btn { font-size: 13.5px; color: var(--ui-ink2); }
+.gm-carrier-list { left: 0; right: auto; width: 280px; gap: 6px; }
+.gm-carrier-q { width: 100%; }
+.gm-carrier-opts { display: flex; flex-direction: column; max-height: 300px; overflow-y: auto; }
+.gm-carrier-opt { gap: 10px; }
+.gm-carrier-opt[aria-selected="true"] { background: var(--ui-yellow-tint); }
+.gm-carrier-opt.is-clear { color: var(--ui-ink3); font-weight: 500; border-top: 1px solid var(--ui-line); border-radius: 0 0 10px 10px; }
+.gm-carrier-none { padding: 8px 10px; }

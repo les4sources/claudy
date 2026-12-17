@@ -15,7 +15,7 @@ const point = (id: number, title: string, done = false, extra: Partial<Point> = 
   carrier: null,
   author: null,
   descriptionHtml: null,
-  hasAttachments: false,
+  attachments: [],
   noteHtml: null,
   earlierNotes: [],
   urls: {
@@ -53,6 +53,7 @@ const props: Props = {
         point(2, 'Nouvelles du potager', false, {
           carrier: malau,
           descriptionHtml: '<p>Les semis de fèves sont levés.</p>',
+          attachments: [{ id: 9, name: 'plan-potager.pdf', size: '120 Ko', url: '/rails/active_storage/blobs/x/plan-potager.pdf' }],
         }),
       ],
     },
@@ -116,6 +117,9 @@ describe('Page d’un rassemblement', () => {
     fireEvent.click(row)
     expect(row.getAttribute('aria-expanded')).toBe('true')
     expect(screen.getByText('Les semis de fèves sont levés.')).toBeTruthy()
+    const file = screen.getByRole('link', { name: /plan-potager\.pdf/ })
+    expect(file.getAttribute('href')).toBe('/rails/active_storage/blobs/x/plan-potager.pdf')
+    expect(file.getAttribute('target')).toBe('_blank')
   })
 
   it('coche un point en un geste, sans quitter la page', () => {
@@ -126,6 +130,32 @@ describe('Page d’un rassemblement', () => {
     expect(budget).toBeTruthy()
     fireEvent.click(budget!)
     expect(patch).toHaveBeenCalledWith('/gatherings/131/agenda_items/3/toggle_completed', {}, expect.anything())
+  })
+
+  it('monte l’éditeur des notes avec les styles de contenu de Lexxy (listes, titres)', () => {
+    const { container } = renderPage(Show, props)
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Notes partagées' }))
+    const editor = container.querySelector('lexxy-editor')
+    expect(editor?.classList.contains('lexxy-content')).toBe(true)
+  })
+
+  it('choisit le porteur d’un point d’un clic', () => {
+    const patch = vi.spyOn(router, 'patch').mockImplementation(() => {})
+    renderPage(Show, props)
+
+    const budget = screen.getAllByRole('listitem').find((li) => li.textContent?.includes('Budget 2027'))!
+    fireEvent.click(within(budget).getByRole('button', { name: /Qui le porte/ }))
+    fireEvent.change(within(budget).getByRole('searchbox', { name: 'Chercher qui porte ce point' }), {
+      target: { value: 'malau' },
+    })
+    fireEvent.click(within(budget).getByRole('option', { name: /Malau Hulet/ }))
+
+    expect(patch).toHaveBeenCalledWith(
+      '/gatherings/131/agenda_items/3',
+      { agenda_item: { carrier_id: 1 } },
+      expect.anything(),
+    )
   })
 
   it('garde les actions visibles dans le rail', () => {
