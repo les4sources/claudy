@@ -15,28 +15,35 @@ export function ActionForm({
   people,
   defaultLabel = '',
   onDone,
+  onAdded,
   compact = false,
 }: {
   url: string
   people: Person[]
   defaultLabel?: string
   onDone?: () => void
+  // Appelé quand l'action est enregistrée, avec la place du champ « Quoi »
+  // (l'envol vers le tiroir, en mode réunion).
+  onAdded?: (label: string, from: DOMRect | undefined) => void
   compact?: boolean
 }) {
   const [label, setLabel] = useState(defaultLabel)
+  const input = useRef<HTMLInputElement>(null)
   const [humanIds, setHumanIds] = useState<number[]>([])
   const [busy, setBusy] = useState(false)
 
   const submit = (event: FormEvent) => {
     event.preventDefault()
     if (!label.trim()) return
+    const sent = label.trim()
     setBusy(true)
     router.post(
       url,
-      { gathering_action: { label: label.trim(), human_ids: humanIds } },
+      { gathering_action: { label: sent, human_ids: humanIds } },
       {
         ...keep,
         onSuccess: () => {
+          onAdded?.(sent, input.current?.getBoundingClientRect())
           setLabel('')
           setHumanIds([])
           onDone?.()
@@ -51,6 +58,7 @@ export function ActionForm({
       <label className="gm-field">
         <span className="gm-label">Quoi</span>
         <input
+          ref={input}
           className="ui-input"
           value={label}
           onChange={(event) => setLabel(event.target.value)}

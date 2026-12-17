@@ -48,6 +48,9 @@ RSpec.describe "Page d'un rassemblement (React)", type: :request do
     expect(lists.find { |l| l["key"] == "decisions" }["items"].first["done"]).to be(true)
     expect(inertia.props[:futureGatherings].map { |g| g["id"] }).to eq([suivant.id])
     expect(inertia.props[:gathering]["nextOfCategory"]["url"]).to eq(gathering_path(suivant))
+    # La bande du temps du mode réunion lit le début et la fin.
+    expect(Time.zone.parse(inertia.props[:gathering]["startsAt"])).to eq(gathering.starts_at)
+    expect(Time.zone.parse(inertia.props[:gathering]["endsAt"])).to eq(gathering.ends_at)
   end
 
   it "passe les pièces jointes d'un point, avec un lien vers chaque fichier" do

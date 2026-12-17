@@ -37,6 +37,8 @@ const props: Props = {
     when: 'Ce jeudi de 9 h à 12 h',
     dayLine: 'jeudi 17 décembre 2026',
     timeLine: '9 h → 12 h',
+    startsAt: '2026-12-17T09:00:00+01:00',
+    endsAt: '2026-12-17T12:00:00+01:00',
     location: 'La Grange',
     teams: [],
     nextOfCategory: { title: 'Popup Day', url: '/gatherings/140' },
