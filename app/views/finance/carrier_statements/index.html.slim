@@ -3,6 +3,8 @@
 
 p.mb-6.text-sm.text-gray-500
   | Ce que la maison doit aux personnes qui animent. Une prestation n'est relevée qu'une fois : ce qui apparaît ici n'a encore jamais été mis sur un relevé.
+  - if section_readable?(:full)
+    = link_to " Voir l'année des porteurs (dû, relevé, payé) →", carrier_reports_path, class: "text-4s-main hover:underline"
 
 - if @rows.empty?
   .p-6.text-sm.text-gray-500.bg-white.rounded-lg.border.border-gray-100

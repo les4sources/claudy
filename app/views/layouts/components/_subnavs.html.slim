@@ -44,7 +44,7 @@
           li
             = link_to "Reporting",
                       reports_path,
-                      class: "px-3 py-1.5 rounded-md transition-colors #{%w[reports site_stats].include?(controller_name) ? 'text-4s-main bg-teal-100 font-medium' : 'text-gray-500 hover:text-4s-main hover:bg-teal-50/60'}"
+                      class: "px-3 py-1.5 rounded-md transition-colors #{%w[reports site_stats carrier_reports].include?(controller_name) ? 'text-4s-main bg-teal-100 font-medium' : 'text-gray-500 hover:text-4s-main hover:bg-teal-50/60'}"
 
 - if !@projects_view.nil?
   nav.border-b#subnav-projects.lg:px-6(class="bg-teal-50/70 border-teal-100")
@@ -93,6 +93,10 @@
             = link_to "Activités",
                       activity_reports_path,
                       class: "px-2.5 py-1 rounded transition-colors #{(controller_name == 'reports' && action_name == 'activities') ? 'text-4s-main bg-teal-100 font-medium' : 'text-gray-500 hover:text-4s-main hover:bg-teal-50/60'}"
+          li
+            = link_to "Porteurs",
+                      carrier_reports_path,
+                      class: "px-2.5 py-1 rounded transition-colors #{controller_name == 'carrier_reports' ? 'text-4s-main bg-teal-100 font-medium' : 'text-gray-500 hover:text-4s-main hover:bg-teal-50/60'}"
           li
             = link_to "Site web",
                       site_stats_path,
