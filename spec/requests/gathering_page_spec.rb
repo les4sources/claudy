@@ -53,6 +53,15 @@ RSpec.describe "Page d'un rassemblement (React)", type: :request do
     expect(Time.zone.parse(inertia.props[:gathering]["endsAt"])).to eq(gathering.ends_at)
   end
 
+  it "ne propose pour les actions que les personnes qui peuvent en recevoir" do
+    Human.create!(name: "Eline", actions_enabled: false)
+
+    get gathering_path(gathering)
+
+    expect(inertia.props[:people].map { |p| p["name"] }).to include("Eline", "Malau Hulet")
+    expect(inertia.props[:actionPeople].map { |p| p["name"] }).to eq(["Malau Hulet"])
+  end
+
   it "passe les pièces jointes d'un point, avec un lien vers chaque fichier" do
     item = point("Plan du potager")
     item.attachments.attach(io: StringIO.new("%PDF-1.4"), filename: "plan.pdf", content_type: "application/pdf")

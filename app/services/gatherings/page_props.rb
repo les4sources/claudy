@@ -39,6 +39,7 @@ module Gatherings
         report_html: rich_html(gathering.report),
         comments: comments,
         people: people,
+        action_people: action_people,
         editor: {
           direct_upload_url: view.rails_direct_uploads_url,
           blob_url_template: view.rails_service_blob_url(":signed_id", ":filename")
@@ -256,9 +257,14 @@ module Gatherings
       end
     end
 
-    # Les personnes qu'on peut nommer porteur d'un point ou d'une action.
+    # Les personnes qu'on peut nommer porteur d'un point.
     def people
       Human.order(:name).map { |human| person(human) }
+    end
+
+    # Celles à qui on peut confier une action (réglage de leur fiche).
+    def action_people
+      Human.actions_enabled.order(:name).map { |human| person(human) }
     end
 
     def person(human)

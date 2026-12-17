@@ -38,6 +38,7 @@ module Humans
           :photo,
           :photo_cache,
           :roles_enabled,
+          :actions_enabled,
           :status,
           :iban,
           :iban_holder_name,

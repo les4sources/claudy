@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_06_170000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_17_110000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "citext"
   enable_extension "pg_catalog.plpgsql"
@@ -1483,6 +1483,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_06_170000) do
     t.string "status", default: "active"
     t.string "summary"
     t.datetime "updated_at", null: false
+    t.boolean "actions_enabled", default: true, null: false
     t.index ["carrier_payee_id"], name: "index_humans_on_carrier_payee_id"
   end
 

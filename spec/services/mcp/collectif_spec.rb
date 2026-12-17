@@ -84,6 +84,14 @@ RSpec.describe Mcp::Server, "vie du collectif" do
     expect(action.reload).to be_completed
   end
 
+  it "ne confie pas une nouvelle action à une personne dont la fiche l'exclut" do
+    seb.update!(actions_enabled: false)
+    refus = outil("action_rassemblement", { "geste" => "ajouter", "rassemblement" => reunion.id, "libelle" => "Bois",
+                                            "porteurs" => ["Seb"] })
+    expect(refus[:isError]).to be(true)
+    expect(texte(refus)).to include("Seb ne reçoit pas d'actions")
+  end
+
   it "refuse un point ou une action quand le type de rassemblement coupe l'option, et le dit dans la fiche" do
     collectif.update!(agenda_enabled: false, actions_enabled: false)
 

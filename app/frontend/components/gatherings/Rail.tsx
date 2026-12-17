@@ -12,7 +12,7 @@ import type { PageProps } from './types'
 const keep = { preserveScroll: true, preserveState: true } as const
 
 export function Rail({ props }: { props: PageProps }) {
-  const { gathering, options, actions, decisions, people, urls } = props
+  const { gathering, options, actions, decisions, actionPeople, urls } = props
   const [deciding, setDeciding] = useState(false)
   const openActions = actions.filter((action) => !action.done).length
 
@@ -103,7 +103,7 @@ export function Rail({ props }: { props: PageProps }) {
           )}
           <details className="gm-rail-add">
             <summary>+ Nouvelle action</summary>
-            <ActionForm url={urls.createAction} people={people} compact />
+            <ActionForm url={urls.createAction} people={actionPeople} compact />
           </details>
         </section>
       )}

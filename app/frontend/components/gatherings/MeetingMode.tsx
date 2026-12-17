@@ -18,7 +18,7 @@ import type { PageProps } from './types'
 const keep = { preserveScroll: true, preserveState: true } as const
 
 export function MeetingMode({ props, start, onClose }: { props: PageProps; start: number; onClose: () => void }) {
-  const { gathering, lists, decisions, actions, people, editor, urls, futureGatherings, options } = props
+  const { gathering, lists, decisions, actions, people, actionPeople, editor, urls, futureGatherings, options } = props
   const points = flatPoints(lists)
   const [index, setIndex] = useState(Math.min(start, Math.max(points.length - 1, 0)))
   const { done, total } = progressOf(lists)
@@ -209,7 +209,7 @@ export function MeetingMode({ props, start, onClose }: { props: PageProps; start
             {options.actions && (
               <section>
                 <h2 className="ui-h3">Une action à en tirer</h2>
-                <ActionForm key={current.point.id} url={urls.createAction} people={people} compact onAdded={flyToDrawer} />
+                <ActionForm key={current.point.id} url={urls.createAction} people={actionPeople} compact onAdded={flyToDrawer} />
               </section>
             )}
             <p className="gm-small gm-muted">Décisions et actions consignées ici remontent sur la page du rassemblement ; les actions se retrouvent aussi dans le tiroir en bas.</p>
@@ -217,7 +217,7 @@ export function MeetingMode({ props, start, onClose }: { props: PageProps; start
         )}
       </div>
 
-      {options.actions && <ActionsDrawer actions={actions} people={people} />}
+      {options.actions && <ActionsDrawer actions={actions} people={actionPeople} />}
     </div>
   )
 }

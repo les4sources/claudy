@@ -22,7 +22,7 @@ export type { PageProps as Props } from '../../components/gatherings/types'
 type Tab = 'agenda' | 'notes' | 'report' | 'talk'
 
 export default function Show(props: PageProps) {
-  const { gathering, options, lists, decisions, people, editor, futureGatherings, urls, comments } = props
+  const { gathering, options, lists, decisions, people, actionPeople, editor, futureGatherings, urls, comments } = props
   const pointCount = lists.reduce((sum, list) => sum + list.items.length, 0)
 
   const tabs: { key: Tab; label: string; count?: number }[] = [
@@ -116,6 +116,7 @@ export default function Show(props: PageProps) {
                 context={{
                   gatheringId: gathering.id,
                   people,
+                  actionPeople,
                   editor,
                   futureGatherings,
                   decisions,

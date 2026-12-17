@@ -128,6 +128,13 @@ function ActionEditForm({ action, people, onDone }: { action: GatheringAction; p
     action.assignees.map((person) => person.id).filter((id): id is number => id !== null),
   )
 
+  // Les personnes qui peuvent recevoir des actions, plus celles déjà désignées
+  // (qu'on ne retire pas sans le vouloir).
+  const choices = [
+    ...people,
+    ...action.assignees.filter((person) => person.id !== null && !people.some((other) => other.id === person.id)),
+  ].sort((a, b) => a.name.localeCompare(b.name, 'fr'))
+
   const submit = (event: FormEvent) => {
     event.preventDefault()
     if (!label.trim()) return
@@ -151,7 +158,7 @@ function ActionEditForm({ action, people, onDone }: { action: GatheringAction; p
           required
         />
       </label>
-      <PeoplePicker label="Qui" people={people} selected={humanIds} onChange={setHumanIds} multiple />
+      <PeoplePicker label="Qui" people={choices} selected={humanIds} onChange={setHumanIds} multiple />
       <div className="gm-form-act">
         <button className="ui-btn ui-btn-s ui-btn-p" type="submit">
           Enregistrer
