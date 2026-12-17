@@ -31,6 +31,8 @@ class GatheringActionsController < BaseController
         format.turbo_stream { render :toggle_completed }
         format.html { redirect_to gathering_path(@gathering), notice: "Action mise à jour." }
       end
+    elsif request.inertia?
+      redirect_to gathering_path(@gathering), alert: service.error_message
     else
       render :edit, status: :unprocessable_entity
     end

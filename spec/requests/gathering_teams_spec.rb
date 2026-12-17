@@ -113,7 +113,7 @@ RSpec.describe "Rassemblements ↔ pôles", type: :request do
 
       get gathering_path(gathering)
 
-      expect(response.body).to include("Pôles", "Pôle Technique")
+      expect(inertia.props[:gathering]["teams"]).to eq([technique.name])
     end
   end
 

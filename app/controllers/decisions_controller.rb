@@ -28,8 +28,10 @@ class DecisionsController < BaseController
   def create
     service = Decisions::CreateService.new(recorded_by: current_human)
     if service.run(params)
-      redirect_to decision_path(service.decision),
-                  notice: "La décision a été consignée."
+      redirect_to decision_return_path(service.decision), notice: "La décision a été consignée."
+    elsif request.inertia? && service.decision.gathering
+      # Consignée depuis la page React d'un rassemblement : l'erreur y revient.
+      redirect_to gathering_path(service.decision.gathering), alert: service.error_message
     else
       @decision = service.decision
       set_error_flash(service.decision, service.error_message)
@@ -60,6 +62,14 @@ class DecisionsController < BaseController
   end
 
   private
+
+  # Consignée depuis la page d'un rassemblement (écran React, mode réunion) :
+  # on y reste, la décision apparaît dans sa liste. Sinon, la fiche.
+  def decision_return_path(decision)
+    return gathering_path(decision.gathering) if request.inertia? && decision.gathering
+
+    decision_path(decision)
+  end
 
   def set_decision
     @decision = Decision.find(params[:id])

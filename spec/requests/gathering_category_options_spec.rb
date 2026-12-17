@@ -32,8 +32,9 @@ RSpec.describe "Options d'un type de rassemblement", type: :request do
   it "montre toutes les sections quand tout est activé" do
     get gathering_path(gathering)
 
-    expect(response.body).to include("Les points à traiter", "Ce qui est à faire", "Ce qui a été tranché",
-                                     "Ce qu'on note ensemble", "Ce qui s'est dit")
+    expect(inertia.props[:options]).to eq("agenda" => true, "decisions" => true, "actions" => true,
+                                          "notes" => true, "report" => true)
+    expect(inertia.props[:lists].map { |list| list["key"] }).to eq(AgendaItem.lists.keys)
   end
 
   it "ne montre que les sections activées pour un chantier" do
@@ -41,8 +42,9 @@ RSpec.describe "Options d'un type de rassemblement", type: :request do
 
     get gathering_path(gathering)
 
-    expect(response.body).to include("Ce qui est à faire", "Ce qu'on note ensemble")
-    expect(response.body).not_to include("Les points à traiter", "Ce qui a été tranché", "Ce qui s'est dit")
+    expect(inertia.props[:options]).to eq("agenda" => false, "decisions" => false, "actions" => true,
+                                          "notes" => true, "report" => false)
+    expect(inertia.props[:lists]).to eq([])
   end
 
   it "garde une section coupée qui a déjà du contenu" do
@@ -51,7 +53,8 @@ RSpec.describe "Options d'un type de rassemblement", type: :request do
 
     get gathering_path(gathering)
 
-    expect(response.body).to include("Ce qui s'est dit", "On a planté 40 arbres")
+    expect(inertia.props[:options]["report"]).to be(true)
+    expect(inertia.props[:reportHtml]).to include("On a planté 40 arbres")
   end
 
   it "propose de choisir les options quand aucune n'est activée" do
@@ -59,6 +62,7 @@ RSpec.describe "Options d'un type de rassemblement", type: :request do
 
     get gathering_path(gathering)
 
-    expect(response.body).to include("Aucune option n'est activée", edit_gathering_category_path(chantier))
+    expect(inertia.props[:options].values).to all(be(false))
+    expect(inertia.props[:urls]["category"]).to eq(edit_gathering_category_path(chantier))
   end
 end

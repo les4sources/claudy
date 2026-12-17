@@ -21,14 +21,16 @@ RSpec.describe "Notes d'un rassemblement", type: :request do
     get gathering_path(gathering)
 
     expect(response).to have_http_status(:ok)
-    expect(response.body).to include("Notes collaboratives", "Enregistrer les notes", update_notes_gathering_path(gathering))
-    expect(response.body).to include("Tour de météo")
+    expect_inertia.to render_component("gatherings/show")
+    expect(inertia.props[:options]["notes"]).to be(true)
+    expect(inertia.props[:urls]["updateNotes"]).to eq(update_notes_gathering_path(gathering))
+    expect(inertia.props[:notesHtml]).to include("Tour de météo")
   end
 
   it "enregistre les notes depuis la page" do
     patch update_notes_gathering_path(gathering), params: { gathering: { notes: "<p>Penser aux gants</p>" } }
 
-    expect(response).to redirect_to(gathering_path(gathering, anchor: "gathering_notes_section"))
+    expect(response).to redirect_to(gathering_path(gathering))
     expect(gathering.reload.notes.to_plain_text).to eq("Penser aux gants")
   end
 

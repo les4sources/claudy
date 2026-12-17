@@ -61,13 +61,15 @@ RSpec.describe "Notes des points de l'ODJ", type: :request do
   describe "l'extrait sous le point" do
     before { save_notes(reunion, point, "<p><strong>Décidé</strong> #{"mot " * 120}</p><p>Fin de la note</p>") }
 
-    it "n'affiche que le début, sans mise en forme, et renvoie vers la note complète" do
+    # Page React (2026-12-17) : le point ouvert montre sa note entière, mise
+    # en forme ; la modale Turbo reste là pour les autres écrans.
+    it "passe la note entière du point à la page, mise en forme" do
       get gathering_path(reunion)
 
-      expect(response.body).not_to include("<strong>Décidé</strong>")
-      expect(response.body).not_to include("Fin de la note")
-      expect(response.body).to include("Lire la note complète")
-      expect(response.body).to include(gathering_agenda_item_note_path(reunion, point))
+      expect_inertia.to render_component("gatherings/show")
+      item = inertia.props[:lists].flat_map { |list| list["items"] }.find { |i| i["id"] == point.id }
+      expect(item["noteHtml"]).to include("<strong>Décidé</strong>", "Fin de la note")
+      expect(item["urls"]["note"]).to eq(gathering_agenda_item_note_path(reunion, point))
     end
 
     it "ouvre la note complète, mise en forme, dans la modale" do
@@ -89,8 +91,11 @@ RSpec.describe "Notes des points de l'ODJ", type: :request do
     it "laisse ses notes sur le rassemblement où elles ont été prises" do
       get gathering_path(reunion)
 
-      expect(response.body).to include("Notes des points reportés")
-      expect(response.body).to include("Discuté à moitié.")
+      postponed = inertia.props[:postponedNotes]
+      expect(postponed.size).to eq(1)
+      expect(postponed.first["title"]).to eq(point.title)
+      expect(postponed.first["html"]).to include("Discuté à moitié.")
+      expect(postponed.first["target"]["url"]).to eq(gathering_path(suivante))
     end
 
     it "ouvre sa note complète depuis le rassemblement où elle a été prise" do
