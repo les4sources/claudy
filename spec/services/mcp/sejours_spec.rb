@@ -113,6 +113,24 @@ RSpec.describe Mcp::Server, "séjours" do
       expect(vide.total_amount_cents).to eq(0)
     end
 
+    it "crée un séjour confirmé sans email quand on le demande, avec email sinon" do
+      arguments = { "client" => client.id.to_s, "arrivee" => (arrivee + 40).iso8601, "depart" => (arrivee + 40).iso8601,
+                    "statut" => "confirmed", "envoyer_email" => false }
+      apercu = outil("creer_sejour", arguments)
+      expect(texte(apercu)).to include("Aucun email au client (envoyer_email: false)")
+      outil("creer_sejour", arguments.merge("confirmation" => code_de(apercu)))
+      silencieux = Stay.order(:id).last
+      expect(silencieux.status).to eq("confirmed")
+      expect(silencieux.confirmation_email_sent_at).to be_nil
+      expect(ActionMailer::Base.deliveries).to be_empty
+
+      arguments = arguments.except("envoyer_email").merge("arrivee" => (arrivee + 41).iso8601, "depart" => (arrivee + 41).iso8601)
+      apercu = outil("creer_sejour", arguments)
+      expect(texte(apercu)).to include("partira à camille@example.com")
+      outil("creer_sejour", arguments.merge("confirmation" => code_de(apercu)))
+      expect(ActionMailer::Base.deliveries.map(&:to).flatten).to eq(["camille@example.com"])
+    end
+
     it "confirme un séjour et l'annonce au client" do
       apercu = outil("changer_statut_sejour", { "sejour" => sejour.id, "statut" => "confirmed" })
       expect(texte(apercu)).to include("partira à camille@example.com")

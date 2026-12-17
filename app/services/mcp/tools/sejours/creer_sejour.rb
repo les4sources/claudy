@@ -20,7 +20,8 @@ module Mcp
              title: "Créer un séjour",
              description: "Crée un séjour comme le formulaire « Nouveau séjour » : client existant ou nouveau, gîte " \
                           "ou chambres, dates, espaces, camping, repas, activités, draps, statut. Créé « confirmed », " \
-                          "il ENVOIE AU CLIENT l'email de confirmation ; « pending » (défaut) n'envoie rien. Des repas " \
+                          "il ENVOIE AU CLIENT l'email de confirmation, sauf avec `envoyer_email: false` ; « pending » " \
+                          "(défaut) n'envoie rien. Des repas " \
                           "préviennent la cuisine. Sans rien de tout ça, le séjour naît vide (client + dates), à " \
                           "composer ensuite avec modifier_sejour. Calcule d'abord le prix avec devis_sejour si besoin.",
              schema: {
@@ -35,7 +36,10 @@ module Mcp
                         note_interne: { type: "string" },
                         note_publique: { type: "string", description: "Visible du client sur sa page de séjour." },
                         facture: { type: "string", enum: %w[a_fournir], description: "a_fournir si le client demande une facture." },
-                        forcer_dispo: { type: "boolean", description: "Enregistrer même si le gîte n'est pas libre." }),
+                        forcer_dispo: { type: "boolean", description: "Enregistrer même si le gîte n'est pas libre." },
+                        envoyer_email: { type: "boolean",
+                                         description: "Séjour créé confirmé : false n'envoie PAS l'email de confirmation au " \
+                                                      "client (réservations internes ou en série). true par défaut." }),
                required: %w[arrivee depart]
              }
 
@@ -58,6 +62,7 @@ module Mcp
               email: statut_cible == "confirmed" ? email_client(stay) : nil }
           end
           email = if statut_cible != "confirmed" then "Aucun email au client (séjour en attente)."
+                  elsif sans_email?(arguments) then "Aucun email au client (envoyer_email: false)."
                   elsif resultat[:email] then "Un email de confirmation partira à #{resultat[:email]}."
                   else "Aucun email ne pourra partir (client sans adresse exploitable)."
                   end
@@ -79,13 +84,15 @@ module Mcp
           stay = builder.stay
           notes!(stay, arguments)
           stay.update!(invoice_status: "requested") if arguments["facture"] == "a_fournir"
-          envoye = stay.status == "confirmed" && Stays::ConfirmationNotifier.call(stay)
+          envoye = stay.status == "confirmed" && !sans_email?(arguments) && Stays::ConfirmationNotifier.call(stay)
           [
             "Séjour ##{stay.id} créé : #{ligne_sejour(stay.reload)}",
             ("Email de confirmation envoyé à #{stay.customer.email}." if envoye),
             builder.availability_warning, builder.space_warning, *avertissements_cuisine(stay)
           ].compact.join("\n")
         end
+
+        def sans_email?(arguments) = arguments["envoyer_email"] == false
 
         def construire(arguments, draft)
           acompte = arguments["acompte_en_attente"].present? ? cents!(arguments["acompte_en_attente"], "acompte_en_attente").abs : nil
