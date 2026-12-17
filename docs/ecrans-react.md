@@ -91,8 +91,10 @@ Exemple complet à recopier : `ReactExampleController` + `app/frontend/pages/rea
 - **Listes déroulantes cherchables** : la règle de Claudy vaut aussi en React
   (jamais de `<select>` nu) ; le premier écran qui en a besoin crée le composant
   commun dans `components/ui`.
-- **Données partagées** (`usePage().props`) : `InertiaController#inertia_share`,
-  typées dans `app/frontend/types/inertia.d.ts`. Garder les deux alignés.
+- **Données partagées** (`usePage().props`) : concern `InertiaShared` (inclus par
+  `InertiaController`), typées dans `app/frontend/types/inertia.d.ts`. Garder les
+  deux alignés. Un contrôleur qui ne peut pas hériter d'`InertiaController` (ex.
+  `Guide::ChaptersController`, qui garde ses droits du Guide) inclut `InertiaShared`.
 - **Liens** : `<Link>` d'Inertia entre écrans React (visite JSON, sans
   rechargement) ; un simple `<a href>` vers un écran Slim (chargement complet).
 - **Formulaires** : `useForm` ou `<Form>` d'Inertia. Le contrôleur répond par

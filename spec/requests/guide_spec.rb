@@ -133,10 +133,15 @@ RSpec.describe "Le Guide des 4 Sources", type: :request do
 
       get guide_chapter_path(chapitre)
       expect(response).to have_http_status(:ok)
-      expect(response.body).to include("Les gestes du quotidien", "<strong>Admin</strong>", "<strong>Triodos</strong>",
-                                       %(href="#chapitre-#{page.id}"), %(href="#chapitre-#{deuxieme.id}"),
-                                       "Toutes les sections")
-      expect(response.body).not_to include(edit_guide_chapter_path(chapitre), "data-guide-sortable-handle")
+      expect_inertia.to render_component("guide/chapters/show")
+      expect(inertia.props[:section]).to include("title" => "Procédures", "description" => "Les gestes du quotidien",
+                                                 "readers" => nil)
+      chapitres = inertia.props[:chapters]
+      expect(chapitres.map { |c| c["id"] }).to eq([page.id, deuxieme.id])
+      expect(chapitres.first["html"]).to include("<strong>Admin</strong>")
+      expect(chapitres.last["html"]).to include("<strong>Triodos</strong>")
+      expect(inertia.props[:canWrite]).to be(false)
+      expect(inertia.props[:tables]).to eq([])
 
       get guide_page_path(deuxieme)
       expect(response.body).to include("Toutes les sections", guide_page_path(page), "← Précédent")
@@ -147,8 +152,12 @@ RSpec.describe "Le Guide des 4 Sources", type: :request do
       sign_in sourcier
 
       get guide_chapter_path(chapitre)
-      expect(response.body).to include(edit_guide_chapter_path(chapitre), new_guide_page_path(chapter_id: chapitre.id),
-                                       reorder_pages_guide_chapter_path(chapitre), "Lue par les Sourciers et")
+      expect(inertia.props[:canWrite]).to be(true)
+      expect(inertia.props[:urls]).to include("editSection" => edit_guide_chapter_path(chapitre),
+                                              "newPage" => new_guide_page_path(chapter_id: chapitre.id),
+                                              "reorderPages" => reorder_pages_guide_chapter_path(chapitre),
+                                              "createTable" => guide_chapter_tables_path(chapitre))
+      expect(inertia.props[:section]["readers"]).to start_with("Lue par les Sourciers et")
 
       patch guide_chapter_path(chapitre), params: { guide_chapter: { title: "Procédures du quotidien" } }
       expect(response).to redirect_to(guide_chapter_path(chapitre.reload))
