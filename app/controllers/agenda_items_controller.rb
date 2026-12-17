@@ -36,6 +36,8 @@ class AgendaItemsController < BaseController
         format.turbo_stream
         format.html { redirect_to gathering_path(@gathering), notice: "Point mis à jour." }
       end
+    elsif request.inertia?
+      redirect_to gathering_path(@gathering), alert: service.error_message
     else
       set_error_flash(@agenda_item, service.error_message)
       render :edit, status: :unprocessable_entity
@@ -106,6 +108,8 @@ class AgendaItemsController < BaseController
         ]
       end
       format.json { head :no_content }
+      # Page React du rassemblement (Inertia) : on y revient, listes à jour.
+      format.html { redirect_to gathering_path(@gathering) }
     end
   end
 

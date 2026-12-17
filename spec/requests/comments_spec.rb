@@ -145,8 +145,9 @@ RSpec.describe "Commentaires", type: :request do
       get gathering_path(gathering)
 
       expect(response).to have_http_status(:ok)
-      expect(response.body).to include(Comment.thread_dom_id(gathering))
-      expect(response.body).to include("à demain")
+      expect_inertia.to render_component("gatherings/show")
+      expect(inertia.props[:comments].map { |c| c["html"] }.join).to include("à demain")
+      expect(inertia.props[:urls]["comments"]).to eq(comments_path)
     end
 
     it "s'affiche en bas de la fiche pleine page d'un séjour" do

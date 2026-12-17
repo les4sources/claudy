@@ -27,6 +27,8 @@ class AgendaItemNotesController < BaseController
         format.turbo_stream
         format.html { redirect_to gathering_path(@gathering), notice: "Notes enregistrées." }
       end
+    elsif request.inertia?
+      redirect_to gathering_path(@gathering), alert: "Les notes n'ont pas pu être enregistrées."
     else
       set_error_flash(@note, "Les notes n'ont pas pu être enregistrées.")
       render :edit, status: :unprocessable_entity

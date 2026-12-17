@@ -1,4 +1,10 @@
-class GatheringsController < BaseController
+# La page d'un rassemblement est un écran React (Michael 2026-12-17) : `show`
+# rend `pages/gatherings/show.tsx` ; ses gestes (points, notes, actions,
+# décisions, commentaires) passent par les contrôleurs de toujours, qui
+# répondent par une redirection vers la page. Les autres écrans (liste,
+# formulaires) restent en Slim, avec leur barre de l'ancienne interface
+# (`set_presenters` ci-dessous, qui remplace celui, vide, d'InertiaController).
+class GatheringsController < InertiaController
   before_action :get_gathering, only: [:show, :notes, :edit, :update, :destroy, :update_report, :update_notes]
 
   breadcrumb "Organisation", :root_path, match: :exact
@@ -15,7 +21,8 @@ class GatheringsController < BaseController
   end
 
   def show
-    @gathering = GatheringDecorator.new(@gathering)
+    render inertia: "gatherings/show",
+           props: Gatherings::PageProps.new(gathering: @gathering, view: view_context, current_user: current_user).to_h
   end
 
   # Note complète, mise en forme, dans la modale Turbo du layout : la fiche
@@ -66,24 +73,18 @@ class GatheringsController < BaseController
 
   def update_report
     if @gathering.update(report_params)
-      redirect_to gathering_path(@gathering),
-                  notice: "Le compte-rendu a été enregistré."
+      redirect_to gathering_path(@gathering), notice: "Le compte-rendu a été enregistré."
     else
-      @gathering = GatheringDecorator.new(@gathering)
-      set_error_flash(@gathering.object, "Le compte-rendu n'a pas pu être enregistré.")
-      render :show, status: :unprocessable_entity
+      redirect_to gathering_path(@gathering), alert: "Le compte-rendu n'a pas pu être enregistré."
     end
   end
 
   # Les notes collaboratives, écrites sur la page même du rassemblement.
   def update_notes
     if @gathering.update(notes_params)
-      redirect_to gathering_path(@gathering, anchor: "gathering_notes_section"),
-                  notice: "Les notes ont été enregistrées."
+      redirect_to gathering_path(@gathering), notice: "Les notes ont été enregistrées."
     else
-      @gathering = GatheringDecorator.new(@gathering)
-      set_error_flash(@gathering.object, "Les notes n'ont pas pu être enregistrées.")
-      render :show, status: :unprocessable_entity
+      redirect_to gathering_path(@gathering), alert: "Les notes n'ont pas pu être enregistrées."
     end
   end
 
@@ -92,8 +93,7 @@ class GatheringsController < BaseController
       redirect_to gatherings_path,
                   notice: "Le rassemblement a été supprimé."
     else
-      flash.now[:alert] = "Une erreur est survenue."
-      render :show
+      redirect_to gathering_path(@gathering), alert: "Une erreur est survenue."
     end
   end
 
