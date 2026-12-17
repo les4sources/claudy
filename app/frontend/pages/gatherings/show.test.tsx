@@ -182,6 +182,34 @@ describe('Page d’un rassemblement', () => {
     expect(screen.queryByRole('dialog')).toBeNull()
   })
 
+  it('range les actions dans un tiroir en bas du mode réunion, à cocher, modifier ou supprimer', () => {
+    const patch = vi.spyOn(router, 'patch').mockImplementation(() => {})
+    const del = vi.spyOn(router, 'delete').mockImplementation(() => {})
+    renderPage(Show, props)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Reprendre la réunion' }))
+    const drawer = screen.getByRole('region', { name: 'Actions du rassemblement' })
+    const bar = within(drawer).getByRole('button', { expanded: false })
+    expect(bar.textContent).toContain('1 à faire')
+    fireEvent.click(bar)
+
+    expect(within(drawer).getByText('Commander les plants')).toBeTruthy()
+    fireEvent.click(within(drawer).getByRole('button', { name: 'Modifier' }))
+    fireEvent.change(within(drawer).getByRole('textbox'), { target: { value: 'Commander les plants de fèves' } })
+    fireEvent.click(within(drawer).getByRole('button', { name: 'Enregistrer' }))
+    expect(patch).toHaveBeenCalledWith(
+      '/gatherings/131/gathering_actions/7',
+      { gathering_action: { label: 'Commander les plants de fèves', human_ids: [1] } },
+      expect.anything(),
+    )
+
+    fireEvent.click(within(drawer).getByRole('button', { name: 'Annuler' }))
+    fireEvent.click(within(drawer).getByRole('button', { name: 'Supprimer « Commander les plants »' }))
+    expect(del).not.toHaveBeenCalled()
+    fireEvent.click(within(drawer).getByRole('button', { name: 'Confirmer la suppression de « Commander les plants »' }))
+    expect(del).toHaveBeenCalledWith('/gatherings/131/gathering_actions/7', expect.anything())
+  })
+
   it('ne montre que les sections activées par le type de rassemblement', () => {
     renderPage(Show, {
       ...props,
