@@ -292,3 +292,27 @@
 .gm-carrier-opt[aria-selected="true"] { background: var(--ui-yellow-tint); }
 .gm-carrier-opt.is-clear { color: var(--ui-ink3); font-weight: 500; border-top: 1px solid var(--ui-line); border-radius: 0 0 10px 10px; }
 .gm-carrier-none { padding: 8px 10px; }
+
+/* Tiroir des actions, en bas du mode réunion : une barre repliée, un panneau
+   qui monte au-dessus du point en cours (jamais plus de 55 % de l'écran). */
+.gm-drawer { flex: none; position: relative; border-top: 1.5px solid var(--ui-line); background: #fff; box-shadow: 0 -6px 18px rgba(34, 66, 70, .06); }
+.gm-drawer-bar {
+  width: 100%; min-height: 52px; display: flex; align-items: center; gap: 12px; padding: 8px 24px;
+  border: 0; background: none; font: inherit; color: var(--ui-ink); cursor: pointer; text-align: left;
+}
+.gm-drawer-bar:hover { background: var(--ui-paper-2); }
+.gm-drawer-chev { flex: none; transition: transform .2s ease-out; color: var(--ui-ink2); }
+.gm-drawer.is-open .gm-drawer-chev { transform: rotate(180deg); }
+.gm-drawer-t { font-weight: 700; font-size: 15px; }
+.gm-drawer-new { font-size: 13px; font-weight: 700; color: #00744b; }
+.gm-drawer-hint { margin-left: auto; font-size: 13.5px; font-weight: 600; color: var(--ui-ink2); }
+.gm-drawer-panel { max-height: 55vh; overflow: auto; padding: 4px 24px 20px; display: flex; flex-direction: column; gap: 18px; }
+.gm-drawer-group { display: flex; flex-direction: column; gap: 8px; }
+.gm-drawer-list > li { align-items: center; padding: 10px 0; }
+.gm-drawer-list > li:first-child { padding-top: 6px; }
+.gm-drawer-act { flex: none; display: flex; gap: 6px; }
+.gm-drawer-act .is-danger { color: var(--ui-red-ink); border-color: var(--ui-red-ink); }
+.gm-drawer-edit { flex: 1; }
+@media (prefers-reduced-motion: reduce) { .gm-drawer-chev { transition: none; } }
+/* En mode réunion, le message d'un geste passe au-dessus du tiroir. */
+body:has(.gm-drawer) .gm-toast { bottom: 76px; }
