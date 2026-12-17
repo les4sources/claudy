@@ -32,6 +32,15 @@ class LegalEntity < ApplicationRecord
     "srl" => "SRL"
   }.freeze
 
+  # La marque de l'entité dans les numéros de pièce partagés entre structures
+  # (notes de frais : `NF-SSI-2026-001`). La Fondation n'en a pas : ses pièces
+  # étaient numérotées avant que les autres structures en aient, et un numéro
+  # attribué ne change jamais.
+  REFERENCE_TAGS = {
+    "simple_company" => "SSI",
+    "srl" => "SRL"
+  }.freeze
+
   VAT_REGIMES = %w[exempt subject franchise].freeze
   VAT_REGIME_LABELS = {
     "exempt" => "Exemptée",
@@ -56,6 +65,7 @@ class LegalEntity < ApplicationRecord
 
   def form_label = FORM_LABELS.fetch(form, form)
   def vat_regime_label = VAT_REGIME_LABELS.fetch(vat_regime, vat_regime)
+  def reference_tag = REFERENCE_TAGS[form]
 
   # Ce qui empêche la suppression, nommé et compté — pas une catégorie.
   #

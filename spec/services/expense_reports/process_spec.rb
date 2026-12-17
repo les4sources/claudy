@@ -55,6 +55,25 @@ RSpec.describe ExpenseReports::Process do
     expect(entry.journal_lines.sum(&:credit_cents)).to eq(8_740)
   end
 
+  # Sentry CLAUDY-8S : la première note de la SSI prenait NF-2026-001, déjà
+  # porté par la Fondation, et l'index unique sur la référence faisait un 500.
+  it "donne à la première note d'une autre structure une référence qui lui est propre" do
+    described_class.new(expense_report: build_report, processed_on: Date.new(2026, 6, 10)).run!
+
+    ssi = build_legal_entity(name: "Ecolieu d'Ahinvaux SSI", form: "simple_company")
+    build_fiscal_year(ssi, year: 2026)
+    other = ExpenseReport.create!(kind: "expenses", human: human, legal_entity: ssi,
+                                  submitted_on: Date.new(2026, 6, 1))
+    other.expense_lines.create!(spent_on: Date.new(2026, 5, 28), label: "Condensateurs",
+                                amount_cents: 4_495, general_account: expense_account, receipt_on_paper: true)
+
+    described_class.new(expense_report: other.reload, processed_on: Date.new(2026, 6, 10)).run!
+
+    expect(other.reload.reference).to eq("NF-SSI-2026-001")
+    expect(other.sequence_number).to eq(1)
+    expect(other.status).to eq("processing")
+  end
+
   it "porte la dette au 440000 avec le tiers du bénéficiaire" do
     report = build_report
     described_class.new(expense_report: report).run!

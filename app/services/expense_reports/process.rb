@@ -78,7 +78,8 @@ module ExpenseReports
             reference: @report.reference.presence ||
                        ExpenseReport.format_reference(prefix: @report.reference_prefix,
                                                       year: fiscal_year.starts_on.year,
-                                                      number: number)
+                                                      number: number,
+                                                      entity_tag: @report.legal_entity.reference_tag)
           )
 
           entry = Accounting::PostExpenseReport.new(expense_report: @report, whodunnit: @whodunnit).run!
