@@ -3,7 +3,8 @@
 // Des dessins à main levée par-dessus la carte, rangés par dossier dans le
 // panneau. La case d'un dessin l'affiche ou le masque (préférence de CE
 // navigateur, en `localStorage`) ; son nom le rend ACTIF — un seul à la fois —
-// et fait paraître la barre de dessin.
+// et fait paraître la barre de dessin. Par défaut, aucun dessin n'est affiché
+// (Michael, 2026-12-17) : on retient ceux qu'on a allumés, pas l'inverse.
 //
 // Les tracés sont en coordonnées géographiques `[lat, lng]` : ils restent à leur
 // place à tout zoom et sur tout fond. Chaque dessin est un `L.layerGroup` de
@@ -17,7 +18,7 @@
 import L from '~/utils/leaflet_global';
 import '~/stylesheets/map_sketches.css';
 
-const HIDDEN_KEY = 'claudy.map.sketches.hidden';
+const SHOWN_KEY = 'claudy.map.sketches.shown';
 const PANE = 'sketchPane';
 const INK = '#ffffff';
 // Le halo sombre sous le trait blanc : lisible sur l'herbe comme sur le sable.
@@ -44,7 +45,7 @@ export class SketchMode {
     // id → { id, strokes, lockVersion, group, layers: Map(strokeId → [halo, trait]) }
     this.loaded = new Map();
     this.activeId = null;
-    this.hidden = this.readHidden();
+    this.shown = this.readShown();
     if (!this.root || !controller.map) return;
 
     this.list = this.root.querySelector('[data-sketch-list]');
@@ -106,31 +107,31 @@ export class SketchMode {
 
   // ── Visibilité (préférence locale) ────────────────────────────────────────
 
-  readHidden() {
+  readShown() {
     try {
-      return new Set(JSON.parse(window.localStorage.getItem(HIDDEN_KEY) || '[]').map(String));
+      return new Set(JSON.parse(window.localStorage.getItem(SHOWN_KEY) || '[]').map(String));
     } catch (_error) {
       return new Set();
     }
   }
 
-  writeHidden() {
+  writeShown() {
     try {
-      window.localStorage.setItem(HIDDEN_KEY, JSON.stringify([...this.hidden]));
+      window.localStorage.setItem(SHOWN_KEY, JSON.stringify([...this.shown]));
     } catch (_error) {
       // Sans stockage, l'affichage vaut pour la visite en cours.
     }
   }
 
   isVisible(id) {
-    return !this.hidden.has(String(id));
+    return this.shown.has(String(id));
   }
 
   async setVisible(id, visible) {
     id = String(id);
-    if (visible) this.hidden.delete(id);
-    else this.hidden.add(id);
-    this.writeHidden();
+    if (visible) this.shown.add(id);
+    else this.shown.delete(id);
+    this.writeShown();
     if (!visible && this.activeId === id) this.deactivate();
 
     const box = this.list?.querySelector(`[data-sketch-id="${CSS.escape(id)}"] [data-sketch-visible]`);
@@ -338,8 +339,8 @@ export class SketchMode {
     }
     this.closeForm();
     this.unload(String(id));
-    this.hidden.delete(String(id));
-    this.writeHidden();
+    this.shown.delete(String(id));
+    this.writeShown();
     await this.refreshList();
   }
 

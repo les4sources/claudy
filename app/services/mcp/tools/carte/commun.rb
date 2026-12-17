@@ -181,7 +181,10 @@ module Mcp
         end
 
         def ligne_note(note)
-          "Note ##{note.id} du #{I18n.l(note.noted_on)}#{" (#{note.author.display_name})" if note.author} : #{note.body.squish.truncate(200)}"
+          # Une note vocale n'a pas toujours de texte : Claude ne l'écoute pas,
+          # il dit qu'elle existe.
+          texte = [("[note vocale]" if note.voice?), note.body.to_s.squish.truncate(200).presence].compact.join(" ")
+          "Note ##{note.id} du #{I18n.l(note.noted_on)}#{" (#{note.author.display_name})" if note.author} : #{texte}"
         end
 
         def point(feature)

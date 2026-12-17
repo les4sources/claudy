@@ -96,9 +96,14 @@
             div#map-panel-work role="tabpanel" aria-labelledby="map-panel-tab-work" data-map-panel-target="pane" data-panel-tab="work"
               = render "maps/search"
 
+              / Les réseaux techniques d'abord (Michael, 2026-12-17) : la carte
+                s'ouvre sur eux, l'Eau allumée, et les autres couches viennent
+                dessous (« Aucune » tant qu'un réseau est choisi).
+              = render "maps/networks_section", layers: MapLayer.sort_networks(@layers.select(&:network?))
+
               / Les couches typées (phase 2). La case affiche ou masque ; le nom rend
                 la couche ACTIVE — c'est elle que la barre d'outils édite.
-              p class="mb-2 text-[0.65rem] font-semibold uppercase tracking-wide text-stone-400" Couches
+              p class="mb-2 mt-3 border-t border-stone-100 pt-3 text-[0.65rem] font-semibold uppercase tracking-wide text-stone-400" Couches
               ul.space-y-1
                 / Aucune couche : la carte seule, sans objets, sans mode ni barre
                   d'outils. Le choix se retient comme les autres.
@@ -182,8 +187,6 @@
                 des lieux seulement.
               div.hidden data-layer-extra="venues"
                 = turbo_frame_tag "map_venues_todo", src: map_venues_todo_path, data: { map_target: "venuesTodo" }
-
-              = render "maps/networks_section", layers: @layers.select(&:network?)
 
               / Les notes manuscrites (phase 12).
               = render "maps/sketches_panel"

@@ -9,9 +9,10 @@ RSpec.describe "Carte du domaine — réseaux (epic #348, phase 9)", type: :mode
   describe "MapLayer.ensure_networks!" do
     it "crée les quatre couches réseau, une seule fois, avec leur réseau et leur couleur" do
       layers = MapLayer.ensure_networks!
-      expect(layers.map(&:name)).to eq(%w[Eau Électricité Ethernet Gaz])
-      expect(layers.map(&:network)).to eq(%w[water electric ethernet gas])
-      expect(layers.map(&:network_color)).to eq(%w[#2563EB #D97706 #7C3AED #CA8A04])
+      # L'ordre du panneau (Michael, 2026-12-17) : eau, électricité, gaz, ethernet.
+      expect(layers.map(&:name)).to eq(%w[Eau Électricité Gaz Ethernet])
+      expect(layers.map(&:network)).to eq(%w[water electric gas ethernet])
+      expect(layers.map(&:network_color)).to eq(%w[#2563EB #D97706 #CA8A04 #7C3AED])
       expect(layers).to all(be_network)
 
       expect { MapLayer.ensure_networks! }.not_to change(MapLayer, :count)

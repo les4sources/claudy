@@ -32,12 +32,14 @@ class MapLayer < ApplicationRecord
   # `settings.network`. La couleur est celle des tracés et des pastilles ; la
   # même valeur par défaut vit dans `app/frontend/utils/map_networks.js`, mais
   # c'est `settings.color` qui fait foi (la carte le lit dans le JSON).
+  # L'ordre est celui du panneau (Michael, 2026-12-17) : eau, électricité, gaz,
+  # ethernet. L'Eau, en tête, est la couche affichée par défaut.
   NETWORKS = {
     "water" => { name: "Eau", color: "#2563EB" },
     "electric" => { name: "Électricité", color: "#D97706" },
-    "ethernet" => { name: "Ethernet", color: "#7C3AED" },
     # Jaune comme les conduites et le grillage avertisseur du gaz.
-    "gas" => { name: "Gaz", color: "#CA8A04" }
+    "gas" => { name: "Gaz", color: "#CA8A04" },
+    "ethernet" => { name: "Ethernet", color: "#7C3AED" }
   }.freeze
   # Les types de nœud, par réseau : clés anglaises stables (elles sont en base,
   # dans `properties.node_type`, et nomment les icônes côté JS), libellés
@@ -88,6 +90,12 @@ class MapLayer < ApplicationRecord
     find_by(kind: kind) || create!(kind: kind, name: KIND_LABELS.fetch(kind), position: KINDS.index(kind))
   rescue ActiveRecord::RecordNotUnique
     find_by!(kind: kind)
+  end
+
+  # Les couches réseau dans l'ordre de `NETWORKS` ; un réseau inconnu après.
+  def self.sort_networks(layers)
+    order = NETWORKS.keys
+    layers.sort_by { |layer| [order.index(layer.network) || order.size, layer.position.to_i, layer.id.to_i] }
   end
 
   # Les couches réseau (phase 9), créées si elles manquent, dans l'ordre
