@@ -73,6 +73,9 @@ module Gatherings
         when: when_label,
         day_line: day_line,
         time_line: time_line,
+        # Pour la bande du temps du mode réunion (heure du navigateur).
+        starts_at: gathering.starts_at.iso8601,
+        ends_at: gathering.ends_at.iso8601,
         location: gathering.location.presence,
         teams: gathering.teams.map(&:name),
         next_of_category: next_of_category

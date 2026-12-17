@@ -9,8 +9,10 @@ import { Menu, RichTextView, Status } from '../ui'
 import { Attachments, togglePoint } from './AgendaPoint'
 import { ActionsDrawer } from './ActionsDrawer'
 import { CarrierPicker } from './CarrierPicker'
+import { flyToDrawer } from './flight'
 import { ActionForm, DecisionForm, PointNoteEditor } from './forms'
 import { flatPoints, progressOf } from './progress'
+import { meetingClock, type MeetingClock } from './timeline'
 import type { PageProps } from './types'
 
 const keep = { preserveScroll: true, preserveState: true } as const
@@ -20,6 +22,8 @@ export function MeetingMode({ props, start, onClose }: { props: PageProps; start
   const points = flatPoints(lists)
   const [index, setIndex] = useState(Math.min(start, Math.max(points.length - 1, 0)))
   const { done, total } = progressOf(lists)
+  const now = useNow(15000)
+  const clock = meetingClock(now, gathering.startsAt, gathering.endsAt, done, total)
 
   // Le fond de page ne défile plus sous le mode réunion.
   useEffect(() => {
@@ -49,15 +53,26 @@ export function MeetingMode({ props, start, onClose }: { props: PageProps; start
 
   return (
     <div className="gm-meeting" role="dialog" aria-modal="true" aria-label={`Mode réunion : ${gathering.title}`}>
-      <header className="gm-meeting-top">
+      <header className={`gm-meeting-top${clock ? ' has-clock' : ''}`}>
         <Status kind="pre" label="En réunion" />
         <span className="gm-meeting-title">{gathering.title}</span>
-        <span className="gm-meeting-time">{gathering.timeLine}</span>
-        <span className="gm-meeting-progress">
-          {total > 0 ? `Point ${index + 1} sur ${total}` : 'Aucun point'}
-          <span className="gm-meeting-bar" aria-hidden="true">
-            <span style={{ width: `${total ? (done / total) * 100 : 0}%` }} />
+        {clock ? (
+          <span className="gm-meeting-time">
+            <strong>{clock.clock}</strong>
+            <span aria-hidden="true">·</span>
+            <span className={`gm-clock-text is-${clock.phase}`}>{clock.text}</span>
           </span>
+        ) : (
+          <span className="gm-meeting-time">{gathering.timeLine}</span>
+        )}
+        <span className="gm-meeting-progress">
+          {clock?.pace && <span className={`gm-pace is-${clock.pace.kind}`}>{clock.pace.label}</span>}
+          {total > 0 ? `Point ${index + 1} sur ${total}` : 'Aucun point'}
+          {!clock && (
+            <span className="gm-meeting-bar" aria-hidden="true">
+              <span style={{ width: `${total ? (done / total) * 100 : 0}%` }} />
+            </span>
+          )}
           <span className="ui-sr">
             {done} points traités sur {total}
           </span>
@@ -65,7 +80,19 @@ export function MeetingMode({ props, start, onClose }: { props: PageProps; start
         <button type="button" className="gm-meeting-quit" onClick={onClose}>
           Quitter le mode réunion
         </button>
+        {clock && <TimeBand clock={clock} />}
       </header>
+      {clock && (
+        <div className="gm-clock-scale" aria-hidden="true">
+          <span style={{ left: 0 }}>{clock.startLabel}</span>
+          {clock.hours.map((hour) => (
+            <span key={hour.label} style={{ left: `${hour.at}%` }} className="is-mid">
+              {hour.label}
+            </span>
+          ))}
+          <span style={{ right: 0 }}>{clock.endLabel}</span>
+        </div>
+      )}
 
       <div className="gm-meeting-body">
         <nav className="gm-meeting-nav" aria-label="Points de l’ordre du jour">
@@ -96,8 +123,19 @@ export function MeetingMode({ props, start, onClose }: { props: PageProps; start
 
         {current ? (
           <main className="gm-meeting-main">
-            <div className="ui-over">
-              {current.list.label} · point {index + 1}
+            <div className="gm-meeting-over">
+              <span className="ui-over">
+                {current.list.label} · point {index + 1}
+              </span>
+              {clock?.rhythm && (
+                <span className={`gm-rhythm is-${clock.rhythm.kind}`}>
+                  <svg width="14" height="14" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+                    <circle cx="10" cy="11" r="7" />
+                    <path d="M10 7v4l2.5 2M8 2h4" />
+                  </svg>
+                  {clock.rhythm.text}
+                </span>
+              )}
             </div>
             <h1 className={`gm-meeting-h1${current.point.done ? ' is-done' : ''}`}>{current.point.title}</h1>
             <div className="gm-pt-who">
@@ -171,7 +209,7 @@ export function MeetingMode({ props, start, onClose }: { props: PageProps; start
             {options.actions && (
               <section>
                 <h2 className="ui-h3">Une action à en tirer</h2>
-                <ActionForm key={current.point.id} url={urls.createAction} people={people} compact />
+                <ActionForm key={current.point.id} url={urls.createAction} people={people} compact onAdded={flyToDrawer} />
               </section>
             )}
             <p className="gm-small gm-muted">Décisions et actions consignées ici remontent sur la page du rassemblement ; les actions se retrouvent aussi dans le tiroir en bas.</p>
@@ -182,4 +220,36 @@ export function MeetingMode({ props, start, onClose }: { props: PageProps; start
       {options.actions && <ActionsDrawer actions={actions} people={people} />}
     </div>
   )
+}
+
+// La bande du temps, au bas de l'en-tête : le temps écoulé, les heures
+// pleines, et un trait jaune pour la part des points traités.
+function TimeBand({ clock }: { clock: MeetingClock }) {
+  return (
+    <div
+      className={`gm-band is-${clock.phase}`}
+      role="progressbar"
+      aria-label={`Temps écoulé de ${clock.startLabel} à ${clock.endLabel}`}
+      aria-valuemin={0}
+      aria-valuemax={100}
+      aria-valuenow={Math.round(clock.pct)}
+      aria-valuetext={`${clock.clock}, ${clock.text}`}
+    >
+      <span className="gm-band-fill" style={{ width: `${clock.pct}%` }} />
+      {clock.hours.map((hour) => (
+        <span key={hour.label} className="gm-band-tick" style={{ left: `${hour.at}%` }} />
+      ))}
+      <span className="gm-band-agenda" style={{ left: `${clock.agendaPct}%` }} title="Où on en est dans l’ordre du jour" />
+    </div>
+  )
+}
+
+// L'heure qui avance, relue toutes les `every` millisecondes.
+function useNow(every: number): Date {
+  const [now, setNow] = useState(() => new Date())
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(new Date()), every)
+    return () => window.clearInterval(timer)
+  }, [every])
+  return now
 }

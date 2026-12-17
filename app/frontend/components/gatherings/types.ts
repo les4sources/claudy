@@ -97,6 +97,8 @@ export type GatheringInfo = {
   when: string
   dayLine: string
   timeLine: string
+  startsAt: string
+  endsAt: string
   location: string | null
   teams: string[]
   nextOfCategory: { title: string; url: string } | null
