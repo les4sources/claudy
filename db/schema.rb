@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_17_110000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_17_180000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "citext"
   enable_extension "pg_catalog.plpgsql"
@@ -1402,6 +1402,44 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_17_110000) do
     t.index ["guide_page_id"], name: "index_guide_screen_links_on_guide_page_id"
     t.index ["screen"], name: "index_guide_screen_links_on_screen", unique: true
     t.index ["user_id"], name: "index_guide_screen_links_on_user_id"
+  end
+
+  create_table "guide_table_comments", force: :cascade do |t|
+    t.bigint "guide_table_row_id", null: false
+    t.bigint "user_id"
+    t.text "body", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["guide_table_row_id"], name: "index_guide_table_comments_on_guide_table_row_id"
+    t.index ["user_id"], name: "index_guide_table_comments_on_user_id"
+  end
+
+  create_table "guide_table_rows", force: :cascade do |t|
+    t.bigint "guide_table_id", null: false
+    t.jsonb "values", default: {}, null: false
+    t.integer "position", default: 0, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["guide_table_id", "position"], name: "index_guide_table_rows_on_guide_table_id_and_position"
+    t.index ["guide_table_id"], name: "index_guide_table_rows_on_guide_table_id"
+  end
+
+  create_table "guide_tables", force: :cascade do |t|
+    t.bigint "guide_chapter_id", null: false
+    t.string "title", null: false
+    t.text "description"
+    t.jsonb "columns", default: [], null: false
+    t.integer "frozen_columns", default: 0, null: false
+    t.integer "position", default: 0, null: false
+    t.bigint "created_by_id"
+    t.bigint "last_editor_id"
+    t.datetime "deleted_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["created_by_id"], name: "index_guide_tables_on_created_by_id"
+    t.index ["deleted_at"], name: "index_guide_tables_on_deleted_at"
+    t.index ["guide_chapter_id"], name: "index_guide_tables_on_guide_chapter_id"
+    t.index ["last_editor_id"], name: "index_guide_tables_on_last_editor_id"
   end
 
   create_table "hamac_bookings", force: :cascade do |t|
@@ -3140,6 +3178,12 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_17_110000) do
   add_foreign_key "guide_pages", "users", column: "last_editor_id"
   add_foreign_key "guide_screen_links", "guide_pages"
   add_foreign_key "guide_screen_links", "users"
+  add_foreign_key "guide_table_comments", "guide_table_rows"
+  add_foreign_key "guide_table_comments", "users"
+  add_foreign_key "guide_table_rows", "guide_tables"
+  add_foreign_key "guide_tables", "guide_chapters"
+  add_foreign_key "guide_tables", "users", column: "created_by_id"
+  add_foreign_key "guide_tables", "users", column: "last_editor_id"
   add_foreign_key "household_members", "households"
   add_foreign_key "household_members", "humans"
   add_foreign_key "human_roles", "humans"

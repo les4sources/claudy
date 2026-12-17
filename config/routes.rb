@@ -95,6 +95,23 @@ Rails.application.routes.draw do
     resources :chapters, only: %i[show new create edit update destroy] do
       collection { patch :reorder }
       member { patch :reorder_pages }
+      resources :tables, only: :create
+    end
+    # Les tableaux d'une section (Michael 2026-12-17) : gestes en JSON de la
+    # grille React, export Excel, aperçu d'un fichier à importer.
+    resources :tables, only: %i[update destroy] do
+      collection { post :preview }
+      member do
+        get :export
+        post :create_page
+      end
+      resources :rows, only: %i[create update destroy], controller: "table_rows" do
+        collection do
+          post :import
+          post :destroy_many
+        end
+        member { post :comment }
+      end
     end
     resources :pages, except: :index do
       resources :revisions, only: %i[index show] do

@@ -50,6 +50,7 @@
 @import 'ui_v2.css';
 /* La page d'un rassemblement, écran React (2026-12-17). */
 @import 'gathering.css';
+@import 'guide_tables.css';
 /* Les Documents du collectif (2026-11-12), dans les deux interfaces. */
 @import 'documents.css';
 /* Fiche du bar à imprimer (Catalogue), au Design System des 4 Sources. */
