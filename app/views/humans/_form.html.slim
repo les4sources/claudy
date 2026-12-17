@@ -100,6 +100,16 @@ hr
         span.ui-switch-label-off class="text-sm font-medium text-gray-500" Rôles désactivés
         span.ui-switch-label-on class="text-sm font-medium text-emerald-700" Gestion des rôles
 
+    / Actions de rassemblement — désactivées, la personne n'apparaît plus dans
+    / les listes « Qui » des actions (les enfants, par exemple).
+    .space-y-1
+      = f.hidden_field :actions_enabled, value: "0"
+      label class="inline-flex items-center gap-3 cursor-pointer"
+        input type="checkbox" name="human[actions_enabled]" value="1" checked=f.object.actions_enabled role="switch" aria-label="Peut recevoir des actions" class="sr-only peer"
+        span.ui-switch aria-hidden="true"
+        span.ui-switch-label-off class="text-sm font-medium text-gray-500" Pas d'actions à lui confier
+        span.ui-switch-label-on class="text-sm font-medium text-emerald-700" Peut recevoir des actions
+
     - if @human.user
       / Accès restreint — l'utilisateur ne voit QUE son planning d'activités.
       .space-y-1

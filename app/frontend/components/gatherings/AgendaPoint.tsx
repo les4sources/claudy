@@ -17,6 +17,7 @@ type Panel = 'note' | 'decision' | 'action' | 'edit' | null
 export type PointContext = {
   gatheringId: number
   people: Person[]
+  actionPeople: Person[]
   editor: EditorConfig
   futureGatherings: { id: number; label: string }[]
   decisions: Decision[]
@@ -199,7 +200,7 @@ export function AgendaPoint({
             />
           )}
           {panel === 'action' && (
-            <ActionForm url={context.urls.createAction} people={context.people} onDone={() => setPanel(null)} />
+            <ActionForm url={context.urls.createAction} people={context.actionPeople} onDone={() => setPanel(null)} />
           )}
 
           {panel === null && (

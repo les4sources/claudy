@@ -116,6 +116,8 @@ export type PageProps = {
   reportHtml: string | null
   comments: Comment[]
   people: Person[]
+  // Celles à qui on peut confier une action (réglage de leur fiche).
+  actionPeople: Person[]
   editor: EditorConfig
   urls: Urls
 }

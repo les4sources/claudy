@@ -3,6 +3,7 @@
 # Table name: humans
 #
 #  id               :bigint           not null, primary key
+#  actions_enabled  :boolean          default(TRUE), not null
 #  cycle_active     :boolean          default(FALSE)
 #  deleted_at       :datetime
 #  description      :text
@@ -57,6 +58,9 @@ class Human < ApplicationRecord
   # activée. Un membre avec `roles_enabled: false` reste dans l'équipe mais
   # n'apparaît plus dans les écrans d'assignation de rôles.
   scope :roles_enabled, -> { where(roles_enabled: true) }
+  # Personnes à qui on peut confier une action de rassemblement (Michael
+  # 2026-12-17) : `actions_enabled: false` les retire des listes « Qui ».
+  scope :actions_enabled, -> { where(actions_enabled: true) }
   # Personnes pouvant recevoir un compte d'accès (un email est requis pour
   # créer le User Devise). Cf. epic #25 — Phase 2 (comptes porteurs).
   scope :with_email, -> { where.not(email: [nil, ""]) }

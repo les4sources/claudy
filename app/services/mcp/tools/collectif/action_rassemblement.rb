@@ -35,6 +35,8 @@ module Mcp
             libelle = arguments["libelle"].to_s.strip
             raise Error, "Donne le libellé de l'action." if libelle.empty?
 
+            assignables!(porteurs)
+
             return Plan.new(resume: "Ajouter à #{ligne_rassemblement(gathering)}\nAction « #{libelle} »#{" → #{porteurs.map(&:name).join(', ')}" if porteurs&.any?}",
                             empreinte: [etat_de(gathering), signature(arguments)],
                             donnees: { geste: geste, rassemblement: gathering.id, label: libelle, human_ids: porteurs&.map(&:id) })
@@ -42,6 +44,7 @@ module Mcp
 
           action = GatheringAction.includes(:assignees).find_by(id: id!(arguments["action"], "action")) ||
                    raise(Error, "Aucune action de rassemblement ##{arguments['action']}.")
+          assignables!(porteurs, deja: action.assignees) if geste == "modifier"
           resume = case geste
                    when "modifier"
                      raise Error, "Rien à changer : libelle ou porteurs." if arguments["libelle"].blank? && porteurs.nil?
@@ -54,6 +57,15 @@ module Mcp
                    end
           Plan.new(resume: "#{ligne_action(action)}\n#{resume}", empreinte: [etat_de(action), signature(arguments)],
                    donnees: { geste: geste, id: action.id, label: arguments["libelle"].to_s.strip.presence, human_ids: porteurs&.map(&:id) })
+        end
+
+        # Une personne dont la fiche dit « pas d'actions à lui confier » ne
+        # reçoit pas de NOUVELLE action ; celles qu'elle porte déjà restent.
+        def assignables!(porteurs, deja: [])
+          refuses = Array(porteurs).reject { |humain| humain.actions_enabled? || deja.include?(humain) }
+          return if refuses.empty?
+
+          raise Error, "#{refuses.map(&:name).to_sentence} ne reçoit pas d'actions (réglage de sa fiche)."
         end
 
         def appliquer(plan)

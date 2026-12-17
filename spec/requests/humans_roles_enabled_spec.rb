@@ -35,6 +35,18 @@ RSpec.describe "Humans — gestion des rôles activable", type: :request do
       expect(human.reload.roles_enabled).to be(false)
     end
 
+    it "permet de retirer la personne des listes « Qui » des actions" do
+      human = Human.create!(name: "Membre Sans Actions")
+
+      get edit_human_path(human)
+      expect(response.body).to include("Peut recevoir des actions")
+
+      patch human_path(human), params: { human: { name: human.name, actions_enabled: "0" } }
+
+      expect(human.reload.actions_enabled).to be(false)
+      expect(Human.actions_enabled).not_to include(human)
+    end
+
     it "permet de désactiver le statut (membre inactif)" do
       human = Human.create!(name: "Membre A Desactiver", status: "active")
 

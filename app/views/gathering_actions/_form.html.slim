@@ -12,7 +12,7 @@
     div
       .text-xs.font-medium.text-stone-500.mb-1.5 Assigner à
       = render "shared/avatar_picker",
-               humans: Human.all,
+               humans: Human.actions_enabled,
                selected_ids: [],
                name: "gathering_action[human_ids][]",
                mode: "multi"

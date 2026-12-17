@@ -54,6 +54,7 @@ module Humans
           :photo_cache,
           :cycle_active,
           :roles_enabled,
+          :actions_enabled,
           :status,
           :restricted_to_experiences,
           :iban,

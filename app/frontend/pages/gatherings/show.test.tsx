@@ -78,6 +78,7 @@ const props: Props = {
   reportHtml: null,
   comments: [],
   people: [malau],
+  actionPeople: [malau],
   editor: { directUploadUrl: '/rails/active_storage/direct_uploads', blobUrlTemplate: '/blobs/:signed_id/:filename' },
   urls: {
     index: '/gatherings',
