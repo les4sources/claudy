@@ -5,17 +5,10 @@
 # React se rend avec `render inertia: { … }` ; la page vit dans
 # `app/frontend/pages/<controller_path>/<action>.tsx`. Voir docs/ecrans-react.md.
 #
-# Les données partagées ci-dessous arrivent dans chaque page
+# Les données partagées (`InertiaShared`) arrivent dans chaque page
 # (`usePage().props`) ; leur type est dans app/frontend/types/inertia.d.ts.
 class InertiaController < BaseController
-  inertia_share do
-    {
-      current_user: current_user && {
-        name: current_user.display_name,
-        first_name: current_user.display_name.split.first
-      }
-    }
-  end
+  include InertiaShared
 
   private
 

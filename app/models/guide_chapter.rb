@@ -38,6 +38,8 @@ class GuideChapter < ApplicationRecord
 
   has_many :pages, -> { order(:position, :id) }, class_name: "GuidePage", inverse_of: :chapter,
                                                   dependent: :restrict_with_error
+  has_many :tables, -> { order(:position, :id) }, class_name: "GuideTable", inverse_of: :chapter,
+                                                  dependent: :restrict_with_error
 
   validates :title, presence: true, length: { maximum: 120 }
   before_validation { self.access_roles = Array(access_roles).map(&:to_s).compact_blank.uniq & READER_ROLES }
@@ -72,7 +74,7 @@ class GuideChapter < ApplicationRecord
 
   # Un chapitre qui a encore des pages ne se supprime pas : ses pages
   # disparaîtraient du sommaire sans qu'on l'ait voulu.
-  def removable? = pages.none?
+  def removable? = pages.none? && tables.none?
 
   # Range les chapitres dans l'ordre donné (glisser-déposer du sommaire).
   def self.reorder!(ids)

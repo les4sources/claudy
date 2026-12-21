@@ -1,5 +1,9 @@
 module Guide
   class ChaptersController < BaseController
+    # La section se lit en React (ses chapitres et ses tableaux, Michael
+    # 2026-12-17) ; les formulaires restent en Slim.
+    include InertiaShared
+
     before_action :require_guide_writer!, except: :show
     before_action :set_chapter, only: %i[edit update destroy reorder_pages]
 
@@ -16,13 +20,9 @@ module Guide
       end
       return redirect_to(guide_root_path(anchor: "chapitre-#{@chapter.id}")) unless current_user.new_interface?
 
-      @pages = @chapter.pages.includes(last_editor: :human).to_a
-      readable = readable_pages
-      @renders = @pages.to_h do |page|
-        [page.id, Guide::Markdown.render(page.body, new_page_links: guide_writer?, pages: readable)]
-      end
-      @chapters = readable_chapters.ordered.to_a
       breadcrumb @chapter.title, guide_chapter_path(@chapter)
+      render inertia: "guide/chapters/show",
+             props: Guide::SectionProps.new(@chapter, user: current_user, writer: guide_writer?).call
     end
 
     def new
@@ -56,7 +56,7 @@ module Guide
     def destroy
       unless @chapter.removable?
         return redirect_to(edit_guide_chapter_path(@chapter),
-                           alert: "Cette section a encore des chapitres : déplace-les ou retire-les d'abord.")
+                           alert: "Cette section a encore des chapitres ou des tableaux : déplace-les ou retire-les d'abord.")
       end
 
       @chapter.soft_delete!(validate: false)

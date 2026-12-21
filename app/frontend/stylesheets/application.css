@@ -52,6 +52,8 @@
 @import 'gathering.css';
 /* Le catalogue du design system (/design-system, 2026-12-21). */
 @import 'design_system.css';
+/* Les tableaux du Guide (2026-12-17). */
+@import 'guide_tables.css';
 /* Les Documents du collectif (2026-11-12), dans les deux interfaces. */
 @import 'documents.css';
 /* Fiche du bar à imprimer (Catalogue), au Design System des 4 Sources. */
