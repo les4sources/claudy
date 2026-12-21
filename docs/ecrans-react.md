@@ -116,7 +116,15 @@ Exemple complet à recopier : `ReactExampleController` + `app/frontend/pages/rea
 
 ## Le socle commun (`app/frontend/components/ui`)
 
-Vitrine en situation : `/exemple-react/socle` (`ReactExampleController#components`).
+Catalogue complet : **`/design-system`** (`DesignSystemController`, page
+`pages/design_system/show.tsx`, démos dans `components/design_system/`). Une
+page par bloc : quand s'en servir, ce qu'il remplace, ses variantes, ses états
+(vide, erreur, chargement, désactivé), et la ligne de code qui le produit. Les
+démos de filtres, de tri et de pagination passent par l'adresse et Rails comme
+un vrai écran ; formulaire et gestes postent vers `/design-system/essai` et
+`/design-system/geste` (rien n'est enregistré). Décision de Michael
+(2026-12-21) : on ne porte AUCUN écran existant tant qu'il n'a pas validé le
+catalogue. Tout nouveau bloc y entre avec sa page (`catalog.ts`).
 
 | Besoin | Composant | Remplace |
 | --- | --- | --- |
@@ -132,6 +140,20 @@ Vitrine en situation : `/exemple-react/socle` (`ReactExampleController#component
 | Message flash | `Flash` (automatique) | `layouts/components/messages` |
 | Geste sur la page | `router.patch(url, data, keep)` (`utils/visits`) puis `redirect_to` côté Rails | réponse Turbo Stream |
 | Carte, lignes, statut, avatar, menu ⋯, personnes, texte riche | `Card`, `Rows`/`Row`, `Status`, `Avatar`, `Menu`, `PeoplePicker`, `RichTextEditor` | `ui_*` de `InterfaceHelper` |
+| En-tête d'écran | `PageHeader` (`crumbs`, `over`, `procedure`, `phrase`, `actions`) | `layouts/components/page_header` |
+| Formulaire long | `FormSection`, `FormErrors` (résumé en tête, chaque erreur reste sous son champ) | `finance/shared/form_errors` |
+| Bouton, geste | `Button` (`primary` / `secondary` / `ghost` / `danger`), `IconButton`, `ActionButton` (poste, `confirm` en option), `CopyButton` | `button_to`, `turbo_confirm`, clipboard |
+| Geste réversible | `Toast` avec « Annuler » | contrôleur `undo-toast` |
+| État, catégorie | `Status` (forme + mot, 6 états) ; `Badge` (étiquette, un ton) | les 42 helpers `*_badge` |
+| Montant | `Money` (`signed`, `strong`), `formatCents` (`utils/money`) | `number_to_currency` |
+| Fiche libellé → valeur | `Facts` | `dl/dt/dd` |
+| Chiffres clés | `Stats` + `Stat` (`trend`) | `site_stats/kpi`, `ui-acc-stat` |
+| Onglets de page | `Tabs` (liens) ; une vue d'une même liste reste `Segmented` | `kitchen/settings_tabs` |
+| Vide, chargement, encart | `Empty` (courte ou `title` + `action`), `Skeleton`, `Notice` (`info` / `ok` / `todo` / `no`) | « Aucun… » à la main |
+| Filtres d'une liste | `FilterBar`, `SearchFilter`, `ChipFilter`, `ActiveFilters`, `visitWithParam` (tout dans l'adresse) | `auto-submit`, `shared/_search_field` |
+| Tableau triable, pages | `Table` `sort={{ key, direction, hrefFor }}`, `Pagination` | tri et pagy à la main |
+| Repli, avancement, galerie, infobulle | `Disclosure`, `ProgressBar` / `Steps`, `Gallery`, `Tooltip` / `Term` | — |
+| Fil de discussion | `Thread` (`onSend` rend la visite) | `Comments::ThreadComponent` |
 
 Un besoin qui revient sur deux écrans devient un composant ici, jamais une copie.
 

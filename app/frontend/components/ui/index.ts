@@ -1,19 +1,46 @@
 // Le design system v2 pour les écrans React : mêmes classes `.ui-*` que les
 // vues Slim (stylesheets/ui_v2.css), donc le même rendu, au pixel près.
+// Le catalogue complet, avec chaque variante et chaque état : /design-system.
 export { Avatar, AvatarStack, type AvatarPerson } from './Avatar'
+export { Badge, type BadgeTone } from './Badge'
+export { ActionButton, Button, CopyButton, IconButton, type ButtonVariant } from './Button'
 export { Card } from './Card'
+export { Confirm, Dialog } from './Dialog'
+export { Disclosure } from './Disclosure'
+export { Facts, type Fact } from './Facts'
+export {
+  CheckboxField,
+  DateField,
+  Field,
+  FileField,
+  FormActions,
+  FormErrors,
+  FormSection,
+  MoneyField,
+  TextArea,
+  TextField,
+} from './Field'
+export { ActiveFilters, ChipFilter, FilterBar, SearchFilter, visitWithParam, type ActiveFilter, type Chip } from './Filters'
+export { Flash } from './Flash'
+export { Gallery, type Photo } from './Gallery'
 export { Icon } from './Icon'
-export { PageHeader } from './PageHeader'
 export { Menu, type MenuItem } from './Menu'
+export { Money } from './Money'
+export { Notice, Skeleton, type NoticeTone } from './Notice'
+export { PageFrame } from './PageFrame'
+export { PageHeader, type Crumb } from './PageHeader'
+export { Pagination } from './Pagination'
 export { PeoplePicker } from './PeoplePicker'
+export { ProgressBar, Steps, type Step } from './Progress'
 export { RichTextEditor, RichTextView } from './RichText'
 export { Empty, Row, Rows } from './Rows'
-export { Status } from './Status'
-export type { IconName, StatusKind } from './glyphs'
-export { Confirm, Dialog } from './Dialog'
-export { CheckboxField, DateField, Field, FileField, FormActions, MoneyField, TextArea, TextField } from './Field'
-export { Flash } from './Flash'
-export { PageFrame } from './PageFrame'
 export { SearchableSelect, type SelectOption } from './SearchableSelect'
 export { Segmented, type Segment } from './Segmented'
-export { Table, type Column } from './Table'
+export { Stat, Stats, type Trend } from './Stats'
+export { Status } from './Status'
+export { Table, type Column, type TableSort } from './Table'
+export { Tabs, type Tab } from './Tabs'
+export { Thread, type Comment } from './Thread'
+export { Toast } from './Toast'
+export { Term, Tooltip } from './Tooltip'
+export type { IconName, StatusKind } from './glyphs'

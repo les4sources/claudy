@@ -21,3 +21,10 @@ export function centsToInput(cents: number | null | undefined): string {
   const rest = abs % 100
   return rest === 0 ? `${sign}${units}` : `${sign}${units},${String(rest).padStart(2, '0')}`
 }
+
+const euros = new Intl.NumberFormat('fr-BE', { style: 'currency', currency: 'EUR' })
+
+// Des centimes à lire (« 123450 » → « 1 234,50 € »), signe « − » typographique.
+export function formatCents(cents: number): string {
+  return euros.format(cents / 100).replace('-', '−')
+}
