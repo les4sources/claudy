@@ -1,12 +1,14 @@
 import { useMemo, useState } from 'react'
 
 import { fold } from '../../utils/fold'
+import { shortName } from '../../utils/short_name'
 import { Avatar, type AvatarPerson } from './Avatar'
 
 type Pickable = AvatarPerson & { id: number | null }
 
 // Choisir une ou plusieurs personnes : des pastilles avec avatar, cherchables
 // (sans casse ni accents) dès qu'il y en a beaucoup. Jamais de <select> nu.
+// Seul le prénom s'écrit ; le nom entier se cherche et se lit au survol.
 export function PeoplePicker({
   people,
   selected,
@@ -53,11 +55,13 @@ export function PeoplePicker({
               key={person.id}
               type="button"
               className="gm-chip"
+              title={person.name}
+              aria-label={person.name}
               aria-pressed={selected.includes(person.id)}
               onClick={() => toggle(person.id as number)}
             >
               <Avatar person={person} small />
-              {person.name}
+              {shortName(person, people)}
             </button>
           ),
         )}

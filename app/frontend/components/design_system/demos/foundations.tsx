@@ -1,4 +1,4 @@
-import { Icon } from '../../ui'
+import { Code, Icon } from '../../ui'
 import { ICONS, type IconName } from '../../ui/glyphs'
 import { Rules, Specimen } from '../Specimen'
 
@@ -125,16 +125,22 @@ export function Typography() {
           </div>
           <div className="ds-type-r">
             <span className="ds-type-l">Texte discret · .ui-muted .ui-small · 13</span>
-            <p className="ui-muted ui-small">Modifié par Camille le 14 déc. à 9 h 12</p>
+            <p className="ui-muted ui-small">Modifié par Camille le 14 décembre à 9h12</p>
           </div>
           <div className="ds-type-r">
             <span className="ds-type-l">Chiffres · tabulaires</span>
             <p className="ds-body ds-num">1 234,50 € · 98,00 € · 12 450,00 €</p>
           </div>
+          <div className="ds-type-r">
+            <span className="ds-type-l">Code · &lt;Code&gt; · compte, bon cadeau, référence</span>
+            <p className="ds-body">
+              Facture au compte <Code>612000</Code>, payée avec le bon <Code>4S-K7QM-2XHT</Code>.
+            </p>
+          </div>
         </div>
       </Specimen>
       <Rules
-        dos={['Tutoyer, toujours.', 'Une phrase qui dit l’essentiel sous le titre, plutôt qu’un paragraphe d’aide.', 'Majuscule au premier mot seulement : « Notes de frais », pas « Notes De Frais ».']}
+        dos={['Tutoyer, toujours.', 'Une phrase qui dit l’essentiel sous le titre, plutôt qu’un paragraphe d’aide.', 'Majuscule au premier mot seulement : « Notes de frais », pas « Notes De Frais ».', 'Le mois en entier : « 10 janvier 2027 », pas « 10 janv. ».', 'L’heure sans espaces : « 10h40 », « 17h ».']}
         donts={['Des capitales pour insister.', 'Plus de deux tailles de titre dans une même carte.']}
       />
     </>

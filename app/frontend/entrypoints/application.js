@@ -36,6 +36,8 @@ import '../utils/datepicker.turbo.min.js';
 // pièces jointes ; `ActiveStorage.start()` est nécessaire car plus rien d'autre ne
 // le démarre depuis la disparition de `@rails/actiontext`.
 import '@37signals/lexxy';
+import { startLexxyFrench } from '../utils/lexxy_french';
+startLexxyFrench();
 import * as ActiveStorage from '@rails/activestorage';
 ActiveStorage.start();
 

@@ -14,7 +14,7 @@ export const GROUPS: DsGroup[] = ['Fondations', 'Mise en page', 'Formulaires', '
 
 export const CATALOG: DsEntry[] = [
   { slug: 'couleurs', group: 'Fondations', title: 'Couleurs', summary: 'Les jetons --ui-* : teal, papier, encres, signaux, et leur contraste.', components: [], Demo: Colors },
-  { slug: 'typographie', group: 'Fondations', title: 'Typographie', summary: 'Averia parle, Be Vietnam Pro travaille : titres, phrase, texte, chiffres.', components: [], Demo: Typography },
+  { slug: 'typographie', group: 'Fondations', title: 'Typographie', summary: 'Averia parle, Be Vietnam Pro travaille : titres, phrase, texte, chiffres.', components: ['Code'], Demo: Typography },
   { slug: 'pictogrammes', group: 'Fondations', title: 'Pictogrammes', summary: 'Tous les pictogrammes, les mêmes que les vues Slim.', components: ['Icon'], Demo: Pictograms },
 
   { slug: 'en-tete', group: 'Mise en page', title: 'En-tête de page', summary: 'Fil d’Ariane, titre, « Voir la procédure », phrase, actions.', replaces: 'layouts/components/page_header (249 écrans)', components: ['PageHeader'], Demo: Header },

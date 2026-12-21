@@ -8,8 +8,8 @@ export type ClockPhase = 'before' | 'running' | 'last' | 'over'
 
 export type MeetingClock = {
   phase: ClockPhase
-  clock: string // « 10 h 27 »
-  text: string // « il reste 1 h 33 · fin à 12 h »
+  clock: string // « 10h27 »
+  text: string // « il reste 1h33 · fin à 12h »
   pct: number // part du temps écoulé, de 0 à 100
   agendaPct: number // part des points traités, de 0 à 100
   hours: { label: string; at: number }[] // heures pleines entre le début et la fin
@@ -31,13 +31,13 @@ const LAST_MINUTES = 15
 
 export const hourLabel = (date: Date): string => {
   const minutes = date.getMinutes()
-  return minutes === 0 ? `${date.getHours()} h` : `${date.getHours()} h ${String(minutes).padStart(2, '0')}`
+  return minutes === 0 ? `${date.getHours()}h` : `${date.getHours()}h${String(minutes).padStart(2, '0')}`
 }
 
-const clockLabel = (date: Date): string => `${date.getHours()} h ${String(date.getMinutes()).padStart(2, '0')}`
+const clockLabel = (date: Date): string => `${date.getHours()}h${String(date.getMinutes()).padStart(2, '0')}`
 
 export const duration = (minutes: number): string =>
-  minutes >= 60 ? `${Math.floor(minutes / 60)} h ${String(minutes % 60).padStart(2, '0')}` : `${minutes} min`
+  minutes >= 60 ? `${Math.floor(minutes / 60)}h${String(minutes % 60).padStart(2, '0')}` : `${minutes} min`
 
 const plural = (count: number, word: string) => `${count} ${word}${count > 1 ? 's' : ''}`
 
@@ -82,7 +82,7 @@ export function meetingClock(
   tick.setMinutes(0, 0, 0)
   tick.setHours(tick.getHours() + 1)
   while (tick < end) {
-    hours.push({ label: `${tick.getHours()} h`, at: ((tick.getTime() - start.getTime()) / 60000 / span) * 100 })
+    hours.push({ label: `${tick.getHours()}h`, at: ((tick.getTime() - start.getTime()) / 60000 / span) * 100 })
     tick.setHours(tick.getHours() + 1)
   }
 

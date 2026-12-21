@@ -237,11 +237,24 @@ body.ui-v2-map .ui-main { height: 100dvh; }
 .ui-h1 { font-family: var(--ui-f-d); font-weight: 700; font-size: 36px; line-height: 1.1; letter-spacing: -.01em; color: var(--ui-ink); }
 .ui-h3 { display: flex; align-items: center; gap: 9px; font-size: 15px; font-weight: 700; color: var(--ui-ink); }
 .ui-phrase { font-family: var(--ui-f-d); font-size: 24px; line-height: 1.45; color: var(--ui-ink); max-width: 44ch; text-wrap: pretty; }
-.ui-hl {
-  white-space: nowrap; color: inherit; padding: 0 .08em;
-  background: linear-gradient(transparent 58%, var(--ui-yellow) 58%, var(--ui-yellow) 90%, transparent 90%);
+/* Coup de feutre fluo sur un mot de la phrase. La couleur reste le jeton : le
+   SVG n'est qu'un masque (trait qui monte un peu, bords irréguliers, second
+   passage plus dense en bas), étiré à la largeur du texte. */
+.ui-hl { position: relative; isolation: isolate; white-space: nowrap; color: inherit; padding: 0 .08em; background: none; }
+.ui-hl::before {
+  content: ""; position: absolute; z-index: -1; inset: 0 -.13em -.04em; background: var(--ui-yellow);
+  --ui-hl-stroke: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 40' preserveAspectRatio='none'%3E%3Cpath fill-opacity='.78' d='M4.500 6.500C30 4 62 5.400 96 3.600S160 3.600 197.500 1C199 8 197.200 13 198.600 19S196 29 196.800 34.600C160 37.800 128 35.600 92 37.600S32 37 2.400 39.400C.8 32 3.200 27 1.600 21S4 12 4.500 6.500Z'/%3E%3Cpath fill-opacity='.7' d='M2.200 23.500C48 20 92 22.600 138 19.600S182 19.600 198.400 17.600C197.200 25 196 29 196.800 34.600C160 37.800 128 35.600 92 37.600S32 37 2.400 39.400C.8 32 3.200 28 2.200 23.500Z'/%3E%3C/svg%3E");
+  -webkit-mask: var(--ui-hl-stroke) center / 100% 100% no-repeat; mask: var(--ui-hl-stroke) center / 100% 100% no-repeat;
 }
+/* Sur ces deux fonds, le mot garde son étiquette pleine. */
+.ui-acc-hero .ui-hl::before, .ui-adm-phrase .ui-hl::before { content: none; }
 .ui-muted { color: var(--ui-ink3); }
+/* Un code (numéro de compte, bon cadeau, référence) : `Code` en React. */
+.ui-code {
+  padding: .1em .45em; border-radius: 6px; background: rgb(34 66 70 / .08); color: var(--ui-ink2); white-space: nowrap;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .93em; font-weight: 500;
+}
+.ui-row-s > .ui-code { margin-right: 4px; }
 .ui-small { font-size: 13px; }
 
 .ui-phead { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px 24px; margin-bottom: 28px; }
@@ -303,6 +316,10 @@ a.ui-row:hover .ui-row-t, a.ui-row-t:hover { text-decoration: underline; text-de
   display: inline-flex; align-items: center; justify-content: center; width: 38px; height: 38px; flex: none;
   border-radius: 999px; border: 1.5px solid var(--ui-control); color: var(--ui-ink);
 }
+/* Pictogramme, heure et montant s'alignent sur le titre ; le statut se range
+   sous les infos (Michael, 2026-12-21). Boutons et menus restent centrés. */
+.ui-row > .ui-row-ico, .ui-row > .ui-time, .ui-row > .ui-row-amt, .ui-row > .ui-money-v { align-self: flex-start; }
+.ui-row-m > .ui-st { align-self: flex-start; margin-top: 6px; }
 .ui-time { width: 62px; flex: none; font-weight: 700; font-size: 14px; color: var(--ui-ink); font-variant-numeric: tabular-nums; }
 .ui-time small { display: block; font-weight: 500; font-size: 12px; color: var(--ui-ink3); }
 .ui-row-act { display: flex; gap: 8px; flex: none; }
@@ -867,10 +884,6 @@ a.ui-rib-ok:is(.ui-rib-k-activity, .ui-rib-k-meal):hover { color: var(--ui-ink);
   .ui-row { flex-wrap: wrap; }
   .ui-row-m { flex: 1 1 0; }
   .ui-card-me .ui-row-act { flex-basis: 100%; margin-left: 52px; }
-  .ui-only-m { margin-top: 6px; }
-}
-@media (min-width: 761px) {
-  .ui-only-m { display: none !important; }
 }
 
 /* Le titre d'un projet ou d'une action n'est pas celui de la barre du haut :
@@ -1541,12 +1554,26 @@ dialog.ui-dlg-drawer .ui-dlg-in { height: 100%; }
 
 /* Tableaux : une carte par ligne sous `md` (finance_tables.css, data-stacked-table). */
 .ui-table-wrap { overflow-x: auto; }
-.ui-table { width: 100%; border-collapse: collapse; font: 500 14.5px/1.35 var(--ui-f-ui); color: var(--ui-ink); }
+.ui-table { width: 100%; border-collapse: separate; border-spacing: 0; font: 500 14.5px/1.35 var(--ui-f-ui); color: var(--ui-ink); }
 .ui-table th { padding: 10px 12px; text-align: left; font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--ui-ink3); border-bottom: 1.5px solid var(--ui-line); white-space: nowrap; }
 .ui-table td { padding: 12px; border-bottom: 1px solid var(--ui-line-soft); vertical-align: middle; }
 .ui-table tbody tr:hover td { background: var(--ui-paper-2); }
 .ui-table .is-num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .ui-table tfoot td { font-weight: 700; border-bottom: 0; }
+/* La première colonne reste visible quand le tableau défile de côté (Michael,
+   2026-12-21) ; un trait et une ombre l'en détachent dès qu'on a défilé.
+   `border-collapse: separate` : sinon ses bordures défileraient sans elle. */
+@media (min-width: 768px) {
+  .ui-table tr > :first-child:not([colspan]) { position: sticky; left: 0; z-index: 1; background: #fff; }
+  @supports (animation-timeline: scroll(nearest inline)) {
+    .ui-table tr > :first-child:not([colspan]) { animation: ui-table-stuck linear both; animation-timeline: scroll(nearest inline); animation-range: 0 12px; }
+  }
+}
+@keyframes ui-table-stuck {
+  from { box-shadow: 1.5px 0 0 transparent, 8px 0 10px -8px transparent; }
+  to { box-shadow: 1.5px 0 0 var(--ui-line), 8px 0 10px -8px rgb(34 66 70 / .28); }
+}
+@media (max-width: 767px) { .ui-table tfoot td:empty { display: none; } }
 
 /* Messages flash des écrans React (`Flash`). */
 .ui-flash-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 20px; }
@@ -1769,3 +1796,20 @@ dialog.ui-dlg-drawer .ui-dlg-in { height: 100%; }
 /* Texte riche en lecture : puces et numéros (le reset de Tailwind les retire). */
 .gm-rich ul { list-style: disc; padding-left: 1.3em; }
 .gm-rich ol { list-style: decimal; padding-left: 1.4em; }
+
+/* Barre d'outils de l'éditeur Lexxy : Lexxy dessine des boutons carrés (deux
+   lignes de haut) ; on réduit l'espace autour de chaque icône, de moitié à
+   gauche et à droite, d'un tiers en haut et en bas (Michael, 2026-12-21).
+   La hauteur de la barre entre dans la hauteur minimale de l'éditeur. */
+lexxy-editor {
+  --lexxy-toolbar-height: calc((2 * var(--lexxy-toolbar-button-size) + 1.125em) / 3 + 2 * var(--lexxy-toolbar-padding) + var(--lexxy-toolbar-border-size));
+}
+lexxy-toolbar > .lexxy-editor__toolbar-button,
+lexxy-toolbar > .lexxy-editor__toolbar-dropdown > .lexxy-editor__toolbar-button {
+  aspect-ratio: auto; inline-size: calc((var(--lexxy-toolbar-button-size) + var(--lexxy-toolbar-icon-size)) / 2);
+  block-size: calc((2 * var(--lexxy-toolbar-button-size) + var(--lexxy-toolbar-icon-size)) / 3);
+}
+lexxy-toolbar > .lexxy-editor__toolbar-dropdown > .lexxy-editor__toolbar-button.lexxy-editor__toolbar-button--chevron {
+  inline-size: auto; min-inline-size: calc((var(--lexxy-toolbar-button-size) + var(--lexxy-toolbar-icon-size)) / 2 + 1.2ch);
+  padding-inline: .375ch;
+}

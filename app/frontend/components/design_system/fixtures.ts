@@ -56,7 +56,7 @@ const NAMES = [
 ]
 const TYPES: StayRow['type'][] = ['gite', 'chambres', 'camping', 'salle']
 const STATUSES: StayRow['status'][] = ['ok', 'pre', 'wait', 'ok', 'no', 'ok']
-const MONTHS = ['janv.', 'févr.', 'mars', 'avr.']
+const MONTHS = ['janvier', 'février', 'mars', 'avril']
 
 export const STAYS: StayRow[] = NAMES.map((name, index) => {
   const day = (index * 3) % 28 + 1
@@ -80,20 +80,20 @@ export const COMMENTS = [
   {
     id: 1,
     author: PEOPLE[0],
-    at: 'lundi 14 déc. à 9 h 12',
-    html: '<p>J’ai appelé le client : ils arrivent vers <strong>17 h</strong>, pas avant.</p>',
+    at: 'lundi 14 décembre à 9h12',
+    html: '<p>J’ai appelé le client : ils arrivent vers <strong>17h</strong>, pas avant.</p>',
   },
   {
     id: 2,
     author: PEOPLE[2],
-    at: 'lundi 14 déc. à 10 h 40',
+    at: 'lundi 14 décembre à 10h40',
     html: '<p>Parfait. Je prépare le gîte le matin et je laisse la clé dans la boîte.</p>',
     mine: true,
   },
   {
     id: 3,
     author: PEOPLE[3],
-    at: 'mardi 15 déc. à 8 h 05',
+    at: 'mardi 15 décembre à 8h05',
     html: '<p>Pensez au bois pour le poêle : il en reste deux paniers.</p>',
   },
 ]

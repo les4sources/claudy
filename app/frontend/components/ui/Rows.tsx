@@ -3,8 +3,9 @@ import type { ReactNode } from 'react'
 import { Icon } from './Icon'
 import type { IconName } from './glyphs'
 
-// Liste de lignes (`.ui-rows` / `.ui-row`) : pictogramme, titre, sous-lignes,
-// montant ou statut à droite.
+// Liste de lignes (`.ui-rows` / `.ui-row`) : pictogramme aligné en haut, titre,
+// sous-lignes puis statut dessous (`status`) ; à droite (`aside`), un montant,
+// un bouton ou un menu, jamais un statut.
 export function Rows({ children }: { children: ReactNode }) {
   return <div className="ui-rows">{children}</div>
 }
@@ -14,12 +15,14 @@ export function Row({
   title,
   href,
   sub = [],
+  status,
   aside,
 }: {
   icon: IconName
   title: string
   href?: string
-  sub?: string[]
+  sub?: ReactNode[]
+  status?: ReactNode
   aside?: ReactNode
 }) {
   return (
@@ -35,11 +38,12 @@ export function Row({
         ) : (
           <span className="ui-row-t">{title}</span>
         )}
-        {sub.filter(Boolean).map((line) => (
-          <span className="ui-row-s" key={line}>
+        {sub.filter(Boolean).map((line, index) => (
+          <span className="ui-row-s" key={index}>
             {line}
           </span>
         ))}
+        {status}
       </span>
       {aside}
     </div>

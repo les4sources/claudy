@@ -165,16 +165,18 @@ export function FormDemo({ props }: { props: DsProps }) {
   )
 }
 
+const PEOPLE_WITH_NAMESAKE = [...PEOPLE, { id: 11, name: 'Camille Noël', initials: 'CN', tone: 'g', photoUrl: null }]
+
 export function PeopleDemo() {
   const [one, setOne] = useState<number[]>([2])
   const [many, setMany] = useState<number[]>([1, 3])
   return (
     <>
-      <Specimen title="Une personne" note="Des pastilles avec avatar ; la recherche apparaît dès qu’il y a plus de 8 personnes." code={'<PeoplePicker label="Porteur" people={people} selected={ids} onChange={setIds} />'}>
+      <Specimen title="Une personne" note="Des pastilles avec avatar et prénom (le nom entier au survol) ; la recherche apparaît dès qu’il y a plus de 8 personnes." code={'<PeoplePicker label="Porteur" people={people} selected={ids} onChange={setIds} />'}>
         <PeoplePicker label="Porteur" people={PEOPLE.slice(0, 5)} selected={one} onChange={setOne} />
       </Specimen>
-      <Specimen title="Plusieurs, avec recherche">
-        <PeoplePicker label="Participants" people={PEOPLE} selected={many} onChange={setMany} multiple />
+      <Specimen title="Plusieurs, avec recherche" note="La recherche trouve aussi par le nom. Deux prénoms identiques : l’initiale du nom les distingue.">
+        <PeoplePicker label="Participants" people={PEOPLE_WITH_NAMESAKE} selected={many} onChange={setMany} multiple />
       </Specimen>
     </>
   )

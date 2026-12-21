@@ -62,12 +62,8 @@ export function FiltersDemo({ props }: { props: DsProps }) {
                 icon="calendar"
                 title={stay.name}
                 sub={[`${stay.arrivalLabel} · ${STAY_TYPES[stay.type]}`]}
-                aside={
-                  <span className="ds-row">
-                    <Money cents={stay.totalCents} />
-                    <Status kind={stay.status} label={STAY_STATUS[stay.status]} />
-                  </span>
-                }
+                status={<Status kind={stay.status} label={STAY_STATUS[stay.status]} />}
+                aside={<Money cents={stay.totalCents} />}
               />
             ))}
           </Rows>
@@ -83,21 +79,21 @@ export function FiltersDemo({ props }: { props: DsProps }) {
 
 export function ThreadDemo({ props }: { props: DsProps }) {
   const [comments, setComments] = useState<Comment[]>(COMMENTS)
-  const send = (body: string) =>
+  const send = (html: string) =>
     new Promise<void>((resolve) => {
       router.post(props.urls.geste, { back: 'discussion', label: 'Message envoyé', kind: 'info' }, {
         ...keep,
         onSuccess: () =>
           setComments((list) => [
             ...list,
-            { id: Date.now(), author: PEOPLE[2], at: 'à l’instant', html: `<p>${body.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)}</p>`, mine: true },
+            { id: Date.now(), author: PEOPLE[2], at: 'à l’instant', html, mine: true },
           ]),
         onFinish: () => resolve(),
       })
     })
   return (
     <>
-      <Specimen title="Fil de discussion" note="Du plus ancien au plus récent ; tes messages en jaune. Écris-en un : il passe par Rails, qui répond comme un vrai écran." code={'<Thread comments={comments} onSend={(body) => …} />'}>
+      <Specimen title="Fil de discussion" note="Du plus ancien au plus récent ; tes messages en jaune. Écris-en un : il passe par Rails, qui répond comme un vrai écran." code={'<Thread comments={comments} onSend={(html) => …} />'}>
         <Thread comments={comments} onSend={send} />
       </Specimen>
       <Specimen title="Sans message, lecture seule">

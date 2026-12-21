@@ -17,7 +17,7 @@
 .ds-meta { display: flex; flex-direction: column; gap: 6px; margin: -12px 0 24px; font-size: 13.5px; color: var(--ui-ink2); }
 .ds-meta p { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0; }
 .ds-meta-l { min-width: 92px; font-weight: 700; color: var(--ui-ink); }
-.ds-meta code, .ds-spec-c, .ds-icons code, .ds-swatch code, .ds-code, .ds-body code {
+.ds-meta code, .ds-spec-c, .ds-icons code, .ds-swatch code, .ds-code, .ds-body code:not(.ui-code) {
   font: 500 12.5px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--ui-ink);
 }
 .ds-meta code { padding: 2px 7px; border-radius: 6px; background: var(--ui-surface); }

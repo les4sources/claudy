@@ -11,11 +11,11 @@ describe('meetingClock', () => {
   it('compte le temps restant pendant la réunion', () => {
     const clock = meetingClock(at(10, 27), START, END, 5, 14)!
     expect(clock.phase).toBe('running')
-    expect(clock.clock).toBe('10 h 27')
-    expect(clock.text).toBe('il reste 1 h 33 · fin à 12 h')
+    expect(clock.clock).toBe('10h27')
+    expect(clock.text).toBe('il reste 1h33 · fin à 12h')
     expect(Math.round(clock.pct)).toBe(48)
-    expect(clock.hours.map((hour) => hour.label)).toEqual(['10 h', '11 h'])
-    expect(clock.startLabel).toBe('9 h')
+    expect(clock.hours.map((hour) => hour.label)).toEqual(['10h', '11h'])
+    expect(clock.startLabel).toBe('9h')
   })
 
   it('compare l’ordre du jour à l’horloge', () => {
@@ -24,7 +24,7 @@ describe('meetingClock', () => {
   })
 
   it('donne les minutes par point restant', () => {
-    expect(meetingClock(at(10, 27), START, END, 5, 14)!.rhythm?.text).toBe('≈ 10 min par point restant pour finir à 12 h')
+    expect(meetingClock(at(10, 27), START, END, 5, 14)!.rhythm?.text).toBe('≈ 10 min par point restant pour finir à 12h')
     expect(meetingClock(at(11, 50), START, END, 5, 14)!.rhythm?.kind).toBe('tight')
     expect(meetingClock(at(11, 0), START, END, 14, 14)!.rhythm?.text).toBe('Tous les points sont traités')
   })
@@ -52,6 +52,6 @@ describe('meetingClock', () => {
 
   it('écrit les durées', () => {
     expect(duration(8)).toBe('8 min')
-    expect(duration(93)).toBe('1 h 33')
+    expect(duration(93)).toBe('1h33')
   })
 })

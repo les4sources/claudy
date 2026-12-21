@@ -21,7 +21,9 @@ export type TableSort = {
 // Tableau de la nouvelle interface (`.ui-table`). Sous `md`, chaque ligne
 // devient une carte : la règle des tableaux Finances (finance_tables.css,
 // `data-stacked-table`), avec l'intitulé de colonne posé directement en
-// `data-label` au lieu du contrôleur Stimulus `stacked-table`.
+// `data-label` au lieu du contrôleur Stimulus `stacked-table`. Trop large, il
+// défile de côté et sa première colonne reste visible : dans `footer`, ne pas
+// étendre la première cellule (`colSpan`), elle ne se fixerait pas.
 export function Table<T>({
   columns,
   rows,

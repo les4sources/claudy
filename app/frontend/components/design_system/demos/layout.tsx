@@ -1,6 +1,6 @@
 import { useState } from 'react'
 
-import { Button, Card, Disclosure, Facts, PageHeader, Row, Rows, Segmented, Stat, Stats, Status, Tabs } from '../../ui'
+import { Button, Card, Code, Disclosure, Facts, PageHeader, Row, Rows, Segmented, Stat, Stats, Status, Tabs } from '../../ui'
 import { Rules, Specimen } from '../Specimen'
 import type { DsProps } from '../types'
 
@@ -20,7 +20,7 @@ export function Header() {
           procedure={{ href: '#', title: 'Préparer une arrivée' }}
           phrase={
             <>
-              Arrivée <span className="ui-hl">vendredi à 17 h</span>, 2 nuits au gîte.
+              Arrivée <span className="ui-hl">vendredi à 17h</span>, 2 nuits au gîte.
             </>
           }
           actions={
@@ -66,15 +66,15 @@ export function Cards() {
         <div className="ds-grid-2">
           <Card title="À valider" badge={3}>
             <Rows>
-              <Row icon="receipt" title="Facture Brico Dinant" sub={['612000 · 84,20 €']} aside={<Status kind="todo" label="À valider" />} />
-              <Row icon="receipt" title="Facture Colruyt" sub={['601100 · 132,75 €']} aside={<Status kind="todo" label="À valider" />} />
-              <Row icon="receipt" title="Facture VOO" sub={['615000 · 49,99 €']} aside={<Status kind="todo" label="À valider" />} />
+              <Row icon="receipt" title="Facture Brico Dinant" sub={[<><Code>612000</Code> 84,20 €</>]} status={<Status kind="todo" label="À valider" />} />
+              <Row icon="receipt" title="Facture Colruyt" sub={[<><Code>601100</Code> 132,75 €</>]} status={<Status kind="todo" label="À valider" />} />
+              <Row icon="receipt" title="Facture VOO" sub={[<><Code>615000</Code> 49,99 €</>]} status={<Status kind="todo" label="À valider" />} />
             </Rows>
           </Card>
           <Card title="Arrivées du jour">
             <Rows>
-              <Row icon="bed" title="Famille Dupont" href="#" sub={['Gîte · 2 nuits', 'Arrivée vers 17 h']} aside={<Status kind="ok" label="Confirmé" />} />
-              <Row icon="tent" title="Scouts de Ciney" href="#" sub={['Camping · 4 nuits']} aside={<Status kind="pre" label="Pré-confirmé" />} />
+              <Row icon="bed" title="Famille Dupont" href="#" sub={['Gîte · 2 nuits', 'Arrivée vers 17h']} status={<Status kind="ok" label="Confirmé" />} />
+              <Row icon="tent" title="Scouts de Ciney" href="#" sub={['Camping · 4 nuits']} status={<Status kind="pre" label="Pré-confirmé" />} />
             </Rows>
             <a className="ui-card-link ui-card-foot" href="#">
               Voir l’agenda
@@ -138,7 +138,7 @@ export function FactsDemo() {
         <Facts
           items={[
             { label: 'Client', value: <a href="#">Famille Dupont</a> },
-            { label: 'Dates', value: 'du ven. 8 au dim. 10 janv. 2027 (2 nuits)' },
+            { label: 'Dates', value: 'du ven. 8 au dim. 10 janvier 2027 (2 nuits)' },
             { label: 'Composition', value: 'Gîte de la Glycine · 8 personnes' },
             { label: 'Statut', value: <Status kind="ok" label="Confirmé" /> },
             { label: 'Téléphone', value: '' },
@@ -164,7 +164,7 @@ export function StatsDemo() {
           <Stat icon="bed" label="Nuitées" value="184" trend={{ direction: 'up', text: '+12 % sur un an', good: true }} sub="janvier 2027" />
           <Stat icon="calendar" label="Séjours" value="23" trend={{ direction: 'flat', text: 'comme l’an dernier' }} />
           <Stat icon="receipt" label="Factures en retard" value="5" trend={{ direction: 'up', text: '+2 cette semaine', good: false }} href="#" />
-          <Stat icon="wallet" label="En banque" value="12 450 €" sub="Fondation, au 21 déc." />
+          <Stat icon="wallet" label="En banque" value="12 450 €" sub="Fondation, au 21 décembre" />
         </Stats>
       </Specimen>
       <Rules dos={['4 tuiles au plus sur une ligne.', 'Une tuile cliquable mène au détail du chiffre.']} donts={['Un chiffre sans libellé ni période.']} />
@@ -178,9 +178,9 @@ export function DisclosureDemo(_: { props: DsProps }) {
       <Specimen title="Repli" note="Ce qui sert rarement reste fermé : l’historique, les détails techniques, les lignes passées." code={'<Disclosure summary="Voir les lignes passées" count={12}>…</Disclosure>'}>
         <Disclosure summary="Voir les lignes passées" count={3}>
           <Rows>
-            <Row icon="receipt" title="Acompte reçu" sub={['2 déc. · virement']} aside={<span className="ui-row-amt">240,00 €</span>} />
-            <Row icon="receipt" title="Facture envoyée" sub={['28 nov.']} />
-            <Row icon="mail" title="Confirmation envoyée" sub={['27 nov.']} />
+            <Row icon="receipt" title="Acompte reçu" sub={['2 décembre · virement']} aside={<span className="ui-row-amt">240,00 €</span>} />
+            <Row icon="receipt" title="Facture envoyée" sub={['28 novembre']} />
+            <Row icon="mail" title="Confirmation envoyée" sub={['27 novembre']} />
           </Rows>
         </Disclosure>
         <Disclosure summary="Détails techniques" open>
