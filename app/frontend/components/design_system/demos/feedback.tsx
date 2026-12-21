@@ -1,8 +1,9 @@
 import { router } from '@inertiajs/react'
 import { useState } from 'react'
 
-import { Button, Confirm, Dialog, IconButton, Notice, Term, Toast, Tooltip } from '../../ui'
+import { Button, Confirm, Dialog, FormActions, FullScreen, IconButton, Menu, Notice, SearchableSelect, Term, TextField, Toast, Tooltip } from '../../ui'
 import { keep } from '../../../utils/visits'
+import { ACCOUNTS } from '../fixtures'
 import { Rules, Specimen, Variant, Variants } from '../Specimen'
 import type { DsProps } from '../types'
 
@@ -13,7 +14,7 @@ export function MessagesDemo({ props }: { props: DsProps }) {
     <>
       <Specimen
         title="Message en tête de page (Flash)"
-        note="La réponse de Rails après un geste ou un formulaire. Il apparaît en haut de la page, la croix le ferme. Clique pour en recevoir un vrai."
+        note="La réponse de Rails après un geste ou un formulaire. Il reste en haut de l’écran, même si le geste était tout en bas : quelques secondes pour un « c’est fait », jusqu’à la croix pour un refus. Clique pour en recevoir un vrai."
         code={'redirect_to …, notice: "…" · alert: "…" · info: "…"'}
       >
         <Variants>
@@ -60,6 +61,9 @@ export function NoticesDemo() {
           <Notice tone="todo" title="3 factures attendent ta validation" action={<Button small>Voir</Button>}>
             La plus ancienne date du 2 décembre.
           </Notice>
+          <Notice tone="info" title="Le relevé est prêt" action={<Button small variant="primary">Envoyer</Button>}>
+            Une action principale garde sa couleur dans un encart.
+          </Notice>
           <Notice tone="ok">Le mois de novembre est arrêté et transmis à la comptable.</Notice>
           <Notice tone="no" title="Le mois est arrêté">
             Plus rien ne s’y écrit. Pour corriger, rouvre-le depuis l’arrêté du mois.
@@ -74,9 +78,13 @@ export function DialogsDemo() {
   const [modal, setModal] = useState(false)
   const [drawer, setDrawer] = useState(false)
   const [confirm, setConfirm] = useState(false)
+  const [full, setFull] = useState(false)
+  const [editing, setEditing] = useState(false)
+  const [account, setAccount] = useState('612000')
+  const [toast, setToast] = useState<string | null>(null)
   return (
     <>
-      <Specimen title="Fenêtres" note="Panneau à droite pour une fiche ou un formulaire (la page reste visible derrière) ; fenêtre centrée pour une question courte. Échap, la croix ou un clic dehors ferme." code={'<Dialog kind="drawer" open={…} onClose={…} title="…" footer={…}>…</Dialog>'}>
+      <Specimen title="Fenêtres" note="Panneau à droite pour une fiche ou un formulaire (la page reste visible derrière) ; fenêtre centrée pour une question courte. Échap, la croix ou un clic dehors ferme ; si tu as tapé quelque chose, la fenêtre demande d’abord." code={'<Dialog kind="drawer" open={…} onClose={…} title="…" dirty={form.isDirty} footer={…}>…</Dialog>'}>
         <Variants>
           <Variant label="panneau (drawer)">
             <Button small onClick={() => setDrawer(true)}>
@@ -86,6 +94,16 @@ export function DialogsDemo() {
           <Variant label="fenêtre (modal)">
             <Button small onClick={() => setModal(true)}>
               Ouvrir la fenêtre
+            </Button>
+          </Variant>
+          <Variant label="panneau avec formulaire">
+            <Button small onClick={() => setEditing(true)}>
+              Modifier la ligne
+            </Button>
+          </Variant>
+          <Variant label="plein écran (FullScreen)">
+            <Button small onClick={() => setFull(true)}>
+              Ouvrir en grand
             </Button>
           </Variant>
           <Variant label="confirmation (Confirm)">
@@ -114,6 +132,37 @@ export function DialogsDemo() {
       >
         <p>La fiche du séjour s’ouvre ici, par-dessus la liste, qui reste à sa place.</p>
       </Dialog>
+      <Dialog kind="drawer" open={editing} onClose={() => setEditing(false)} over="Banque" title="Modifier la ligne">
+        <form
+          className="ui-form"
+          onSubmit={(event) => {
+            event.preventDefault()
+            setToast('Ligne enregistrée.')
+          }}
+        >
+          <p>La liste, le menu et le message passent au-dessus du panneau et répondent au clic.</p>
+          <TextField label="Libellé" defaultValue="Électricité de novembre" />
+          <SearchableSelect label="Compte" options={ACCOUNTS} value={account} onChange={setAccount} />
+          <FormActions>
+            <Button type="submit" variant="primary">
+              Enregistrer
+            </Button>
+            <Button variant="ghost" onClick={() => setEditing(false)}>
+              Annuler
+            </Button>
+            <Menu label="Plus d’actions" items={[{ label: 'Dupliquer', icon: 'copy', onSelect: () => setToast('Ligne dupliquée.') }]} />
+          </FormActions>
+        </form>
+      </Dialog>
+      <Toast message={toast} onClose={() => setToast(null)} onUndo={() => undefined} />
+      {full && (
+        <FullScreen label="Vue plein écran" onEscape={() => setFull(false)}>
+          <div className="ds-full">
+            <p className="ui-phrase">Une vue qui prend tout l’écran, comme le mode réunion.</p>
+            <Button onClick={() => setFull(false)}>Quitter</Button>
+          </div>
+        </FullScreen>
+      )}
       <Dialog
         open={modal}
         onClose={() => setModal(false)}

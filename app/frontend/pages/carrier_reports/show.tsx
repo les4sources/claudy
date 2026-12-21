@@ -1,10 +1,10 @@
 // Reporting › Porteurs (Michael, 2026-12-17) : sur une année, ce qui est dû aux
 // porteurs d'activité et ce qui leur a déjà été relevé et payé. Lecture seule ;
 // rendu par `CarrierReportsController#show`, calcul dans `Reports::CarrierYear`.
-import { Head, Link } from '@inertiajs/react'
-import { Fragment, useState } from 'react'
+import { Head } from '@inertiajs/react'
+import { useState } from 'react'
 
-import { Card, Empty, Icon, PageHeader, Status } from '../../components/ui'
+import { Button, Card, Empty, Icon, PageHeader, Segmented, Stat, Stats, Status, Table, type Column } from '../../components/ui'
 import { euros, STATE_META, type ItemState } from './money'
 
 export type Sums = {
@@ -183,12 +183,19 @@ function CarrierDetail({ carrier }: { carrier: Carrier }) {
   )
 }
 
+const amountColumns: Column<Sums>[] = [
+  { key: 'paid', label: 'Payé', align: 'right', render: (sums) => <Amount cents={sums.paidCents} /> },
+  { key: 'reported', label: 'Relevé, à payer', align: 'right', render: (sums) => <Amount cents={sums.issuedCents + sums.draftCents} /> },
+  { key: 'pending', label: 'Pas relevé', align: 'right', render: (sums) => <Amount cents={sums.pendingCents} /> },
+]
+
 export default function Show({ year, previousYear, nextYear, totals, months, carriers, statementsUrl, outcomesUrl }: Props) {
   const [open, setOpen] = useState<Set<string>>(() => new Set())
   const carrierScale = Math.max(0, ...carriers.map((c) => c.sums.totalCents + c.sums.toConfirmCents))
   const monthScale = Math.max(0, ...months.map((m) => m.totalCents + m.toConfirmCents))
   const reportedUnpaid = totals.issuedCents + totals.draftCents
   const empty = carriers.length === 0
+  const keyOf = (carrier: Carrier) => String(carrier.id ?? carrier.name)
 
   const toggle = (key: string) =>
     setOpen((current) => {
@@ -197,6 +204,45 @@ export default function Show({ year, previousYear, nextYear, totals, months, car
       else next.add(key)
       return next
     })
+
+  const carrierColumns: Column<Carrier>[] = [
+    {
+      key: 'name',
+      label: 'Porteur',
+      render: (carrier) => (
+        <>
+          <button
+            type="button"
+            className="inline-flex min-h-[36px] items-center gap-2 text-left font-semibold"
+            aria-expanded={open.has(keyOf(carrier))}
+            onClick={() => toggle(keyOf(carrier))}
+          >
+            <span style={{ display: 'inline-flex', transform: open.has(keyOf(carrier)) ? 'rotate(90deg)' : undefined, transition: 'transform .15s' }}>
+              <Icon name="right" size={14} />
+            </span>
+            {carrier.name}
+          </button>
+          <small className="block text-[13px] font-medium text-[color:var(--ui-ink3)]">
+            {carrier.sums.prestations} prestation{carrier.sums.prestations > 1 ? 's' : ''}
+            {carrier.payee && ` · payé via ${carrier.payee}`}
+            {carrier.sums.toConfirmCount > 0 && ` · ${carrier.sums.toConfirmCount} à confirmer`}
+          </small>
+        </>
+      ),
+    },
+    ...amountColumns.map((column) => ({ ...column, render: (carrier: Carrier) => column.render(carrier.sums) })),
+    { key: 'owed', label: 'Dû', align: 'right', mobile: 'aside', render: (carrier) => <Amount cents={carrier.sums.owedCents} strong /> },
+    { key: 'total', label: 'Total', align: 'right', render: (carrier) => <Amount cents={carrier.sums.totalCents} /> },
+    { key: 'bar', label: 'Répartition', hideLabel: true, mobile: 'hide', render: (carrier) => <StackBar sums={carrier.sums} scale={carrierScale} /> },
+  ]
+
+  const monthColumns: Column<Props['months'][number]>[] = [
+    { key: 'month', label: 'Mois', render: (month) => month.label },
+    ...amountColumns,
+    { key: 'toConfirm', label: 'À confirmer', align: 'right', render: (month) => <Amount cents={month.toConfirmCents} /> },
+    { key: 'total', label: 'Total', align: 'right', mobile: 'aside', render: (month) => <Amount cents={month.totalCents} strong /> },
+    { key: 'bar', label: 'Répartition', hideLabel: true, mobile: 'hide', render: (month) => <StackBar sums={month} scale={monthScale} /> },
+  ]
 
   return (
     <>
@@ -216,166 +262,63 @@ export default function Show({ year, previousYear, nextYear, totals, months, car
           )
         }
         actions={
-          <nav className="ui-seg" aria-label="Année">
-            {previousYear !== null && (
-              <Link href={`?year=${previousYear}`} className="ui-seg-i">
-                {previousYear}
-              </Link>
-            )}
-            <span className="ui-seg-i" aria-current="page">
-              {year}
-            </span>
-            <Link href={`?year=${nextYear}`} className="ui-seg-i">
-              {nextYear}
-            </Link>
-          </nav>
+          <Segmented
+            label="Année"
+            items={[previousYear, year, nextYear]
+              .filter((value): value is number => value !== null)
+              .map((value) => ({ label: String(value), href: `?year=${value}`, current: value === year }))}
+          />
         }
       />
 
       <div className="ui-stack">
-        <div className="ui-acc-stats" style={{ marginBottom: 0 }}>
-          <div className="ui-card ui-acc-stat">
-            <span className="ui-acc-stat-l">Rémunérations {year}</span>
-            <b>{euros(totals.totalCents)}</b>
-            <span className="ui-acc-stat-s">
-              {totals.prestations} prestation{totals.prestations > 1 ? 's' : ''} tenue{totals.prestations > 1 ? 's' : ''}
-            </span>
-          </div>
-          <div className="ui-card ui-acc-stat">
-            <span className="ui-acc-stat-l">Déjà payé</span>
-            <b>{euros(totals.paidCents)}</b>
-            <span className="ui-acc-stat-s">sur des relevés soldés</span>
-          </div>
-          <div className="ui-card ui-acc-stat">
-            <span className="ui-acc-stat-l">Relevé, pas encore payé</span>
-            <b>{euros(reportedUnpaid)}</b>
-            <span className="ui-acc-stat-s">
-              {totals.draftCents > 0 ? `dont ${euros(totals.draftCents)} en brouillon` : 'relevés émis, à virer'}
-            </span>
-          </div>
-          <div className={`ui-card ui-acc-stat${totals.pendingCents > 0 ? ' is-warn' : ''}`}>
-            <span className="ui-acc-stat-l">Pas encore relevé</span>
-            <b>{euros(totals.pendingCents)}</b>
-            <span className="ui-acc-stat-s">
-              {totals.toConfirmCount > 0
+        <Stats label={`Rémunérations ${year}`}>
+          <Stat
+            label={`Rémunérations ${year}`}
+            value={euros(totals.totalCents)}
+            sub={`${totals.prestations} prestation${totals.prestations > 1 ? 's' : ''} tenue${totals.prestations > 1 ? 's' : ''}`}
+          />
+          <Stat label="Déjà payé" value={euros(totals.paidCents)} sub="sur des relevés soldés" />
+          <Stat
+            label="Relevé, pas encore payé"
+            value={euros(reportedUnpaid)}
+            sub={totals.draftCents > 0 ? `dont ${euros(totals.draftCents)} en brouillon` : 'relevés émis, à virer'}
+          />
+          <Stat
+            label="Pas encore relevé"
+            value={euros(totals.pendingCents)}
+            sub={
+              totals.toConfirmCount > 0
                 ? `+ ${euros(totals.toConfirmCents)} si les ${totals.toConfirmCount} tenues à confirmer ont eu lieu`
                 : totals.missingFee > 0
                   ? `${totals.missingFee} prestation${totals.missingFee > 1 ? 's' : ''} sans montant`
-                  : 'tenu, à mettre sur un relevé'}
-            </span>
-          </div>
-        </div>
+                  : 'tenu, à mettre sur un relevé'
+            }
+          />
+        </Stats>
 
         <Card title="Par porteur" badge={carriers.length}>
           {empty ? (
             <Empty>Aucune prestation tenue, relevée ou à confirmer en {year}.</Empty>
           ) : (
             <>
-              <div className="overflow-x-auto">
-                <table className="ui-kt-table">
-                  <thead>
-                    <tr>
-                      <th scope="col">Porteur</th>
-                      <th scope="col" style={{ textAlign: 'right' }}>
-                        Payé
-                      </th>
-                      <th scope="col" style={{ textAlign: 'right' }}>
-                        Relevé, à payer
-                      </th>
-                      <th scope="col" style={{ textAlign: 'right' }}>
-                        Pas relevé
-                      </th>
-                      <th scope="col" style={{ textAlign: 'right' }}>
-                        Dû
-                      </th>
-                      <th scope="col" style={{ textAlign: 'right' }}>
-                        Total
-                      </th>
-                      <th scope="col" className="ui-hide-m">
-                        <span className="ui-sr">Répartition</span>
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {carriers.map((carrier) => {
-                      const key = String(carrier.id ?? carrier.name)
-                      const expanded = open.has(key)
-                      return (
-                        <Fragment key={key}>
-                          <tr>
-                            <td>
-                              <button
-                                type="button"
-                                className="inline-flex items-center gap-2 text-left font-semibold"
-                                aria-expanded={expanded}
-                                onClick={() => toggle(key)}
-                              >
-                                <span style={{ display: 'inline-flex', transform: expanded ? 'rotate(90deg)' : undefined, transition: 'transform .15s' }}>
-                                  <Icon name="right" size={14} />
-                                </span>
-                                {carrier.name}
-                              </button>
-                              <small>
-                                {carrier.sums.prestations} prestation{carrier.sums.prestations > 1 ? 's' : ''}
-                                {carrier.payee && ` · payé via ${carrier.payee}`}
-                                {carrier.sums.toConfirmCount > 0 && ` · ${carrier.sums.toConfirmCount} à confirmer`}
-                              </small>
-                            </td>
-                            <td className="text-right tabular-nums">
-                              <Amount cents={carrier.sums.paidCents} />
-                            </td>
-                            <td className="text-right tabular-nums">
-                              <Amount cents={carrier.sums.issuedCents + carrier.sums.draftCents} />
-                            </td>
-                            <td className="text-right tabular-nums">
-                              <Amount cents={carrier.sums.pendingCents} />
-                            </td>
-                            <td className="text-right tabular-nums">
-                              <Amount cents={carrier.sums.owedCents} strong />
-                            </td>
-                            <td className="text-right tabular-nums">
-                              <Amount cents={carrier.sums.totalCents} />
-                            </td>
-                            <td className="ui-hide-m" style={{ width: '22%' }}>
-                              <StackBar sums={carrier.sums} scale={carrierScale} />
-                            </td>
-                          </tr>
-                          {expanded && (
-                            <tr>
-                              <td colSpan={7} style={{ background: 'var(--ui-paper-2)' }}>
-                                <CarrierDetail carrier={carrier} />
-                              </td>
-                            </tr>
-                          )}
-                        </Fragment>
-                      )
-                    })}
-                  </tbody>
-                  <tfoot>
-                    <tr>
-                      <td>
-                        <b>Total</b>
-                      </td>
-                      <td className="text-right tabular-nums">
-                        <Amount cents={totals.paidCents} strong />
-                      </td>
-                      <td className="text-right tabular-nums">
-                        <Amount cents={reportedUnpaid} strong />
-                      </td>
-                      <td className="text-right tabular-nums">
-                        <Amount cents={totals.pendingCents} strong />
-                      </td>
-                      <td className="text-right tabular-nums">
-                        <Amount cents={totals.owedCents} strong />
-                      </td>
-                      <td className="text-right tabular-nums">
-                        <Amount cents={totals.totalCents} strong />
-                      </td>
-                      <td className="ui-hide-m" />
-                    </tr>
-                  </tfoot>
-                </table>
-              </div>
+              <Table
+                columns={carrierColumns}
+                rows={carriers}
+                rowKey={keyOf}
+                caption={`Rémunérations par porteur en ${year}`}
+                detail={(carrier) => (open.has(keyOf(carrier)) ? <CarrierDetail carrier={carrier} /> : null)}
+                totals={{
+                  label: 'Total',
+                  values: {
+                    paid: <Amount cents={totals.paidCents} strong />,
+                    reported: <Amount cents={reportedUnpaid} strong />,
+                    pending: <Amount cents={totals.pendingCents} strong />,
+                    owed: <Amount cents={totals.owedCents} strong />,
+                    total: <Amount cents={totals.totalCents} strong />,
+                  },
+                }}
+              />
               <Legend />
             </>
           )}
@@ -383,58 +326,13 @@ export default function Show({ year, previousYear, nextYear, totals, months, car
 
         {!empty && (
           <Card title="Mois par mois">
-            <div className="overflow-x-auto">
-              <table className="ui-kt-table">
-                <thead>
-                  <tr>
-                    <th scope="col">Mois</th>
-                    <th scope="col" style={{ textAlign: 'right' }}>
-                      Payé
-                    </th>
-                    <th scope="col" style={{ textAlign: 'right' }}>
-                      Relevé, à payer
-                    </th>
-                    <th scope="col" style={{ textAlign: 'right' }}>
-                      Pas relevé
-                    </th>
-                    <th scope="col" style={{ textAlign: 'right' }}>
-                      À confirmer
-                    </th>
-                    <th scope="col" style={{ textAlign: 'right' }}>
-                      Total
-                    </th>
-                    <th scope="col" className="ui-hide-m">
-                      <span className="ui-sr">Répartition</span>
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {months.map((month) => (
-                    <tr key={month.label} className={month.totalCents + month.toConfirmCents === 0 ? 'is-muted' : undefined}>
-                      <td>{month.label}</td>
-                      <td className="text-right tabular-nums">
-                        <Amount cents={month.paidCents} />
-                      </td>
-                      <td className="text-right tabular-nums">
-                        <Amount cents={month.issuedCents + month.draftCents} />
-                      </td>
-                      <td className="text-right tabular-nums">
-                        <Amount cents={month.pendingCents} />
-                      </td>
-                      <td className="text-right tabular-nums">
-                        <Amount cents={month.toConfirmCents} />
-                      </td>
-                      <td className="text-right tabular-nums">
-                        <Amount cents={month.totalCents} strong />
-                      </td>
-                      <td className="ui-hide-m" style={{ width: '22%' }}>
-                        <StackBar sums={month} scale={monthScale} />
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+            <Table
+              columns={monthColumns}
+              rows={months}
+              rowKey={(month) => month.label}
+              caption={`Rémunérations par mois en ${year}`}
+              rowClass={(month) => (month.totalCents + month.toConfirmCents === 0 ? 'is-muted' : undefined)}
+            />
             <p className="mt-3 text-[13px] text-[color:var(--ui-ink3)]">
               Chaque prestation compte au mois où elle a eu lieu, quel que soit le relevé qui la porte. Le total ne compte pas les tenues à
               confirmer.
@@ -445,14 +343,14 @@ export default function Show({ year, previousYear, nextYear, totals, months, car
         {(statementsUrl || outcomesUrl) && (
           <p className="flex flex-wrap gap-2">
             {statementsUrl && (
-              <a className="ui-btn ui-btn-s" href={statementsUrl}>
+              <Button small href={statementsUrl}>
                 Générer et payer les relevés
-              </a>
+              </Button>
             )}
             {outcomesUrl && totals.toConfirmCount > 0 && (
-              <a className="ui-btn ui-btn-s" href={outcomesUrl}>
+              <Button small href={outcomesUrl}>
                 Confirmer les tenues
-              </a>
+              </Button>
             )}
           </p>
         )}

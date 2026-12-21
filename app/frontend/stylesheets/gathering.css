@@ -15,9 +15,6 @@
   text-decoration-thickness: 2px; text-underline-offset: 3px; background: none; border: 0; padding: 0; cursor: pointer; font-size: inherit;
 }
 .gm-link:hover { text-decoration-color: var(--ui-yellow); }
-.ui-btn.gm-ghost { border-color: transparent; background: transparent; }
-.ui-btn.gm-ghost:hover { background: var(--ui-surface); }
-.ui-btn:disabled { opacity: .55; cursor: default; }
 
 /* --- En-tête ------------------------------------------------------------- */
 .gm-crumbs { margin-bottom: 14px; font-size: 13.5px; font-weight: 600; }
@@ -137,7 +134,6 @@
   border: 0; background: transparent; color: var(--ui-ink2); cursor: pointer;
 }
 .gm-ib:hover, .gm-ib[aria-expanded="true"] { background: var(--ui-surface); color: var(--ui-ink); }
-.gm-ib-s { min-width: 32px; height: 32px; }
 .gm-menu-list {
   position: absolute; right: 0; top: calc(100% + 4px); z-index: 30; min-width: 220px; padding: 6px;
   background: #fff; border: 1.5px solid var(--ui-line); border-radius: 14px; box-shadow: 0 8px 24px rgba(34, 66, 70, .14);
@@ -203,16 +199,8 @@
 .gm-decision .gm-small { color: var(--ui-ink2); }
 .gm-delete { align-self: flex-start; background: none; border: 0; padding: 8px 4px; font: 600 13.5px var(--ui-f-ui); color: var(--ui-red-ink); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
 
-/* --- Message après un geste ---------------------------------------------- */
-.gm-toast {
-  position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 70;
-  padding: 12px 18px; border-radius: 999px; background: var(--ui-teal); color: #fff; font-weight: 600; font-size: 14px;
-  box-shadow: 0 6px 20px rgba(0, 0, 0, .18);
-}
-.gm-toast.is-alert { background: var(--ui-red-ink); }
-
 /* --- Mode réunion ---------------------------------------------------------- */
-.gm-meeting { position: fixed; inset: 0; z-index: 60; display: flex; flex-direction: column; background: var(--ui-paper); color: var(--ui-ink); font-family: var(--ui-f-ui); }
+.gm-meeting[open] { display: flex; flex-direction: column; background: var(--ui-paper); color: var(--ui-ink); font-family: var(--ui-f-ui); }
 .gm-meeting-top { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; padding: 12px 24px; background: var(--ui-teal); color: #fff; }
 .gm-meeting-title { font: 700 20px/1.2 var(--ui-f-d); }
 .gm-meeting-time { font-size: 14px; color: var(--ui-side-muted); }
@@ -246,7 +234,6 @@
 .gm-meeting-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding-top: 4px; }
 .gm-meeting-foot .gm-ib { width: auto; padding: 0 14px; height: 44px; }
 .gm-meeting-defer { font: 600 14.5px var(--ui-f-ui); }
-.gm-meeting-foot .gm-menu-list { top: auto; bottom: calc(100% + 4px); left: 0; right: auto; }
 .gm-meeting-side { flex: 0 0 340px; overflow: auto; padding: 22px 22px 28px; border-left: 1.5px solid var(--ui-line); background: var(--ui-paper-2); display: flex; flex-direction: column; gap: 22px; }
 .gm-meeting-side > section { display: flex; flex-direction: column; gap: 10px; }
 .gm-meeting-side > section + section { padding-top: 20px; border-top: 1.5px solid var(--ui-line); }
@@ -311,11 +298,9 @@
 .gm-drawer-list > li { align-items: center; padding: 10px 0; }
 .gm-drawer-list > li:first-child { padding-top: 6px; }
 .gm-drawer-act { flex: none; display: flex; gap: 6px; }
-.gm-drawer-act .is-danger { color: var(--ui-red-ink); border-color: var(--ui-red-ink); }
 .gm-drawer-edit { flex: 1; }
 @media (prefers-reduced-motion: reduce) { .gm-drawer-chev { transition: none; } }
 /* En mode réunion, le message d'un geste passe au-dessus du tiroir. */
-body:has(.gm-drawer) .gm-toast { bottom: 76px; }
 
 /* --- Mode réunion : le temps qui passe (Michael 2026-12-17) --------------- */
 .gm-meeting-top.has-clock { position: relative; padding-bottom: 18px; }

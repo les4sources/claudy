@@ -16,6 +16,7 @@ import {
   SearchableSelect,
   TextArea,
   TextField,
+  UnsavedGuard,
 } from '../../ui'
 import { toCents } from '../../../utils/money'
 import { ACCOUNTS, PEOPLE } from '../fixtures'
@@ -65,7 +66,7 @@ export function SelectDemo() {
     <>
       <Specimen
         title="Liste cherchable"
-        note="Tape quelques lettres, sans casse ni accents (« energie » trouve « Énergie »). Flèches, Entrée, Échap. La liste ne se coupe jamais, même dans une fenêtre."
+        note="Tape quelques lettres, sans casse ni accents (« energie » trouve « Énergie »). Flèches, Entrée, Échap. Traverser le champ au clavier ne change rien : il faut taper ou parcourir pour choisir. La liste ne se coupe jamais, même dans une fenêtre."
         code={'<SearchableSelect label="Compte" options={accounts} value={value} onChange={setValue} name="account_id" />'}
       >
         <div className="ui-form-row">
@@ -100,9 +101,10 @@ export function FormDemo({ props }: { props: DsProps }) {
     <>
       <Specimen
         title="Formulaire complet, envoyé pour de vrai"
-        note="Envoie-le vide : Rails refuse, le résumé en tête liste les champs à revoir, chaque erreur reste sous son champ. Rempli, il répond par un message. Rien n’est enregistré."
-        code={'<FormErrors errors={form.errors} labels={{ label: "Libellé" }} /> · <FormSection title="…">…</FormSection>'}
+        note="Envoie-le vide : Rails refuse, l’écran revient au résumé, chaque erreur y mène à son champ et reste aussi dessous. Rempli, il répond par un message. Quitte-le à moitié rempli : il demande d’abord. Rien n’est enregistré."
+        code={'<FormErrors errors={form.errors} labels={{ label: "Libellé" }} /> · <FormSection title="…">…</FormSection> · <UnsavedGuard dirty={form.isDirty} />'}
       >
+        <UnsavedGuard dirty={form.isDirty} />
         <form className="ui-form" onSubmit={submit} noValidate>
           <FormErrors errors={errors} labels={{ label: 'Libellé', amountCents: 'Montant', account: 'Compte', date: 'Date' }} />
           <FormSection title="La dépense" hint="Ce qui a été acheté, et combien.">
@@ -151,8 +153,8 @@ export function FormDemo({ props }: { props: DsProps }) {
             <CheckboxField label="Déjà payée" checked={form.data.paid} onChange={(event) => form.setData('paid', event.target.checked)} />
           </FormSection>
           <FormActions>
-            <Button type="submit" variant="primary" disabled={form.processing}>
-              {form.processing ? 'Envoi…' : 'Enregistrer'}
+            <Button type="submit" variant="primary" loading={form.processing}>
+              Enregistrer
             </Button>
             <Button variant="ghost" onClick={() => form.reset()}>
               Annuler

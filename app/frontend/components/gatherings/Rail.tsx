@@ -4,7 +4,7 @@ import { router } from '@inertiajs/react'
 import { useState } from 'react'
 
 import { submitNativeForm } from '../../utils/native_form'
-import { AvatarStack } from '../ui'
+import { ActionButton, AvatarStack, Button, Confirm } from '../ui'
 import { CheckButton } from './AgendaPoint'
 import { ActionForm, DecisionForm } from './forms'
 import type { PageProps } from './types'
@@ -14,6 +14,7 @@ const keep = { preserveScroll: true, preserveState: true } as const
 export function Rail({ props }: { props: PageProps }) {
   const { gathering, options, actions, decisions, actionPeople, urls } = props
   const [deciding, setDeciding] = useState(false)
+  const [deleting, setDeleting] = useState(false)
   const openActions = actions.filter((action) => !action.done).length
 
   return (
@@ -87,16 +88,16 @@ export function Rail({ props }: { props: PageProps }) {
                       </span>
                     )}
                   </div>
-                  <button
-                    type="button"
-                    className="gm-ib gm-ib-s"
-                    aria-label={`Supprimer « ${action.label} »`}
-                    onClick={() => window.confirm('Supprimer cette action ?') && router.delete(action.urls.update, keep)}
+                  <ActionButton
+                    href={action.urls.update}
+                    method="delete"
+                    icon="x"
+                    iconOnly
+                    small
+                    confirm={{ title: 'Supprimer cette action ?', text: action.label, confirmLabel: 'Supprimer', danger: true }}
                   >
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-                      <path d="M18 6 6 18M6 6l12 12" />
-                    </svg>
-                  </button>
+                    {`Supprimer « ${action.label} »`}
+                  </ActionButton>
                 </li>
               ))}
             </ul>
@@ -115,9 +116,9 @@ export function Rail({ props }: { props: PageProps }) {
               Décisions prises
             </h2>
             {!deciding && (
-              <button type="button" className="ui-btn ui-btn-s" onClick={() => setDeciding(true)}>
+              <Button small onClick={() => setDeciding(true)}>
                 Consigner
-              </button>
+              </Button>
             )}
           </div>
           {deciding && (
@@ -143,13 +144,19 @@ export function Rail({ props }: { props: PageProps }) {
         </section>
       )}
 
-      <button
-        type="button"
-        className="gm-delete"
-        onClick={() => window.confirm('Supprimer ce rassemblement ?') && submitNativeForm(urls.destroy, 'delete')}
-      >
+      <button type="button" className="gm-delete" onClick={() => setDeleting(true)}>
         Supprimer le rassemblement
       </button>
+      <Confirm
+        open={deleting}
+        title="Supprimer ce rassemblement ?"
+        confirmLabel="Supprimer"
+        danger
+        onConfirm={() => submitNativeForm(urls.destroy, 'delete')}
+        onCancel={() => setDeleting(false)}
+      >
+        {gathering.title}
+      </Confirm>
     </aside>
   )
 }

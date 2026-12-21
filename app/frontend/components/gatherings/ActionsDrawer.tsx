@@ -3,9 +3,9 @@
 // (quoi, qui) ou supprimer d'un geste, sans quitter le point en cours. Les
 // actions ajoutées depuis l'ouverture du mode réunion passent en tête.
 import { router } from '@inertiajs/react'
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useRef, useState, type FormEvent } from 'react'
 
-import { AvatarStack, PeoplePicker } from '../ui'
+import { ActionButton, AvatarStack, Button, PeoplePicker } from '../ui'
 import { CheckButton } from './AgendaPoint'
 import type { GatheringAction, Person } from './types'
 
@@ -67,15 +67,6 @@ function ActionGroup({ title, actions, people }: { title: string; actions: Gathe
 
 function ActionRow({ action, people }: { action: GatheringAction; people: Person[] }) {
   const [editing, setEditing] = useState(false)
-  const [confirming, setConfirming] = useState(false)
-
-  // « Supprimer » demande un second clic, sans boîte de dialogue ; l'envie
-  // passe au bout de 4 secondes.
-  useEffect(() => {
-    if (!confirming) return
-    const timer = window.setTimeout(() => setConfirming(false), 4000)
-    return () => window.clearTimeout(timer)
-  }, [confirming])
 
   if (editing) {
     return (
@@ -106,17 +97,19 @@ function ActionRow({ action, people }: { action: GatheringAction; people: Person
         </span>
       </div>
       <div className="gm-drawer-act">
-        <button type="button" className="ui-btn ui-btn-s gm-ghost" onClick={() => setEditing(true)}>
+        <Button small variant="ghost" onClick={() => setEditing(true)}>
           Modifier
-        </button>
-        <button
-          type="button"
-          className={`ui-btn ui-btn-s gm-ghost${confirming ? ' is-danger' : ''}`}
-          aria-label={confirming ? `Confirmer la suppression de « ${action.label} »` : `Supprimer « ${action.label} »`}
-          onClick={() => (confirming ? router.delete(action.urls.update, keep) : setConfirming(true))}
+        </Button>
+        <ActionButton
+          href={action.urls.update}
+          method="delete"
+          icon="trash"
+          iconOnly
+          small
+          confirm={{ title: 'Supprimer cette action ?', text: action.label, confirmLabel: 'Supprimer', danger: true }}
         >
-          {confirming ? 'Confirmer' : 'Supprimer'}
-        </button>
+          {`Supprimer « ${action.label} »`}
+        </ActionButton>
       </div>
     </li>
   )
@@ -160,12 +153,12 @@ function ActionEditForm({ action, people, onDone }: { action: GatheringAction; p
       </label>
       <PeoplePicker label="Qui" people={choices} selected={humanIds} onChange={setHumanIds} multiple />
       <div className="gm-form-act">
-        <button className="ui-btn ui-btn-s ui-btn-p" type="submit">
+        <Button small variant="primary" type="submit">
           Enregistrer
-        </button>
-        <button className="ui-btn ui-btn-s gm-ghost" type="button" onClick={onDone}>
+        </Button>
+        <Button small variant="ghost" onClick={onDone}>
           Annuler
-        </button>
+        </Button>
       </div>
     </form>
   )

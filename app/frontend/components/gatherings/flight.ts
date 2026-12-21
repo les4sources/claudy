@@ -4,6 +4,8 @@
 // animation possible (mouvement réduit, navigateur sans Web Animations), le
 // tiroir sursaute seul.
 
+import { overlayHost } from '../ui/overlay'
+
 const DURATION = 650
 
 export function flyToDrawer(label: string, from: DOMRect | null | undefined): void {
@@ -22,7 +24,8 @@ export function flyToDrawer(label: string, from: DOMRect | null | undefined): vo
   ghost.style.left = `${from.left}px`
   ghost.style.top = `${from.top}px`
   ghost.style.maxWidth = `${Math.max(from.width, 160)}px`
-  document.body.appendChild(ghost)
+  // Dans la fenêtre plein écran, sinon il volerait derrière elle.
+  overlayHost(target).appendChild(ghost)
 
   // Arrivée : le début de la barre du tiroir, là où est écrit son titre.
   const to = target.getBoundingClientRect()

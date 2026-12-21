@@ -1,5 +1,6 @@
 import { useState } from 'react'
 
+import { Button } from './Button'
 import { Dialog } from './Dialog'
 
 export type Photo = { id: string | number; thumbUrl: string; url: string; alt: string; caption?: string }
@@ -28,12 +29,12 @@ export function Gallery({ photos, label }: { photos: Photo[]; label: string }) {
         footer={
           photos.length > 1 && open !== null ? (
             <>
-              <button type="button" className="ui-btn" onClick={() => setOpen((open - 1 + photos.length) % photos.length)}>
+              <Button onClick={() => setOpen((open - 1 + photos.length) % photos.length)}>
                 Précédente
-              </button>
-              <button type="button" className="ui-btn" onClick={() => setOpen((open + 1) % photos.length)}>
+              </Button>
+              <Button onClick={() => setOpen((open + 1) % photos.length)}>
                 Suivante
-              </button>
+              </Button>
             </>
           ) : undefined
         }

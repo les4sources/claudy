@@ -31,6 +31,41 @@ describe('Dialog', () => {
   })
 })
 
+describe('Saisie en cours', () => {
+  function Form({ onClose, dirty }: { onClose: () => void; dirty?: boolean }) {
+    return (
+      <Dialog open onClose={onClose} title="Ligne" dirty={dirty}>
+        <input aria-label="Libellé" />
+      </Dialog>
+    )
+  }
+  const cross = () => fireEvent.click(screen.getByRole('button', { name: 'Fermer' }))
+
+  it('demande avant de perdre ce qu’on a tapé', () => {
+    const onClose = vi.fn()
+    render(<Form onClose={onClose} />)
+    fireEvent.input(screen.getByLabelText('Libellé'), { target: { value: 'Bois' } })
+    cross()
+    expect(onClose).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('button', { name: 'Continuer' }))
+    expect(screen.queryByText(/changements non enregistrés/)).toBeNull()
+    cross()
+    fireEvent.click(screen.getByRole('button', { name: 'Quitter sans enregistrer' }))
+    expect(onClose).toHaveBeenCalledOnce()
+  })
+
+  it('ferme tout de suite sans saisie, ou quand l’écran dit que rien ne se perd', () => {
+    const onClose = vi.fn()
+    const { rerender } = render(<Form onClose={onClose} />)
+    cross()
+    expect(onClose).toHaveBeenCalledTimes(1)
+    rerender(<Form onClose={onClose} dirty={false} />)
+    fireEvent.input(screen.getByLabelText('Libellé'), { target: { value: 'Bois' } })
+    cross()
+    expect(onClose).toHaveBeenCalledTimes(2)
+  })
+})
+
 describe('Confirm', () => {
   it('confirme ou annule', () => {
     const onConfirm = vi.fn()

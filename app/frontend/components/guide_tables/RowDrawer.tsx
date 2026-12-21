@@ -2,7 +2,7 @@
 // l'autre, modifiables, la ligne précédente / suivante, et les commentaires.
 import { useEffect, useState } from 'react'
 
-import { Avatar } from '../ui'
+import { Avatar, Button, Dialog, IconButton } from '../ui'
 import { api } from './api'
 import { BOOK_ICON, TYPE } from './columns'
 import { isUrl, resolvePage } from './format'
@@ -25,64 +25,57 @@ type Props = {
 }
 
 export function RowDrawer({ table, row, rows, context, onNavigate, onClose, onSave, onAddOption, onDelete, onCommented, notify }: Props) {
+  const [drafting, setDrafting] = useState(false)
   const index = rows.findIndex((item) => item.id === row.id)
   const previous = rows[index - 1]
   const next = rows[index + 1]
   const first = table.columns[0]
   const heading = first && typeof row.values[first.id] === 'string' ? String(row.values[first.id]) : `Ligne ${index + 1}`
 
-  useEffect(() => {
-    const keys = (event: KeyboardEvent) => {
-      if (event.key === 'Escape' && !document.querySelector('.ui-pop')) onClose()
-    }
-    document.addEventListener('keydown', keys)
-    return () => document.removeEventListener('keydown', keys)
-  }, [onClose])
+  // Un champ s'enregistre en le quittant : on le quitte avant de fermer.
+  const close = () => {
+    ;(document.activeElement as HTMLElement | null)?.blur()
+    onClose()
+  }
 
   return (
-    <>
-      <button type="button" className="gt-scrim" aria-label="Fermer la fiche" onClick={onClose} />
-      <aside className="gt-drawer" role="dialog" aria-modal="true" aria-labelledby="gt-fiche-t">
-        <div className="gt-drawer-bar">
+    <Dialog
+      kind="drawer"
+      open
+      onClose={close}
+      over={table.title}
+      title={heading}
+      // Les champs s'enregistrent tout seuls ; seul un commentaire peut se perdre.
+      dirty={drafting}
+      tools={
+        <>
           <span className="gt-drawer-pos">
             Ligne {index + 1} sur {rows.length}
           </span>
-          <button type="button" className="gm-ib" aria-label="Ligne précédente" disabled={!previous} onClick={() => previous && onNavigate(previous.id)}>
-            <Glyph d="M18 15l-6-6-6 6" size={18} />
+          <IconButton icon="left" label="Ligne précédente" disabled={!previous} onClick={() => previous && onNavigate(previous.id)} />
+          <IconButton icon="right" label="Ligne suivante" disabled={!next} onClick={() => next && onNavigate(next.id)} />
+        </>
+      }
+    >
+      <div className="gt-drawer-body" key={row.id}>
+        {table.columns.map((column) => (
+          <Field
+            key={column.id}
+            column={column}
+            value={row.values[column.id]}
+            context={context}
+            onSave={(value) => onSave(column, value)}
+            onAddOption={(label) => onAddOption(column, label)}
+          />
+        ))}
+        <Comments row={row} table={table} canWrite={context.canWrite} onCommented={onCommented} onDraft={setDrafting} notify={notify} />
+        {context.canWrite && (
+          <button type="button" className="gt-link gt-link-danger" onClick={onDelete}>
+            Supprimer cette ligne
           </button>
-          <button type="button" className="gm-ib" aria-label="Ligne suivante" disabled={!next} onClick={() => next && onNavigate(next.id)}>
-            <Glyph d="M6 9l6 6 6-6" size={18} />
-          </button>
-          <button type="button" className="gm-ib" aria-label="Fermer" onClick={onClose}>
-            <Glyph d="M6 6l12 12M18 6L6 18" size={18} />
-          </button>
-        </div>
-        <div className="gt-drawer-body" key={row.id}>
-          <div className="gt-drawer-h">
-            <p className="ui-muted ui-small">{table.title}</p>
-            <h2 id="gt-fiche-t" className="gt-drawer-t">
-              {heading}
-            </h2>
-          </div>
-          {table.columns.map((column) => (
-            <Field
-              key={column.id}
-              column={column}
-              value={row.values[column.id]}
-              context={context}
-              onSave={(value) => onSave(column, value)}
-              onAddOption={(label) => onAddOption(column, label)}
-            />
-          ))}
-          <Comments row={row} table={table} canWrite={context.canWrite} onCommented={onCommented} notify={notify} />
-          {context.canWrite && (
-            <button type="button" className="gt-link gt-link-danger" onClick={onDelete}>
-              Supprimer cette ligne
-            </button>
-          )}
-        </div>
-      </aside>
-    </>
+        )}
+      </div>
+    </Dialog>
   )
 }
 
@@ -191,9 +184,7 @@ function Field({
               Ouvrir
             </a>
             {!readOnly && (
-              <button type="button" className="gm-ib" aria-label="Retirer le lien" onClick={() => onSave('')}>
-                <Glyph d="M6 6l12 12M18 6L6 18" size={15} />
-              </button>
+              <IconButton small icon="x" label="Retirer le lien" onClick={() => onSave('')} />
             )}
           </div>
         ) : text ? (
@@ -206,9 +197,7 @@ function Field({
               <span className="gt-tx gt-grow">{text}</span>
             )}
             {!readOnly && (
-              <button type="button" className="gm-ib" aria-label="Retirer le lien" onClick={() => onSave('')}>
-                <Glyph d="M6 6l12 12M18 6L6 18" size={15} />
-              </button>
+              <IconButton small icon="x" label="Retirer le lien" onClick={() => onSave('')} />
             )}
           </div>
         ) : readOnly ? (
@@ -292,16 +281,23 @@ function Comments({
   table,
   canWrite,
   onCommented,
+  onDraft,
   notify,
 }: {
   row: Row
   table: Table
   canWrite: boolean
   onCommented: (comment: Comment) => void
+  onDraft: (drafting: boolean) => void
   notify: (message: string) => void
 }) {
   const [body, setBody] = useState('')
   const [sending, setSending] = useState(false)
+  const drafting = body.trim() !== ''
+  useEffect(() => {
+    onDraft(drafting)
+    return () => onDraft(false)
+  }, [drafting, onDraft])
   const send = async () => {
     if (!body.trim()) return
     setSending(true)
@@ -338,9 +334,9 @@ function Comments({
             aria-label="Nouveau commentaire"
             onChange={(event) => setBody(event.target.value)}
           />
-          <button type="button" className="ui-btn ui-btn-p ui-btn-s" disabled={sending || !body.trim()} onClick={send}>
+          <Button small variant="primary" loading={sending} disabled={!sending && !drafting} onClick={send}>
             Commenter
-          </button>
+          </Button>
         </div>
       )}
     </section>

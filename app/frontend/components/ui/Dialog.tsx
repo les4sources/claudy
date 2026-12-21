@@ -1,24 +1,34 @@
-import { useEffect, useId, useRef, type ReactNode } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode, type RefObject } from 'react'
 
-import { Icon } from './Icon'
+import { Button, IconButton } from './Button'
 
-// Fenêtres des écrans React, sur un <dialog> natif (focus piégé, Échap et
-// fond grisé fournis par le navigateur) :
+// Fenêtres des écrans React, sur un <dialog> natif (focus piégé, reste de la
+// page inerte et fond grisé fournis par le navigateur) :
 // - `drawer` : le panneau qui glisse depuis la droite, pleine hauteur, comme
 //   la fiche séjour (plein écran sur téléphone) ;
 // - `modal` : la fenêtre centrée des petites questions (corriger une ligne,
-//   confirmer une suppression).
+//   confirmer une suppression) ; `wide` pour un aperçu de fichier.
+// Pour une vue qui prend tout l'écran (mode réunion) : `FullScreen`.
 //
 // La fenêtre s'ouvre quand `open` passe à vrai et appelle `onClose` à la
 // fermeture (Échap, croix, clic sur le fond). Le contenu reste rendu par
 // React : pas de cadre Turbo « modal » ni de `render layout: "modal"`.
+//
+// Une saisie ne se perd pas d'un clic à côté : dès qu'on a tapé dans la
+// fenêtre, Échap, la croix et le clic sur le fond demandent d'abord. La
+// fenêtre le voit toute seule ; `dirty` le dit à sa place (`form.isDirty`, ou
+// `false` quand tout s'enregistre au fil de l'eau). Les boutons du pied, eux,
+// ferment comme ils l'ont décidé.
 export function Dialog({
   open,
   onClose,
   title,
   over,
   kind = 'modal',
+  wide = false,
+  tools,
   footer,
+  dirty,
   children,
 }: {
   open: boolean
@@ -26,36 +36,68 @@ export function Dialog({
   title: string
   over?: ReactNode
   kind?: 'modal' | 'drawer'
+  wide?: boolean
+  // Boutons-icônes à gauche de la croix (ligne précédente, suivante).
+  tools?: ReactNode
   footer?: ReactNode
+  dirty?: boolean
   children: ReactNode
 }) {
   const ref = useRef<HTMLDialogElement>(null)
   const titleId = useId()
+  const [typed, setTyped] = useState(false)
+  const [leaving, setLeaving] = useState(false)
+  const unmounted = useRef(false)
+  useLayoutEffect(() => {
+    unmounted.current = false
+    return () => {
+      unmounted.current = true
+    }
+  }, [])
+  useModal(ref, open)
 
   useEffect(() => {
-    const dialog = ref.current
-    if (!dialog) return
-    if (open && !dialog.open) dialog.showModal()
-    if (!open && dialog.open) dialog.close()
+    if (open) return
+    setTyped(false)
+    setLeaving(false)
   }, [open])
+
+  const askClose = () => {
+    if (dirty ?? typed) setLeaving(true)
+    else onClose()
+  }
 
   return (
     <dialog
       ref={ref}
-      className={`ui-dlg ui-dlg-${kind}`}
+      className={`ui-dlg ui-dlg-${kind}${wide ? ' is-wide' : ''}`}
       aria-labelledby={titleId}
-      onClose={onClose}
-      onCancel={(event) => {
-        event.preventDefault()
-        onClose()
+      // Fermée par le navigateur (et pas par nous, voir `useModal`).
+      onClose={(event) => {
+        if (event.target === ref.current && open && !ref.current.open && !unmounted.current) onClose()
       }}
+      // `cancel` remonte aussi d'un choix de fichier annulé : ce n'est pas lui
+      // qui ferme la fenêtre.
+      onCancel={(event) => {
+        if (event.target !== ref.current) return
+        event.preventDefault()
+        askClose()
+      }}
+      // Chrome ferme d'office au second Échap de suite, sans rien demander :
+      // on prend la touche avant lui.
+      onKeyDown={(event) => onEscape(event, () => (leaving ? setLeaving(false) : askClose()))}
       // Un clic sur le fond (le <dialog> lui-même, hors de son contenu) ferme.
       onMouseDown={(event) => {
-        if (event.target === ref.current) onClose()
+        if (event.target === ref.current) askClose()
       }}
     >
       {open && (
-        <div className="ui-dlg-in">
+        <div
+          className="ui-dlg-in"
+          onInput={(event) => {
+            if ((event.target as HTMLInputElement).type !== 'search') setTyped(true)
+          }}
+        >
           <header className="ui-dlg-h">
             <div className="ui-dlg-t">
               {over && <p className="ui-over">{over}</p>}
@@ -63,16 +105,78 @@ export function Dialog({
                 {title}
               </h2>
             </div>
-            <button type="button" className="ui-ibtn" aria-label="Fermer" onClick={onClose}>
-              <Icon name="x" size={18} />
-            </button>
+            <div className="ui-dlg-tools">
+              {tools}
+              <IconButton icon="x" label="Fermer" onClick={askClose} />
+            </div>
           </header>
           <div className="ui-dlg-b">{children}</div>
-          {footer && <footer className="ui-dlg-f">{footer}</footer>}
+          {leaving ? (
+            <footer className="ui-dlg-f ui-dlg-leave" role="alert">
+              <p>Tu as des changements non enregistrés.</p>
+              <Button small variant="primary" autoFocus onClick={() => setLeaving(false)}>
+                Continuer
+              </Button>
+              <Button small onClick={onClose}>
+                Quitter sans enregistrer
+              </Button>
+            </footer>
+          ) : (
+            footer && <footer className="ui-dlg-f">{footer}</footer>
+          )}
         </div>
       )}
     </dialog>
   )
+}
+
+// Une vue qui prend TOUT l'écran (le mode réunion) : sa propre barre, son
+// propre bouton pour quitter ; Échap appelle `onEscape` s'il est donné.
+export function FullScreen({
+  label,
+  className = '',
+  onEscape: leave,
+  children,
+}: {
+  label: string
+  className?: string
+  onEscape?: () => void
+  children: ReactNode
+}) {
+  const ref = useRef<HTMLDialogElement>(null)
+  useModal(ref, true)
+  return (
+    <dialog
+      ref={ref}
+      className={`ui-full ${className}`.trim()}
+      aria-label={label}
+      onCancel={(event) => event.target === ref.current && event.preventDefault()}
+      onKeyDown={(event) => onEscape(event, () => leave?.())}
+    >
+      {children}
+    </dialog>
+  )
+}
+
+// `showModal` à l'ouverture, `close` à la fermeture ET quand le composant s'en
+// va encore ouvert : c'est `close` qui rend le focus au bouton d'où l'on vient.
+// Un champ marqué `data-autofocus` reçoit le focus à la place de la croix.
+function useModal(ref: RefObject<HTMLDialogElement | null>, open: boolean) {
+  useLayoutEffect(() => {
+    const dialog = ref.current
+    if (!dialog || !open) return
+    dialog.showModal()
+    dialog.querySelector<HTMLElement>('[data-autofocus]')?.focus()
+    return () => dialog.close()
+  }, [ref, open])
+}
+
+function onEscape(event: KeyboardEvent, act: () => void) {
+  // Déjà servi : une liste ou un menu ouvert dans la fenêtre s'est fermé.
+  if (event.key !== 'Escape' || event.defaultPrevented) return
+  event.preventDefault()
+  event.stopPropagation()
+  act()
 }
 
 // « Tu es sûr·e ? » : remplace le `turbo_confirm` (le confirm() natif) des
@@ -82,6 +186,7 @@ export function Confirm({
   title,
   children,
   confirmLabel,
+  cancelLabel = 'Annuler',
   danger = false,
   busy = false,
   onConfirm,
@@ -91,6 +196,7 @@ export function Confirm({
   title: string
   children?: ReactNode
   confirmLabel: string
+  cancelLabel?: string
   danger?: boolean
   busy?: boolean
   onConfirm: () => void
@@ -101,19 +207,15 @@ export function Confirm({
       open={open}
       onClose={onCancel}
       title={title}
+      dirty={false}
       footer={
         <>
-          <button
-            type="button"
-            className={`ui-btn ui-btn-s ${danger ? 'ui-btn-danger' : 'ui-btn-p'}`}
-            disabled={busy}
-            onClick={onConfirm}
-          >
+          <Button small variant={danger ? 'danger' : 'primary'} loading={busy} onClick={onConfirm}>
             {confirmLabel}
-          </button>
-          <button type="button" className="ui-btn ui-btn-s" onClick={onCancel}>
-            Annuler
-          </button>
+          </Button>
+          <Button small onClick={onCancel}>
+            {cancelLabel}
+          </Button>
         </>
       }
     >

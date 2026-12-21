@@ -187,7 +187,7 @@ describe('Page d’un rassemblement', () => {
 
   it('range les actions dans un tiroir en bas du mode réunion, à cocher, modifier ou supprimer', () => {
     const patch = vi.spyOn(router, 'patch').mockImplementation(() => {})
-    const del = vi.spyOn(router, 'delete').mockImplementation(() => {})
+    const visit = vi.spyOn(router, 'visit').mockImplementation(() => {})
     renderPage(Show, props)
 
     fireEvent.click(screen.getByRole('button', { name: 'Reprendre la réunion' }))
@@ -208,9 +208,9 @@ describe('Page d’un rassemblement', () => {
 
     fireEvent.click(within(drawer).getByRole('button', { name: 'Annuler' }))
     fireEvent.click(within(drawer).getByRole('button', { name: 'Supprimer « Commander les plants »' }))
-    expect(del).not.toHaveBeenCalled()
-    fireEvent.click(within(drawer).getByRole('button', { name: 'Confirmer la suppression de « Commander les plants »' }))
-    expect(del).toHaveBeenCalledWith('/gatherings/131/gathering_actions/7', expect.anything())
+    expect(visit).not.toHaveBeenCalled()
+    fireEvent.click(within(drawer).getByRole('button', { name: 'Supprimer' }))
+    expect(visit).toHaveBeenCalledWith('/gatherings/131/gathering_actions/7', expect.objectContaining({ method: 'delete' }))
   })
 
   it('ne montre que les sections activées par le type de rassemblement', () => {

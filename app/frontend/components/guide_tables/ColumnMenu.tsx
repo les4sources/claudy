@@ -2,7 +2,7 @@
 // figer, trier, supprimer. La maquette validée par Michael le 2026-12-17.
 import { useRef, useState, type RefObject } from 'react'
 
-import { Popover } from '../ui'
+import { Button, Popover } from '../ui'
 import { COLUMN_TYPES, PIN_ICON } from './columns'
 import { Glyph } from './Glyph'
 import type { Column, ColumnType } from './types'
@@ -126,12 +126,12 @@ export function ColumnMenu({
             ? `Supprimer « ${column.name} » et ses ${filled} valeur${filled > 1 ? 's' : ''} ?`
             : `Supprimer la colonne « ${column.name} » ?`}
           <div className="gt-confirm-b">
-            <button type="button" className="ui-btn ui-btn-s gt-btn-d" onClick={() => act({ kind: 'delete' })}>
+            <Button small variant="danger" onClick={() => act({ kind: 'delete' })}>
               Supprimer
-            </button>
-            <button type="button" className="ui-btn ui-btn-s" onClick={() => setConfirming(false)}>
+            </Button>
+            <Button small onClick={() => setConfirming(false)}>
               Annuler
-            </button>
+            </Button>
           </div>
         </div>
       ) : (

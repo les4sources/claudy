@@ -2,9 +2,9 @@
 // pour commencer) ou d'un fichier.
 import { useState } from 'react'
 
+import { Dialog } from '../ui'
 import { api } from './api'
 import { newColumn } from './columns'
-import { Dialog } from './Dialog'
 import type { Table } from './types'
 
 export function NewTableDialog({
@@ -39,7 +39,7 @@ export function NewTableDialog({
     }
   }
   return (
-    <Dialog title="Ajouter un tableau" onClose={onClose}>
+    <Dialog open title="Ajouter un tableau" onClose={onClose}>
       <form
         className="gt-modal-b"
         onSubmit={(event) => {
@@ -49,7 +49,7 @@ export function NewTableDialog({
       >
         <label className="gt-fl">
           <span className="gt-fl-l">Titre du tableau</span>
-          <input className="ui-input" value={title} autoFocus placeholder="Par exemple : Contacts des fournisseurs" onChange={(event) => setTitle(event.target.value)} />
+          <input className="ui-input" value={title} data-autofocus placeholder="Par exemple : Contacts des fournisseurs" onChange={(event) => setTitle(event.target.value)} />
         </label>
         {error && (
           <p className="gt-error" role="alert">

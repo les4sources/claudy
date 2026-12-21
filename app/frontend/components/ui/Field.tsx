@@ -1,4 +1,4 @@
-import { useId, type InputHTMLAttributes, type ReactNode, type TextareaHTMLAttributes } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef, useState, type InputHTMLAttributes, type ReactNode, type TextareaHTMLAttributes } from 'react'
 
 // Champs de formulaire des écrans React : un libellé, le champ, une aide ou
 // l'erreur renvoyée par Rails (`errors` d'Inertia), toujours au même endroit.
@@ -193,25 +193,99 @@ export function FormSection({ title, hint, children }: { title: string; hint?: R
 // En tête du formulaire, après un envoi refusé : combien de champs sont à
 // revoir, chacun en lien vers son champ. Chaque erreur reste AUSSI sous son
 // champ. `labels` traduit la clé (`amountCents`) en libellé (« Montant »).
+//
+// À chaque envoi refusé, l'écran revient au résumé et le focus s'y pose ;
+// jamais pendant qu'on corrige. Le champ se retrouve par le message affiché
+// dessous (puis par `name`) ; `fieldIds` le dit pour un champ fait à la main.
 // Remplace `finance/shared/form_errors`.
-export function FormErrors({ errors, labels = {} }: { errors: Record<string, string | undefined>; labels?: Record<string, string> }) {
+export function FormErrors({
+  errors,
+  labels = {},
+  fieldIds = {},
+}: {
+  errors: Record<string, string | undefined>
+  labels?: Record<string, string>
+  fieldIds?: Record<string, string>
+}) {
+  const box = useRef<HTMLDivElement>(null)
+  const submitted = useRef(false)
+  const before = useRef(0)
+  const [targets, setTargets] = useState<Record<string, string>>({})
   const entries = Object.entries(errors).filter((entry): entry is [string, string] => Boolean(entry[1]))
+  const signature = entries.map((entry) => entry.join('=')).join('|')
+
+  useEffect(() => {
+    const mark = () => (submitted.current = true)
+    document.addEventListener('submit', mark, true)
+    return () => document.removeEventListener('submit', mark, true)
+  }, [])
+
+  useLayoutEffect(() => {
+    const found: Record<string, string> = {}
+    entries.forEach(([key, message]) => {
+      const id = fieldIds[shortKey(key)] ?? fieldIds[key] ?? findField(box.current, key, message)
+      if (id) found[key] = id
+    })
+    setTargets(found)
+  }, [signature])
+
+  useEffect(() => {
+    const refused = entries.length > 0 && (submitted.current || before.current === 0)
+    before.current = entries.length
+    if (!refused) return
+    submitted.current = false
+    box.current?.focus({ preventScroll: true })
+    box.current?.scrollIntoView?.({ block: 'center' })
+  }, [errors])
+
   if (entries.length === 0) return null
   return (
-    <div className="ui-ferrs" role="alert">
+    <div className="ui-ferrs" role="alert" tabIndex={-1} ref={box}>
       <p className="ui-ferrs-t">
         {entries.length === 1 ? 'Un champ est à revoir' : `${entries.length} champs sont à revoir`}
       </p>
       <ul>
         {entries.map(([key, message]) => {
-          const short = key.split('.').pop() ?? key
+          const name = labels[shortKey(key)] ?? labels[key] ?? shortKey(key)
+          const id = targets[key]
           return (
             <li key={key}>
-              <b>{labels[short] ?? labels[key] ?? short}</b> : {message}
+              {id ? (
+                <a
+                  href={`#${id}`}
+                  onClick={(event) => {
+                    event.preventDefault()
+                    const field = document.getElementById(id)
+                    field?.focus({ preventScroll: true })
+                    field?.scrollIntoView?.({ block: 'center' })
+                  }}
+                >
+                  {name}
+                </a>
+              ) : (
+                <b>{name}</b>
+              )}{' '}
+              : {message}
             </li>
           )
         })}
       </ul>
     </div>
   )
+}
+
+const shortKey = (key: string) => key.split('.').pop() ?? key
+
+// Le champ d'une erreur : celui dont le texte d'aide EST ce message.
+function findField(box: HTMLElement | null, key: string, message: string): string | undefined {
+  const root = box?.closest('form') ?? document
+  const invalid = Array.from(root.querySelectorAll<HTMLElement>('[aria-invalid="true"][id]'))
+  const told = invalid.find((field) => document.getElementById(field.getAttribute('aria-describedby') ?? '')?.textContent === message)
+  if (told) return told.id
+  const name = shortKey(key)
+  const snake = name.replace(/[A-Z]/g, (letter) => `_${letter.toLowerCase()}`)
+  const named = Array.from(root.querySelectorAll<HTMLInputElement>('[name][id]')).find((field) =>
+    [name, snake].some((wanted) => field.name === wanted || field.name.endsWith(`[${wanted}]`)),
+  )
+  return named?.id
 }

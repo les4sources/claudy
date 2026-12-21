@@ -3,7 +3,7 @@
 import { useState } from 'react'
 
 import { fold } from '../../utils/fold'
-import { Avatar } from '../ui'
+import { Avatar, Button } from '../ui'
 import { BOOK_ICON, GLOBE_ICON, PLUS_ICON } from './columns'
 import { freePerson, isUrl } from './format'
 import { Glyph } from './Glyph'
@@ -127,9 +127,9 @@ export function PeoplePick({
       </div>
       {onDone && (
         <div className="gt-pop-in">
-          <button type="button" className="ui-btn ui-btn-p ui-btn-s gt-full" onClick={onDone}>
+          <Button small variant="primary" className="gt-full" onClick={onDone}>
             Terminé
-          </button>
+          </Button>
         </div>
       )}
     </>

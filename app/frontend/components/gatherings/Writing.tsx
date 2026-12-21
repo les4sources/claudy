@@ -2,7 +2,7 @@
 import { router } from '@inertiajs/react'
 import { useRef, useState, type FormEvent } from 'react'
 
-import { Avatar, RichTextEditor, RichTextView } from '../ui'
+import { ActionButton, Avatar, Button, RichTextEditor, RichTextView } from '../ui'
 import type { AgendaList, Comment, Decision, EditorConfig } from './types'
 
 const keep = { preserveScroll: true, preserveState: true } as const
@@ -70,9 +70,9 @@ function AutosavedText({
         }}
       />
       <div className="gm-form-act">
-        <button className="ui-btn ui-btn-s ui-btn-p" type="button" onClick={save} disabled={state === 'saving'}>
+        <Button small variant="primary" onClick={save} loading={state === 'saving'}>
           Enregistrer
-        </button>
+        </Button>
         <span className="gm-save-state" role="status">
           {SAVE_LABELS[state]}
         </span>
@@ -150,9 +150,9 @@ export function Report({
       </p>
       {canDraft && !html && draft === null && (
         <div>
-          <button className="ui-btn ui-btn-s ui-btn-p" type="button" onClick={() => setDraft(draftReport(lists, decisions))}>
+          <Button small variant="primary" onClick={() => setDraft(draftReport(lists, decisions))}>
             Préremplir depuis les notes des points
-          </button>
+          </Button>
         </div>
       )}
       <AutosavedText
@@ -216,13 +216,17 @@ export function Discussion({
                     {comment.ago}
                   </span>
                   {comment.editable && (
-                    <button
-                      type="button"
-                      className="gm-link gm-push"
-                      onClick={() => window.confirm('Supprimer ce message ?') && router.delete(comment.url, keep)}
-                    >
-                      Supprimer
-                    </button>
+                    <span className="gm-push">
+                      <ActionButton
+                        href={comment.url}
+                        method="delete"
+                        variant="ghost"
+                        small
+                        confirm={{ title: 'Supprimer ce message ?', text: 'Il disparaît pour tout le monde.', confirmLabel: 'Supprimer', danger: true }}
+                      >
+                        Supprimer
+                      </ActionButton>
+                    </span>
                   )}
                 </div>
                 {comment.html && <RichTextView html={comment.html} />}
@@ -245,9 +249,9 @@ export function Discussion({
           />
         </div>
         <div className="gm-form-act">
-          <button className="ui-btn ui-btn-s ui-btn-p" type="submit">
+          <Button small variant="primary" type="submit">
             Envoyer
-          </button>
+          </Button>
         </div>
       </form>
     </section>

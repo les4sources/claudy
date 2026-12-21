@@ -38,6 +38,7 @@
 .ds-var figcaption { font-size: 12px; font-weight: 600; color: var(--ui-ink3); }
 .ds-row { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 12px; }
 .ds-grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 18px; }
+.ds-full { display: flex; flex: 1; flex-direction: column; align-items: flex-start; justify-content: center; gap: 18px; padding: 24px; }
 .ds-body { margin: 0; font-size: 15px; line-height: 1.55; color: var(--ui-ink); }
 .ds-num { font-variant-numeric: tabular-nums; }
 .ds-code { padding: 6px 10px; border-radius: 8px; background: var(--ui-surface); font-size: 14px !important; }

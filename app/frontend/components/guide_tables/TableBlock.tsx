@@ -8,7 +8,7 @@
 // sans attendre, puis reprend la réponse du serveur, qui fait foi.
 import { useEffect, useMemo, useRef, useState } from 'react'
 
-import { Avatar, Popover } from '../ui'
+import { Avatar, Button, Confirm, IconButton, Popover } from '../ui'
 import { api } from './api'
 import { CellView } from './CellView'
 import { ColumnMenu, type ColumnAction } from './ColumnMenu'
@@ -224,9 +224,7 @@ export function TableBlock({ table: initial, context, wide, onToggleWide, onImpo
               <h2 id={`${anchor}-t`} className="gt-title">
                 {table.title}
                 {canWrite && (
-                  <button type="button" className="gm-ib" aria-label="Renommer le tableau" onClick={() => setEditingHead(true)}>
-                    <Glyph d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z" size={16} />
-                  </button>
+                  <IconButton small icon="pencil" label="Renommer le tableau" onClick={() => setEditingHead(true)} />
                 )}
               </h2>
               {table.description && <p className="gt-desc">{table.description}</p>}
@@ -242,36 +240,41 @@ export function TableBlock({ table: initial, context, wide, onToggleWide, onImpo
           )}
         </div>
         <div className="gt-tools">
-          <a className="ui-btn ui-btn-s gm-ghost" href={table.urls.export}>
-            <Glyph d="M12 3v12M7 10l5 5 5-5M5 21h14" size={16} />
+          <Button small variant="ghost" icon="download" href={table.urls.export}>
             Exporter
-          </a>
+          </Button>
           {canWrite && (
-            <button type="button" className="ui-btn ui-btn-s" onClick={() => onImport(table)}>
-              <Glyph d="M12 21V9M7 14l5-5 5 5M5 3h14" size={16} />
+            <Button small icon="upload" onClick={() => onImport(table)}>
               Importer
-            </button>
+            </Button>
           )}
-          <button type="button" className="ui-btn ui-btn-s gm-ghost" onClick={onToggleWide} aria-pressed={wide}>
-            <Glyph d={wide ? 'M4 14h6v6M20 10h-6V4M14 10l7-7M3 21l7-7' : 'M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7'} size={16} />
+          <Button
+            small
+            variant="ghost"
+            icon={<Glyph d={wide ? 'M4 14h6v6M20 10h-6V4M14 10l7-7M3 21l7-7' : 'M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7'} size={16} />}
+            aria-pressed={wide}
+            onClick={onToggleWide}
+          >
             {wide ? 'Réduire' : 'Plein écran'}
-          </button>
-          {canWrite &&
-            (confirmDelete ? (
-              <span className="gt-confirm-inline">
-                Supprimer le tableau ?
-                <button type="button" className="ui-btn ui-btn-s gt-btn-d" onClick={() => onDelete(table)}>
-                  Supprimer
-                </button>
-                <button type="button" className="ui-btn ui-btn-s" onClick={() => setConfirmDelete(false)}>
-                  Annuler
-                </button>
-              </span>
-            ) : (
-              <button type="button" className="gm-ib" aria-label="Supprimer le tableau" title="Supprimer le tableau" onClick={() => setConfirmDelete(true)}>
-                <Glyph d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6" size={17} />
-              </button>
-            ))}
+          </Button>
+          {canWrite && (
+            <>
+              <IconButton small icon="trash" label="Supprimer le tableau" onClick={() => setConfirmDelete(true)} />
+              <Confirm
+                open={confirmDelete}
+                title="Supprimer ce tableau ?"
+                confirmLabel="Supprimer"
+                danger
+                onConfirm={() => {
+                  setConfirmDelete(false)
+                  onDelete(table)
+                }}
+                onCancel={() => setConfirmDelete(false)}
+              >
+                « {table.title} » et ses {table.rows.length} ligne{table.rows.length > 1 ? 's' : ''} quittent la section.
+              </Confirm>
+            </>
+          )}
         </div>
       </div>
 
@@ -279,12 +282,12 @@ export function TableBlock({ table: initial, context, wide, onToggleWide, onImpo
         <div className="gt-selbar">
           {selected.size > 1 ? `${selected.size} lignes sélectionnées` : '1 ligne sélectionnée'}
           <span className="gt-grow" />
-          <button type="button" className="ui-btn ui-btn-s gt-btn-d" onClick={() => deleteRows([...selected])}>
+          <Button small variant="danger" onClick={() => deleteRows([...selected])}>
             Supprimer
-          </button>
-          <button type="button" className="ui-btn ui-btn-s" onClick={() => setSelected(new Set())}>
+          </Button>
+          <Button small onClick={() => setSelected(new Set())}>
             Annuler
-          </button>
+          </Button>
         </div>
       )}
 
@@ -379,10 +382,9 @@ export function TableBlock({ table: initial, context, wide, onToggleWide, onImpo
         </div>
         <div className="gt-foot">
           {canWrite ? (
-            <button type="button" className="ui-btn ui-btn-s gm-ghost" onClick={addRow}>
-              <Glyph d="M12 5v14M5 12h14" size={16} />
+            <Button small variant="ghost" icon="plus" onClick={addRow}>
               Ajouter une ligne
-            </button>
+            </Button>
           ) : (
             <span />
           )}
@@ -442,12 +444,12 @@ function HeadForm({ table, onSave, onCancel }: { table: Table; onSave: (title: s
         onChange={(event) => setDescription(event.target.value)}
       />
       <div className="gt-headform-b">
-        <button type="submit" className="ui-btn ui-btn-p ui-btn-s">
+        <Button type="submit" small variant="primary">
           Enregistrer
-        </button>
-        <button type="button" className="ui-btn ui-btn-s" onClick={onCancel}>
+        </Button>
+        <Button small onClick={onCancel}>
           Annuler
-        </button>
+        </Button>
       </div>
     </form>
   )

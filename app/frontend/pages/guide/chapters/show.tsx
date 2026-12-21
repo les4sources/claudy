@@ -3,7 +3,7 @@
 // `Guide::ChaptersController#show`, données de `Guide::SectionProps`.
 // Maquette des tableaux : https://claude.ai/artifact/5VU9YN8rRzH6Wi31teo23U
 import { Head } from '@inertiajs/react'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useState } from 'react'
 
 import { api } from '../../../components/guide_tables/api'
 import { Glyph } from '../../../components/guide_tables/Glyph'
@@ -11,7 +11,7 @@ import { ImportDialog } from '../../../components/guide_tables/ImportDialog'
 import { NewTableDialog } from '../../../components/guide_tables/NewTableDialog'
 import { TableBlock } from '../../../components/guide_tables/TableBlock'
 import type { GuidePageLink, Person, Table, TableContext } from '../../../components/guide_tables/types'
-import { Avatar, type AvatarPerson } from '../../../components/ui'
+import { Avatar, type AvatarPerson, Button, Toast } from '../../../components/ui'
 
 type Chapter = {
   id: number
@@ -36,7 +36,7 @@ export type Props = {
   urls: { root: string; editSection: string; newPage: string; reorderPages: string; createTable: string; preview: string }
 }
 
-type Toast = { id: number; message: string; undo?: () => void }
+type Message = { id: number; message: string; undo?: () => void }
 
 export default function Show({ section, chapters, otherSections, tables: initialTables, people, guidePages, canWrite, urls }: Props) {
   const [tables, setTables] = useState(initialTables)
@@ -44,15 +44,11 @@ export default function Show({ section, chapters, otherSections, tables: initial
   const [pages, setPages] = useState(guidePages)
   const [wide, setWide] = useState(false)
   const [dialog, setDialog] = useState<null | { kind: 'new' } | { kind: 'import'; target: Table | null }>(null)
-  const [toast, setToast] = useState<Toast | null>(null)
-  const timer = useRef<number | undefined>(undefined)
+  const [toast, setToast] = useState<Message | null>(null)
 
   const notify = useCallback((message: string, undo?: () => void) => {
-    window.clearTimeout(timer.current)
     setToast({ id: Date.now(), message, undo })
-    timer.current = window.setTimeout(() => setToast(null), undo ? 8000 : 5000)
   }, [])
-  useEffect(() => () => window.clearTimeout(timer.current), [])
 
   const createPage = useCallback(
     async (title: string) => {
@@ -90,24 +86,21 @@ export default function Show({ section, chapters, otherSections, tables: initial
               Le Guide des 4 Sources
             </a>
           </p>
-          <h1 className="ui-h1">{section.title}</h1>
+          <h1 className="ui-h1 ui-h1-keep">{section.title}</h1>
           {section.description && <p className="ui-gd-intro">{section.description}</p>}
           {section.readers && <p className="ui-muted ui-small">{section.readers}</p>}
         </div>
         {canWrite && (
           <div className="ui-actions">
-            <a className="ui-btn" href={urls.editSection}>
-              <Glyph d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z" size={16} />
+            <Button icon="pencil" href={urls.editSection}>
               Modifier la section
-            </a>
-            <a className="ui-btn" href={urls.newPage}>
-              <Glyph d="M12 5v14M5 12h14" size={16} />
+            </Button>
+            <Button icon="plus" href={urls.newPage}>
               Ajouter un chapitre
-            </a>
-            <button type="button" className="ui-btn ui-btn-p" onClick={() => setDialog({ kind: 'new' })}>
-              <Glyph d="M3 3h18v18H3zM3 9h18M3 15h18M9 3v18" size={16} />
+            </Button>
+            <Button variant="primary" icon={<Glyph d="M3 3h18v18H3zM3 9h18M3 15h18M9 3v18" size={18} />} onClick={() => setDialog({ kind: 'new' })}>
               Ajouter un tableau
-            </button>
+            </Button>
           </div>
         )}
       </header>
@@ -326,23 +319,7 @@ export default function Show({ section, chapters, otherSections, tables: initial
         />
       )}
 
-      {toast && (
-        <div className="gt-toast" role="status" key={toast.id}>
-          {toast.message}
-          {toast.undo && (
-            <button
-              type="button"
-              className="gt-toast-b"
-              onClick={() => {
-                toast.undo?.()
-                setToast(null)
-              }}
-            >
-              Annuler
-            </button>
-          )}
-        </div>
-      )}
+      <Toast key={toast?.id} message={toast?.message ?? null} onUndo={toast?.undo} onClose={() => setToast(null)} duration={toast?.undo ? 8000 : 5000} />
     </>
   )
 }

@@ -128,7 +128,10 @@ body.ui-v2-map .ui-main { height: 100dvh; }
      infobulles (z 60, à l'intérieur) passaient sous les rubans de l'agenda. */
   z-index: 30;
 }
-.ui-side :focus-visible { outline-color: var(--ui-yellow); }
+/* Avec `body.ui-v2`, sinon l'anneau teal de la page l'emporte : invisible ici. */
+body.ui-v2 :is(.ui-side, .ui-toast) :focus-visible { outline-color: var(--ui-yellow); }
+/* Sur blanc ou jaune, l'anneau redevient teal. */
+body.ui-v2 .ui-side .ui-me-menu :focus-visible { outline-color: var(--ui-teal); }
 .ui-brand { display: flex; align-items: center; gap: 11px; padding: 4px 10px 2px; color: #fff; text-decoration: none; }
 .ui-brand:hover { color: #fff; }
 .ui-brand-mark { width: 30px; height: auto; flex: none; }
@@ -275,6 +278,8 @@ body.ui-v2-map .ui-main { height: 100dvh; }
 }
 .ui-ibtn:hover { background: rgba(34, 66, 70, .07); }
 .ui-ibtn-o { border-color: var(--ui-control); background: #fff; }
+.ui-ibtn-s { width: 36px; height: 36px; }
+.ui-ibtn:disabled { opacity: .4; cursor: not-allowed; }
 
 .ui-card { background: #fff; border: 1.5px solid var(--ui-line); border-radius: 18px; }
 .ui-card-h { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 20px 10px; }
@@ -469,9 +474,13 @@ a.ui-row:hover .ui-row-t, a.ui-row-t:hover { text-decoration: underline; text-de
 .ui-link-danger:hover { text-decoration: underline; text-underline-offset: 3px; }
 
 /* Onglets segmentés (En cours | Terminés) */
-.ui-seg { display: inline-flex; gap: 4px; padding: 4px; border-radius: 999px; background: #fff; border: 1.5px solid var(--ui-line); }
+/* Trop de pastilles pour l'écran : la rangée défile de côté, sans barre. */
+.ui-seg { position: relative; display: inline-flex; max-width: 100%; overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; gap: 4px; padding: 4px; border-radius: 999px; background: #fff; border: 1.5px solid var(--ui-line); }
+.ui-seg::-webkit-scrollbar { display: none; }
+body.ui-v2 .ui-seg-i:focus-visible { outline-offset: -3px; }
+body.ui-v2 .ui-seg-i[aria-current="page"]:focus-visible { outline-color: var(--ui-yellow); }
 .ui-seg-i {
-  display: inline-flex; align-items: center; gap: 8px; min-height: 38px; padding: 0 16px; border-radius: 999px;
+  flex: none; white-space: nowrap; display: inline-flex; align-items: center; gap: 8px; min-height: 38px; padding: 0 16px; border-radius: 999px;
   color: var(--ui-ink2); font-weight: 600; font-size: 14px; text-decoration: none;
 }
 .ui-seg-i:hover { background: var(--ui-surface); color: var(--ui-ink); }
@@ -890,6 +899,9 @@ a.ui-rib-ok:is(.ui-rib-k-activity, .ui-rib-k-meal):hover { color: var(--ui-ink);
    il reste visible sur téléphone. */
 @media (max-width: 760px) {
   .ui-phead .ui-h1.ui-h1-keep { display: block; font-size: 27px; }
+  /* Écrans React : le titre répète la barre du haut, il ne reste que pour les
+     lecteurs d'écran. */
+  .ui-phead .ui-h1.is-repeated { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
   .ui-title-row:has(> .ui-h1:not(.ui-h1-keep)) { display: none; }
   /* Sur téléphone, ce qui est confié à la personne passe avant la liste. */
   .ui-split-mine > aside { order: -1; }
@@ -1511,7 +1523,17 @@ a.ui-kt-who:hover { text-decoration: underline; text-decoration-color: var(--ui-
 .ui-form { display: flex; flex-direction: column; gap: 16px; }
 .ui-form-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; }
 .ui-form-act { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
-.ui-btn:disabled { opacity: .55; cursor: progress; }
+.ui-btn:disabled { opacity: .55; cursor: not-allowed; }
+/* Envoi en cours : la couleur reste, le rond prend la place du pictogramme, ou
+   du texte s'il n'y en a pas (`is-covered`) ; la largeur ne bouge pas. */
+.ui-btn[aria-busy="true"] { position: relative; cursor: progress; }
+.ui-spin { width: 16px; height: 16px; flex: none; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; }
+.ui-btn.is-covered .ui-spin { position: absolute; inset: 0; margin: auto; }
+.ui-btn.is-covered .ui-btn-l { opacity: 0; }
+@media (prefers-reduced-motion: no-preference) {
+  .ui-spin { animation: ui-spin .8s linear infinite; }
+}
+@keyframes ui-spin { to { transform: rotate(1turn); } }
 .ui-btn-danger { background: var(--ui-red-ink); border-color: var(--ui-red-ink); color: #fff; }
 .ui-btn-danger:hover { background: #9c2f21; color: #fff; }
 
@@ -1530,6 +1552,7 @@ a.ui-kt-who:hover { text-decoration: underline; text-decoration-color: var(--ui-
 /* Fenêtres : panneau à droite (`drawer`) ou fenêtre centrée (`modal`). */
 dialog.ui-dlg { padding: 0; border: 0; color: var(--ui-ink); background: #fff; font-family: var(--ui-f-ui); overscroll-behavior: contain; }
 dialog.ui-dlg::backdrop { background: rgba(24, 47, 50, .38); }
+dialog.ui-dlg-modal.is-wide { width: min(860px, calc(100vw - 32px)); }
 dialog.ui-dlg-modal { width: min(560px, calc(100vw - 32px)); max-height: calc(100dvh - 48px); border-radius: 20px; box-shadow: 0 24px 60px -24px rgba(24, 47, 50, .5); }
 dialog.ui-dlg-drawer {
   position: fixed; inset: 0 0 0 auto; margin: 0 !important; width: min(640px, 100vw); max-width: 100vw; height: 100dvh; max-height: 100dvh;
@@ -1544,15 +1567,32 @@ dialog.ui-dlg-drawer .ui-dlg-in { height: 100%; }
 .ui-dlg-t { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .ui-dlg-t .ui-over { margin: 0; }
 .ui-dlg-title { margin: 0; font-family: var(--ui-f-d); font-weight: 700; font-size: 24px; line-height: 1.2; color: var(--ui-ink); }
-.ui-dlg-h .ui-ibtn { margin: -6px -10px 0 0; }
+.ui-dlg-tools { display: flex; align-items: center; gap: 2px; margin: -6px -10px 0 0; }
 .ui-dlg-b { flex: 1; padding: 18px 24px; overflow-y: auto; font-size: 15px; line-height: 1.5; }
-.ui-dlg-f { display: flex; flex-wrap: wrap; gap: 10px; padding: 14px 24px 18px; border-top: 1.5px solid var(--ui-line-soft); background: var(--ui-paper-2); }
+.ui-dlg-f { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 14px 24px 18px; border-top: 1.5px solid var(--ui-line-soft); background: var(--ui-paper-2); }
+.ui-dlg-leave { background: var(--ui-yellow-tint); }
+.ui-dlg-leave p { flex: 1 1 100%; margin: 0; font: 600 14.5px/1.4 var(--ui-f-ui); color: var(--ui-ink); }
+/* Une vue plein écran (mode réunion). */
+dialog.ui-full { width: 100vw; max-width: none; height: 100dvh; max-height: none; margin: 0; padding: 0; border: 0; overscroll-behavior: contain; }
+
+/* Menu « ⋯ » : posé en `fixed` par `Menu`, entrées `.gm-menu-i`. */
+.ui-menu-list {
+  position: fixed; z-index: 75; width: max-content; min-width: min(220px, calc(100vw - 16px)); max-width: min(340px, calc(100vw - 16px)); padding: 6px; overflow-y: auto; overscroll-behavior: contain;
+  background: #fff; border: 1.5px solid var(--ui-line); border-radius: 14px; box-shadow: 0 14px 32px -14px rgba(24, 47, 50, .35);
+  display: flex; flex-direction: column; font-family: var(--ui-f-ui); color: var(--ui-ink);
+}
+.ui-menu-list > * { flex: none; }
+.ui-menu-list .gm-menu-i { gap: 10px; min-height: 40px; padding-block: 6px; text-decoration: none; }
+.ui-menu-list .gm-menu-i:focus { background: var(--ui-surface); outline: 2px solid var(--ui-teal); outline-offset: -2px; }
+.ui-menu-list .gm-menu-i[aria-disabled="true"] { color: var(--ui-ink3); cursor: not-allowed; }
 @media (max-width: 760px) {
+  .ui-menu-list .gm-menu-i { min-height: 44px; }
+  dialog.ui-dlg-modal.is-wide,
   dialog.ui-dlg-modal { width: 100vw; max-width: 100vw; margin: auto 0 0; border-radius: 20px 20px 0 0; }
   .ui-dlg-f > .ui-btn { flex: 1; }
 }
 
-/* Tableaux : une carte par ligne sous `md` (finance_tables.css, data-stacked-table). */
+/* Tableaux : une carte par ligne sous `md` (plus bas). */
 .ui-table-wrap { overflow-x: auto; }
 .ui-table { width: 100%; border-collapse: separate; border-spacing: 0; font: 500 14.5px/1.35 var(--ui-f-ui); color: var(--ui-ink); }
 .ui-table th { padding: 10px 12px; text-align: left; font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--ui-ink3); border-bottom: 1.5px solid var(--ui-line); white-space: nowrap; }
@@ -1560,6 +1600,7 @@ dialog.ui-dlg-drawer .ui-dlg-in { height: 100%; }
 .ui-table tbody tr:hover td { background: var(--ui-paper-2); }
 .ui-table .is-num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .ui-table tfoot td { font-weight: 700; border-bottom: 0; }
+.ui-table tr.is-muted td { color: var(--ui-ink3); }
 /* La première colonne reste visible quand le tableau défile de côté (Michael,
    2026-12-21) ; un trait et une ombre l'en détachent dès qu'on a défilé.
    `border-collapse: separate` : sinon ses bordures défileraient sans elle. */
@@ -1573,10 +1614,44 @@ dialog.ui-dlg-drawer .ui-dlg-in { height: 100%; }
   from { box-shadow: 1.5px 0 0 transparent, 8px 0 10px -8px transparent; }
   to { box-shadow: 1.5px 0 0 var(--ui-line), 8px 0 10px -8px rgb(34 66 70 / .28); }
 }
-@media (max-width: 767px) { .ui-table tfoot td:empty { display: none; } }
+@media (min-width: 768px) { .ui-table-sort { display: none; } }
+/* Sur téléphone, une carte compacte par ligne : titre, chiffre et menu sur la
+   première, le reste à la suite (`Column.mobile`). */
+@media (max-width: 767px) {
+  .ui-table-wrap { overflow-x: visible; }
+  .ui-table-sort { display: flex; align-items: flex-end; gap: 10px; margin-bottom: 14px; }
+  .ui-table-sort > .ui-field { flex: 1; }
+  .ui-table, .ui-table :is(tbody, tfoot) { display: block; }
+  .ui-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .ui-table tr { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; padding: 12px 0; border-bottom: 1.5px solid var(--ui-line-soft); }
+  .ui-table tbody:last-child > tr:last-child, .ui-table tfoot > tr:last-child { border-bottom: 0; }
+  /* Le retour à la ligne entre la première rangée et le reste. */
+  .ui-table tr::after { content: ""; order: 4; flex: 0 0 100%; height: 0; margin-top: -4px; }
+  .ui-table td { display: block; padding: 0; border: 0; order: 5; min-width: 0; font-size: 13.5px; color: var(--ui-ink2); }
+  .ui-table tbody tr:hover td { background: none; }
+  .ui-table .is-num { text-align: left; }
+  .ui-table td[data-label]::before { content: attr(data-label) " "; margin-right: 3px; color: var(--ui-ink3); font-weight: 500; }
+  .ui-table .is-title { order: 1; flex: 1 1 0; font-size: 15px; font-weight: 700; color: var(--ui-ink); }
+  .ui-table .is-aside { order: 2; font-size: 15px; font-weight: 700; color: var(--ui-ink); }
+  .ui-table tbody .is-aside::before { content: none; }
+  .ui-table .is-actions { order: 3; margin: -8px -8px -8px -6px; }
+  .ui-table :is(.is-hide, td:empty) { display: none; }
+  .ui-table .ui-table-more { padding-top: 0; }
+  .ui-table .ui-table-more td { flex: 1 1 100%; order: 1; }
+  .ui-table tfoot tr { padding-top: 16px; }
+  .ui-table tfoot .is-title { flex-basis: 100%; }
+  .ui-table tfoot td { order: 5; }
+}
+.ui-table .ui-table-more > td { background: var(--ui-paper-2); }
 
 /* Messages flash des écrans React (`Flash`). */
 .ui-flash-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 20px; }
+/* Collé en haut de l'écran (sous la barre du téléphone), ou dans la fenêtre
+   ouverte : le retour d'un geste se voit d'où qu'on l'ait fait. */
+.ui-flash-list.is-stuck { position: sticky; top: 12px; z-index: 19; }
+.ui-flash-list.is-over { position: fixed; z-index: 85; top: 16px; left: 50%; width: min(560px, calc(100vw - 32px)); margin: 0; transform: translateX(-50%); }
+:is(.is-stuck, .is-over) > .ui-flash { box-shadow: 0 10px 24px -12px rgba(24, 47, 50, .4); }
+@media (max-width: 760px) { .ui-flash-list.is-stuck { top: calc(env(safe-area-inset-top) + 72px); } }
 .ui-flash { display: flex; align-items: center; gap: 10px; padding: 6px 6px 6px 14px; border-radius: 14px; font: 500 14.5px/1.4 var(--ui-f-ui); }
 .ui-flash p { flex: 1; margin: 0; }
 .ui-flash-ico { width: 14px; height: 14px; flex: none; }
@@ -1723,6 +1798,8 @@ dialog.ui-dlg-drawer .ui-dlg-in { height: 100%; }
 @media (max-width: 760px) {
   .ui-toast { bottom: calc(var(--ui-tab-h) + 12px); }
 }
+/* Dans une fenêtre, au-dessus de son pied : jamais sur « Enregistrer ». */
+.ui-v2 dialog .ui-toast { bottom: 116px; }
 
 /* Encarts. */
 .ui-notice { display: flex; align-items: flex-start; gap: 12px; padding: 14px 16px; border-radius: 14px; font: 500 14.5px/1.5 var(--ui-f-ui); }
@@ -1736,7 +1813,8 @@ dialog.ui-dlg-drawer .ui-dlg-in { height: 100%; }
 .ui-notice-ok { background: var(--ui-green-tint); color: var(--ui-green-ink); }
 .ui-notice-todo { background: var(--ui-yellow-tint); color: var(--ui-warn-ink); }
 .ui-notice-no { background: var(--ui-red-tint); color: var(--ui-red-ink); }
-.ui-notice .ui-btn { background: #fff; }
+/* Le contour garde un fond blanc sur la teinte ; teal, rouge et discret restent eux-mêmes. */
+.ui-notice .ui-btn:not(.ui-btn-p, .ui-btn-danger, .ui-btn-g) { background: #fff; }
 
 /* Chargement. */
 .ui-skel { display: flex; flex-direction: column; gap: 10px; padding: 6px 0; }
@@ -1774,6 +1852,9 @@ dialog.ui-dlg-drawer .ui-dlg-in { height: 100%; }
   .ui-fsec { grid-template-columns: minmax(0, 1fr); }
 }
 .ui-ferrs { padding: 14px 16px; border-radius: 14px; background: var(--ui-red-tint); color: var(--ui-red-ink); font: 500 14.5px/1.5 var(--ui-f-ui); }
+.ui-ferrs { scroll-margin-top: 88px; }
+.ui-ferrs a { color: inherit; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+.ui-ferrs a:hover { text-decoration-thickness: 2px; }
 .ui-ferrs-t { margin: 0 0 4px; font-weight: 700; }
 .ui-ferrs ul { margin: 0; padding-left: 18px; list-style: disc; }
 

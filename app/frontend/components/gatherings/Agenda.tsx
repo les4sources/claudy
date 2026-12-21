@@ -5,7 +5,7 @@
 import { router } from '@inertiajs/react'
 import { useState, type FormEvent } from 'react'
 
-import { RichTextView } from '../ui'
+import { Button, RichTextView } from '../ui'
 import { AgendaPoint, type PointContext } from './AgendaPoint'
 import { reorderIds } from './progress'
 import type { AgendaList, PageProps } from './types'
@@ -72,12 +72,12 @@ function AddPointForm({ url, list, onDone }: { url: string; list: AgendaList; on
         onChange={(event) => setTitle(event.target.value)}
         placeholder={`Un point en ${list.label.toLowerCase()}…`}
       />
-      <button className="ui-btn ui-btn-s ui-btn-p" type="submit">
+      <Button small variant="primary" type="submit">
         Ajouter
-      </button>
-      <button className="ui-btn ui-btn-s gm-ghost" type="button" onClick={onDone}>
+      </Button>
+      <Button small variant="ghost" onClick={onDone}>
         Fermer
-      </button>
+      </Button>
     </form>
   )
 }
@@ -130,9 +130,9 @@ export function Agenda({ props, context }: { props: PageProps; context: PointCon
                   <span className="gm-num is-empty">{number}</span>
                   <span className="gm-empty-t">{list.label}</span>
                   <span className="gm-muted">· aucun point</span>
-                  <button type="button" className="ui-btn ui-btn-s gm-ghost gm-push" onClick={() => setAdding(list.key)}>
+                  <Button small variant="ghost" className="gm-push" onClick={() => setAdding(list.key)}>
                     + Ajouter un point
-                  </button>
+                  </Button>
                 </>
               )}
             </div>
@@ -148,9 +148,9 @@ export function Agenda({ props, context }: { props: PageProps; context: PointCon
                 </h2>
                 <span className="gm-muted">{list.hint}</span>
               </div>
-              <button type="button" className="ui-btn ui-btn-s gm-ghost" onClick={() => setAdding(list.key)}>
+              <Button small variant="ghost" onClick={() => setAdding(list.key)}>
                 + Ajouter un point
-              </button>
+              </Button>
             </header>
             <ul className="gm-points">
               {list.items.map((point, index) => (

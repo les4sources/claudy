@@ -6,8 +6,8 @@
 // notes partagées, compte-rendu, discussion), rail des actions et décisions,
 // et le mode réunion : un point à la fois. Les sections suivent les options du
 // type de rassemblement (`Gathering#shows?`).
-import { Head, usePage } from '@inertiajs/react'
-import { useEffect, useRef, useState } from 'react'
+import { Head } from '@inertiajs/react'
+import { useState } from 'react'
 
 import { Agenda, ProgressBar } from '../../components/gatherings/Agenda'
 import { MeetingMode } from '../../components/gatherings/MeetingMode'
@@ -15,7 +15,7 @@ import { agendaPhrase, meetingLabel, resumeIndex } from '../../components/gather
 import { Rail } from '../../components/gatherings/Rail'
 import type { PageProps } from '../../components/gatherings/types'
 import { Discussion, Report, SharedNotes } from '../../components/gatherings/Writing'
-import { Icon, Status } from '../../components/ui'
+import { Button, Status } from '../../components/ui'
 
 export type { PageProps as Props } from '../../components/gatherings/types'
 
@@ -38,7 +38,6 @@ export default function Show(props: PageProps) {
   return (
     <>
       <Head title={gathering.title} />
-      <FlashToast />
 
       <nav className="gm-crumbs" aria-label="Fil d’Ariane">
         <a href={urls.index}>Rassemblements</a>
@@ -51,31 +50,29 @@ export default function Show(props: PageProps) {
             <Status kind={gathering.status.kind} label={gathering.status.label} />
             {gathering.teams.length === 0 && <span className="gm-muted gm-small">Transversal · tout le collectif</span>}
           </div>
-          <h1 className="ui-h1">{gathering.title}</h1>
+          <h1 className="ui-h1 ui-h1-keep">{gathering.title}</h1>
           <p className="ui-phrase gm-phrase">
             {gathering.when}.{' '}
             {options.agenda && <mark className="gm-mark">{agendaPhrase(lists, gathering.status.kind)}</mark>}
           </p>
         </div>
         <div className="ui-actions gm-head-act">
-          <a className="ui-btn gm-ghost" href={urls.agenda}>
-            <Icon name="calendar" size={18} />
+          <Button variant="ghost" icon="calendar" href={urls.agenda}>
             Agenda
-          </a>
-          <a className="ui-btn" href={urls.edit}>
-            Modifier
-          </a>
+          </Button>
+          <Button href={urls.edit}>Modifier</Button>
           {options.agenda && pointCount > 0 && (
-            <button
-              type="button"
-              className={`ui-btn${gathering.status.kind === 'ok' ? '' : ' ui-btn-p'}`}
+            <Button
+              variant={gathering.status.kind === 'ok' ? 'secondary' : 'primary'}
+              icon={
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                  <path d="M7 4v16l13-8z" />
+                </svg>
+              }
               onClick={() => setMeeting(true)}
             >
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                <path d="M7 4v16l13-8z" />
-              </svg>
               {meetingLabel(lists, gathering.status.kind)}
-            </button>
+            </Button>
           )}
         </div>
       </header>
@@ -137,32 +134,5 @@ export default function Show(props: PageProps) {
 
       {meeting && <MeetingMode props={props} start={resumeIndex(lists)} onClose={() => setMeeting(false)} />}
     </>
-  )
-}
-
-// Le message d'un geste (« Point ajouté », une erreur) qui revient d'une
-// redirection Inertia. Au premier chargement, le layout l'affiche déjà.
-function FlashToast() {
-  const { flash } = usePage()
-  const first = useRef(true)
-  const [message, setMessage] = useState<{ text: string; alert: boolean } | null>(null)
-
-  useEffect(() => {
-    if (first.current) {
-      first.current = false
-      return
-    }
-    const text = flash?.alert ?? flash?.notice
-    if (!text) return
-    setMessage({ text, alert: Boolean(flash?.alert) })
-    const timer = window.setTimeout(() => setMessage(null), 4000)
-    return () => window.clearTimeout(timer)
-  }, [flash])
-
-  if (!message) return null
-  return (
-    <div className={`gm-toast${message.alert ? ' is-alert' : ''}`} role={message.alert ? 'alert' : 'status'}>
-      {message.text}
-    </div>
   )
 }

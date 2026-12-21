@@ -14,8 +14,6 @@
 .gt-link-danger { color: var(--ui-red-ink); text-decoration-color: currentColor; align-self: flex-start; font-size: 14px; }
 .gt-error { margin: 0; padding: 10px 14px; border-radius: 12px; background: var(--ui-red-tint); color: var(--ui-red-ink); font-size: 14px; font-weight: 600; }
 .gt-full { width: 100%; }
-.ui-btn.gt-btn-d { background: var(--ui-red-ink); border-color: var(--ui-red-ink); color: #fff; }
-.ui-btn.gt-btn-d:hover { background: #9c2f22; }
 
 /* Plein écran : le tableau prend la largeur du menu. */
 .ui-gd-layout.gt-wide { grid-template-columns: minmax(0, 1fr); }
@@ -29,7 +27,6 @@
 .gt-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 0; font-size: 13px; color: var(--ui-ink3); }
 .gt-meta b { color: var(--ui-ink); }
 .gt-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.gt-confirm-inline { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; }
 .gt-headform { display: flex; flex-direction: column; gap: 8px; max-width: 640px; }
 .gt-title-in { font: 700 22px var(--ui-f-d); }
 .gt-desc-in { min-height: 76px; resize: vertical; }
@@ -118,15 +115,8 @@ span.gt-cell { cursor: default; }
 .gt-confirm-b { display: flex; gap: 8px; }
 
 /* --- Fiche d'une ligne ---------------------------------------------------- */
-.gt-scrim { position: fixed; inset: 0; z-index: 40; border: 0; background: rgba(24, 47, 50, .28); cursor: default; }
-.gt-drawer { position: fixed; top: 0; right: 0; bottom: 0; z-index: 41; display: flex; flex-direction: column; width: min(540px, 100vw); background: var(--ui-paper); box-shadow: -12px 0 40px rgba(24, 47, 50, .2); }
-.gt-drawer-bar { display: flex; align-items: center; gap: 4px; padding: 12px 14px 12px 24px; border-bottom: 1.5px solid var(--ui-line); background: #fff; }
-.gt-drawer-pos { flex: 1; font-size: 12.5px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--ui-ink3); }
-.gt-drawer-bar .gm-ib:disabled { opacity: .35; cursor: default; }
-.gt-drawer-body { flex: 1; overflow: auto; display: flex; flex-direction: column; gap: 18px; padding: 22px 24px 40px; }
-.gt-drawer-h { display: flex; flex-direction: column; gap: 6px; }
-.gt-drawer-h p { margin: 0; }
-.gt-drawer-t { margin: 0; font: 700 26px/1.2 var(--ui-f-d); }
+.gt-drawer-pos { margin-right: 4px; white-space: nowrap; font-size: 13px; font-weight: 600; color: var(--ui-ink3); font-variant-numeric: tabular-nums; }
+.gt-drawer-body { display: flex; flex-direction: column; gap: 18px; padding-bottom: 22px; }
 .gt-fl { display: flex; flex-direction: column; gap: 6px; }
 .gt-fl-l { display: flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 700; color: var(--ui-ink2); }
 .gt-fread { margin: 0; font-size: 15px; white-space: pre-line; }
@@ -152,13 +142,9 @@ span.gt-cell { cursor: default; }
 .gt-comment-new { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
 
 /* --- Ajouter, importer ----------------------------------------------------- */
-.gt-modal-wrap { position: fixed; inset: 0; z-index: 50; display: flex; align-items: flex-start; justify-content: center; padding: 6vh 16px 16px; }
-.gt-modal { position: relative; z-index: 51; display: flex; flex-direction: column; width: min(560px, 100%); max-height: 88vh; background: var(--ui-paper); border-radius: 20px; box-shadow: 0 24px 60px rgba(24, 47, 50, .3); }
-.gt-modal.is-wide { width: min(860px, 100%); }
-.gt-modal-h { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 16px 12px 24px; border-bottom: 1.5px solid var(--ui-line); }
-.gt-modal-t { margin: 0; font: 700 22px/1.2 var(--ui-f-d); }
-.gt-modal-b { display: flex; flex-direction: column; gap: 16px; padding: 20px 24px 24px; overflow: auto; }
-.gt-modal-f { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 24px; border-top: 1.5px solid var(--ui-line); background: #fff; border-radius: 0 0 20px 20px; }
+.gt-modal-b { display: flex; flex-direction: column; gap: 16px; }
+/* Le pied de l'import reste en vue pendant qu'on règle les colonnes. */
+.gt-modal-f { position: sticky; bottom: -18px; display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 18px -24px -18px; padding: 14px 24px; border-top: 1.5px solid var(--ui-line-soft); background: var(--ui-paper-2); }
 .gt-choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
 .gt-choice { all: unset; box-sizing: border-box; display: flex; flex-direction: column; gap: 6px; padding: 16px; border-radius: 16px; border: 1.5px solid var(--ui-line); background: #fff; cursor: pointer; font-size: 13.5px; color: var(--ui-ink2); line-height: 1.45; }
 .gt-choice b { font-size: 16px; color: var(--ui-ink); }
@@ -171,8 +157,6 @@ span.gt-cell { cursor: default; }
 .gt-step { display: flex; flex-direction: column; gap: 8px; }
 .gt-step-l { font-size: 12.5px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--ui-ink3); }
 .gt-stepper { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: 14px; }
-.gt-stepper .gm-ib { border: 1.5px solid var(--ui-line); background: #fff; font-size: 18px; font-weight: 700; }
-.gt-stepper .gm-ib:disabled { opacity: .4; }
 .gt-pills { display: flex; flex-wrap: wrap; gap: 6px; }
 .gt-icols { display: grid; grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); gap: 6px; margin: 0; padding: 0; list-style: none; }
 .gt-icol { display: flex; align-items: center; gap: 8px; padding: 6px 6px 6px 12px; border-radius: 12px; background: #fff; border: 1.5px solid var(--ui-line); }
@@ -186,5 +170,3 @@ span.gt-cell { cursor: default; }
 /* --- Menu de droite, message --------------------------------------------- */
 .gt-menu-t { flex-direction: column; gap: 1px; }
 .gt-menu-add { all: unset; display: inline-flex; align-items: center; gap: 6px; margin: 8px 6px 0; font-size: 13.5px; font-weight: 600; color: var(--ui-green-ink); cursor: pointer; }
-.gt-toast { position: fixed; left: 50%; bottom: 24px; z-index: 70; transform: translateX(-50%); display: flex; align-items: center; gap: 14px; padding: 12px 12px 12px 18px; border-radius: 14px; background: var(--ui-teal-deep); color: #fff; font-size: 14px; font-weight: 600; box-shadow: 0 12px 30px rgba(24, 47, 50, .35); }
-.gt-toast-b { all: unset; cursor: pointer; padding: 6px 12px; border-radius: 999px; background: var(--ui-yellow); color: var(--ui-teal); font-weight: 700; }
