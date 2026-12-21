@@ -1,16 +1,21 @@
 // Montants tapés à la main dans les écrans React : « 12,50 », « 12.5 »,
-// « 1 200 », « 1.200,50 », « -3 ». Rails stocke des centimes.
+// « 1 200 », « 1.200 », « 1.200,50 », « -3 ». Rails stocke des centimes.
 
 // Le texte en centimes, ou null s'il ne se lit pas comme un montant.
 export function toCents(text: string): number | null {
   let cleaned = text.replace(/[\s\u00a0\u202f€]/g, '')
   if (cleaned === '') return null
-  // « 1.200,50 » : le point sépare les milliers, la virgule les décimales.
-  if (cleaned.includes(',') && cleaned.includes('.')) cleaned = cleaned.replace(/\./g, '')
+  // « 1.200 », « 1.200,50 » : suivi de trois chiffres, le point sépare les
+  // milliers (il y a au plus deux décimales). « 12.50 » reste douze cinquante.
+  if (/^-?[1-9]\d{0,2}(\.\d{3})+(,\d{1,2})?$/.test(cleaned)) cleaned = cleaned.replace(/\./g, '')
   cleaned = cleaned.replace(',', '.')
   if (!/^-?(\d+(\.\d{1,2})?|\.\d{1,2})$/.test(cleaned)) return null
   return Math.round(parseFloat(cleaned) * 100)
 }
+
+// Un montant illisible n'est pas zéro : on le dit, on ne l'envoie pas.
+export const UNREADABLE_AMOUNT = 'Je ne lis pas ce montant. Écris-le comme « 12,50 » ou « 1 200 ».'
+export const isUnreadable = (text: string) => text.trim() !== '' && toCents(text) === null
 
 // Des centimes en texte à taper (« 1250 » → « 12,50 »), pour préremplir un champ.
 export function centsToInput(cents: number | null | undefined): string {

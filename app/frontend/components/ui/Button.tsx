@@ -99,7 +99,8 @@ export function IconButton({
 // Un GESTE : un bouton qui envoie tout de suite (valider, cocher, archiver,
 // supprimer) vers le contrôleur Rails de toujours, qui répond `redirect_to`
 // vers la page. On reste où l'on est (défilement et état gardés). Avec
-// `confirm`, la fenêtre « Tu es sûr·e ? » passe d'abord.
+// `confirm`, la fenêtre « Tu es sûr·e ? » passe d'abord ; elle reste ouverte si
+// la connexion coupe (`Flash` le dit), pour recommencer d'ici.
 // `iconOnly` : le pictogramme seul, dans une ligne serrée ; `children` devient
 // son nom.
 // Remplace `button_to` (+ `turbo_confirm`) et les réponses Turbo Stream.
@@ -118,7 +119,7 @@ export function ActionButton({
   href: string
   method?: Method
   data?: RequestPayload
-  confirm?: { title: string; text?: ReactNode; confirmLabel: string; danger?: boolean }
+  confirm?: { title: string; text?: ReactNode; confirmLabel: string; cancelLabel?: string; danger?: boolean }
   variant?: ButtonVariant
   small?: boolean
   children: ReactNode
@@ -134,11 +135,12 @@ export function ActionButton({
       method,
       data,
       ...keep,
-      onSuccess: () => onDone?.(),
-      onFinish: () => {
-        setBusy(false)
+      onSuccess: () => {
         setAsking(false)
+        onDone?.()
       },
+      onError: () => setAsking(false),
+      onFinish: () => setBusy(false),
     })
   }
 
@@ -158,6 +160,7 @@ export function ActionButton({
           open={asking}
           title={confirm.title}
           confirmLabel={confirm.confirmLabel}
+          cancelLabel={confirm.cancelLabel}
           danger={confirm.danger}
           busy={busy}
           onConfirm={send}

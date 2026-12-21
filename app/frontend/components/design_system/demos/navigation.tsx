@@ -1,9 +1,8 @@
-import { router } from '@inertiajs/react'
 import { useState } from 'react'
 
 import { ActiveFilters, ChipFilter, Empty, FilterBar, Money, Row, Rows, SearchFilter, Segmented, Status, Thread, type Comment } from '../../ui'
 import { fold } from '../../../utils/fold'
-import { keep } from '../../../utils/visits'
+import { sendVisit } from '../../../utils/visits'
 import { COMMENTS, PEOPLE, STAY_STATUS, STAY_TYPES, STAYS, type StayRow } from '../fixtures'
 import { dsHref } from '../href'
 import { Rules, Specimen } from '../Specimen'
@@ -80,20 +79,12 @@ export function FiltersDemo({ props }: { props: DsProps }) {
 export function ThreadDemo({ props }: { props: DsProps }) {
   const [comments, setComments] = useState<Comment[]>(COMMENTS)
   const send = (html: string) =>
-    new Promise<void>((resolve) => {
-      router.post(props.urls.geste, { back: 'discussion', label: 'Message envoyé', kind: 'info' }, {
-        ...keep,
-        onSuccess: () =>
-          setComments((list) => [
-            ...list,
-            { id: Date.now(), author: PEOPLE[2], at: 'à l’instant', html, mine: true },
-          ]),
-        onFinish: () => resolve(),
-      })
+    sendVisit('post', props.urls.geste, { back: 'discussion', label: 'Message envoyé', kind: 'info' }, {
+      onSuccess: () => setComments((list) => [...list, { id: Date.now(), author: PEOPLE[2], at: 'à l’instant', html, mine: true }]),
     })
   return (
     <>
-      <Specimen title="Fil de discussion" note="Du plus ancien au plus récent ; tes messages en jaune. Écris-en un : il passe par Rails, qui répond comme un vrai écran." code={'<Thread comments={comments} onSend={(html) => …} />'}>
+      <Specimen title="Fil de discussion" note="Du plus ancien au plus récent ; tes messages en jaune. Écris-en un : il passe par Rails, qui répond comme un vrai écran. Si l’envoi échoue, le message reste dans la zone." code={"<Thread comments={comments} onSend={(html) => sendVisit('post', url, { html })} />"}>
         <Thread comments={comments} onSend={send} />
       </Specimen>
       <Specimen title="Sans message, lecture seule">

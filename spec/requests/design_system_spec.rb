@@ -52,6 +52,13 @@ RSpec.describe "Design System", type: :request do
     )
   end
 
+  it "ne prend pas un montant absent pour zéro" do
+    post design_system_try_path, params: { essai: { label: "Buffet", amount_cents: nil } }, headers: inertia_headers
+
+    follow_redirect!(headers: inertia_headers)
+    expect(response.parsed_body["props"]["errors"]).to include("essai.amountCents" => "Donne un montant.")
+  end
+
   it "passe le message flash à la page, sans le rendre une seconde fois en Slim" do
     post design_system_try_path, params: { essai: { label: "Buffet", amount_cents: 1250, account: "601100", date: "2027-01-08" } }
 

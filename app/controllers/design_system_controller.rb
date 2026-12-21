@@ -44,7 +44,11 @@ class DesignSystemController < InertiaController
     attrs = params.fetch(:essai, {}).permit(:label, :amount_cents, :account, :date, :note, :paid)
     errors = {}
     errors["essai.label"] = "Donne un libellé." if attrs[:label].blank?
-    errors["essai.amount_cents"] = "Le montant doit être plus grand que zéro." unless attrs[:amount_cents].to_i.positive?
+    if attrs[:amount_cents].blank?
+      errors["essai.amount_cents"] = "Donne un montant."
+    elsif !attrs[:amount_cents].to_i.positive?
+      errors["essai.amount_cents"] = "Le montant doit être plus grand que zéro."
+    end
     errors["essai.account"] = "Choisis un compte." if attrs[:account].blank?
     errors["essai.date"] = "Choisis une date." if attrs[:date].blank?
 

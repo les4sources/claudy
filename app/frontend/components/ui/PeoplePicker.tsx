@@ -3,6 +3,7 @@ import { useMemo, useState } from 'react'
 import { fold } from '../../utils/fold'
 import { shortName } from '../../utils/short_name'
 import { Avatar, type AvatarPerson } from './Avatar'
+import { useMarkChanged } from './unsaved'
 
 type Pickable = AvatarPerson & { id: number | null }
 
@@ -22,6 +23,7 @@ export function PeoplePicker({
   multiple?: boolean
   label: string
 }) {
+  const markChanged = useMarkChanged()
   const [query, setQuery] = useState('')
   const visible = useMemo(() => {
     const needle = fold(query.trim())
@@ -31,6 +33,7 @@ export function PeoplePicker({
   }, [people, query, selected])
 
   const toggle = (id: number) => {
+    markChanged()
     if (selected.includes(id)) onChange(selected.filter((other) => other !== id))
     else onChange(multiple ? [...selected, id] : [id])
   }

@@ -103,7 +103,7 @@ export function GesturesDemo({ props }: { props: DsProps }) {
               href={props.urls.geste}
               data={{ ...back, label: 'Séjour annulé', kind: 'info' }}
               small
-              confirm={{ title: 'Annuler ce séjour ?', text: 'Le client reçoit un email d’annulation.', confirmLabel: 'Annuler le séjour' }}
+              confirm={{ title: 'Annuler ce séjour ?', text: 'Le client reçoit un email d’annulation.', confirmLabel: 'Annuler le séjour', cancelLabel: 'Garder le séjour' }}
             >
               Annuler le séjour
             </ActionButton>

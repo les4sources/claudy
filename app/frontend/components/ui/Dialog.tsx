@@ -1,6 +1,7 @@
-import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode, type RefObject } from 'react'
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode, type RefObject } from 'react'
 
 import { Button, IconButton } from './Button'
+import { MarkChanged } from './unsaved'
 
 // Fenêtres des écrans React, sur un <dialog> natif (focus piégé, reste de la
 // page inerte et fond grisé fournis par le navigateur) :
@@ -14,8 +15,8 @@ import { Button, IconButton } from './Button'
 // fermeture (Échap, croix, clic sur le fond). Le contenu reste rendu par
 // React : pas de cadre Turbo « modal » ni de `render layout: "modal"`.
 //
-// Une saisie ne se perd pas d'un clic à côté : dès qu'on a tapé dans la
-// fenêtre, Échap, la croix et le clic sur le fond demandent d'abord. La
+// Une saisie ne se perd pas d'un clic à côté : dès qu'on a tapé ou choisi
+// (liste cherchable, personnes) dans la fenêtre, Échap, la croix et le clic sur le fond demandent d'abord. La
 // fenêtre le voit toute seule ; `dirty` le dit à sa place (`form.isDirty`, ou
 // `false` quand tout s'enregistre au fil de l'eau). Les boutons du pied, eux,
 // ferment comme ils l'ont décidé.
@@ -46,6 +47,7 @@ export function Dialog({
   const ref = useRef<HTMLDialogElement>(null)
   const titleId = useId()
   const [typed, setTyped] = useState(false)
+  const markChanged = useCallback(() => setTyped(true), [])
   const [leaving, setLeaving] = useState(false)
   const unmounted = useRef(false)
   useLayoutEffect(() => {
@@ -95,7 +97,9 @@ export function Dialog({
         <div
           className="ui-dlg-in"
           onInput={(event) => {
-            if ((event.target as HTMLInputElement).type !== 'search') setTyped(true)
+            // Chercher n'est pas saisir : dans une liste, seul le choix compte.
+            const field = event.target as HTMLInputElement
+            if (field.type !== 'search' && field.getAttribute('role') !== 'combobox') setTyped(true)
           }}
         >
           <header className="ui-dlg-h">
@@ -110,7 +114,9 @@ export function Dialog({
               <IconButton icon="x" label="Fermer" onClick={askClose} />
             </div>
           </header>
-          <div className="ui-dlg-b">{children}</div>
+          <div className="ui-dlg-b">
+            <MarkChanged value={markChanged}>{children}</MarkChanged>
+          </div>
           {leaving ? (
             <footer className="ui-dlg-f ui-dlg-leave" role="alert">
               <p>Tu as des changements non enregistrés.</p>
@@ -181,12 +187,16 @@ function onEscape(event: KeyboardEvent, act: () => void) {
 
 // « Tu es sûr·e ? » : remplace le `turbo_confirm` (le confirm() natif) des
 // vues Slim, dans le style de la nouvelle interface.
+//
+// Confirmer « Annuler le séjour » à côté d'un bouton « Annuler » ne se lit pas :
+// dans ce cas, dire ce qu'on garde (`cancelLabel="Garder le séjour"`). Sans
+// `cancelLabel`, le second bouton devient « Ne rien changer ».
 export function Confirm({
   open,
   title,
   children,
   confirmLabel,
-  cancelLabel = 'Annuler',
+  cancelLabel = /^annuler/i.test(confirmLabel) ? 'Ne rien changer' : 'Annuler',
   danger = false,
   busy = false,
   onConfirm,
