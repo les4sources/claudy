@@ -87,6 +87,9 @@ Exemple complet à recopier : `ReactExampleController` + `app/frontend/pages/rea
 - **Nouvelle interface seulement.** Un écran React s'affiche toujours dans la
   coquille v2 (barre latérale, palette ⌘K), même pour qui est resté sur
   l'ancienne interface (`InterfaceHelper#new_interface?`).
+- **La fenêtre allumée** (Michael, 2026-12-21) : la fenêtre du logo est le signe de l'interface. Le jaune plein y veut dire « ça attend une réponse » : `PageHeader waiting={['le repas']}` (une vitre par chose, `[]` = rien n'attend, absent = l'écran n'en sait rien), `Card waiting={3}` (la carte s'allume ; `badge` = un simple compte). Quand `waiting` tombe à zéro en place (`preserveState`), la lumière baisse et le bloc dit « Plus rien n’attend » tout seul (`useWentOut`) : rien à coder. Pas de `.ui-hl` dans la phrase d'un écran React. Les vues Slim gardent l'ancien en-tête jusqu'à leur portage.
+- **Huit rôles de texte** (2026-12-21) : `--ui-t-display`, `-large`, `-phrase`, `-head`, `-read`, `-body`, `-small`, `-label`. Jamais de `text-[13px]` ni de `font-size` en px dans un écran ; `.ui-body` et `.ui-small` suffisent presque toujours.
+- **Les quatre familles** (2026-12-21) : séjour, table, activité, argent. `Row` et `Stat` teintent leur pictogramme tout seuls (`components/ui/family.ts`) ; `Badge tone="table"` pour une étiquette. Jamais pour un état (`Status`).
 - **Design system v2** : réutiliser `app/frontend/components/ui` (PageHeader,
   Card, Rows/Row, Status, Icon), qui posent les mêmes classes `.ui-*` que les vues
   Slim. Un nouveau composant commun va là, pas dans une page. Pictogrammes et
@@ -115,6 +118,11 @@ Exemple complet à recopier : `ReactExampleController` + `app/frontend/pages/rea
   (`config.flash_keys`) et s'affichent par `Flash`, posé sur toutes les pages
   par `PageFrame` (`layout` de `createInertiaApp`). La mise en page ne rend pas
   `layouts/components/messages` sur un écran React (sinon en double).
+- **Connexion coupée** : `Flash` le dit tout seul pour toute visite Inertia
+  (« Réessayer » pour une page ; jamais pour un envoi, qui a pu arriver). Ne pas
+  vider un champ ni fermer une fenêtre dans `onFinish`, qui vient aussi après un
+  échec : `onSuccess`, ou `sendVisit` (`utils/visits`) quand un bloc attend la
+  réponse. Un écran qui affiche déjà l'échec rend `false` depuis `onNetworkError`.
 
 ## Le socle commun (`app/frontend/components/ui`)
 
@@ -132,18 +140,18 @@ catalogue. Tout nouveau bloc y entre avec sa page (`catalog.ts`).
 | --- | --- | --- |
 | Choisir dans une liste | `SearchableSelect` (`options` = `select_options(records)` côté Rails) | `<select>` + contrôleur `searchable-select` |
 | Champ texte, date, note | `TextField`, `DateField`, `TextArea` | `f.text_field`, `f.date_field`, `f.text_area` |
-| Montant en euros | `MoneyField` + `toCents()` / `centsToInput()` (`utils/money`) | champs `*_euros` |
+| Montant en euros | `MoneyField` (dit quand il ne lit pas le montant) + `toCents()` / `centsToInput()` ; `null` = illisible, jamais `?? 0` (`utils/money`) | champs `*_euros` |
 | Case à cocher, fichier | `CheckboxField`, `FileField` (un `File` dans `useForm` part en multipart) | `f.check_box`, `file_field_tag` |
 | Pied de formulaire | `FormActions`, classes `.ui-form`, `.ui-form-row` | — |
 | Panneau latéral, fenêtre | `Dialog kind="drawer"` / `kind="modal"` (une saisie en cours est protégée ; `dirty` pour le dire soi-même), `FullScreen` | cadre Turbo `modal`, `render layout: "modal"` |
-| « Tu es sûr·e ? » | `Confirm` | `turbo_confirm` (le `confirm()` du navigateur) |
+| « Tu es sûr·e ? » | `Confirm` (« Annuler le séjour » : `cancelLabel="Garder le séjour"`) | `turbo_confirm` (le `confirm()` du navigateur) |
 | Tableau | `Table` (carte compacte par ligne sous `md`, rangée par `mobile` sur chaque colonne ; `totals`, `detail`) | tableaux + contrôleur `stacked-table` |
 | Pastilles de choix (période, vue, structure) | `Segmented` (liens, l'adresse garde le choix) | `.ui-seg` en Slim, `finance/shared/entity_filter` |
 | Message flash | `Flash` (automatique, collé en haut de l'écran ; un refus reste jusqu'à la croix) | `layouts/components/messages` |
 | Geste sur la page | `router.patch(url, data, keep)` (`utils/visits`) puis `redirect_to` côté Rails | réponse Turbo Stream |
 | Carte, lignes, statut, avatar, menu ⋯, personnes, texte riche | `Card`, `Rows`/`Row`, `Status`, `Avatar`, `Menu`, `PeoplePicker`, `RichTextEditor` | `ui_*` de `InterfaceHelper` |
-| En-tête d'écran | `PageHeader` (`crumbs`, `over`, `procedure`, `phrase`, `actions`) | `layouts/components/page_header` |
-| Formulaire long | `FormSection`, `FormErrors` (l'écran revient au résumé, chaque erreur mène à son champ), `UnsavedGuard` (quitter sans enregistrer) | `finance/shared/form_errors` |
+| En-tête d'écran | `PageHeader` (`crumbs`, `over`, `tags`, `procedure`, `phrase`, `intro`, `waiting`, `actions`) | `layouts/components/page_header` |
+| Formulaire long | `FormSection`, `FormErrors` (l'écran revient au résumé, chaque erreur mène à son champ), `UnsavedGuard` (quitter sans enregistrer, Retour compris) | `finance/shared/form_errors` |
 | Bouton, geste | `Button` (`primary` / `secondary` / `ghost` / `danger`), `loading` pendant un envoi, `IconButton`, `ActionButton` (poste, `confirm` en option, `iconOnly`), `CopyButton` | `button_to`, `turbo_confirm`, clipboard |
 | Geste réversible | `Toast` avec « Annuler » | contrôleur `undo-toast` |
 | État, catégorie | `Status` (forme + mot, 6 états) ; `Badge` (étiquette, un ton) | les 42 helpers `*_badge` |
@@ -154,9 +162,10 @@ catalogue. Tout nouveau bloc y entre avec sa page (`catalog.ts`).
 | Onglets de page | `Tabs` (liens) ; une vue d'une même liste reste `Segmented` | `kitchen/settings_tabs` |
 | Vide, chargement, encart | `Empty` (courte ou `title` + `action`), `Skeleton`, `Notice` (`info` / `ok` / `todo` / `no`) | « Aucun… » à la main |
 | Filtres d'une liste | `FilterBar`, `SearchFilter`, `ChipFilter`, `ActiveFilters`, `visitWithParam` (tout dans l'adresse) | `auto-submit`, `shared/_search_field` |
+| Un mois, ce qui dure et ce qui attend | `MonthCalendar` (`month`, `day`, `today`, `events`, `hrefFor(mois, jour)` ; Rails envoie tout ce qui touche les semaines affichées ; `overnight` pour une nuitée) | — |
 | Tableau triable, pages | `Table` `sort={{ key, direction, hrefFor }}`, `Pagination` | tri et pagy à la main |
 | Repli, avancement, galerie, infobulle | `Disclosure`, `ProgressBar` / `Steps`, `Gallery`, `Tooltip` / `Term` | — |
-| Fil de discussion | `Thread` (`onSend` reçoit le message en HTML, retours à la ligne compris, et rend la visite) | `Comments::ThreadComponent` |
+| Fil de discussion | `Thread` (`onSend` reçoit le message en HTML et rend `sendVisit(…)` ; en cas d'échec, le message reste) | `Comments::ThreadComponent` |
 
 Un besoin qui revient sur deux écrans devient un composant ici, jamais une copie.
 

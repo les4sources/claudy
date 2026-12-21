@@ -26,7 +26,15 @@ RSpec.describe "Design System", type: :request do
 
     expect_inertia.to render_component("design_system/show")
     expect(inertia.props[:slug]).to eq("filtres")
-    expect(inertia.props[:query]).to eq("q" => "scouts", "statut" => "ok", "types" => %w[gite camping], "page" => 99, "tri" => "", "sens" => "asc")
+    expect(inertia.props[:query]).to eq("q" => "scouts", "statut" => "ok", "types" => %w[gite camping], "page" => 99, "tri" => "", "sens" => "asc", "mois" => "", "jour" => "")
+  end
+
+  it "garde le mois et le jour du calendrier, pas une date qui n'existe pas" do
+    get design_system_page_path("calendrier", mois: "2027-02", jour: "2027-02-13")
+    expect(inertia.props[:query]).to include("mois" => "2027-02", "jour" => "2027-02-13")
+
+    get design_system_page_path("calendrier", mois: "2027-13", jour: "2027-02-31")
+    expect(inertia.props[:query]).to include("mois" => "", "jour" => "")
   end
 
   it "refuse un nom de bloc mal formé (404 en production)" do
@@ -50,6 +58,13 @@ RSpec.describe "Design System", type: :request do
       "essai.account" => "Choisis un compte.",
       "essai.date" => "Choisis une date."
     )
+  end
+
+  it "ne prend pas un montant absent pour zéro" do
+    post design_system_try_path, params: { essai: { label: "Buffet", amount_cents: nil } }, headers: inertia_headers
+
+    follow_redirect!(headers: inertia_headers)
+    expect(response.parsed_body["props"]["errors"]).to include("essai.amountCents" => "Donne un montant.")
   end
 
   it "passe le message flash à la page, sans le rendre une seconde fois en Slim" do

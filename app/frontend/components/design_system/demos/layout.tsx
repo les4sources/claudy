@@ -1,16 +1,39 @@
 import { useState } from 'react'
 
-import { Button, Card, Code, Disclosure, Facts, PageHeader, Row, Rows, Segmented, Stat, Stats, Status, Tabs } from '../../ui'
+import { Button, Card, Code, Disclosure, Empty, Facts, PageHeader, Row, Rows, Segmented, Stat, Stats, Status, Tabs } from '../../ui'
 import { Rules, Specimen } from '../Specimen'
 import type { DsProps } from '../types'
+
+const EVENING = ['le repas de samedi', 'l’acompte', 'les draps']
+
+// La dernière fenêtre qui s'éteint : à essayer, c'est un geste.
+function LastLight() {
+  const [left, setLeft] = useState(EVENING)
+  return (
+    <PageHeader
+      title="Scouts de Ciney"
+      phrase="Arrivée samedi à 10h, 4 nuits au camping."
+      waiting={left}
+      actions={
+        left.length > 0 ? (
+          <Button icon="check" onClick={() => setLeft(left.slice(1))}>
+            {`Régler ${left[0]}`}
+          </Button>
+        ) : (
+          <Button onClick={() => setLeft(EVENING)}>Recommencer l’essai</Button>
+        )
+      }
+    />
+  )
+}
 
 export function Header() {
   return (
     <>
       <Specimen
         title="Complet"
-        note="Fil d’Ariane, surtitre, titre, « Voir la procédure » (la page du Guide rattachée à l’écran), la phrase qui dit l’essentiel, puis les actions : une seule teal."
-        code={'<PageHeader crumbs={…} over="Accueil" title="Séjour #1428" procedure={{ href }} phrase={…} actions={…} />'}
+        note="Fil d’Ariane, surtitre, titre, « Voir la procédure » (la page du Guide rattachée à l’écran), la phrase qui dit l’essentiel, ce qui attend une réponse (une vitre allumée par chose, quatre au plus), puis les actions : une seule teal."
+        code={'<PageHeader crumbs={…} over="Accueil" title="Séjour #1428" procedure={{ href }} phrase={…} waiting={["le repas de samedi", "l’acompte"]} actions={…} />'}
         plain
       >
         <PageHeader
@@ -18,11 +41,8 @@ export function Header() {
           over="Accueil"
           title="Famille Dupont"
           procedure={{ href: '#', title: 'Préparer une arrivée' }}
-          phrase={
-            <>
-              Arrivée <span className="ui-hl">vendredi à 17h</span>, 2 nuits au gîte.
-            </>
-          }
+          phrase="Arrivée vendredi à 17h, 2 nuits au gîte."
+          waiting={['le repas de samedi', 'l’acompte']}
           actions={
             <>
               <Button variant="primary" icon="check">
@@ -33,7 +53,14 @@ export function Header() {
           }
         />
       </Specimen>
-      <Specimen title="Minimal" note="Un titre et, si elle aide, une phrase. C’est la forme de la plupart des listes." code={'<PageHeader title="Clients" phrase="…" />'} plain>
+      <Specimen
+        title="Quand la dernière chose est réglée"
+        note="Chaque chose réglée éteint une vitre. À la dernière, la lumière baisse doucement et l’écran le dit. Seulement sous les yeux de la personne : à l’ouverture d’un écran où rien n’attend, la phrase reste neutre."
+        plain
+      >
+        <LastLight />
+      </Specimen>
+      <Specimen title="Minimal" note="Un titre et, si elle aide, une phrase. C’est la forme de la plupart des listes : la fenêtre, éteinte, est le logo." code={'<PageHeader title="Clients" phrase="…" />'} plain>
         <PageHeader title="Clients" phrase="312 clients, dont 4 nouveaux ce mois-ci." />
       </Specimen>
       <Specimen title="Avec des pastilles de vue" note="Le choix de vue (Segmented) se met dans les actions, à droite du titre." plain>
@@ -52,25 +79,57 @@ export function Header() {
         />
       </Specimen>
       <Rules
-        dos={['Le titre nomme la chose (le séjour, le client), pas l’action.', 'Sur téléphone, le titre reste sur la page, en plus petit : la barre du haut dit la section.']}
-        donts={['Deux boutons teal dans les actions.', 'Un fil d’Ariane sur un écran de premier niveau.']}
+        dos={['Le titre nomme la chose (le séjour, le client), pas l’action.', 'Sur téléphone, le titre reste sur la page, en plus petit : la barre du haut dit la section.', '`waiting={[]}` quand l’écran sait que rien n’attend ; pas de `waiting` quand il n’en sait rien.']}
+        donts={['Deux boutons teal dans les actions.', 'Un coup de feutre dans la phrase : ici, le jaune plein veut dire « ça attend ».', 'Un fil d’Ariane sur un écran de premier niveau.']}
       />
     </>
+  )
+}
+
+const INVOICES = [
+  { title: 'Facture Brico Dinant', account: '612000', amount: '84,20 €' },
+  { title: 'Facture Colruyt', account: '601100', amount: '132,75 €' },
+  { title: 'Facture VOO', account: '615000', amount: '49,99 €' },
+]
+
+function ToValidate() {
+  const [left, setLeft] = useState(INVOICES)
+  return (
+    <Card title="À valider" waiting={left.length}>
+      {left.length > 0 ? (
+        <Rows>
+          {left.map((invoice) => (
+            <Row
+              key={invoice.title}
+              icon="receipt"
+              title={invoice.title}
+              sub={[<><Code>{invoice.account}</Code> {invoice.amount}</>]}
+              aside={
+                <Button small aria-label={`Valider : ${invoice.title}`} onClick={() => setLeft(left.filter((item) => item !== invoice))}>
+                  Valider
+                </Button>
+              }
+            />
+          ))}
+        </Rows>
+      ) : (
+        <>
+          <Empty>Toutes les factures sont validées.</Empty>
+          <Button small onClick={() => setLeft(INVOICES)}>
+            Recommencer l’essai
+          </Button>
+        </>
+      )}
+    </Card>
   )
 }
 
 export function Cards() {
   return (
     <>
-      <Specimen title="Carte" note="Un bloc de la page, titré. Un compteur jaune dit ce qui attend." code={'<Card title="À valider" badge={3}>…</Card>'} plain>
+      <Specimen title="Carte" note="Un bloc de la page, titré, sous l’arche de la fenêtre. Allumée, quelque chose y attend une réponse : valide les factures, elle s’éteint." code={'<Card title="À valider" waiting={3}>…</Card>'} plain>
         <div className="ds-grid-2">
-          <Card title="À valider" badge={3}>
-            <Rows>
-              <Row icon="receipt" title="Facture Brico Dinant" sub={[<><Code>612000</Code> 84,20 €</>]} status={<Status kind="todo" label="À valider" />} />
-              <Row icon="receipt" title="Facture Colruyt" sub={[<><Code>601100</Code> 132,75 €</>]} status={<Status kind="todo" label="À valider" />} />
-              <Row icon="receipt" title="Facture VOO" sub={[<><Code>615000</Code> 49,99 €</>]} status={<Status kind="todo" label="À valider" />} />
-            </Rows>
-          </Card>
+          <ToValidate />
           <Card title="Arrivées du jour">
             <Rows>
               <Row icon="bed" title="Famille Dupont" href="#" sub={['Gîte · 2 nuits', 'Arrivée vers 17h']} status={<Status kind="ok" label="Confirmé" />} />
@@ -82,7 +141,7 @@ export function Cards() {
           </Card>
         </div>
       </Specimen>
-      <Rules dos={['Une carte = une question (« qu’est-ce qui arrive aujourd’hui ? »).', 'Le lien de pied mène à la liste complète.']} donts={['Une carte dans une carte.']} />
+      <Rules dos={['Une carte = une question (« qu’est-ce qui arrive aujourd’hui ? »).', 'Le lien de pied mène à la liste complète.', '`waiting` = ça attend une réponse, la carte s’allume ; `badge` = un simple compte.']} donts={['Une carte dans une carte.', 'Allumer une carte pour la mettre en valeur.']} />
     </>
   )
 }

@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom'
 
 import { fold } from '../../utils/fold'
 import { overlayHost } from './overlay'
+import { useMarkChanged } from './unsaved'
 
 export type SelectOption = { value: string | number; label: string }
 
@@ -58,6 +59,7 @@ export function SearchableSelect({
   error?: string
   id?: string
 }) {
+  const markChanged = useMarkChanged()
   const autoId = useId()
   const id = givenId ?? autoId
   const listId = `${id}-list`
@@ -101,6 +103,7 @@ export function SearchableSelect({
     setActive(-1)
     if (clearable && text.trim() === '' && current !== '') {
       onChange('')
+      markChanged()
       setText('')
       return
     }
@@ -109,6 +112,7 @@ export function SearchableSelect({
 
   const choose = (entry: { value: string; label: string }) => {
     onChange(entry.value)
+    if (entry.value !== current) markChanged()
     setText(entry.label)
     setOpen(false)
     setActive(-1)

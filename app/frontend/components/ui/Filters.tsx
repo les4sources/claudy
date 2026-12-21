@@ -1,3 +1,4 @@
+import type { VisitOptions } from '@inertiajs/core'
 import { Link, router } from '@inertiajs/react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 
@@ -18,17 +19,19 @@ export function FilterBar({ children, label = 'Filtres' }: { children: ReactNode
 
 // Change UN paramètre de l'adresse et recharge la liste (sans `page`, qui
 // repart de 1). Valeur vide = paramètre retiré.
-export function visitWithParam(name: string, value: string) {
+export function visitWithParam(name: string, value: string, options: VisitOptions = {}) {
   const params = new URLSearchParams(window.location.search)
   if (value) params.set(name, value)
   else params.delete(name)
   params.delete('page')
   const query = params.toString()
-  router.get(`${window.location.pathname}${query ? `?${query}` : ''}`, {}, { preserveState: true, preserveScroll: true, replace: true })
+  router.get(`${window.location.pathname}${query ? `?${query}` : ''}`, {}, { preserveState: true, preserveScroll: true, replace: true, ...options })
 }
 
 // Recherche libre : sans casse ni accents côté Rails, envoyée 350 ms après
-// la dernière lettre (et tout de suite à Entrée).
+// la dernière lettre (et tout de suite à Entrée). La réponse à une recherche ne
+// réécrit jamais le champ : on a pu continuer à taper entre-temps. Seul un
+// changement venu d'ailleurs (« Tout effacer », Retour) le fait.
 export function SearchFilter({
   value,
   name = 'q',
@@ -41,13 +44,33 @@ export function SearchFilter({
   placeholder?: string
 }) {
   const [text, setText] = useState(value)
+  const input = useRef<HTMLInputElement>(null)
   const timer = useRef<number | undefined>(undefined)
-  useEffect(() => setText(value), [value])
+  // La dernière recherche partie (ou affichée), pour reconnaître sa réponse.
+  const sent = useRef(value)
+  useEffect(() => {
+    if (value === sent.current) return
+    sent.current = value
+    // En pleine frappe, le texte de la personne gagne : il part dans un instant.
+    if (timer.current !== undefined && document.activeElement === input.current) return
+    window.clearTimeout(timer.current)
+    timer.current = undefined
+    setText(value)
+  }, [value])
   useEffect(() => () => window.clearTimeout(timer.current), [])
 
   const send = (next: string) => {
     window.clearTimeout(timer.current)
-    if (next.trim() !== value) visitWithParam(name, next.trim())
+    timer.current = undefined
+    const query = next.trim()
+    if (query === sent.current) return
+    sent.current = query
+    visitWithParam(name, query, {
+      // Jamais arrivée : Entrée doit pouvoir la relancer.
+      onNetworkError: () => {
+        if (sent.current === query) sent.current = value
+      },
+    })
   }
 
   return (
@@ -55,6 +78,7 @@ export function SearchFilter({
       <Icon name="search" size={16} />
       <span className="ui-sr">{label}</span>
       <input
+        ref={input}
         type="search"
         className="ui-input"
         placeholder={placeholder}

@@ -14,6 +14,7 @@
 class DesignSystemController < InertiaController
   SLUG = /\A[a-z0-9-]{1,40}\z/
   FLASH_KINDS = %w[notice info alert].freeze
+  MONTH = /\A20\d\d-(0[1-9]|1[0-2])\z/
 
   def show
     slug = params[:slug].presence
@@ -27,7 +28,9 @@ class DesignSystemController < InertiaController
         types: Array(params[:types]).map(&:to_s).first(6),
         page: params[:page].to_i.clamp(1, 99),
         tri: params[:tri].to_s.first(20),
-        sens: params[:sens] == "desc" ? "desc" : "asc"
+        sens: params[:sens] == "desc" ? "desc" : "asc",
+        mois: params[:mois].to_s[MONTH].to_s,
+        jour: day_param
       },
       urls: {
         essai: design_system_try_path,
@@ -44,7 +47,11 @@ class DesignSystemController < InertiaController
     attrs = params.fetch(:essai, {}).permit(:label, :amount_cents, :account, :date, :note, :paid)
     errors = {}
     errors["essai.label"] = "Donne un libellé." if attrs[:label].blank?
-    errors["essai.amount_cents"] = "Le montant doit être plus grand que zéro." unless attrs[:amount_cents].to_i.positive?
+    if attrs[:amount_cents].blank?
+      errors["essai.amount_cents"] = "Donne un montant."
+    elsif !attrs[:amount_cents].to_i.positive?
+      errors["essai.amount_cents"] = "Le montant doit être plus grand que zéro."
+    end
     errors["essai.account"] = "Choisis un compte." if attrs[:account].blank?
     errors["essai.date"] = "Choisis une date." if attrs[:date].blank?
 
@@ -72,5 +79,15 @@ class DesignSystemController < InertiaController
     # des options de redirect_to (pas d'`add_flash_types`).
     flash[kind] = message
     redirect_to(back ? design_system_page_path(back) : design_system_path)
+  end
+
+  private
+
+  # Le jour choisi dans le calendrier, vide s'il n'existe pas (31 février).
+  def day_param
+    jour = params[:jour].to_s
+    jour.match?(/\A20\d\d-\d\d-\d\d\z/) && Date.iso8601(jour) ? jour : ""
+  rescue Date::Error
+    ""
   end
 end

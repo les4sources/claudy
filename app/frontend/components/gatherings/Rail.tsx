@@ -4,7 +4,7 @@ import { router } from '@inertiajs/react'
 import { useState } from 'react'
 
 import { submitNativeForm } from '../../utils/native_form'
-import { ActionButton, AvatarStack, Button, Confirm } from '../ui'
+import { ActionButton, AvatarStack, Button, Card, Confirm, Empty } from '../ui'
 import { CheckButton } from './AgendaPoint'
 import { ActionForm, DecisionForm } from './forms'
 import type { PageProps } from './types'
@@ -19,8 +19,7 @@ export function Rail({ props }: { props: PageProps }) {
 
   return (
     <aside className="gm-rail" aria-label="Le rassemblement">
-      <section className="ui-card gm-rail-card">
-        <h2 className="ui-h3">Le rassemblement</h2>
+      <Card title="Le rassemblement">
         <dl className="gm-facts">
           <dt>Quand</dt>
           <dd>
@@ -61,15 +60,12 @@ export function Rail({ props }: { props: PageProps }) {
             </a>
           </p>
         )}
-      </section>
+      </Card>
 
       {options.actions && (
-        <section className="ui-card gm-rail-card" aria-labelledby="gm-actions">
-          <h2 className="ui-h3" id="gm-actions">
-            Actions décidées {openActions > 0 && <span className="ui-pill-y">{openActions}</span>}
-          </h2>
+        <Card title="Actions décidées" waiting={openActions}>
           {actions.length === 0 ? (
-            <p className="gm-muted">Aucune action pour l’instant.</p>
+            <Empty>Aucune action pour l’instant.</Empty>
           ) : (
             <ul className="gm-actions">
               {actions.map((action) => (
@@ -106,21 +102,11 @@ export function Rail({ props }: { props: PageProps }) {
             <summary>+ Nouvelle action</summary>
             <ActionForm url={urls.createAction} people={actionPeople} compact />
           </details>
-        </section>
+        </Card>
       )}
 
       {options.decisions && (
-        <section className="ui-card gm-rail-card" aria-labelledby="gm-decisions">
-          <div className="gm-rail-h">
-            <h2 className="ui-h3" id="gm-decisions">
-              Décisions prises
-            </h2>
-            {!deciding && (
-              <Button small onClick={() => setDeciding(true)}>
-                Consigner
-              </Button>
-            )}
-          </div>
+        <Card title="Décisions prises" badge={decisions.length || undefined}>
           {deciding && (
             <DecisionForm
               url={urls.createDecision}
@@ -130,7 +116,7 @@ export function Rail({ props }: { props: PageProps }) {
               onDone={() => setDeciding(false)}
             />
           )}
-          {decisions.length === 0 && !deciding && <p className="gm-muted">Aucune décision consignée.</p>}
+          {decisions.length === 0 && !deciding && <Empty>Aucune décision consignée.</Empty>}
           {decisions.map((decision) => (
             <a key={decision.id} className="gm-decision" href={decision.url}>
               <span className="gm-decision-t">{decision.title}</span>
@@ -141,7 +127,12 @@ export function Rail({ props }: { props: PageProps }) {
               </span>
             </a>
           ))}
-        </section>
+          {!deciding && (
+            <Button small onClick={() => setDeciding(true)}>
+              Consigner une décision
+            </Button>
+          )}
+        </Card>
       )}
 
       <button type="button" className="gm-delete" onClick={() => setDeleting(true)}>

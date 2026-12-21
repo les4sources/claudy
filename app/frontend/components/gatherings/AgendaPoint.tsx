@@ -152,7 +152,7 @@ export function AgendaPoint({
           title="Supprimer ce point de l’ordre du jour ?"
           confirmLabel="Supprimer"
           danger
-          onConfirm={() => router.delete(point.urls.update, { ...keep, onFinish: () => setDeleting(false) })}
+          onConfirm={() => router.delete(point.urls.update, { ...keep, onSuccess: () => setDeleting(false), onError: () => setDeleting(false) })}
           onCancel={() => setDeleting(false)}
         >
           {point.title}

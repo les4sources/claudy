@@ -1,5 +1,7 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type InputHTMLAttributes, type ReactNode, type TextareaHTMLAttributes } from 'react'
 
+import { isUnreadable, UNREADABLE_AMOUNT } from '../../utils/money'
+
 // Champs de formulaire des écrans React : un libellé, le champ, une aide ou
 // l'erreur renvoyée par Rails (`errors` d'Inertia), toujours au même endroit.
 // Mêmes classes partout (`.ui-field`, `.ui-label`, `.ui-input`, `.ui-hint`,
@@ -81,6 +83,7 @@ export function DateField(props: Common & Omit<InputHTMLAttributes<HTMLInputElem
 }
 
 // Un montant en euros tapé comme on le dit (« 12,50 », « 12.5 », « 1 200 »).
+// En quittant le champ, un texte qui n'est pas un montant se dit dessous.
 // La valeur reste le texte tapé ; `euros()` / `toCents()` (utils/money) le
 // lisent au moment d'envoyer.
 export function MoneyField({
@@ -89,12 +92,16 @@ export function MoneyField({
   error,
   hideLabel,
   id: givenId,
+  onChange,
+  onBlur,
   ...input
 }: Common & Omit<InputHTMLAttributes<HTMLInputElement>, 'type'>) {
   const autoId = useId()
   const id = givenId ?? autoId
+  const [unreadable, setUnreadable] = useState(false)
+  const problem = error ?? (unreadable ? UNREADABLE_AMOUNT : undefined)
   return (
-    <Field label={label} hint={hint} error={error} hideLabel={hideLabel} htmlFor={id}>
+    <Field label={label} hint={hint} error={problem} hideLabel={hideLabel} htmlFor={id}>
       <span className="ui-money">
         <input
           id={id}
@@ -102,8 +109,16 @@ export function MoneyField({
           inputMode="decimal"
           autoComplete="off"
           className="ui-input"
-          {...describe(id, hint, error)}
+          {...describe(id, hint, problem)}
           {...input}
+          onChange={(event) => {
+            setUnreadable(false)
+            onChange?.(event)
+          }}
+          onBlur={(event) => {
+            setUnreadable(isUnreadable(event.target.value))
+            onBlur?.(event)
+          }}
         />
         <span className="ui-money-u" aria-hidden="true">
           €

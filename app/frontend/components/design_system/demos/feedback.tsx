@@ -84,7 +84,7 @@ export function DialogsDemo() {
   const [toast, setToast] = useState<string | null>(null)
   return (
     <>
-      <Specimen title="Fenêtres" note="Panneau à droite pour une fiche ou un formulaire (la page reste visible derrière) ; fenêtre centrée pour une question courte. Échap, la croix ou un clic dehors ferme ; si tu as tapé quelque chose, la fenêtre demande d’abord." code={'<Dialog kind="drawer" open={…} onClose={…} title="…" dirty={form.isDirty} footer={…}>…</Dialog>'}>
+      <Specimen title="Fenêtres" note="Panneau à droite pour une fiche ou un formulaire (la page reste visible derrière) ; fenêtre centrée pour une question courte. Échap, la croix ou un clic dehors ferme ; si tu as tapé ou choisi quelque chose, la fenêtre demande d’abord." code={'<Dialog kind="drawer" open={…} onClose={…} title="…" dirty={form.isDirty} footer={…}>…</Dialog>'}>
         <Variants>
           <Variant label="panneau (drawer)">
             <Button small onClick={() => setDrawer(true)}>
@@ -137,6 +137,7 @@ export function DialogsDemo() {
           className="ui-form"
           onSubmit={(event) => {
             event.preventDefault()
+            setEditing(false)
             setToast('Ligne enregistrée.')
           }}
         >
@@ -183,7 +184,7 @@ export function DialogsDemo() {
       <Confirm open={confirm} title="Supprimer cette ligne ?" confirmLabel="Supprimer" danger onConfirm={() => setConfirm(false)} onCancel={() => setConfirm(false)}>
         Elle part à la corbeille ; on peut l’en sortir pendant 30 jours.
       </Confirm>
-      <Rules dos={['Le bouton de confirmation répète le verbe : « Supprimer », pas « Oui ».', 'Sur téléphone, la fenêtre monte du bas et le panneau prend tout l’écran.']} donts={['Une fenêtre qui en ouvre une autre.']} />
+      <Rules dos={['Le bouton de confirmation répète le verbe : « Supprimer », pas « Oui ».', 'Pour confirmer une annulation, l’autre bouton dit ce qu’on garde : « Garder le séjour ».', 'Sur téléphone, la fenêtre monte du bas et le panneau prend tout l’écran.']} donts={['Une fenêtre qui en ouvre une autre.', '« Annuler le séjour » à côté de « Annuler ».']} />
     </>
   )
 }

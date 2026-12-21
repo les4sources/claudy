@@ -1,6 +1,7 @@
 // Le catalogue : une entrée par bloc, dans l'ordre du menu. Un bloc qui sert
 // sur deux écrans entre ici, avec ses variantes et ses états ; jamais de
 // copie dans une page.
+import { CalendarDemo } from './demos/calendar'
 import { AvatarsDemo, GalleryDemo, MoneyDemo, PaginationDemo, ProgressDemo, RowsDemo, StatesDemo, StatusDemo, TablesDemo } from './demos/data'
 import { ButtonsDemo, CopyDemo, GesturesDemo, MenuDemo } from './demos/actions'
 import { DialogsDemo, MessagesDemo, NoticesDemo, TooltipsDemo } from './demos/feedback'
@@ -32,6 +33,7 @@ export const CATALOG: DsEntry[] = [
 
   { slug: 'tableaux', group: 'Données', title: 'Tableaux', summary: 'Tri par Rails, totaux, actions par ligne, carte sur téléphone.', replaces: 'table + stacked-table (127 écrans)', components: ['Table'], Demo: TablesDemo },
   { slug: 'lignes', group: 'Données', title: 'Lignes', summary: 'Une liste légère : pictogramme, titre, sous-lignes, statut.', components: ['Rows', 'Row'], Demo: RowsDemo },
+  { slug: 'calendrier', group: 'Données', title: 'Calendrier du mois', summary: 'Un mois en grand : ce qui dure traverse les jours, le jour choisi s’ouvre dessous.', components: ['MonthCalendar'], Demo: CalendarDemo },
   { slug: 'statuts', group: 'Données', title: 'Statuts et étiquettes', summary: 'Un état = une forme et un mot ; une catégorie = une étiquette.', replaces: '42 helpers *_badge (114 écrans)', components: ['Status', 'Badge'], Demo: StatusDemo },
   { slug: 'montants', group: 'Données', title: 'Montants', summary: '« 1 234,50 € », signe et couleur d’entrée ou de sortie.', replaces: 'number_to_currency éparpillé (71 écrans)', components: ['Money'], Demo: MoneyDemo },
   { slug: 'avatars', group: 'Données', title: 'Avatars', summary: 'Photo ou initiales, toujours ronds ; piles.', components: ['Avatar', 'AvatarStack'], Demo: AvatarsDemo },

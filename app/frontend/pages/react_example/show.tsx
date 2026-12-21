@@ -42,7 +42,7 @@ export default function Show({ days, dayChoices, arrivals }: Props) {
         phrase={
           <>
             {currentUser ? `Salut ${currentUser.firstName}, ` : ''}
-            <mark className="ui-hl">{phraseFor(arrivals.length, days)}</mark>. Cet écran est rendu par React.
+            {phraseFor(arrivals.length, days)}. Cet écran est rendu par React.
           </>
         }
         actions={

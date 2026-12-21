@@ -48,7 +48,7 @@ function AutosavedText({
     router.patch(
       url,
       { gathering: { [param]: html.current } },
-      { ...keep, async: true, onSuccess: () => setState('saved'), onError: () => setState('error') },
+      { ...keep, async: true, onSuccess: () => setState('saved'), onError: () => setState('error'), onNetworkError: () => setState('error') },
     )
   }
 
