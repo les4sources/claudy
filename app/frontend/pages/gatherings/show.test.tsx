@@ -234,7 +234,7 @@ describe('Page d’un rassemblement', () => {
       actions: [],
     })
 
-    expect(screen.getByText(/Aucune option n’est activée/)).toBeTruthy()
+    expect(screen.getByText(/Aucune option activée/)).toBeTruthy()
     expect(screen.getByRole('link', { name: 'Choisir ses options' }).getAttribute('href')).toBe(
       '/gathering_categories/2/edit',
     )

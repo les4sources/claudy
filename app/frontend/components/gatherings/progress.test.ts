@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
-import { agendaPhrase, meetingLabel, reorderIds, resumeIndex } from './progress'
-import type { AgendaList, Point } from './types'
+import { agendaPhrase, meetingLabel, reorderIds, resumeIndex, waitingOf } from './progress'
+import type { AgendaList, PageProps, Point } from './types'
 
 const pt = (id: number, done = false): Point => ({
   id,
@@ -61,5 +61,28 @@ describe('reorderIds', () => {
   it('pose le point avant un autre, ou à la fin', () => {
     expect(reorderIds([1, 2, 3], 3, 1)).toEqual([3, 1, 2])
     expect(reorderIds([1, 2, 3], 1, null)).toEqual([2, 3, 1])
+  })
+})
+
+describe('waitingOf', () => {
+  const page = (kind: 'pre' | 'ok', items: Point[], actionsDone: boolean[] = []) =>
+    ({
+      gathering: { status: { kind, label: '' } },
+      options: { agenda: true, actions: true },
+      lists: [{ key: 'triage', label: 'Triage', hint: '', items }],
+      actions: actionsDone.map((done) => ({ done })),
+    }) as unknown as PageProps
+
+  it('ne compte les points pas traités qu’une fois la réunion passée', () => {
+    expect(waitingOf(page('pre', [pt(1)]))).toBeUndefined()
+    expect(waitingOf(page('ok', [pt(1), pt(2, true)]))).toEqual(['1 point pas traité'])
+  })
+
+  it('compte les actions encore à faire, à tout moment', () => {
+    expect(waitingOf(page('pre', [], [false, false, true]))).toEqual(['2 actions à faire'])
+  })
+
+  it('dit que rien n’attend quand la réunion est passée et bouclée', () => {
+    expect(waitingOf(page('ok', [pt(1, true)], [true]))).toEqual([])
   })
 })

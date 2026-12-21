@@ -92,7 +92,7 @@ export function TablesDemo({ props }: { props: DsProps }) {
           rows={[]}
           rowKey={(row) => row.id}
           empty={
-            <Empty title="Aucun séjour en janvier" icon="calendar" action={<Button variant="primary" icon="plus">Nouveau séjour</Button>}>
+            <Empty title="Aucun séjour en janvier" action={<Button variant="primary" icon="plus">Nouveau séjour</Button>}>
               Les demandes arrivent ici dès qu’un client réserve en ligne.
             </Empty>
           }
@@ -109,15 +109,16 @@ export function TablesDemo({ props }: { props: DsProps }) {
 export function RowsDemo() {
   return (
     <>
-      <Specimen title="Lignes" note="Pictogramme, titre (lien vers la fiche), une ou deux sous-lignes, le statut dessous ; à droite, un montant ou une action." code={'<Row icon="bed" title="…" href="#" sub={["…"]} status={<Status … />} />'}>
+      <Specimen title="Lignes" note="Pictogramme à la teinte de sa famille (séjour, table, activité, argent ; neutre pour le reste), titre (lien vers la fiche), une ou deux sous-lignes, le statut dessous ; à droite, un montant ou une action." code={'<Row icon="bed" title="…" href="#" sub={["…"]} status={<Status … />} />'}>
         <Rows>
           <Row icon="bed" title="Famille Dupont" href="#" sub={['Gîte · du 8 au 10 janvier', 'Arrivée vers 17h']} status={<Status kind="ok" label="Confirmé" />} />
           <Row icon="utensils" title="Repas du samedi soir" sub={['24 couverts · Stéphanie']} status={<Status kind="todo" label="À confirmer" />} />
+          <Row icon="compass" title="Balade avec les ânes" sub={['Dimanche à 10h · 8 personnes']} status={<Status kind="ok" label="Confirmé" />} />
           <Row icon="receipt" title="Note de frais de Camille" href="#" sub={['3 lignes']} aside={<span className="ui-row-amt">86,40 €</span>} />
           <Row icon="users" title="Rassemblement du lundi" sub={['12 points à l’ordre du jour']} aside={<Button small>Ouvrir</Button>} />
         </Rows>
       </Specimen>
-      <Rules dos={['Une ligne = une chose, son titre mène à sa fiche.', 'Deux sous-lignes au plus.']} />
+      <Rules dos={['La couleur du pictogramme vient de sa famille : rien à régler sur l’écran.', 'Une ligne = une chose, son titre mène à sa fiche.', 'Deux sous-lignes au plus.']} />
     </>
   )
 }
@@ -126,7 +127,7 @@ const OLD_HELPERS: [string, string][] = [
   ['stay_status_badge, preconfirmed_badge', 'Status : wait · pre · ok · no'],
   ['invoice_status_badge, purchase_invoice_badge', 'Status : todo (à valider) · ok (payée) · no (refusée)'],
   ['kitchen_board_pill, prestation_badge', 'Status : wait · todo · ok · no'],
-  ['booking_source_badge (Airbnb, Booking)', 'Badge orange / bleu'],
+  ['booking_source_badge (Airbnb, Booking)', 'Badge neutre ou bleu'],
   ['team_badge, lodging_badge, category_badge', 'Badge neutre ou teal'],
 ]
 
@@ -166,9 +167,6 @@ export function StatusDemo() {
           <Variant label="blue">
             <Badge tone="blue">Booking</Badge>
           </Variant>
-          <Variant label="orange">
-            <Badge tone="orange">Airbnb</Badge>
-          </Variant>
           <Variant label="green">
             <Badge tone="green">Bio</Badge>
           </Variant>
@@ -177,6 +175,18 @@ export function StatusDemo() {
           </Variant>
           <Variant label="red">
             <Badge tone="red">Litige</Badge>
+          </Variant>
+          <Variant label="stay">
+            <Badge tone="stay">Séjour</Badge>
+          </Variant>
+          <Variant label="table">
+            <Badge tone="table">Repas</Badge>
+          </Variant>
+          <Variant label="activity">
+            <Badge tone="activity">Activité</Badge>
+          </Variant>
+          <Variant label="money">
+            <Badge tone="money">Bon cadeau</Badge>
           </Variant>
         </Variants>
       </Specimen>
@@ -254,8 +264,8 @@ export function StatesDemo() {
       <Specimen title="Vide, forme courte" note="Dans une carte ou une liste : une phrase." code={'<Empty>Rien à valider aujourd’hui.</Empty>'}>
         <Empty>Rien à valider aujourd’hui.</Empty>
       </Specimen>
-      <Specimen title="Vide, forme pleine" note="Une page ou une liste entière : pictogramme, titre, phrase, et l’action qui fait sortir du vide." code={'<Empty title="…" icon="folder" action={…}>…</Empty>'}>
-        <Empty title="Aucun document ici" icon="folder" action={<Button variant="primary" icon="upload">Déposer un fichier</Button>}>
+      <Specimen title="Vide, forme pleine" note="Une page ou une liste entière : la fenêtre du logo, éteinte (personne n’attend), titre, phrase, et l’action qui fait sortir du vide." code={'<Empty title="…" action={…}>…</Empty>'}>
+        <Empty title="Aucun document ici" action={<Button variant="primary" icon="upload">Déposer un fichier</Button>}>
           Glisse un PDF ou une photo ; il sera rangé dans ce dossier.
         </Empty>
       </Specimen>

@@ -71,6 +71,15 @@ describe('une section du Guide avec un tableau', () => {
     expect(screen.getByRole('link', { name: /Transmission Mag et Seb 2 lignes/ })).toBeTruthy()
   })
 
+  it('allume la fenêtre pour les chapitres à écrire, seulement pour qui peut écrire', () => {
+    const empty = { id: 1, number: 1, title: 'La chaufferie', url: '#', editUrl: '#', historyUrl: '#', html: null, editor: null, editedOn: null }
+    const { unmount } = renderPage(Show, props({ chapters: [empty] }))
+    expect(screen.getByText(/1 chapitre à écrire/)).toBeTruthy()
+    unmount()
+    renderPage(Show, props({ chapters: [empty], canWrite: false }))
+    expect(screen.queryByText(/chapitre à écrire/)).toBeNull()
+  })
+
   it('ouvre le menu d’une colonne, puis fige jusqu’à elle', async () => {
     const fetch = vi.spyOn(window, 'fetch').mockResolvedValue(new Response(JSON.stringify({ ...table, frozenColumns: 3 }), { status: 200 }))
     renderPage(Show, props())

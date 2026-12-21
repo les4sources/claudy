@@ -101,10 +101,10 @@ function StackBar({ sums, scale }: { sums: Sums; scale: number }) {
 
 function Legend() {
   return (
-    <p className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-[13px] text-[color:var(--ui-ink3)]">
+    <p className="mt-3 flex flex-wrap gap-x-4 gap-y-1 ui-small ui-muted">
       {BAR_STATES.map((state) => (
         <span key={state} className="inline-flex items-center gap-1.5">
-          <span className="inline-block h-2.5 w-2.5 rounded-full" style={{ background: STATE_META[state].color }} />
+          <span className="ui-swatch" style={{ background: STATE_META[state].color }} />
           {STATE_META[state].label}
         </span>
       ))}
@@ -123,11 +123,11 @@ function CarrierDetail({ carrier }: { carrier: Carrier }) {
       <div>
         <p className="ui-over">Relevés</p>
         {carrier.statements.length === 0 ? (
-          <p className="mt-1 text-[13.5px] text-[color:var(--ui-ink3)]">Aucun relevé pour cette année.</p>
+          <p className="mt-1 ui-small ui-muted">Aucun relevé pour cette année.</p>
         ) : (
           <ul className="mt-1 space-y-2">
             {carrier.statements.map((statement) => (
-              <li key={statement.id} className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 text-[14px]">
+              <li key={statement.id} className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 ui-body">
                 <span>
                   {statement.url ? (
                     <a className="font-semibold underline-offset-2 hover:underline" href={statement.url}>
@@ -136,7 +136,7 @@ function CarrierDetail({ carrier }: { carrier: Carrier }) {
                   ) : (
                     <span className="font-semibold">{statement.reference}</span>
                   )}
-                  <small className="block text-[13px] text-[color:var(--ui-ink3)]">
+                  <small className="block ui-small ui-muted">
                     {statement.period}
                     {statement.payee && ` · via ${statement.payee}`}
                     {statement.yearCents !== statement.totalCents && ` · ${euros(statement.totalCents)} au total, dont ${euros(statement.yearCents)} cette année`}
@@ -157,18 +157,18 @@ function CarrierDetail({ carrier }: { carrier: Carrier }) {
       <div>
         <p className="ui-over">Pas encore sur un relevé</p>
         {carrier.unreported.length === 0 ? (
-          <p className="mt-1 text-[13.5px] text-[color:var(--ui-ink3)]">Tout ce qui a été tenu est relevé.</p>
+          <p className="mt-1 ui-small ui-muted">Tout ce qui a été tenu est relevé.</p>
         ) : (
           <ul className="mt-1 space-y-1.5">
             {carrier.unreported.map((item) => (
-              <li key={item.id} className="flex flex-wrap items-baseline justify-between gap-x-3 text-[14px]">
+              <li key={item.id} className="flex flex-wrap items-baseline justify-between gap-x-3 ui-body">
                 <span>
-                  <span className="inline-block w-16 text-[13px] text-[color:var(--ui-ink3)]">{item.date}</span>
+                  <span className="inline-block w-16 ui-small ui-muted">{item.date}</span>
                   {item.label}
                 </span>
                 <span className="flex items-center gap-3">
                   {item.feeCents === null ? (
-                    <span className="text-[13px] text-[color:var(--ui-warn-ink)]">sans montant</span>
+                    <span className="ui-small text-[color:var(--ui-warn-ink)]">sans montant</span>
                   ) : (
                     <b>{euros(item.feeCents)}</b>
                   )}
@@ -222,7 +222,7 @@ export default function Show({ year, previousYear, nextYear, totals, months, car
             </span>
             {carrier.name}
           </button>
-          <small className="block text-[13px] font-medium text-[color:var(--ui-ink3)]">
+          <small className="block ui-small font-medium ui-muted">
             {carrier.sums.prestations} prestation{carrier.sums.prestations > 1 ? 's' : ''}
             {carrier.payee && ` · payé via ${carrier.payee}`}
             {carrier.sums.toConfirmCount > 0 && ` · ${carrier.sums.toConfirmCount} à confirmer`}
@@ -256,11 +256,11 @@ export default function Show({ year, previousYear, nextYear, totals, months, car
           ) : (
             <>
               En {year}, {euros(totals.totalCents)} de rémunérations : {euros(totals.paidCents)} déjà payés,{' '}
-              <mark className="ui-hl">{euros(totals.owedCents)} encore dus</mark>
-              {totals.toConfirmCount > 0 && `, et ${totals.toConfirmCount} tenue${totals.toConfirmCount > 1 ? 's' : ''} à confirmer`}.
+              {euros(totals.owedCents)} encore dus.
             </>
           )
         }
+        waiting={totals.toConfirmCount > 0 ? [`${totals.toConfirmCount} tenue${totals.toConfirmCount > 1 ? 's' : ''} à confirmer`] : undefined}
         actions={
           <Segmented
             label="Année"
@@ -278,13 +278,15 @@ export default function Show({ year, previousYear, nextYear, totals, months, car
             value={euros(totals.totalCents)}
             sub={`${totals.prestations} prestation${totals.prestations > 1 ? 's' : ''} tenue${totals.prestations > 1 ? 's' : ''}`}
           />
-          <Stat label="Déjà payé" value={euros(totals.paidCents)} sub="sur des relevés soldés" />
+          <Stat swatch={STATE_META.paid.color} label="Déjà payé" value={euros(totals.paidCents)} sub="sur des relevés soldés" />
           <Stat
+            swatch={STATE_META.issued.color}
             label="Relevé, pas encore payé"
             value={euros(reportedUnpaid)}
             sub={totals.draftCents > 0 ? `dont ${euros(totals.draftCents)} en brouillon` : 'relevés émis, à virer'}
           />
           <Stat
+            swatch={STATE_META.pending.color}
             label="Pas encore relevé"
             value={euros(totals.pendingCents)}
             sub={
@@ -333,7 +335,7 @@ export default function Show({ year, previousYear, nextYear, totals, months, car
               caption={`Rémunérations par mois en ${year}`}
               rowClass={(month) => (month.totalCents + month.toConfirmCents === 0 ? 'is-muted' : undefined)}
             />
-            <p className="mt-3 text-[13px] text-[color:var(--ui-ink3)]">
+            <p className="mt-3 ui-small ui-muted">
               Chaque prestation compte au mois où elle a eu lieu, quel que soit le relevé qui la porte. Le total ne compte pas les tenues à
               confirmer.
             </p>

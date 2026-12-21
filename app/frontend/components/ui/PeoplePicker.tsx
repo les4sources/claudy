@@ -40,7 +40,7 @@ export function PeoplePicker({
 
   return (
     <fieldset className="gm-picker">
-      <legend className="gm-label">{label}</legend>
+      <legend className="ui-label">{label}</legend>
       {people.length > 8 && (
         <input
           className="ui-input gm-picker-q"

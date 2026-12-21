@@ -26,7 +26,15 @@ RSpec.describe "Design System", type: :request do
 
     expect_inertia.to render_component("design_system/show")
     expect(inertia.props[:slug]).to eq("filtres")
-    expect(inertia.props[:query]).to eq("q" => "scouts", "statut" => "ok", "types" => %w[gite camping], "page" => 99, "tri" => "", "sens" => "asc")
+    expect(inertia.props[:query]).to eq("q" => "scouts", "statut" => "ok", "types" => %w[gite camping], "page" => 99, "tri" => "", "sens" => "asc", "mois" => "", "jour" => "")
+  end
+
+  it "garde le mois et le jour du calendrier, pas une date qui n'existe pas" do
+    get design_system_page_path("calendrier", mois: "2027-02", jour: "2027-02-13")
+    expect(inertia.props[:query]).to include("mois" => "2027-02", "jour" => "2027-02-13")
+
+    get design_system_page_path("calendrier", mois: "2027-13", jour: "2027-02-31")
+    expect(inertia.props[:query]).to include("mois" => "", "jour" => "")
   end
 
   it "refuse un nom de bloc mal formé (404 en production)" do

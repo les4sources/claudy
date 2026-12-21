@@ -1,6 +1,8 @@
 import { Link } from '@inertiajs/react'
 import type { ReactNode } from 'react'
 
+import { useCurrentInView } from './useCurrentInView'
+
 export type Tab = { label: string; href: string; current?: boolean; count?: number }
 
 // Onglets de PAGE (`.ui-tabs`) : les grandes parties d'un écran (Réglages de
@@ -9,9 +11,10 @@ export type Tab = { label: string; href: string; current?: boolean; count?: numb
 // une même liste, c'est `Segmented` (pastilles).
 // Remplace `kitchen/settings_tabs` et les onglets écrits à la main.
 export function Tabs({ label, items, aside }: { label: string; items: Tab[]; aside?: ReactNode }) {
+  const row = useCurrentInView(items.find((item) => item.current)?.href)
   return (
     <div className="ui-tabs-w">
-      <nav className="ui-tabs" aria-label={label}>
+      <nav className="ui-tabs" aria-label={label} ref={row}>
         {items.map((item) => (
           <Link
             key={item.href}

@@ -1,7 +1,7 @@
 import type { ComponentType } from 'react'
 
 // Les props que Rails passe à la page du catalogue (DesignSystemController).
-export type DsQuery = { q: string; statut: string; types: string[]; page: number; tri: string; sens: 'asc' | 'desc' }
+export type DsQuery = { q: string; statut: string; types: string[]; page: number; tri: string; sens: 'asc' | 'desc'; mois: string; jour: string }
 
 export type DsProps = {
   slug: string | null

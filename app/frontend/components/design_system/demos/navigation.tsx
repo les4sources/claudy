@@ -50,7 +50,7 @@ export function FiltersDemo({ props }: { props: DsProps }) {
         </FilterBar>
         <ActiveFilters filters={active} clearHref={dsHref('filtres')} count={`${matches.length} séjour${matches.length > 1 ? 's' : ''}`} />
         {matches.length === 0 ? (
-          <Empty title="Aucun séjour ne correspond" icon="search" action={<a className="ui-card-link" href={dsHref('filtres')}>Effacer les filtres</a>}>
+          <Empty title="Aucun séjour ne correspond" action={<a className="ui-card-link" href={dsHref('filtres')}>Effacer les filtres</a>}>
             Essaie un autre mot, ou retire un filtre.
           </Empty>
         ) : (

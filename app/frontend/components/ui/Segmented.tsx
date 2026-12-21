@@ -1,5 +1,6 @@
 import { Link } from '@inertiajs/react'
-import { useLayoutEffect, useRef } from 'react'
+
+import { useCurrentInView } from './useCurrentInView'
 
 export type Segment = { label: string; href: string; current?: boolean; count?: number }
 
@@ -9,13 +10,7 @@ export type Segment = { label: string; href: string; current?: boolean; count?: 
 // Trop large pour l'écran, la rangée défile de côté, le choix en cours en vue.
 // Le filtre « Structure » prend cette forme partout (Michael, 2026-10-30).
 export function Segmented({ label, items }: { label: string; items: Segment[] }) {
-  const row = useRef<HTMLElement>(null)
-  const current = items.find((item) => item.current)?.href
-  useLayoutEffect(() => {
-    const box = row.current
-    const item = box?.querySelector<HTMLElement>('[aria-current="page"]')
-    if (box && item) box.scrollLeft = item.offsetLeft - (box.clientWidth - item.offsetWidth) / 2
-  }, [current])
+  const row = useCurrentInView(items.find((item) => item.current)?.href)
   return (
     <nav className="ui-seg" aria-label={label} ref={row}>
       {items.map((item) => (

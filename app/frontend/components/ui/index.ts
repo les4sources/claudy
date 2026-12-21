@@ -3,6 +3,7 @@
 // Le catalogue complet, avec chaque variante et chaque état : /design-system.
 export { Avatar, AvatarStack, type AvatarPerson } from './Avatar'
 export { Badge, type BadgeTone } from './Badge'
+export { Bay } from './Bay'
 export { ActionButton, Button, CopyButton, IconButton, type ButtonVariant } from './Button'
 export { Card } from './Card'
 export { Code } from './Code'
@@ -22,11 +23,13 @@ export {
   TextField,
 } from './Field'
 export { ActiveFilters, ChipFilter, FilterBar, SearchFilter, visitWithParam, type ActiveFilter, type Chip } from './Filters'
+export type { Family } from './family'
 export { Flash } from './Flash'
 export { Gallery, type Photo } from './Gallery'
 export { Icon } from './Icon'
 export { Menu, type MenuItem } from './Menu'
 export { Money } from './Money'
+export { MonthCalendar, type CalendarEvent } from './MonthCalendar'
 export { Notice, Skeleton, type NoticeTone } from './Notice'
 export { PageFrame } from './PageFrame'
 export { PageHeader, type Crumb } from './PageHeader'
