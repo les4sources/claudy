@@ -5,7 +5,7 @@
 import { router } from '@inertiajs/react'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 
-import { PeoplePicker, RichTextEditor } from '../ui'
+import { Button, PeoplePicker, RichTextEditor } from '../ui'
 import type { EditorConfig, Person } from './types'
 
 const keep = { preserveScroll: true, preserveState: true } as const
@@ -68,13 +68,13 @@ export function ActionForm({
       </label>
       <PeoplePicker label="Qui" people={people} selected={humanIds} onChange={setHumanIds} multiple />
       <div className="gm-form-act">
-        <button className="ui-btn ui-btn-s ui-btn-p" type="submit" disabled={busy}>
+        <Button small variant="primary" type="submit" loading={busy}>
           Ajouter l’action
-        </button>
+        </Button>
         {onDone && (
-          <button className="ui-btn ui-btn-s gm-ghost" type="button" onClick={onDone}>
+          <Button small variant="ghost" onClick={onDone}>
             Annuler
-          </button>
+          </Button>
         )}
       </div>
     </form>
@@ -134,13 +134,13 @@ export function DecisionForm({
         />
       </label>
       <div className="gm-form-act">
-        <button className="ui-btn ui-btn-s ui-btn-p" type="submit" disabled={busy}>
+        <Button small variant="primary" type="submit" loading={busy}>
           Consigner la décision
-        </button>
+        </Button>
         {onDone && (
-          <button className="ui-btn ui-btn-s gm-ghost" type="button" onClick={onDone}>
+          <Button small variant="ghost" onClick={onDone}>
             Annuler
-          </button>
+          </Button>
         )}
         <a className="gm-link gm-form-more" href={fullFormUrl}>
           Formulaire complet
@@ -230,18 +230,18 @@ export function PointNoteEditor({
           </span>
         ) : (
           <>
-            <button
-              className="ui-btn ui-btn-s ui-btn-p"
-              type="button"
-              disabled={state === 'saving'}
+            <Button
+              small
+              variant="primary"
+              loading={state === 'saving'}
               onClick={() => save(html, onDone)}
             >
               Enregistrer les notes
-            </button>
+            </Button>
             {onDone && (
-              <button className="ui-btn ui-btn-s gm-ghost" type="button" onClick={onDone}>
+              <Button small variant="ghost" onClick={onDone}>
                 Annuler
-              </button>
+              </Button>
             )}
           </>
         )}

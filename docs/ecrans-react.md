@@ -135,16 +135,16 @@ catalogue. Tout nouveau bloc y entre avec sa page (`catalog.ts`).
 | Montant en euros | `MoneyField` + `toCents()` / `centsToInput()` (`utils/money`) | champs `*_euros` |
 | Case à cocher, fichier | `CheckboxField`, `FileField` (un `File` dans `useForm` part en multipart) | `f.check_box`, `file_field_tag` |
 | Pied de formulaire | `FormActions`, classes `.ui-form`, `.ui-form-row` | — |
-| Panneau latéral, fenêtre | `Dialog kind="drawer"` / `kind="modal"` | cadre Turbo `modal`, `render layout: "modal"` |
+| Panneau latéral, fenêtre | `Dialog kind="drawer"` / `kind="modal"` (une saisie en cours est protégée ; `dirty` pour le dire soi-même), `FullScreen` | cadre Turbo `modal`, `render layout: "modal"` |
 | « Tu es sûr·e ? » | `Confirm` | `turbo_confirm` (le `confirm()` du navigateur) |
-| Tableau | `Table` (une carte par ligne sous `md`, `data-label` posé par React) | tableaux + contrôleur `stacked-table` |
+| Tableau | `Table` (carte compacte par ligne sous `md`, rangée par `mobile` sur chaque colonne ; `totals`, `detail`) | tableaux + contrôleur `stacked-table` |
 | Pastilles de choix (période, vue, structure) | `Segmented` (liens, l'adresse garde le choix) | `.ui-seg` en Slim, `finance/shared/entity_filter` |
-| Message flash | `Flash` (automatique) | `layouts/components/messages` |
+| Message flash | `Flash` (automatique, collé en haut de l'écran ; un refus reste jusqu'à la croix) | `layouts/components/messages` |
 | Geste sur la page | `router.patch(url, data, keep)` (`utils/visits`) puis `redirect_to` côté Rails | réponse Turbo Stream |
 | Carte, lignes, statut, avatar, menu ⋯, personnes, texte riche | `Card`, `Rows`/`Row`, `Status`, `Avatar`, `Menu`, `PeoplePicker`, `RichTextEditor` | `ui_*` de `InterfaceHelper` |
 | En-tête d'écran | `PageHeader` (`crumbs`, `over`, `procedure`, `phrase`, `actions`) | `layouts/components/page_header` |
-| Formulaire long | `FormSection`, `FormErrors` (résumé en tête, chaque erreur reste sous son champ) | `finance/shared/form_errors` |
-| Bouton, geste | `Button` (`primary` / `secondary` / `ghost` / `danger`), `IconButton`, `ActionButton` (poste, `confirm` en option), `CopyButton` | `button_to`, `turbo_confirm`, clipboard |
+| Formulaire long | `FormSection`, `FormErrors` (l'écran revient au résumé, chaque erreur mène à son champ), `UnsavedGuard` (quitter sans enregistrer) | `finance/shared/form_errors` |
+| Bouton, geste | `Button` (`primary` / `secondary` / `ghost` / `danger`), `loading` pendant un envoi, `IconButton`, `ActionButton` (poste, `confirm` en option, `iconOnly`), `CopyButton` | `button_to`, `turbo_confirm`, clipboard |
 | Geste réversible | `Toast` avec « Annuler » | contrôleur `undo-toast` |
 | État, catégorie | `Status` (forme + mot, 6 états) ; `Badge` (étiquette, un ton) | les 42 helpers `*_badge` |
 | Numéro de compte, code, référence | `Code` | `span.font-mono` |

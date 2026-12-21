@@ -29,7 +29,7 @@ export function ButtonsDemo() {
           </Variant>
         </Variants>
       </Specimen>
-      <Specimen title="Tailles et états" note="« small » dans les lignes et les cartes (36 px) ; la taille normale fait 44 px, la cible du doigt.">
+      <Specimen title="Tailles et états" note="« small » dans les lignes et les cartes (36 px) ; la taille normale fait 44 px, la cible du doigt. « loading » pendant un envoi (la largeur ne bouge pas, le focus reste) ; « disabled » quand ce n’est pas possible.">
         <Variants>
           <Variant label="small">
             <Button small icon="plus">
@@ -43,8 +43,16 @@ export function ButtonsDemo() {
           </Variant>
           <Variant label="désactivé">
             <Button variant="primary" disabled>
-              Envoi…
+              Valider
             </Button>
+          </Variant>
+          <Variant label="en cours (loading)">
+            <Button variant="primary" icon="check" loading>
+              Valider
+            </Button>
+          </Variant>
+          <Variant label="en cours, sans pictogramme">
+            <Button loading>Enregistrer</Button>
           </Variant>
           <Variant label="lien (href)">
             <Button href="#" icon="external">
@@ -60,6 +68,9 @@ export function ButtonsDemo() {
           </Variant>
           <Variant label="encadré (outlined)">
             <IconButton icon="x" label="Fermer" outlined />
+          </Variant>
+          <Variant label="petit (small)">
+            <IconButton icon="trash" label="Supprimer" small />
           </Variant>
           <Variant label="menu ⋯">
             <Menu label="Plus d’actions" items={[{ label: 'Dupliquer', onSelect: () => undefined }, { label: 'Supprimer', danger: true, onSelect: () => undefined }]} />
@@ -114,6 +125,18 @@ export function GesturesDemo({ props }: { props: DsProps }) {
               Comptabiliser
             </ActionButton>
           </Variant>
+          <Variant label="pictogramme seul (iconOnly)">
+            <ActionButton
+              href={props.urls.geste}
+              data={{ ...back, label: 'Ligne retirée' }}
+              icon="trash"
+              iconOnly
+              small
+              confirm={{ title: 'Retirer cette ligne ?', confirmLabel: 'Retirer', danger: true }}
+            >
+              Retirer la ligne
+            </ActionButton>
+          </Variant>
         </Variants>
       </Specimen>
       <Specimen title="Geste réversible : « Annuler » plutôt que « Tu es sûr·e ? »" note="Pour ce qui se défait (archiver, cocher, déplacer), pas de fenêtre de confirmation : le geste se fait, et un message en bas propose de l’annuler." code={'<Toast message={…} onUndo={…} onClose={…} />'}>
@@ -129,7 +152,7 @@ export function GesturesDemo({ props }: { props: DsProps }) {
         <Toast message={toast} onClose={() => setToast(null)} onUndo={() => router.post(props.urls.geste, { ...back, label: 'Archivage annulé' }, keep)} />
       </Specimen>
       <Rules
-        dos={['Confirmer seulement ce qui ne se défait pas ou écrit à quelqu’un (email au client).', 'Le bouton se désactive pendant l’envoi.']}
+        dos={['Confirmer seulement ce qui ne se défait pas ou écrit à quelqu’un (email au client).', 'Le bouton montre l’envoi et ne part pas deux fois.']}
         donts={['Le confirm() natif du navigateur (turbo_confirm) : il est laid et invisible sur téléphone.']}
       />
     </>
@@ -139,7 +162,7 @@ export function GesturesDemo({ props }: { props: DsProps }) {
 export function MenuDemo() {
   const [last, setLast] = useState('rien encore')
   return (
-    <Specimen title="Menu ⋯" note="Les actions rares d’une ligne ou d’une carte. Échap ou un clic dehors le ferme. Les titres groupent ; la suppression en rouge, en dernier." code={'<Menu label="Actions" items={[{ heading }, { label, onSelect, danger }]} />'}>
+    <Specimen title="Menu ⋯" note="Les actions rares d’une ligne ou d’une carte. Au clavier : flèches, Début, Fin, première lettre ; Échap rend le focus au bouton. En bas d’écran il s’ouvre vers le haut. Les titres groupent ; la suppression en rouge, en dernier." code={'<Menu label="Actions" items={[{ heading }, { label, icon, onSelect }, { label, href }, { label, disabled, … }]} />'}>
       <Rows>
         <Row
           icon="bed"
@@ -150,10 +173,12 @@ export function MenuDemo() {
               label="Actions du séjour"
               items={[
                 { heading: 'Séjour' },
-                { label: 'Dupliquer', onSelect: () => setLast('Dupliquer') },
-                { label: 'Renvoyer la confirmation', onSelect: () => setLast('Renvoyer la confirmation') },
+                { label: 'Ouvrir la fiche', icon: 'external', href: '#fiche' },
+                { label: 'Dupliquer', icon: 'copy', onSelect: () => setLast('Dupliquer') },
+                { label: 'Envoyer la facture', icon: 'mail', disabled: true, onSelect: () => undefined },
+                { label: 'Renvoyer la confirmation', icon: 'undo', onSelect: () => setLast('Renvoyer la confirmation') },
                 { heading: 'Danger' },
-                { label: 'Supprimer le séjour', danger: true, onSelect: () => setLast('Supprimer le séjour') },
+                { label: 'Supprimer le séjour', icon: 'trash', danger: true, onSelect: () => setLast('Supprimer le séjour') },
               ]}
             />
           }

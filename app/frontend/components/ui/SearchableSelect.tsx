@@ -2,6 +2,7 @@ import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type Keyb
 import { createPortal } from 'react-dom'
 
 import { fold } from '../../utils/fold'
+import { overlayHost } from './overlay'
 
 export type SelectOption = { value: string | number; label: string }
 
@@ -12,12 +13,17 @@ export type SelectOption = { value: string | number; label: string }
 // Mêmes règles que la version Stimulus :
 // - recherche sans casse ni accents (« epicerie » trouve « Épicerie ») ;
 // - clavier : ↑ ↓ pour parcourir, Entrée pour choisir, Échap pour fermer ;
+// - arriver dans le champ (Tab) n'ouvre rien et sélectionne le texte : on tape
+//   par-dessus. La liste s'ouvre à la frappe, à une flèche ou au clic, sur le
+//   choix en cours. Entrée ne choisit qu'après une frappe ou une flèche :
+//   traverser un formulaire au clavier ne change jamais une valeur ;
 // - le champ ne garde jamais un texte qui ne correspond à rien : en quittant,
 //   il revient au libellé du choix en cours ;
 // - `clearable` : vider le texte puis quitter remet le choix à vide ;
-// - la liste est posée en `position: fixed` (dans un portail) pour n'être
-//   jamais coupée par un bloc `overflow-hidden`, et s'ouvre vers le haut
-//   quand la place manque en dessous.
+// - la liste est posée en `position: fixed` (dans un portail, voir
+//   `overlayHost`) pour n'être jamais coupée par un bloc `overflow-hidden` ni
+//   cachée derrière une fenêtre, et s'ouvre vers le haut quand la place manque
+//   en dessous.
 //
 // `name` pose un champ caché : un <form> classique soumet alors la valeur,
 // comme le <select> qu'il remplace.
@@ -65,6 +71,8 @@ export function SearchableSelect({
   const [text, setText] = useState(chosen?.label ?? '')
   const [open, setOpen] = useState(false)
   const [active, setActive] = useState(-1)
+  // Vrai dès qu'on a tapé ou parcouru la liste au clavier depuis l'ouverture.
+  const picking = useRef(false)
   const input = useRef<HTMLInputElement>(null)
   const list = useRef<HTMLUListElement>(null)
 
@@ -82,8 +90,10 @@ export function SearchableSelect({
 
   const openList = () => {
     if (disabled) return
+    picking.current = false
     setOpen(true)
-    setActive(visible.length ? 0 : -1)
+    // Le choix en cours, sinon rien : la première option n'a rien de spécial.
+    setActive(visible.findIndex((entry) => entry.value === current))
   }
 
   const close = () => {
@@ -108,12 +118,14 @@ export function SearchableSelect({
     if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
       event.preventDefault()
       if (!open) return openList()
+      picking.current = true
       const step = event.key === 'ArrowDown' ? 1 : -1
-      setActive((rank) => Math.min(Math.max(rank + step, 0), visible.length - 1))
+      setActive((rank) => (rank < 0 && step < 0 ? visible.length - 1 : Math.min(Math.max(rank + step, 0), visible.length - 1)))
     } else if (event.key === 'Enter') {
       if (!open) return
       event.preventDefault()
-      if (active >= 0 && visible[active]) choose(visible[active])
+      if (picking.current && active >= 0 && visible[active]) choose(visible[active])
+      else close()
     } else if (event.key === 'Escape') {
       if (open) {
         event.preventDefault()
@@ -150,14 +162,14 @@ export function SearchableSelect({
   }, [open, visible.length])
 
   // L'option active reste visible dans la liste, sans faire défiler la page.
-  useEffect(() => {
+  useLayoutEffect(() => {
     const item = list.current?.children[active] as HTMLElement | undefined
     const box = list.current
     if (!item || !box) return
     if (item.offsetTop < box.scrollTop) box.scrollTop = item.offsetTop
     else if (item.offsetTop + item.offsetHeight > box.scrollTop + box.clientHeight)
       box.scrollTop = item.offsetTop + item.offsetHeight - box.clientHeight
-  }, [active])
+  }, [active, open])
 
   const optionId = (rank: number) => `${id}-option-${rank}`
 
@@ -188,9 +200,17 @@ export function SearchableSelect({
         // rempli que par un choix (il revient au libellé en quittant).
         required={required}
         disabled={disabled}
-        onFocus={openList}
-        onClick={() => !open && openList()}
+        // Le texte sélectionné : la frappe remplace le libellé au lieu de
+        // s'y glisser. Au clic, seulement quand on vient d'ouvrir : un second
+        // clic pose le curseur, pour corriger une recherche.
+        onFocus={(event) => event.currentTarget.select()}
+        onClick={(event) => {
+          if (open) return
+          event.currentTarget.select()
+          openList()
+        }}
         onChange={(event) => {
+          picking.current = true
           setText(event.target.value)
           setOpen(true)
           setActive(0)
@@ -233,7 +253,7 @@ export function SearchableSelect({
               ))
             )}
           </ul>,
-          document.body,
+          overlayHost(input.current),
         )}
     </div>
   )

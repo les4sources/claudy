@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { useLayoutEffect, useState, type ReactNode } from 'react'
 
 import { Icon } from './Icon'
 
@@ -8,6 +8,10 @@ export type Crumb = { label: string; href?: string }
 // fil d'Ariane, surtitre, titre, lien « Voir la procédure » (la page du Guide
 // rattachée à l'écran), une phrase qui dit l'essentiel, puis les actions.
 // Remplace `layouts/components/page_header` (249 écrans Slim).
+//
+// Sur téléphone, la barre du haut dit la SECTION (« Séjours ») ; le titre
+// reste donc sur la page, en plus petit, avec « Voir la procédure ». Il ne
+// s'efface (à l'œil seulement) que s'il répète mot pour mot la barre.
 export function PageHeader({
   over,
   title,
@@ -16,13 +20,18 @@ export function PageHeader({
   crumbs,
   procedure,
 }: {
-  over?: string
+  over?: ReactNode
   title: string
   phrase?: ReactNode
   actions?: ReactNode
   crumbs?: Crumb[]
   procedure?: { href: string; title?: string }
 }) {
+  const [repeated, setRepeated] = useState(false)
+  useLayoutEffect(() => {
+    setRepeated(document.querySelector('.ui-mtop-t')?.textContent?.trim() === title.trim())
+  }, [title])
+
   return (
     <header className="ui-phead">
       <div className="ui-phead-t">
@@ -39,7 +48,7 @@ export function PageHeader({
         )}
         {over && <p className="ui-over">{over}</p>}
         <div className="ui-title-row">
-          <h1 className="ui-h1">{title}</h1>
+          <h1 className={`ui-h1 ui-h1-keep${repeated ? ' is-repeated' : ''}`}>{title}</h1>
           {procedure && (
             <a className="ui-procedure" href={procedure.href} title={procedure.title ? `Le Guide : ${procedure.title}` : undefined}>
               <Icon name="guide" size={15} />

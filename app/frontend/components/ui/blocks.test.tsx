@@ -37,6 +37,17 @@ describe('Blocs du design system', () => {
     expect(screen.getByText('Montant')).toBeTruthy()
   })
 
+  it('mène de l’erreur au champ', () => {
+    render(
+      <form>
+        <FormErrors errors={{ 'essai.amountCents': 'À revoir.' }} labels={{ amountCents: 'Montant' }} fieldIds={{ amountCents: 'montant' }} />
+        <input id="montant" />
+      </form>,
+    )
+    fireEvent.click(screen.getByRole('link', { name: /Montant/ }))
+    expect(document.activeElement?.id).toBe('montant')
+  })
+
   it('ne rend rien sans erreur', () => {
     const { container } = render(<FormErrors errors={{}} />)
     expect(container.innerHTML).toBe('')

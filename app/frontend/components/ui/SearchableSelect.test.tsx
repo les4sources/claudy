@@ -1,7 +1,8 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen } from '@testing-library/react'
 import { useState } from 'react'
 import { describe, expect, it } from 'vitest'
 
+import { Dialog } from './Dialog'
 import { SearchableSelect, type SelectOption } from './SearchableSelect'
 
 const accounts: SelectOption[] = [
@@ -25,14 +26,15 @@ const field = () => screen.getByRole('combobox', { name: 'Compte' })
 describe('SearchableSelect', () => {
   it('cherche sans casse ni accents', () => {
     render(<Harness />)
-    fireEvent.focus(field())
+    fireEvent.click(field())
     fireEvent.change(field(), { target: { value: 'electricite' } })
     expect(screen.getAllByRole('option').map((o) => o.textContent)).toEqual(['612000 Électricité'])
   })
 
   it('se pilote au clavier et pose la valeur dans le champ caché', () => {
     const { container } = render(<Harness />)
-    fireEvent.focus(field())
+    fireEvent.click(field())
+    fireEvent.keyDown(field(), { key: 'ArrowDown' })
     fireEvent.keyDown(field(), { key: 'ArrowDown' })
     fireEvent.keyDown(field(), { key: 'Enter' })
     expect(screen.getByTestId('value').textContent).toBe('2')
@@ -43,7 +45,7 @@ describe('SearchableSelect', () => {
 
   it('choisit à la souris', () => {
     render(<Harness />)
-    fireEvent.focus(field())
+    fireEvent.click(field())
     fireEvent.mouseDown(screen.getByRole('option', { name: '700100 Ventes bar' }))
     expect(screen.getByTestId('value').textContent).toBe('3')
   })
@@ -51,7 +53,7 @@ describe('SearchableSelect', () => {
   it('ne garde jamais un texte qui ne correspond à rien', () => {
     render(<Harness initial="1" />)
     expect(field()).toHaveProperty('value', '601100 Achats buffets')
-    fireEvent.focus(field())
+    fireEvent.click(field())
     fireEvent.change(field(), { target: { value: 'zzz' } })
     expect(screen.getByText('Aucun résultat')).toBeTruthy()
     fireEvent.keyDown(field(), { key: 'Escape' })
@@ -61,16 +63,48 @@ describe('SearchableSelect', () => {
 
   it('montre toutes les options tant que le texte est celui du choix', () => {
     render(<Harness initial="1" />)
-    fireEvent.focus(field())
+    fireEvent.click(field())
     expect(screen.getAllByRole('option')).toHaveLength(3)
   })
 
   it('revient à vide quand on efface un choix facultatif', () => {
     render(<Harness initial="1" clearable />)
-    fireEvent.focus(field())
+    fireEvent.click(field())
     fireEvent.change(field(), { target: { value: '' } })
     fireEvent.keyDown(field(), { key: 'Escape' })
     expect(screen.getByTestId('value').textContent).toBe('')
     expect(field()).toHaveProperty('value', '')
+  })
+
+  it('ne s’ouvre pas en passant au clavier, et Entrée n’y change rien', () => {
+    render(<Harness initial="3" />)
+    act(() => field().focus())
+    expect(screen.queryByRole('listbox')).toBeNull()
+    fireEvent.keyDown(field(), { key: 'Enter' })
+    expect(screen.getByTestId('value').textContent).toBe('3')
+  })
+
+  it('ouvert sans avoir cherché, Entrée garde le choix', () => {
+    render(<Harness initial="3" />)
+    fireEvent.click(field())
+    fireEvent.keyDown(field(), { key: 'Enter' })
+    expect(screen.getByTestId('value').textContent).toBe('3')
+  })
+
+  it('sélectionne tout le libellé au clic : taper remplace', () => {
+    render(<Harness initial="1" />)
+    const input = field() as HTMLInputElement
+    fireEvent.click(input)
+    expect([input.selectionStart, input.selectionEnd]).toEqual([0, input.value.length])
+  })
+
+  it('pose sa liste dans la fenêtre ouverte, pas derrière', () => {
+    render(
+      <Dialog open onClose={() => undefined} title="Fiche">
+        <Harness />
+      </Dialog>,
+    )
+    fireEvent.click(field())
+    expect(screen.getByRole('listbox').closest('dialog')).toBeTruthy()
   })
 })

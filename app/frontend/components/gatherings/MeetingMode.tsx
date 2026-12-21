@@ -5,7 +5,7 @@
 import { router } from '@inertiajs/react'
 import { useEffect, useState } from 'react'
 
-import { Menu, RichTextView, Status } from '../ui'
+import { Button, FullScreen, Menu, RichTextView, Status } from '../ui'
 import { Attachments, togglePoint } from './AgendaPoint'
 import { ActionsDrawer } from './ActionsDrawer'
 import { CarrierPicker } from './CarrierPicker'
@@ -52,7 +52,7 @@ export function MeetingMode({ props, start, onClose }: { props: PageProps; start
   }
 
   return (
-    <div className="gm-meeting" role="dialog" aria-modal="true" aria-label={`Mode réunion : ${gathering.title}`}>
+    <FullScreen className="gm-meeting" label={`Mode réunion : ${gathering.title}`}>
       <header className={`gm-meeting-top${clock ? ' has-clock' : ''}`}>
         <Status kind="pre" label="En réunion" />
         <span className="gm-meeting-title">{gathering.title}</span>
@@ -156,9 +156,9 @@ export function MeetingMode({ props, start, onClose }: { props: PageProps; start
               />
             </div>
             <div className="gm-meeting-foot">
-              <button type="button" className="ui-btn" disabled={index === 0} onClick={() => setIndex(index - 1)}>
+              <Button disabled={index === 0} onClick={() => setIndex(index - 1)}>
                 ← Point précédent
-              </button>
+              </Button>
               {futureGatherings.length > 0 && (
                 <Menu
                   label="Reporter ce point"
@@ -173,9 +173,9 @@ export function MeetingMode({ props, start, onClose }: { props: PageProps; start
                   <span className="gm-meeting-defer">Reporter…</span>
                 </Menu>
               )}
-              <button type="button" className="ui-btn ui-btn-p gm-push" onClick={next}>
+              <Button variant="primary" className="gm-push" onClick={next}>
                 {index < points.length - 1 ? 'Traité, point suivant' : current.point.done ? 'Dernier point' : 'Traité, c’est le dernier'}
-              </button>
+              </Button>
             </div>
           </main>
         ) : (
@@ -218,7 +218,7 @@ export function MeetingMode({ props, start, onClose }: { props: PageProps; start
       </div>
 
       {options.actions && <ActionsDrawer actions={actions} people={actionPeople} />}
-    </div>
+    </FullScreen>
   )
 }
 

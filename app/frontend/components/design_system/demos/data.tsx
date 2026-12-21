@@ -32,10 +32,10 @@ const SORTERS: Record<string, (a: StayRow, b: StayRow) => number> = {
 export function stayColumns(withActions: boolean): Column<StayRow>[] {
   const columns: Column<StayRow>[] = [
     { key: 'name', label: 'Séjour', sortKey: 'nom', render: (row) => <a href="#">{row.name}</a> },
-    { key: 'type', label: 'Type', render: (row) => <Badge>{STAY_TYPES[row.type]}</Badge> },
+    { key: 'type', label: 'Type', mobile: 'bare', render: (row) => <Badge>{STAY_TYPES[row.type]}</Badge> },
     { key: 'arrival', label: 'Arrivée', sortKey: 'arrivee', render: (row) => `${row.arrivalLabel} · ${row.nights}\u00a0nuit${row.nights > 1 ? 's' : ''}` },
-    { key: 'status', label: 'Statut', render: (row) => <Status kind={row.status} label={STAY_STATUS[row.status]} /> },
-    { key: 'total', label: 'Total', align: 'right', sortKey: 'total', render: (row) => <Money cents={row.totalCents} /> },
+    { key: 'status', label: 'Statut', mobile: 'bare', render: (row) => <Status kind={row.status} label={STAY_STATUS[row.status]} /> },
+    { key: 'total', label: 'Total', align: 'right', mobile: 'aside', sortKey: 'total', render: (row) => <Money cents={row.totalCents} /> },
     { key: 'paid', label: 'Payé', align: 'right', render: (row) => <Money cents={row.paidCents} /> },
   ]
   if (withActions) {
@@ -68,8 +68,8 @@ export function TablesDemo({ props }: { props: DsProps }) {
     <>
       <Specimen
         title="Tableau triable, totaux, actions par ligne"
-        note="Clique un en-tête : Rails trie (l’adresse garde le tri), un second clic inverse le sens. S’il est trop large, il défile et la première colonne reste visible. Sur téléphone, chaque ligne devient une carte."
-        code={'<Table columns={columns} rows={rows} rowKey={(r) => r.id} sort={{ key, direction, hrefFor }} footer={…} />'}
+        note="Clique un en-tête : Rails trie (l’adresse garde le tri), un second clic inverse le sens. S’il est trop large, il défile et la première colonne reste visible. Sur téléphone, chaque ligne devient une carte de trois lignes au plus (`mobile` range les colonnes) et le tri passe dans une liste."
+        code={'<Table columns={columns} rows={rows} rowKey={(r) => r.id} sort={{ key, direction, hrefFor }} totals={{ label, values }} />'}
         plain
       >
         <div className="ui-card ds-pad">
@@ -79,19 +79,10 @@ export function TablesDemo({ props }: { props: DsProps }) {
             rowKey={(row) => row.id}
             caption="Séjours de janvier"
             sort={{ key: tri || 'arrivee', direction: sens, hrefFor: (key, direction) => dsHref('tableaux', { tri: key, sens: direction }) }}
-            footer={
-              <tr>
-                <td>Total des 8 séjours</td>
-                <td colSpan={3} />
-                <td className="is-num">
-                  <Money cents={total} strong />
-                </td>
-                <td className="is-num">
-                  <Money cents={paid} strong />
-                </td>
-                <td />
-              </tr>
-            }
+            totals={{
+              label: `Total des ${rows.length} séjours`,
+              values: { total: <Money cents={total} strong />, paid: <Money cents={paid} strong /> },
+            }}
           />
         </div>
       </Specimen>
@@ -108,7 +99,7 @@ export function TablesDemo({ props }: { props: DsProps }) {
         />
       </Specimen>
       <Rules
-        dos={['En première colonne, ce qui nomme la ligne : elle reste visible au défilement.', 'Montants alignés à droite, chiffres tabulaires.', 'Les actions rares d’une ligne dans le menu ⋯ ; l’action fréquente en bouton.', 'Plus de 25 lignes : pagination ou filtres.']}
+        dos={['En première colonne, ce qui nomme la ligne : elle reste visible au défilement.', 'Montants alignés à droite, chiffres tabulaires.', 'Le chiffre qui compte en `mobile: "aside"` ; un statut ou une étiquette en `bare` ; ce qui ne sert qu’au bureau en `hide`.', 'Les actions rares d’une ligne dans le menu ⋯ ; l’action fréquente en bouton.', 'Plus de 25 lignes : pagination ou filtres.']}
         donts={['Un tableau pour 3 éléments : des lignes (Rows) suffisent.']}
       />
     </>

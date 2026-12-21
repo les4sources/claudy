@@ -26,7 +26,7 @@ export const CATALOG: DsEntry[] = [
 
   { slug: 'champs', group: 'Formulaires', title: 'Champs', summary: 'Texte, montant, date, texte long, case, fichier ; aide et erreur.', replaces: 'TailwindFormBuilder, champs écrits à la main', components: ['TextField', 'MoneyField', 'DateField', 'TextArea', 'CheckboxField', 'FileField'], Demo: FieldsDemo },
   { slug: 'liste-cherchable', group: 'Formulaires', title: 'Liste cherchable', summary: 'Toute liste de choix, cherchable sans casse ni accents.', replaces: 'contrôleur Stimulus searchable-select (157 écrans)', components: ['SearchableSelect'], Demo: SelectDemo },
-  { slug: 'formulaire', group: 'Formulaires', title: 'Formulaire complet', summary: 'Sections, résumé des erreurs, envoi à Rails pour de vrai.', replaces: 'form_with + finance/shared/form_errors (215 écrans)', components: ['FormSection', 'FormErrors', 'FormActions'], Demo: FormDemo },
+  { slug: 'formulaire', group: 'Formulaires', title: 'Formulaire complet', summary: 'Sections, résumé des erreurs, envoi à Rails pour de vrai.', replaces: 'form_with + finance/shared/form_errors (215 écrans)', components: ['FormSection', 'FormErrors', 'FormActions', 'UnsavedGuard'], Demo: FormDemo },
   { slug: 'personnes', group: 'Formulaires', title: 'Choisir des personnes', summary: 'Une ou plusieurs personnes, en pastilles avec avatar.', components: ['PeoplePicker'], Demo: PeopleDemo },
   { slug: 'texte-riche', group: 'Formulaires', title: 'Texte riche', summary: 'L’éditeur Lexxy et la lecture d’un texte riche.', replaces: 'rich_textarea, Action Text', components: ['RichTextEditor', 'RichTextView'], Demo: RichTextDemo },
 
@@ -47,7 +47,7 @@ export const CATALOG: DsEntry[] = [
 
   { slug: 'messages', group: 'Retours', title: 'Messages', summary: 'La réponse après un geste : en tête de page ou en bas d’écran.', replaces: 'shared/messages, undo-toast', components: ['Flash', 'Toast'], Demo: MessagesDemo },
   { slug: 'encarts', group: 'Retours', title: 'Encarts', summary: 'Aide, point d’attention, succès, blocage, dans la page.', replaces: 'boîtes bg-yellow-50 / bg-red-50 à la main', components: ['Notice'], Demo: NoticesDemo },
-  { slug: 'fenetres', group: 'Retours', title: 'Fenêtres', summary: 'Panneau à droite, fenêtre centrée, confirmation.', replaces: 'modale Turbo (layout « modal »), turbo_confirm', components: ['Dialog', 'Confirm'], Demo: DialogsDemo },
+  { slug: 'fenetres', group: 'Retours', title: 'Fenêtres', summary: 'Panneau à droite, fenêtre centrée, confirmation.', replaces: 'modale Turbo (layout « modal »), turbo_confirm', components: ['Dialog', 'Confirm', 'FullScreen'], Demo: DialogsDemo },
   { slug: 'infobulles', group: 'Retours', title: 'Infobulles', summary: 'Une précision au survol et au clavier ; un terme expliqué.', replaces: 'title= et infobulles maison (11 écrans)', components: ['Tooltip', 'Term'], Demo: TooltipsDemo },
 
   { slug: 'filtres', group: 'Navigation', title: 'Filtres', summary: 'Recherche, pastilles, cases, filtres actifs : tout dans l’adresse.', replaces: 'auto-submit, finance/shared/entity_filter (27 écrans)', components: ['FilterBar', 'SearchFilter', 'ChipFilter', 'ActiveFilters'], Demo: FiltersDemo },

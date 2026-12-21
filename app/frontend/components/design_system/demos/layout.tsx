@@ -52,7 +52,7 @@ export function Header() {
         />
       </Specimen>
       <Rules
-        dos={['Le titre nomme la chose (le séjour, le client), pas l’action.', 'Sur téléphone, le titre passe dans la barre du haut : la phrase reste.']}
+        dos={['Le titre nomme la chose (le séjour, le client), pas l’action.', 'Sur téléphone, le titre reste sur la page, en plus petit : la barre du haut dit la section.']}
         donts={['Deux boutons teal dans les actions.', 'Un fil d’Ariane sur un écran de premier niveau.']}
       />
     </>
@@ -123,6 +123,18 @@ export function TabsDemo() {
           items={[
             { label: 'En cours', href: '#en-cours', current: true, count: 12 },
             { label: 'Terminés', href: '#termines', count: 48 },
+          ]}
+        />
+      </Specimen>
+      <Specimen title="Beaucoup de pastilles" note="Sur téléphone, la rangée défile de côté, le choix en cours en vue.">
+        <Segmented
+          label="Structure"
+          items={[
+            { label: 'Toutes', href: '#toutes' },
+            { label: 'Fondation', href: '#fondation' },
+            { label: 'Association', href: '#association', current: true },
+            { label: 'Domaine', href: '#domaine' },
+            { label: 'Boulangerie', href: '#boulangerie' },
           ]}
         />
       </Specimen>

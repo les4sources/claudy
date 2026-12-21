@@ -1,9 +1,12 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { createPortal } from 'react-dom'
 
+import { overlayHost } from './overlay'
+
 // Une fenêtre accrochée à un élément (menu de colonne, choix d'une cellule) :
-// en `position: fixed` dans <body>, pour ne jamais être coupée par un bloc qui
-// défile (la grille d'un tableau). Sous l'élément, ou au-dessus s'il n'y a pas
+// en `position: fixed` dans <body> (ou dans la fenêtre qui la contient, voir
+// `overlayHost`), pour ne jamais être coupée par un bloc qui défile (la grille
+// d'un tableau). Sous l'élément, ou au-dessus s'il n'y a pas
 // la place ; recalée au défilement. Se ferme au clic dehors et à Échap.
 export function Popover({
   anchor,
@@ -55,15 +58,17 @@ export function Popover({
     }
     const escape = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
+        // Échap ferme la fenêtre accrochée, pas le panneau qui la porte.
+        event.preventDefault()
         event.stopPropagation()
         close.current()
       }
     }
     document.addEventListener('mousedown', outside)
-    document.addEventListener('keydown', escape)
+    document.addEventListener('keydown', escape, true)
     return () => {
       document.removeEventListener('mousedown', outside)
-      document.removeEventListener('keydown', escape)
+      document.removeEventListener('keydown', escape, true)
     }
   }, [anchor])
 
@@ -82,6 +87,6 @@ export function Popover({
     >
       {children}
     </div>,
-    document.body,
+    overlayHost(anchor.current),
   )
 }

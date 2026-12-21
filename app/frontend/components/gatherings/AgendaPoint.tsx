@@ -5,7 +5,7 @@
 import { router } from '@inertiajs/react'
 import { useState, type DragEvent, type FormEvent } from 'react'
 
-import { Menu, PeoplePicker, RichTextEditor, RichTextView, type MenuItem } from '../ui'
+import { Button, Confirm, Menu, PeoplePicker, RichTextEditor, RichTextView, type MenuItem } from '../ui'
 import { CarrierPicker } from './CarrierPicker'
 import { ActionForm, DecisionForm, PointNoteEditor } from './forms'
 import type { AgendaList, Attachment, Decision, EditorConfig, Person, Point } from './types'
@@ -63,6 +63,7 @@ export function AgendaPoint({
 }) {
   const [panel, setPanel] = useState<Panel>(null)
   const [over, setOver] = useState(false)
+  const [deleting, setDeleting] = useState(false)
   const decisions = context.decisions.filter((decision) => decision.agendaItemId === point.id)
   const index = list.items.findIndex((item) => item.id === point.id)
 
@@ -82,9 +83,7 @@ export function AgendaPoint({
     {
       label: 'Supprimer le point',
       danger: true,
-      onSelect: () => {
-        if (window.confirm('Supprimer ce point de l’ordre du jour ?')) router.delete(point.urls.update, keep)
-      },
+      onSelect: () => setDeleting(true),
     },
   ]
 
@@ -148,6 +147,16 @@ export function AgendaPoint({
           </div>
         </div>
         <Menu label={`Plus d’actions sur « ${point.title} »`} items={items} />
+        <Confirm
+          open={deleting}
+          title="Supprimer ce point de l’ordre du jour ?"
+          confirmLabel="Supprimer"
+          danger
+          onConfirm={() => router.delete(point.urls.update, { ...keep, onFinish: () => setDeleting(false) })}
+          onCancel={() => setDeleting(false)}
+        >
+          {point.title}
+        </Confirm>
       </div>
 
       {open && (
@@ -205,15 +214,15 @@ export function AgendaPoint({
 
           {panel === null && (
             <div className="gm-pt-acts">
-              <button type="button" className="ui-btn ui-btn-s" onClick={() => setPanel('note')}>
+              <Button small onClick={() => setPanel('note')}>
                 {point.noteHtml ? 'Compléter les notes' : 'Prendre des notes'}
-              </button>
-              <button type="button" className="ui-btn ui-btn-s" onClick={() => setPanel('decision')}>
+              </Button>
+              <Button small onClick={() => setPanel('decision')}>
                 Consigner une décision
-              </button>
-              <button type="button" className="ui-btn ui-btn-s" onClick={() => setPanel('action')}>
+              </Button>
+              <Button small onClick={() => setPanel('action')}>
                 Ajouter une action
-              </button>
+              </Button>
             </div>
           )}
         </div>
@@ -255,12 +264,12 @@ function PointEditForm({ point, context, onDone }: { point: Point; context: Poin
         />
       </div>
       <div className="gm-form-act">
-        <button className="ui-btn ui-btn-s ui-btn-p" type="submit">
+        <Button small variant="primary" type="submit">
           Enregistrer
-        </button>
-        <button className="ui-btn ui-btn-s gm-ghost" type="button" onClick={onDone}>
+        </Button>
+        <Button small variant="ghost" onClick={onDone}>
           Annuler
-        </button>
+        </Button>
       </div>
     </form>
   )

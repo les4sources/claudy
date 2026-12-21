@@ -5,11 +5,10 @@
 import { useMemo, useRef, useState } from 'react'
 
 import { fold } from '../../utils/fold'
-import { Popover } from '../ui'
+import { Button, Dialog, IconButton, Popover } from '../ui'
 import { api } from './api'
 import { COLUMN_TYPES, TYPE } from './columns'
 import { analyseSheet, buildImport, guessHeaderRow } from './detect'
-import { Dialog } from './Dialog'
 import { Glyph } from './Glyph'
 import type { Column, ColumnType, Person, Row, Table } from './types'
 
@@ -48,7 +47,7 @@ export function ImportDialog({ tables, target, people, urls, onClose, onCreated,
   }
 
   return (
-    <Dialog title={target ? `Importer dans « ${target.title} »` : 'Importer un fichier'} onClose={onClose} wide={Boolean(preview)}>
+    <Dialog open title={target ? `Importer dans « ${target.title} »` : 'Importer un fichier'} onClose={onClose} wide={Boolean(preview)}>
       {preview ? (
         <PreviewStep
           preview={preview}
@@ -210,19 +209,9 @@ function PreviewStep({
         <div className="gt-step">
           <span className="gt-step-l">Ligne des titres</span>
           <div className="gt-stepper">
-            <button type="button" className="gm-ib" aria-label="Ligne précédente" disabled={header === 0} onClick={() => setHeader(header - 1)}>
-              −
-            </button>
+            <IconButton outlined small icon={<Glyph d="M5 12h14" size={16} />} label="Ligne précédente" disabled={header === 0} onClick={() => setHeader(header - 1)} />
             <b>Ligne {header + 1}</b>
-            <button
-              type="button"
-              className="gm-ib"
-              aria-label="Ligne suivante"
-              disabled={header >= rows.length - 1}
-              onClick={() => setHeader(header + 1)}
-            >
-              +
-            </button>
+            <IconButton outlined small icon="plus" label="Ligne suivante" disabled={header >= rows.length - 1} onClick={() => setHeader(header + 1)} />
             <span className="ui-muted ui-small gt-tx">{(rows[header] ?? []).filter(Boolean).slice(0, 4).join(' · ')}</span>
           </div>
         </div>
@@ -289,9 +278,9 @@ function PreviewStep({
         <span className="ui-muted ui-small">
           {dataCount} ligne{dataCount > 1 ? 's' : ''} sous les titres
         </span>
-        <button type="button" className="ui-btn ui-btn-p" disabled={busy || kept.length === 0 || dataCount === 0} onClick={run}>
-          {busy ? 'Import…' : `Importer ${dataCount} ligne${dataCount > 1 ? 's' : ''}`}
-        </button>
+        <Button variant="primary" loading={busy} disabled={kept.length === 0 || dataCount === 0} onClick={run}>
+          {`Importer ${dataCount} ligne${dataCount > 1 ? 's' : ''}`}
+        </Button>
       </div>
     </>
   )

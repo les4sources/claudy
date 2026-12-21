@@ -2,6 +2,7 @@ import { useId, useState } from 'react'
 
 import { textToHtml } from '../../utils/text_to_html'
 import { Avatar, type AvatarPerson } from './Avatar'
+import { Button } from './Button'
 import { RichTextView } from './RichText'
 
 export type Comment = { id: number | string; author: AvatarPerson; at: string; html: string; mine?: boolean }
@@ -86,9 +87,9 @@ export function Thread({
           />
           <div className="ui-thr-act">
             <span className="ui-hint">⌘ + Entrée pour envoyer</span>
-            <button type="submit" className="ui-btn ui-btn-p ui-btn-s" disabled={busy || !body.trim()}>
+            <Button type="submit" small variant="primary" loading={busy} disabled={!busy && !body.trim()}>
               Envoyer
-            </button>
+            </Button>
           </div>
         </form>
       )}
