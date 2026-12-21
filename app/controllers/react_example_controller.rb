@@ -2,6 +2,9 @@
 # marche de bout en bout, et le modèle à recopier pour un nouvel écran.
 # Page : app/frontend/pages/react_example/show.tsx. Pas de `access_section` :
 # réservé aux Sourciers, comme tout écran qui n'en déclare pas.
+#
+# La vitrine du socle (lot 0) est devenue le catalogue `/design-system`
+# (DesignSystemController).
 class ReactExampleController < InertiaController
   DAY_CHOICES = [7, 14, 30].freeze
 

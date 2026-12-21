@@ -1038,6 +1038,12 @@ Rails.application.routes.draw do
   get "aujourdhui", to: "pages#today", as: :today
   # Écran d'exemple React (Inertia, 2026-12-15), voir docs/ecrans-react.md.
   get "exemple-react", to: "react_example#show", as: :react_example
+  # La vitrine du socle (lot 0) est devenue le catalogue du design system.
+  get "exemple-react/socle", to: redirect("/design-system")
+  get "design-system", to: "design_system#show", as: :design_system
+  post "design-system/essai", to: "design_system#try_form", as: :design_system_try
+  post "design-system/geste", to: "design_system#gesture", as: :design_system_gesture
+  get "design-system/:slug", to: "design_system#show", as: :design_system_page
   patch "interface", to: "interface_preferences#update", as: :interface_preference
   get "pages/other_bookings", to: "pages#other_bookings"
   get "pages/other_space_bookings", to: "pages#other_space_bookings"

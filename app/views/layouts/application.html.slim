@@ -61,7 +61,10 @@ html(lang="fr")
               - if @accounting_view && !@page_guide_inline
                 = render "finance/shared/page_guide"
 
-              = render 'layouts/components/messages'
+              / Écran React : ses messages flash sont rendus par React (`Flash`,
+                posé sur toutes les pages par `PageFrame`), pas ici, sinon en double.
+              - unless inertia_rendering?
+                = render 'layouts/components/messages'
               = yield
 
               = render 'layouts/components/footer'
