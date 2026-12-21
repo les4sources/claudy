@@ -172,3 +172,46 @@ export function FileField({
 export function FormActions({ children }: { children: ReactNode }) {
   return <div className="ui-form-act">{children}</div>
 }
+
+// Une SECTION de formulaire long : un titre, une phrase d'aide, ses champs.
+// Sur ordinateur, le titre et l'aide à gauche, les champs à droite.
+export function FormSection({ title, hint, children }: { title: string; hint?: ReactNode; children: ReactNode }) {
+  const id = useId()
+  return (
+    <fieldset className="ui-fsec" aria-labelledby={id}>
+      <div className="ui-fsec-h">
+        <h3 className="ui-fsec-t" id={id}>
+          {title}
+        </h3>
+        {hint && <p className="ui-hint">{hint}</p>}
+      </div>
+      <div className="ui-fsec-b">{children}</div>
+    </fieldset>
+  )
+}
+
+// En tête du formulaire, après un envoi refusé : combien de champs sont à
+// revoir, chacun en lien vers son champ. Chaque erreur reste AUSSI sous son
+// champ. `labels` traduit la clé (`amountCents`) en libellé (« Montant »).
+// Remplace `finance/shared/form_errors`.
+export function FormErrors({ errors, labels = {} }: { errors: Record<string, string | undefined>; labels?: Record<string, string> }) {
+  const entries = Object.entries(errors).filter((entry): entry is [string, string] => Boolean(entry[1]))
+  if (entries.length === 0) return null
+  return (
+    <div className="ui-ferrs" role="alert">
+      <p className="ui-ferrs-t">
+        {entries.length === 1 ? 'Un champ est à revoir' : `${entries.length} champs sont à revoir`}
+      </p>
+      <ul>
+        {entries.map(([key, message]) => {
+          const short = key.split('.').pop() ?? key
+          return (
+            <li key={key}>
+              <b>{labels[short] ?? labels[key] ?? short}</b> : {message}
+            </li>
+          )
+        })}
+      </ul>
+    </div>
+  )
+}

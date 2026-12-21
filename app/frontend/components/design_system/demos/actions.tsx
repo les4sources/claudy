@@ -1,0 +1,176 @@
+import { router } from '@inertiajs/react'
+import { useState } from 'react'
+
+import { ActionButton, Button, CopyButton, IconButton, Menu, Row, Rows, Toast } from '../../ui'
+import { keep } from '../../../utils/visits'
+import { Rules, Specimen, Variant, Variants } from '../Specimen'
+import type { DsProps } from '../types'
+
+export function ButtonsDemo() {
+  return (
+    <>
+      <Specimen title="Variantes" note="Une seule action principale (teal) par écran. Les autres en contour ; « discret » pour Annuler ; « danger » pour supprimer." code={'<Button variant="primary" icon="check">Confirmer</Button>'}>
+        <Variants>
+          <Variant label="primary">
+            <Button variant="primary" icon="check">
+              Confirmer
+            </Button>
+          </Variant>
+          <Variant label="secondary (défaut)">
+            <Button icon="pencil">Modifier</Button>
+          </Variant>
+          <Variant label="ghost">
+            <Button variant="ghost">Annuler</Button>
+          </Variant>
+          <Variant label="danger">
+            <Button variant="danger" icon="trash">
+              Supprimer
+            </Button>
+          </Variant>
+        </Variants>
+      </Specimen>
+      <Specimen title="Tailles et états" note="« small » dans les lignes et les cartes (36 px) ; la taille normale fait 44 px, la cible du doigt.">
+        <Variants>
+          <Variant label="small">
+            <Button small icon="plus">
+              Ajouter
+            </Button>
+          </Variant>
+          <Variant label="small primary">
+            <Button small variant="primary">
+              Valider
+            </Button>
+          </Variant>
+          <Variant label="désactivé">
+            <Button variant="primary" disabled>
+              Envoi…
+            </Button>
+          </Variant>
+          <Variant label="lien (href)">
+            <Button href="#" icon="external">
+              Ouvrir le Guide
+            </Button>
+          </Variant>
+        </Variants>
+      </Specimen>
+      <Specimen title="Bouton-icône" note="Rond, sans mot : son nom est lu par les lecteurs d’écran et montré en infobulle." code={'<IconButton icon="pencil" label="Modifier" />'}>
+        <Variants>
+          <Variant label="simple">
+            <IconButton icon="pencil" label="Modifier" />
+          </Variant>
+          <Variant label="encadré (outlined)">
+            <IconButton icon="x" label="Fermer" outlined />
+          </Variant>
+          <Variant label="menu ⋯">
+            <Menu label="Plus d’actions" items={[{ label: 'Dupliquer', onSelect: () => undefined }, { label: 'Supprimer', danger: true, onSelect: () => undefined }]} />
+          </Variant>
+        </Variants>
+      </Specimen>
+      <Rules dos={['Le bouton dit ce qu’il fait : « Confirmer le séjour », pas « OK ».', 'L’action principale en premier (à gauche).']} donts={['Deux boutons teal côte à côte.', 'Un lien bleu souligné pour une action.']} />
+    </>
+  )
+}
+
+export function GesturesDemo({ props }: { props: DsProps }) {
+  const [toast, setToast] = useState<string | null>(null)
+  const back = { back: 'gestes' }
+  return (
+    <>
+      <Specimen
+        title="Geste qui envoie tout de suite"
+        note="Le bouton poste vers le contrôleur Rails de toujours, qui répond par un message. On reste où l’on est. Essaie-les : rien n’est enregistré."
+        code={'<ActionButton href={url} data={{ … }} icon="check">Valider</ActionButton>'}
+      >
+        <Variants>
+          <Variant label="simple">
+            <ActionButton href={props.urls.geste} data={{ ...back, label: 'Facture validée' }} icon="check" small>
+              Valider
+            </ActionButton>
+          </Variant>
+          <Variant label="avec confirmation">
+            <ActionButton
+              href={props.urls.geste}
+              data={{ ...back, label: 'Séjour annulé', kind: 'info' }}
+              small
+              confirm={{ title: 'Annuler ce séjour ?', text: 'Le client reçoit un email d’annulation.', confirmLabel: 'Annuler le séjour' }}
+            >
+              Annuler le séjour
+            </ActionButton>
+          </Variant>
+          <Variant label="danger + confirmation">
+            <ActionButton
+              href={props.urls.geste}
+              data={{ ...back, label: 'Ligne supprimée' }}
+              variant="danger"
+              icon="trash"
+              small
+              confirm={{ title: 'Supprimer cette ligne ?', text: 'Elle part à la corbeille.', confirmLabel: 'Supprimer', danger: true }}
+            >
+              Supprimer
+            </ActionButton>
+          </Variant>
+          <Variant label="refusé par Rails">
+            <ActionButton href={props.urls.geste} data={{ ...back, label: 'Mois arrêté', kind: 'alert' }} small>
+              Comptabiliser
+            </ActionButton>
+          </Variant>
+        </Variants>
+      </Specimen>
+      <Specimen title="Geste réversible : « Annuler » plutôt que « Tu es sûr·e ? »" note="Pour ce qui se défait (archiver, cocher, déplacer), pas de fenêtre de confirmation : le geste se fait, et un message en bas propose de l’annuler." code={'<Toast message={…} onUndo={…} onClose={…} />'}>
+        <Button
+          icon="folder"
+          small
+          onClick={() =>
+            router.post(props.urls.geste, { ...back, label: 'Action archivée', kind: 'info' }, { ...keep, onSuccess: () => setToast('Action archivée.') })
+          }
+        >
+          Archiver l’action
+        </Button>
+        <Toast message={toast} onClose={() => setToast(null)} onUndo={() => router.post(props.urls.geste, { ...back, label: 'Archivage annulé' }, keep)} />
+      </Specimen>
+      <Rules
+        dos={['Confirmer seulement ce qui ne se défait pas ou écrit à quelqu’un (email au client).', 'Le bouton se désactive pendant l’envoi.']}
+        donts={['Le confirm() natif du navigateur (turbo_confirm) : il est laid et invisible sur téléphone.']}
+      />
+    </>
+  )
+}
+
+export function MenuDemo() {
+  const [last, setLast] = useState('rien encore')
+  return (
+    <Specimen title="Menu ⋯" note="Les actions rares d’une ligne ou d’une carte. Échap ou un clic dehors le ferme. Les titres groupent ; la suppression en rouge, en dernier." code={'<Menu label="Actions" items={[{ heading }, { label, onSelect, danger }]} />'}>
+      <Rows>
+        <Row
+          icon="bed"
+          title="Famille Dupont"
+          sub={[`Dernier choix : ${last}`]}
+          aside={
+            <Menu
+              label="Actions du séjour"
+              items={[
+                { heading: 'Séjour' },
+                { label: 'Dupliquer', onSelect: () => setLast('Dupliquer') },
+                { label: 'Renvoyer la confirmation', onSelect: () => setLast('Renvoyer la confirmation') },
+                { heading: 'Danger' },
+                { label: 'Supprimer le séjour', danger: true, onSelect: () => setLast('Supprimer le séjour') },
+              ]}
+            />
+          }
+        />
+      </Rows>
+    </Specimen>
+  )
+}
+
+export function CopyDemo() {
+  return (
+    <Specimen title="Copier" note="Un lien de paiement, un code de bon cadeau : un clic, et le bouton dit « Copié »." code={'<CopyButton text="4S-K7QD-29XM" />'}>
+      <div className="ds-row">
+        <code className="ds-code">4S-K7QD-29XM</code>
+        <CopyButton text="4S-K7QD-29XM" />
+        <CopyButton text="https://app.les4sources.be/p/abc123" label="Copier le lien" />
+      </div>
+    </Specimen>
+  )
+}

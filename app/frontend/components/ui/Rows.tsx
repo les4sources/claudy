@@ -46,7 +46,31 @@ export function Row({
   )
 }
 
-// Rien à montrer : une phrase, jamais un tableau vide.
-export function Empty({ children }: { children: ReactNode }) {
-  return <p className="ui-empty">{children}</p>
+// Rien à montrer : une phrase, jamais un tableau vide. Forme courte (une
+// ligne, dans une carte) ou pleine (`title` : pictogramme, titre, phrase et
+// l'action qui fait sortir du vide).
+export function Empty({
+  children,
+  title,
+  icon,
+  action,
+}: {
+  children: ReactNode
+  title?: string
+  icon?: IconName
+  action?: ReactNode
+}) {
+  if (!title) return <p className="ui-empty">{children}</p>
+  return (
+    <div className="ui-empty-full">
+      {icon && (
+        <span className="ui-empty-ico">
+          <Icon name={icon} size={22} />
+        </span>
+      )}
+      <p className="ui-empty-t">{title}</p>
+      <p className="ui-empty-p">{children}</p>
+      {action && <div className="ui-empty-a">{action}</div>}
+    </div>
+  )
 }
