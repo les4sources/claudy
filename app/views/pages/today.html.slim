@@ -85,9 +85,7 @@
                     - if entry.detail.present?
                       span.ui-row-s = entry.detail
                     - if entry.status
-                      span.ui-only-m = ui_status(*entry.status)
-                  - if entry.status
-                    span.ui-only-d = ui_status(*entry.status)
+                      = ui_status(*entry.status)
 
       section.ui-card(aria-labelledby="t-cuisine")
         .ui-card-h
@@ -107,15 +105,15 @@
                   span.ui-row-m
                     span.ui-row-t = [meal.label.sub(/\s*\(.*\)\z/, ""), meal.client_label].join(" · ")
                     span.ui-row-s = [("#{meal.people} couverts" if meal.people.to_i.positive?), meal.responsible_human&.name].compact.join(" · ").presence || "personne ne s’en charge encore"
-                  - case meal.board_status
-                  - when "planned"
-                    = ui_status(:ok, "Prévu")
-                  - when "to_validate"
-                    = ui_status(:todo, "À valider")
-                  - when "inquiry"
-                    = ui_status(:wait, "Demande d’info")
-                  - when "to_cover"
-                    = ui_status(:no, "À couvrir")
+                    - case meal.board_status
+                    - when "planned"
+                      = ui_status(:ok, "Prévu")
+                    - when "to_validate"
+                      = ui_status(:todo, "À valider")
+                    - when "inquiry"
+                      = ui_status(:wait, "Demande d’info")
+                    - when "to_cover"
+                      = ui_status(:no, "À couvrir")
 
       / « Pour toi » (Michael 2026-10-24) : le tableau de bord du membre, en
         condensé. Ce qui attend SA réponse d'abord, puis ce qu'il porte. Dans

@@ -89,7 +89,7 @@ export default function Show({ days, dayChoices, arrivals }: Props) {
                   title={arrival.name}
                   href={arrival.url}
                   sub={[arrival.dates]}
-                  aside={<Status kind={arrival.status.kind} label={arrival.status.label} />}
+                  status={<Status kind={arrival.status.kind} label={arrival.status.label} />}
                 />
               ))}
             </Rows>

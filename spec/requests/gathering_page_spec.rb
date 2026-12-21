@@ -37,7 +37,7 @@ RSpec.describe "Page d'un rassemblement (React)", type: :request do
 
     expect(response).to have_http_status(:ok)
     expect_inertia.to render_component("gatherings/show")
-    expect(inertia.props[:gathering]).to include("title" => "Popup Day", "when" => "Ce jeudi de 9 h à 12 h",
+    expect(inertia.props[:gathering]).to include("title" => "Popup Day", "when" => "Ce jeudi de 9h à 12h",
                                                  "status" => { "kind" => "pre", "label" => "En cours" })
     lists = inertia.props[:lists]
     expect(lists.map { |l| l["key"] }).to eq(AgendaItem.lists.keys)
@@ -77,7 +77,7 @@ RSpec.describe "Page d'un rassemblement (React)", type: :request do
   it "dit « À venir » avant et « Terminé » après" do
     travel_to Time.zone.parse("2026-12-16 18:00")
     get gathering_path(gathering)
-    expect(inertia.props[:gathering]).to include("when" => "Demain de 9 h à 12 h",
+    expect(inertia.props[:gathering]).to include("when" => "Demain de 9h à 12h",
                                                  "status" => { "kind" => "wait", "label" => "À venir" })
 
     travel_to Time.zone.parse("2026-12-18 08:00")

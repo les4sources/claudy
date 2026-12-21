@@ -147,6 +147,7 @@ catalogue. Tout nouveau bloc y entre avec sa page (`catalog.ts`).
 | Bouton, geste | `Button` (`primary` / `secondary` / `ghost` / `danger`), `IconButton`, `ActionButton` (poste, `confirm` en option), `CopyButton` | `button_to`, `turbo_confirm`, clipboard |
 | Geste réversible | `Toast` avec « Annuler » | contrôleur `undo-toast` |
 | État, catégorie | `Status` (forme + mot, 6 états) ; `Badge` (étiquette, un ton) | les 42 helpers `*_badge` |
+| Numéro de compte, code, référence | `Code` | `span.font-mono` |
 | Montant | `Money` (`signed`, `strong`), `formatCents` (`utils/money`) | `number_to_currency` |
 | Fiche libellé → valeur | `Facts` | `dl/dt/dd` |
 | Chiffres clés | `Stats` + `Stat` (`trend`) | `site_stats/kpi`, `ui-acc-stat` |
@@ -155,7 +156,7 @@ catalogue. Tout nouveau bloc y entre avec sa page (`catalog.ts`).
 | Filtres d'une liste | `FilterBar`, `SearchFilter`, `ChipFilter`, `ActiveFilters`, `visitWithParam` (tout dans l'adresse) | `auto-submit`, `shared/_search_field` |
 | Tableau triable, pages | `Table` `sort={{ key, direction, hrefFor }}`, `Pagination` | tri et pagy à la main |
 | Repli, avancement, galerie, infobulle | `Disclosure`, `ProgressBar` / `Steps`, `Gallery`, `Tooltip` / `Term` | — |
-| Fil de discussion | `Thread` (`onSend` rend la visite) | `Comments::ThreadComponent` |
+| Fil de discussion | `Thread` (`onSend` reçoit le message en HTML, retours à la ligne compris, et rend la visite) | `Comments::ThreadComponent` |
 
 Un besoin qui revient sur deux écrans devient un composant ici, jamais une copie.
 

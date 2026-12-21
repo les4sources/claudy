@@ -94,7 +94,7 @@ module Gatherings
       end
     end
 
-    # « Ce jeudi de 9 h à 12 h », « Jeudi 17 décembre de 9 h à 12 h »,
+    # « Ce jeudi de 9h à 12h », « Jeudi 17 décembre de 9h à 12h »,
     # « Du 3 au 5 mars ».
     def when_label
       starts = gathering.starts_at
@@ -122,9 +122,9 @@ module Gatherings
 
     def time_line = "#{hour(gathering.starts_at)} → #{hour(gathering.ends_at)}"
 
-    # « 9 h », « 9 h 30 ».
+    # « 9h », « 9h30 ».
     def hour(time)
-      time.min.zero? ? "#{time.hour} h" : "#{time.hour} h #{time.strftime('%M')}"
+      time.min.zero? ? "#{time.hour}h" : "#{time.hour}h#{time.strftime('%M')}"
     end
 
     def next_of_category

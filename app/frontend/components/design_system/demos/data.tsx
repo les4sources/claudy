@@ -33,7 +33,7 @@ export function stayColumns(withActions: boolean): Column<StayRow>[] {
   const columns: Column<StayRow>[] = [
     { key: 'name', label: 'Séjour', sortKey: 'nom', render: (row) => <a href="#">{row.name}</a> },
     { key: 'type', label: 'Type', render: (row) => <Badge>{STAY_TYPES[row.type]}</Badge> },
-    { key: 'arrival', label: 'Arrivée', sortKey: 'arrivee', render: (row) => `${row.arrivalLabel} · ${row.nights} nuit${row.nights > 1 ? 's' : ''}` },
+    { key: 'arrival', label: 'Arrivée', sortKey: 'arrivee', render: (row) => `${row.arrivalLabel} · ${row.nights}\u00a0nuit${row.nights > 1 ? 's' : ''}` },
     { key: 'status', label: 'Statut', render: (row) => <Status kind={row.status} label={STAY_STATUS[row.status]} /> },
     { key: 'total', label: 'Total', align: 'right', sortKey: 'total', render: (row) => <Money cents={row.totalCents} /> },
     { key: 'paid', label: 'Payé', align: 'right', render: (row) => <Money cents={row.paidCents} /> },
@@ -68,7 +68,7 @@ export function TablesDemo({ props }: { props: DsProps }) {
     <>
       <Specimen
         title="Tableau triable, totaux, actions par ligne"
-        note="Clique un en-tête : Rails trie (l’adresse garde le tri), un second clic inverse le sens. Sur téléphone, chaque ligne devient une carte."
+        note="Clique un en-tête : Rails trie (l’adresse garde le tri), un second clic inverse le sens. S’il est trop large, il défile et la première colonne reste visible. Sur téléphone, chaque ligne devient une carte."
         code={'<Table columns={columns} rows={rows} rowKey={(r) => r.id} sort={{ key, direction, hrefFor }} footer={…} />'}
         plain
       >
@@ -81,7 +81,8 @@ export function TablesDemo({ props }: { props: DsProps }) {
             sort={{ key: tri || 'arrivee', direction: sens, hrefFor: (key, direction) => dsHref('tableaux', { tri: key, sens: direction }) }}
             footer={
               <tr>
-                <td colSpan={4}>Total des 8 séjours</td>
+                <td>Total des 8 séjours</td>
+                <td colSpan={3} />
                 <td className="is-num">
                   <Money cents={total} strong />
                 </td>
@@ -107,7 +108,7 @@ export function TablesDemo({ props }: { props: DsProps }) {
         />
       </Specimen>
       <Rules
-        dos={['Montants alignés à droite, chiffres tabulaires.', 'Les actions rares d’une ligne dans le menu ⋯ ; l’action fréquente en bouton.', 'Plus de 25 lignes : pagination ou filtres.']}
+        dos={['En première colonne, ce qui nomme la ligne : elle reste visible au défilement.', 'Montants alignés à droite, chiffres tabulaires.', 'Les actions rares d’une ligne dans le menu ⋯ ; l’action fréquente en bouton.', 'Plus de 25 lignes : pagination ou filtres.']}
         donts={['Un tableau pour 3 éléments : des lignes (Rows) suffisent.']}
       />
     </>
@@ -117,10 +118,10 @@ export function TablesDemo({ props }: { props: DsProps }) {
 export function RowsDemo() {
   return (
     <>
-      <Specimen title="Lignes" note="Pictogramme, titre (lien vers la fiche), une ou deux sous-lignes, et à droite un statut, un montant ou une action." code={'<Row icon="bed" title="…" href="#" sub={["…"]} aside={<Status … />} />'}>
+      <Specimen title="Lignes" note="Pictogramme, titre (lien vers la fiche), une ou deux sous-lignes, le statut dessous ; à droite, un montant ou une action." code={'<Row icon="bed" title="…" href="#" sub={["…"]} status={<Status … />} />'}>
         <Rows>
-          <Row icon="bed" title="Famille Dupont" href="#" sub={['Gîte · du 8 au 10 janv.', 'Arrivée vers 17 h']} aside={<Status kind="ok" label="Confirmé" />} />
-          <Row icon="utensils" title="Repas du samedi soir" sub={['24 couverts · Stéphanie']} aside={<Status kind="todo" label="À confirmer" />} />
+          <Row icon="bed" title="Famille Dupont" href="#" sub={['Gîte · du 8 au 10 janvier', 'Arrivée vers 17h']} status={<Status kind="ok" label="Confirmé" />} />
+          <Row icon="utensils" title="Repas du samedi soir" sub={['24 couverts · Stéphanie']} status={<Status kind="todo" label="À confirmer" />} />
           <Row icon="receipt" title="Note de frais de Camille" href="#" sub={['3 lignes']} aside={<span className="ui-row-amt">86,40 €</span>} />
           <Row icon="users" title="Rassemblement du lundi" sub={['12 points à l’ordre du jour']} aside={<Button small>Ouvrir</Button>} />
         </Rows>
@@ -288,7 +289,7 @@ export function PaginationDemo({ props }: { props: DsProps }) {
     <Specimen title="Pagination" note="Chaque page est une adresse (?page=3). Clique pour essayer." code={'<Pagination page={3} pages={6} total={24} perPage={4} hrefFor={(n) => …} />'}>
       <Rows>
         {rows.map((row) => (
-          <Row key={row.id} icon="calendar" title={row.name} sub={[`${row.arrivalLabel} · ${STAY_TYPES[row.type]}`]} aside={<Status kind={row.status} label={STAY_STATUS[row.status]} />} />
+          <Row key={row.id} icon="calendar" title={row.name} sub={[`${row.arrivalLabel} · ${STAY_TYPES[row.type]}`]} status={<Status kind={row.status} label={STAY_STATUS[row.status]} />} />
         ))}
       </Rows>
       <Pagination page={page} pages={pages} total={STAYS.length} perPage={perPage} hrefFor={(n) => dsHref('pagination', { page: n })} />

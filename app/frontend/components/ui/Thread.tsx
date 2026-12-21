@@ -1,5 +1,6 @@
 import { useId, useState } from 'react'
 
+import { textToHtml } from '../../utils/text_to_html'
 import { Avatar, type AvatarPerson } from './Avatar'
 import { RichTextView } from './RichText'
 
@@ -7,7 +8,8 @@ export type Comment = { id: number | string; author: AvatarPerson; at: string; h
 
 // Un FIL DE DISCUSSION sous une fiche (projet, action, séjour) : les
 // messages du plus ancien au plus récent, puis la zone pour écrire.
-// `onSend` reçoit le texte ; il rend une promesse (la visite Inertia) pour
+// `onSend` reçoit le message en HTML, retours à la ligne compris, prêt à
+// enregistrer (Action Text) ; il rend une promesse (la visite Inertia) pour
 // que le bouton reste désactivé pendant l'envoi.
 // Remplace `Comments::ThreadComponent` (`ui-thread`).
 export function Thread({
@@ -17,7 +19,7 @@ export function Thread({
   placeholder = 'Écris un message…',
 }: {
   comments: Comment[]
-  onSend?: (body: string) => Promise<unknown> | void
+  onSend?: (html: string) => Promise<unknown> | void
   title?: string
   placeholder?: string
 }) {
@@ -29,7 +31,7 @@ export function Thread({
     if (!onSend || !body.trim()) return
     setBusy(true)
     try {
-      await onSend(body.trim())
+      await onSend(textToHtml(body))
       setBody('')
     } finally {
       setBusy(false)

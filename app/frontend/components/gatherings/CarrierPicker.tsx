@@ -5,6 +5,7 @@ import { router } from '@inertiajs/react'
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
 
 import { fold } from '../../utils/fold'
+import { shortName } from '../../utils/short_name'
 import { Avatar } from '../ui'
 import type { Person, Point } from './types'
 
@@ -56,7 +57,7 @@ export function CarrierPicker({ point, people, className }: { point: Point; peop
         aria-haspopup="listbox"
         aria-expanded={open}
         aria-controls={id}
-        title="Choisir qui porte ce point"
+        title={point.carrier ? `${point.carrier.name} · choisir qui porte ce point` : 'Choisir qui porte ce point'}
         onClick={() => setOpen(!open)}
       >
         {point.carrier ? (
@@ -66,7 +67,7 @@ export function CarrierPicker({ point, people, className }: { point: Point; peop
             ?
           </span>
         )}
-        {point.carrier ? `porté par ${point.carrier.name}` : 'Qui le porte ?'}
+        {point.carrier ? `porté par ${shortName(point.carrier, people)}` : 'Qui le porte ?'}
       </button>
       {open && (
         <div className="gm-menu-list gm-carrier-list" id={id}>
@@ -91,12 +92,14 @@ export function CarrierPicker({ point, people, className }: { point: Point; peop
                 key={person.id}
                 type="button"
                 role="option"
+                title={person.name}
+                aria-label={person.name}
                 aria-selected={person.id === point.carrier?.id}
                 className="gm-menu-i gm-carrier-opt"
                 onClick={() => choose(person.id)}
               >
                 <Avatar person={person} small />
-                {person.name}
+                {shortName(person, people)}
               </button>
             ))}
             {visible.length === 0 && <p className="gm-muted gm-small gm-carrier-none">Personne à ce nom.</p>}

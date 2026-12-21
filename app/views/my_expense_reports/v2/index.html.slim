@@ -50,8 +50,8 @@ header.ui-phead
                     = link_to report.title, my_expense_report_path(report), class: "ui-row-t"
                     span.ui-row-s = [(report.submitted_on ? "remise le #{l(report.submitted_on, format: '%-d %B %Y')}" : nil), report.lines_summary, report.legal_entity&.name].compact.join(" · ")
                     span.ui-row-s = report.status_hint
+                    = ui_status(report.status_shape, report.status_label)
                   span.ui-row-amt = expense_amount(report.expense_lines.sum(&:amount_cents))
-                  = ui_status(report.status_shape, report.status_label)
                   - if report.editable? && section_writable?(:accounts)
                     .ui-row-act
                       = link_to edit_my_expense_report_path(report), class: "ui-btn ui-btn-s" do
