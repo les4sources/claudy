@@ -8,6 +8,7 @@ export function renderPage<P extends Record<string, unknown>>(
   component: ComponentType<P>,
   props: P,
   shared: Record<string, unknown> = { currentUser: { name: 'Malau Test', firstName: 'Malau' } },
+  flash: Record<string, string> = {},
 ) {
   const initialPage = {
     component: 'test/page',
@@ -16,7 +17,7 @@ export function renderPage<P extends Record<string, unknown>>(
     version: null,
     clearHistory: false,
     encryptHistory: false,
-    flash: {},
+    flash,
   }
   return render(
     <App

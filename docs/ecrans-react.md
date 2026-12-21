@@ -1,8 +1,14 @@
 # Écrans React de la nouvelle interface
 
 Décision de Michael (2026-12-15) : **les nouveaux écrans de la nouvelle interface
-s'écrivent en React**. Les écrans existants (Slim + Turbo + Stimulus) ne sont pas
-réécrits ; les deux mondes cohabitent.
+s'écrivent en React**. Élargie le 2026-12-21 : **toute la nouvelle interface passe
+en React**, lot par lot (plan : 11 lots, le socle commun d'abord). Tant qu'un
+écran n'est pas porté, il reste en Slim + Turbo + Stimulus : les deux mondes
+cohabitent. Un écran porté garde son adresse, son contrôleur et ses services ;
+sa vue Slim est supprimée quand l'écran React est en production.
+
+Hors périmètre : le tunnel public (réservation, bons cadeaux, page séjour du
+client), le portail des artisans, les pages Devise et les emails.
 
 ## La stack
 
@@ -88,17 +94,46 @@ Exemple complet à recopier : `ReactExampleController` + `app/frontend/pages/rea
   `STATUS_SHAPES` : copier la ligne Ruby dans `components/ui/glyphs.ts`
   (`spec/frontend/design_system_parity_spec.rb` vérifie l'égalité).
 - **Tutoiement** et textes en français, comme partout dans Claudy.
-- **Listes déroulantes cherchables** : la règle de Claudy vaut aussi en React
-  (jamais de `<select>` nu) ; le premier écran qui en a besoin crée le composant
-  commun dans `components/ui`.
+- **Listes déroulantes cherchables** : la règle de Claudy vaut aussi en React,
+  jamais de `<select>` nu : `SearchableSelect` (`spec/lib/searchable_selects_spec.rb`
+  refuse un `<select>` dans `app/frontend/pages` et `components`).
 - **Données partagées** (`usePage().props`) : `InertiaController#inertia_share`,
   typées dans `app/frontend/types/inertia.d.ts`. Garder les deux alignés.
-- **Liens** : `<Link>` d'Inertia entre écrans React (visite JSON, sans
-  rechargement) ; un simple `<a href>` vers un écran Slim (chargement complet).
+- **Liens** : `<Link>` d'Inertia entre écrans React d'une MÊME section (visite
+  JSON, sans rechargement) ; un simple `<a href>` vers un écran Slim ou vers une
+  autre section (chargement complet). La coquille v2 (barre latérale, onglets
+  de section) est rendue par Rails une fois, au chargement : une visite Inertia
+  ne la met pas à jour.
 - **Formulaires** : `useForm` ou `<Form>` d'Inertia. Le contrôleur répond par
-  `redirect_to` en cas de succès, et par `redirect_back inertia: { errors: … }`
-  (ou `render inertia:` avec `errors`) en cas d'échec. Le jeton CSRF passe tout
-  seul (cookie `XSRF-TOKEN`, lu par le client Inertia).
+  `redirect_to … notice:` en cas de succès, et par `redirect_to …, inertia: { errors: … }`
+  (ou `render inertia:` avec `errors`) en cas d'échec. Les clés d'erreur passent
+  en camelCase comme les props (`essai.amount_cents` → `essai.amountCents`). Le
+  jeton CSRF passe tout seul (cookie `XSRF-TOKEN`, lu par le client Inertia).
+- **Messages flash** : `notice`, `info`, `alert` arrivent dans `page.flash`
+  (`config.flash_keys`) et s'affichent par `Flash`, posé sur toutes les pages
+  par `PageFrame` (`layout` de `createInertiaApp`). La mise en page ne rend pas
+  `layouts/components/messages` sur un écran React (sinon en double).
+
+## Le socle commun (`app/frontend/components/ui`)
+
+Vitrine en situation : `/exemple-react/socle` (`ReactExampleController#components`).
+
+| Besoin | Composant | Remplace |
+| --- | --- | --- |
+| Choisir dans une liste | `SearchableSelect` (`options` = `select_options(records)` côté Rails) | `<select>` + contrôleur `searchable-select` |
+| Champ texte, date, note | `TextField`, `DateField`, `TextArea` | `f.text_field`, `f.date_field`, `f.text_area` |
+| Montant en euros | `MoneyField` + `toCents()` / `centsToInput()` (`utils/money`) | champs `*_euros` |
+| Case à cocher, fichier | `CheckboxField`, `FileField` (un `File` dans `useForm` part en multipart) | `f.check_box`, `file_field_tag` |
+| Pied de formulaire | `FormActions`, classes `.ui-form`, `.ui-form-row` | — |
+| Panneau latéral, fenêtre | `Dialog kind="drawer"` / `kind="modal"` | cadre Turbo `modal`, `render layout: "modal"` |
+| « Tu es sûr·e ? » | `Confirm` | `turbo_confirm` (le `confirm()` du navigateur) |
+| Tableau | `Table` (une carte par ligne sous `md`, `data-label` posé par React) | tableaux + contrôleur `stacked-table` |
+| Pastilles de choix (période, vue, structure) | `Segmented` (liens, l'adresse garde le choix) | `.ui-seg` en Slim, `finance/shared/entity_filter` |
+| Message flash | `Flash` (automatique) | `layouts/components/messages` |
+| Geste sur la page | `router.patch(url, data, keep)` (`utils/visits`) puis `redirect_to` côté Rails | réponse Turbo Stream |
+| Carte, lignes, statut, avatar, menu ⋯, personnes, texte riche | `Card`, `Rows`/`Row`, `Status`, `Avatar`, `Menu`, `PeoplePicker`, `RichTextEditor` | `ui_*` de `InterfaceHelper` |
+
+Un besoin qui revient sur deux écrans devient un composant ici, jamais une copie.
 
 ## Cohabitation avec Turbo
 

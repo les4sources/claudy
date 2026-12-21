@@ -67,4 +67,18 @@ RSpec.describe "Listes déroulantes cherchables" do
 
     expect(sans_champ).to be_empty
   end
+
+  # Écrans React (lot 0 de la nouvelle interface en React, 2026-12-21) : la même
+  # règle, tenue par le composant `SearchableSelect`. Un <select> écrit dans
+  # une page ou un composant (hors commentaires) est une liste nue.
+  it "n'écrit aucun <select> nu dans les écrans React" do
+    nus = Dir[Rails.root.join("app/frontend/{pages,components}/**/*.tsx")].sort.flat_map do |chemin|
+      File.readlines(chemin, chomp: true).each_with_index.filter_map do |ligne, index|
+        next if ligne.strip.start_with?("//", "*", "/*")
+        "#{chemin.delete_prefix("#{Rails.root}/")}:#{index + 1}" if ligne.match?(/<select[\s>]/)
+      end
+    end
+
+    expect(nus).to be_empty
+  end
 end
