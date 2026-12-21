@@ -1474,3 +1474,86 @@ a.ui-kt-who:hover { text-decoration: underline; text-decoration-color: var(--ui-
   font: 600 14px/1.2 var(--ui-f-ui); color: var(--ui-ink); text-align: left; background: none; box-shadow: none;
 }
 .ui-nav .ui-me-menu a.ui-me-item:hover { background: var(--ui-surface); color: var(--ui-ink); }
+
+/* --- Socle des écrans React (lot 0, 2026-12-21) ------------------------------
+   Formulaires, liste cherchable, fenêtres, tableaux et messages flash des
+   composants de `app/frontend/components/ui`. Mêmes jetons que le reste. */
+.ui-field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.ui-label { font: 600 13.5px/1.3 var(--ui-f-ui); color: var(--ui-ink); }
+.ui-hint { margin: 0; font-size: 13px; line-height: 1.4; color: var(--ui-ink3); }
+.ui-error { margin: 0; font-size: 13px; line-height: 1.4; font-weight: 600; color: var(--ui-red-ink); }
+.ui-input[aria-invalid="true"] { border-color: var(--ui-red-ink); }
+.ui-textarea { min-height: 96px; resize: vertical; line-height: 1.45; }
+.ui-input:disabled { background: var(--ui-surface); color: var(--ui-ink3); cursor: not-allowed; }
+.ui-money { position: relative; display: block; }
+.ui-money .ui-input { padding-right: 34px; text-align: right; font-variant-numeric: tabular-nums; }
+.ui-money-u { position: absolute; right: 13px; top: 50%; transform: translateY(-50%); color: var(--ui-ink3); font-weight: 600; pointer-events: none; }
+.ui-checkbox { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; font: 500 15px/1.3 var(--ui-f-ui); color: var(--ui-ink); cursor: pointer; }
+.ui-checkbox input { width: 20px; height: 20px; border-radius: 6px; border: 1.5px solid var(--ui-control); color: var(--ui-teal); }
+.ui-file { font: 500 14px/1.3 var(--ui-f-ui); color: var(--ui-ink2); }
+.ui-file::file-selector-button {
+  margin-right: 12px; min-height: 40px; padding: 0 16px; border-radius: 999px; border: 1.5px solid var(--ui-control);
+  background: #fff; color: var(--ui-ink); font: 600 14px/1 var(--ui-f-ui); cursor: pointer;
+}
+.ui-form { display: flex; flex-direction: column; gap: 16px; }
+.ui-form-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; }
+.ui-form-act { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.ui-btn:disabled { opacity: .55; cursor: progress; }
+.ui-btn-danger { background: var(--ui-red-ink); border-color: var(--ui-red-ink); color: #fff; }
+.ui-btn-danger:hover { background: #9c2f21; color: #fff; }
+
+/* Liste cherchable : la liste vit dans un portail, en `fixed` (jamais coupée). */
+.ui-select-input { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%235c6f72' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 12px center; padding-right: 36px; }
+.ui-select-list {
+  position: fixed; z-index: 70; margin: 0; padding: 4px; list-style: none; overflow-y: auto; overscroll-behavior: contain;
+  background: #fff; border: 1.5px solid var(--ui-line); border-radius: 12px; box-shadow: 0 14px 32px -14px rgba(24, 47, 50, .35);
+  font: 500 14.5px/1.3 var(--ui-f-ui); color: var(--ui-ink);
+}
+.ui-select-i { padding: 9px 12px; border-radius: 8px; cursor: pointer; }
+.ui-select-i[aria-selected="true"] { background: var(--ui-surface); }
+.ui-select-i[data-current] { font-weight: 700; }
+.ui-select-none { padding: 9px 12px; color: var(--ui-ink3); }
+
+/* Fenêtres : panneau à droite (`drawer`) ou fenêtre centrée (`modal`). */
+dialog.ui-dlg { padding: 0; border: 0; color: var(--ui-ink); background: #fff; font-family: var(--ui-f-ui); overscroll-behavior: contain; }
+dialog.ui-dlg::backdrop { background: rgba(24, 47, 50, .38); }
+dialog.ui-dlg-modal { width: min(560px, calc(100vw - 32px)); max-height: calc(100dvh - 48px); border-radius: 20px; box-shadow: 0 24px 60px -24px rgba(24, 47, 50, .5); }
+dialog.ui-dlg-drawer {
+  position: fixed; inset: 0 0 0 auto; margin: 0 !important; width: min(640px, 100vw); max-width: 100vw; height: 100dvh; max-height: 100dvh;
+  box-shadow: -18px 0 40px -18px rgba(24, 47, 50, .45);
+}
+@media (prefers-reduced-motion: no-preference) {
+  dialog.ui-dlg-drawer[open] { animation: ui-sd-in .22s ease-out; }
+}
+.ui-dlg-in { display: flex; flex-direction: column; min-height: 100%; }
+dialog.ui-dlg-drawer .ui-dlg-in { height: 100%; }
+.ui-dlg-h { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 20px 24px 14px; border-bottom: 1.5px solid var(--ui-line-soft); }
+.ui-dlg-t { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.ui-dlg-t .ui-over { margin: 0; }
+.ui-dlg-title { margin: 0; font-family: var(--ui-f-d); font-weight: 700; font-size: 24px; line-height: 1.2; color: var(--ui-ink); }
+.ui-dlg-h .ui-ibtn { margin: -6px -10px 0 0; }
+.ui-dlg-b { flex: 1; padding: 18px 24px; overflow-y: auto; font-size: 15px; line-height: 1.5; }
+.ui-dlg-f { display: flex; flex-wrap: wrap; gap: 10px; padding: 14px 24px 18px; border-top: 1.5px solid var(--ui-line-soft); background: var(--ui-paper-2); }
+@media (max-width: 760px) {
+  dialog.ui-dlg-modal { width: 100vw; max-width: 100vw; margin: auto 0 0; border-radius: 20px 20px 0 0; }
+  .ui-dlg-f > .ui-btn { flex: 1; }
+}
+
+/* Tableaux : une carte par ligne sous `md` (finance_tables.css, data-stacked-table). */
+.ui-table-wrap { overflow-x: auto; }
+.ui-table { width: 100%; border-collapse: collapse; font: 500 14.5px/1.35 var(--ui-f-ui); color: var(--ui-ink); }
+.ui-table th { padding: 10px 12px; text-align: left; font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--ui-ink3); border-bottom: 1.5px solid var(--ui-line); white-space: nowrap; }
+.ui-table td { padding: 12px; border-bottom: 1px solid var(--ui-line-soft); vertical-align: middle; }
+.ui-table tbody tr:hover td { background: var(--ui-paper-2); }
+.ui-table .is-num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ui-table tfoot td { font-weight: 700; border-bottom: 0; }
+
+/* Messages flash des écrans React (`Flash`). */
+.ui-flash-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 20px; }
+.ui-flash { display: flex; align-items: center; gap: 10px; padding: 6px 6px 6px 14px; border-radius: 14px; font: 500 14.5px/1.4 var(--ui-f-ui); }
+.ui-flash p { flex: 1; margin: 0; }
+.ui-flash-ico { width: 14px; height: 14px; flex: none; }
+.ui-flash .ui-ibtn { width: 36px; height: 36px; }
+.ui-flash-ok { background: var(--ui-green-tint); color: var(--ui-green-ink); }
+.ui-flash-todo { background: var(--ui-yellow-tint); color: var(--ui-warn-ink); }
+.ui-flash-no { background: var(--ui-red-tint); color: var(--ui-red-ink); }

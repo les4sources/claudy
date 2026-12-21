@@ -6,6 +6,7 @@
 import { createInertiaApp } from '@inertiajs/react'
 import type { ComponentType } from 'react'
 
+import { PageFrame } from '../components/ui/PageFrame'
 import { guardTurboHistory } from '../utils/inertia_turbo'
 
 type PageModule = { default: ComponentType<any> }
@@ -27,6 +28,8 @@ guardTurboHistory()
 
 createInertiaApp({
   resolve: resolvePage,
+  // Cadre commun : les messages flash au-dessus de chaque page.
+  layout: () => PageFrame,
   strictMode: true,
   // Barre de progression aux couleurs de la nouvelle interface (teal).
   progress: { color: '#0b6e69', delay: 250 },

@@ -1021,6 +1021,9 @@ Rails.application.routes.draw do
   get "aujourdhui", to: "pages#today", as: :today
   # Écran d'exemple React (Inertia, 2026-12-15), voir docs/ecrans-react.md.
   get "exemple-react", to: "react_example#show", as: :react_example
+  # Vitrine du socle commun des écrans React (lot 0, 2026-12-21).
+  get "exemple-react/socle", to: "react_example#components", as: :react_example_components
+  post "exemple-react/socle", to: "react_example#try_form"
   patch "interface", to: "interface_preferences#update", as: :interface_preference
   get "pages/other_bookings", to: "pages#other_bookings"
   get "pages/other_space_bookings", to: "pages#other_space_bookings"

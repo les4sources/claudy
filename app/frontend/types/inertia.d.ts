@@ -14,6 +14,7 @@ declare module '@inertiajs/core' {
     }
     flashDataType: {
       notice?: string
+      info?: string
       alert?: string
     }
   }
