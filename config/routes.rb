@@ -376,6 +376,9 @@ Rails.application.routes.draw do
     get "budget", to: "budgets#show", as: :budget
     patch "budget", to: "budgets#update"
     get "ledger", to: "ledger#index"
+    # Rapprochement bancaire (Michael, 2026-12-22) : la banque contre le grand
+    # livre, par structure et à une date. Lecture seule.
+    get "rapprochement-bancaire", to: "bank_reconciliations#show", as: :bank_reconciliation
     # Les opérations diverses tapées à la main (Michael, 2026-12-22) :
     # régularisations, extournes, reclassements. Une OD passée ne se modifie
     # pas : elle s'extourne au 1er jour de l'exercice suivant ou se contre-passe.
