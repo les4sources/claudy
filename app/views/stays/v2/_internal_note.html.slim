@@ -19,8 +19,3 @@
       = form_with url: update_notes_stay_path(@stay), method: :patch, class: "ui-sd-note-form" do
         = rich_text_area_tag "stay[internal_notes]", note_html, id: "stay_#{@stay.id}_internal_notes", class: "lexxy-content", placeholder: "Ce que l'équipe doit savoir sur ce séjour…"
         = submit_tag "Enregistrer la note", class: "ui-btn ui-btn-s ui-btn-p"
-
-    - if @stay.public_notes.present?
-      .ui-sd-public
-        span.ui-over Note publique, visible par le client
-        .ui-prose == @stay.public_notes

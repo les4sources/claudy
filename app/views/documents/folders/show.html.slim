@@ -20,7 +20,6 @@
         - if writer && folder
           button.ui-ibtn.ui-docs-tbtn(type="button" title="Renommer ce dossier" aria-label="Renommer ce dossier" data-action="documents#rename" data-documents-url-param=documents_folder_path(folder) data-documents-name-param=folder.name data-documents-kind-param="folder")
             = ui_icon(:pencil, size: 17)
-        = render "guide/screen_links/header", title: "Documents"
       p.ui-muted.ui-docs-sum
         - if listing.searching?
           = "#{document_count(listing.folders.size + listing.files.size, 'résultat')} pour « #{@query} », dans tous les dossiers"

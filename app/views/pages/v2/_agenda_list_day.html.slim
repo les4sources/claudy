@@ -16,7 +16,7 @@ section.ui-ag-lday(aria-labelledby="ag-l-#{date.iso8601}")
             = content_tag(readable ? :a : :div, class: "ui-row#{' ui-row-link' if readable}", href: (stay_path(entry.stay) if readable), data: (readable ? { action: "stay-details#open" } : {})) do
               span.ui-time
                 = entry.time
-                small = { arrival: "Arrivée", departure: "Départ", day: "Journée", event: "Événement", activity: "Activité" }[entry.kind]
+                small = { arrival: "Arrivée", departure: "Départ", day: "Journée", internal: "Sur place", event: "Événement", activity: "Activité" }[entry.kind]
               span.ui-row-m
                 span.ui-row-t = entry.title
                 - if entry.detail.present?

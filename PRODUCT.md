@@ -43,7 +43,7 @@ Ce n'est pas un SaaS : il sert Les 4 Sources et personne d'autre.
 - **Au bureau** : traitement des demandes, comptabilité, préparation des réunions.
 - **Au téléphone, sur le domaine** : Claudy s'installe comme une app. Le réseau y manque parfois ; Aujourd'hui, l'Agenda et la Cuisine restent lisibles hors ligne, sans écriture.
 - **Rythmes** : la journée (arrivées, veille), le cycle du collectif, le mois comptable, l'exercice.
-- **Le Guide des 4 Sources** est le manuel interne ; un écran peut mener à sa procédure (« Voir la procédure »).
+- **Le Guide des 4 Sources** est le manuel interne.
 - **Par un agent IA** : les gestes métier existent aussi par le serveur MCP, avec les mêmes services que les écrans, un aperçu puis une confirmation.
 - **À côté de Claudy** : Stripe (paiements en ligne), banque (fichiers CODA), Tranches de Vie (boulangerie, lecture seule), papier (fiches de bar, carnets de l'épicerie et du pain).
 

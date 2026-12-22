@@ -1,0 +1,6 @@
+/ Saut direct à trois mois de part et d'autre. L'année ne se lit qu'au survol (Michael, 2026-12-22).
+  `path` : le mois choisi → son adresse.
+nav.ui-seg.ui-ag-jump(class=local_assigns[:css] aria-label="Aller au mois")
+  - (-3..3).each do |offset|
+    - target = month >> offset
+    = link_to l(target, format: "%b").capitalize, path.call(target), class: "ui-seg-i", title: l(target, format: "%B %Y").capitalize, aria: { current: (offset.zero? ? "page" : nil) }

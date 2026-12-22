@@ -85,4 +85,32 @@ RSpec.describe "Séjours — note interne en texte riche", type: :request do
       expect(stay.reload.public_notes.body.to_plain_text).to include("Arrivée dès 15 h")
     end
   end
+
+  describe "PATCH /stays/:id/update_public_notes" do
+    it "enregistre la note que le client lit sur sa page, sans toucher à l'interne ni écrire au client" do
+      stay.update!(internal_notes: "<p>Interne.</p>")
+
+      expect {
+        patch update_public_notes_stay_path(stay), params: { stay: { public_notes: "<p>Clés dans le <strong>boîtier</strong>.</p>" } }
+      }.not_to change { ActionMailer::Base.deliveries.size }
+
+      expect(response).to redirect_to(stay_path(stay))
+      expect(stay.reload.public_notes.body.to_html).to include("<strong>boîtier</strong>")
+      expect(stay.internal_notes.body.to_plain_text).to include("Interne")
+
+      get public_stay_path(stay.token)
+      expect(response.body).to include("<strong>boîtier</strong>")
+      expect(response.body).not_to include("Interne.")
+    end
+
+    it "efface la note quand l'éditeur est vidé" do
+      stay.update!(public_notes: "<p>À effacer.</p>")
+
+      patch update_public_notes_stay_path(stay), params: { stay: { public_notes: "<div><br></div>" } }
+
+      expect(stay.reload.public_notes).to be_blank
+      get public_stay_path(stay.token)
+      expect(response.body).not_to include(I18n.t("public.stays.show.notes_heading"))
+    end
+  end
 end

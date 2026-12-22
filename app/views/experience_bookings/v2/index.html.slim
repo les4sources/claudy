@@ -1,0 +1,42 @@
+/ ACTIVITÉS RÉSERVÉES, nouvelle interface (Michael, 2026-12-22) : une carte par
+  activité, l'à venir et le passé dans deux onglets. Données :
+  `ExperienceBookings::Board`. L'ancienne interface garde `experience_bookings/index`.
+header.ui-phead
+  .ui-phead-t
+    h1.ui-h1 Activités réservées
+  - if @awaiting_outcome_count.to_i.positive?
+    .ui-actions
+      = link_to outcomes_experience_bookings_path, class: "ui-btn ui-btn-s" do
+        = ui_icon(:check, size: 16)
+        = "Dire si elles ont eu lieu (#{@awaiting_outcome_count})"
+
+nav.ui-seg(aria-label="Quelles activités")
+  = link_to experience_bookings_path, class: "ui-seg-i", aria: { current: (board.past? ? nil : "page") } do
+    | À venir
+    span.ui-seg-n = board.upcoming_count
+  = link_to experience_bookings_path(vue: ExperienceBookings::Board::PAST), class: "ui-seg-i", aria: { current: (board.past? ? "page" : nil) } do
+    | Passées
+    span.ui-seg-n = board.past_count
+
+- waiting = board.past? ? board.past_pending_count : board.pending_count
+- if waiting.positive?
+  p.ui-muted.ui-small.ui-xb-wait = "Dont #{waiting} à valider."
+
+.ui-stack.ui-xb
+  - if board.groups.empty?
+    section.ui-card
+      .ui-card-b
+        p.ui-empty
+          = ui_icon(:clock, size: 18)
+          = board.past? ? "Aucune activité passée." : "Aucune activité à venir pour l’instant."
+  - board.groups.each do |experience, bookings|
+    section.ui-card(aria-labelledby="activite-#{experience.id}")
+      .ui-card-h
+        h2.ui-h3(id="activite-#{experience.id}") = experience.name
+        - if (carriers = experience.carrier_people).any?
+          span.ui-xb-by title="Porté par #{carriers.map(&:name).to_sentence}"
+            = ui_avatar_stack(carriers, max: 3, small: true)
+            span(aria-hidden="true") = carriers.map(&:name).to_sentence
+      .ui-card-b
+        .ui-rows
+          = render partial: "experience_bookings/v2/row", collection: bookings, as: :booking

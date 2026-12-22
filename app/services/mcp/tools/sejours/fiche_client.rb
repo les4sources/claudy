@@ -20,7 +20,8 @@ module Mcp
             "Adresse" => [client.address_line, [client.address_zip, client.address_city].compact_blank.join(" "),
                           client.address_country].compact_blank.join(", "),
             "Accepte les nouvelles" => client.marketing_consent ? "oui" : "non",
-            "Enquête de satisfaction" => client.nps_eligible ? "oui" : "non"
+            "Enquête de satisfaction" => client.nps_eligible ? "oui" : "non",
+            "Client interne (sans arrivée ni départ)" => client.internal? ? "oui" : "non"
           }
           lignes = ["Client ##{client.id} — #{client.name}#{' [fourre-tout]' if client.catch_all?}"]
           lignes += champs.filter_map { |nom, valeur| "#{nom} : #{valeur}" if valeur.present? }

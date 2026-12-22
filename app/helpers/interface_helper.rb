@@ -93,15 +93,6 @@ module InterfaceHelper
     section_readable?(:calendar) ? today_path : (access_home_path || dashboard_path)
   end
 
-  # Barre latérale repliée en icônes (Michael 2026-10-24) : un choix de
-  # navigateur, gardé dans un cookie pour que la page arrive déjà repliée,
-  # sans saut au chargement. Voir `ui_side_controller.js`.
-  SIDE_COOKIE = "ui_side"
-
-  def ui_side_collapsed?
-    cookies[SIDE_COOKIE] == "collapsed"
-  end
-
   # L'infobulle d'une entrée : son nom, et ce qui l'attend.
   def ui_nav_tip(entry)
     [entry[:label], ("#{entry[:count]} à traiter" if entry[:count])].compact.join(" · ")

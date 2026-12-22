@@ -60,6 +60,43 @@ RSpec.describe "Fiche séjour en panneau", type: :request do
     expect(panel.css(".ui-sd-foot .ui-btn-p").map { |b| b["value"].presence || b.text }).to eq(["Réactiver le séjour"])
   end
 
+  it "range chaque paiement sur une ligne, ses gestes repliés derrière" do
+    @stay = stay_with_lodging(status: "confirmed")
+    Payment.create!(stay: @stay, amount_cents: 18_361, payment_method: "ota", status: "paid")
+    Payment.create!(stay: @stay, amount_cents: 5_000, payment_method: "bank_transfer", status: "pending")
+
+    get stay_path(@stay, modal: 1)
+
+    paid, pending = panel.css(".ui-pay").to_a
+    expect(paid.at_css("summary").text).to include("Via Airbnb ou Booking", "Payé", "183,61")
+    expect(paid.css(".ui-pay-edit button").map { |b| b.text.strip }).to eq(["Enregistrer", "Repasser en attente", "Supprimer"])
+    expect(paid.at_css("details")["open"]).to be_nil
+    expect(pending.at_css("summary").text).to include("Virement", "En attente")
+    expect(pending.at_css(".ui-pay-from button").text).to include("Marquer payé")
+  end
+
+  it "range le type de groupe dans Reporting, pas dans Facturation" do
+    @stay = stay_with_lodging(status: "confirmed")
+
+    get stay_path(@stay, modal: 1)
+
+    champ = "select[name='stay[category]']"
+    expect(panel.css("section[aria-labelledby='stay-#{@stay.id}-reporting'] #{champ}").size).to eq(1)
+    expect(panel.css("section[aria-labelledby='stay-#{@stay.id}-billing'] #{champ}")).to be_empty
+  end
+
+  it "laisse modifier la note du client à côté de la note interne" do
+    @stay = stay_with_lodging(status: "confirmed")
+    @stay.update!(public_notes: "<p>Clés dans le boîtier.</p>")
+
+    get stay_path(@stay, modal: 1)
+
+    note = panel.at_css("turbo-frame#stay_#{@stay.id}_public_notes")
+    expect(note.at_css("summary").text).to include("Clés dans le boîtier")
+    expect(note.at_css("form")["action"]).to eq(update_public_notes_stay_path(@stay))
+    expect(note.at_css("lexxy-editor")["name"]).to eq("stay[public_notes]")
+  end
+
   it "garde la modale en deux colonnes dans l'ancienne interface" do
     user.update!(new_interface: false)
     @stay = stay_with_lodging

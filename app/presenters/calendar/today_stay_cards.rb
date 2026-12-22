@@ -97,7 +97,7 @@ module Calendar
 
     # Ordre du flux du veilleur : les départs d'abord (ils libèrent les lieux),
     # puis ce qui arrive, puis ce qui est déjà là et ne demande rien.
-    STATE_ORDER = { checkout: 0, dayuse: 1, checkin: 2, ongoing: 3 }.freeze
+    STATE_ORDER = { checkout: 0, dayuse: 1, checkin: 2, internal: 3, ongoing: 4 }.freeze
 
     def initialize(date:, grouped_reservations:, grouped_space_reservations:,
                    grouped_camping_bookings:, grouped_van_bookings:,
@@ -157,7 +157,12 @@ module Calendar
     # Rôle du jour dans la vie du séjour. `:dayuse` — arrivée et départ le même
     # jour — est le cas d'une location de salle à la journée : ce n'est ni une
     # arrivée ni un départ, c'est les deux, et le veilleur doit le lire ainsi.
+    #
+    # `:internal` — séjour d'un client interne (Michael, 2026-12-22) : il est là,
+    # personne ne l'accueille ni ne le raccompagne, quelles que soient ses dates.
     def state_for(stay)
+      return :internal if internal?(stay)
+
       from = stay.arrival_date
       to   = stay.departure_date
       return :ongoing if from.blank? || to.blank?
@@ -170,8 +175,13 @@ module Calendar
 
     private
 
+    # Un client interne n'a pas de départ : parti la veille, il n'est plus là.
     def departing_yesterday_blocks
-      @yesterday.stay_blocks.select { |block| block.stay.departure_date == @date }
+      @yesterday.stay_blocks.select { |block| block.stay.departure_date == @date && !internal?(block.stay) }
+    end
+
+    def internal?(stay)
+      stay.customer&.internal? || false
     end
 
     # Réunion de deux blocs du MÊME séjour (hier et aujourd'hui). Dédoublonnage

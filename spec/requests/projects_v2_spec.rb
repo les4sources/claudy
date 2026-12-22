@@ -64,6 +64,18 @@ RSpec.describe "Projets façon Basecamp", type: :request do
     expect(body).to include("Ajouter une action")
   end
 
+  it "dit à qui chaque action est confiée, et propose d'attribuer les autres" do
+    task("Louer l’échafaudage", humans: [olivier])
+    orphan = task("Commander le bois")
+    task("Demander les devis", status: "closed")
+
+    get "/projects/#{project.id}"
+
+    who = Nokogiri::HTML(response.body).css(".ui-todo").to_h { |row| [row.at_css(".ui-todo-t").text, row.at_css(".ui-todo-who > span:last-child, .ui-todo-nobody")&.text&.strip] }
+    expect(who).to eq("Louer l’échafaudage" => "Olivier", "Commander le bois" => "À attribuer", "Demander les devis" => nil)
+    expect(response.body).to include(%(href="/tasks/#{orphan.id}/edit"))
+  end
+
   it "ajoute une action sur place et la renvoie en Turbo Stream" do
     get "/tasks/new", params: { project_id: project.id, bundle_id: bundle.id }
     expect(response.body).to include("Qu’y a-t-il à faire ?")

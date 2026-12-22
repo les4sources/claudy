@@ -1,7 +1,7 @@
 / Le compte connecté, le retour à l'ancienne interface et la déconnexion.
   `<details>` natif : ouvrable au clavier, sans JavaScript.
 details.ui-me
-  summary
+  summary(data-tip=current_user.display_name)
     = ui_avatar(current_user.display_name, human: current_user.linked_human)
     span.ui-me-t
       b = current_user.display_name

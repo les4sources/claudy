@@ -19,18 +19,22 @@ module Agenda
   class Month
     # Une bande, telle que la grille la dessine dans UNE semaine.
     # `start` et `span` sont en demi-journées depuis le lundi (0..13).
-    Ribbon = Struct.new(:key, :kind, :status, :title, :detail, :icon, :start, :span,
-                        :lane, :cont_left, :cont_right, :stay, :record, keyword_init: true)
+    Ribbon = Struct.new(:key, :kind, :family, :status, :title, :detail, :icon, :start, :span,
+                        :lane, :cont_left, :cont_right, :stay, :record, :platform, keyword_init: true)
 
     Week = Struct.new(:days, :ribbons, :lanes, keyword_init: true)
 
     # Ce qu'on accumule pour un séjour (ou une occupation sans séjour) avant de
-    # le découper en bandes.
+    # le découper en bandes. `beds` : où l'on dort ; `spaces` : ce qu'on occupe
+    # de jour. Ils donnent la couleur de la bande (`family_of`).
     Item = Struct.new(:key, :kind, :status, :title, :resources, :halves, :stay, :record, :icon,
-                      keyword_init: true)
+                      :beds, :spaces, :platform, keyword_init: true)
 
     KINDS = %i[lodging room activity meal].freeze
     KIND_ORDER = { lodging: 0, room: 1, activity: 2, meal: 3 }.freeze
+
+    TINY_HOUSE = /\Atiny( house)?\z/i
+    KITCHEN = /\Acuisine\b/i
 
     STATUS = {
       "confirmed" => :ok,
@@ -134,6 +138,9 @@ module Agenda
       item.icon ||= :bed if block.booking_groups.any?
       item.icon ||= :tent if block.camping_bookings.any? || block.hamac_bookings.any?
       item.resources |= resources_for(block)
+      item.beds = Array(item.beds) | beds_for(block)
+      item.spaces = Array(item.spaces) | spaces_for(block)
+      item.platform ||= block.booking_groups.filter_map { |group| ota_platform(group.booking) }.first
     end
 
     def kind_for(block)
@@ -153,18 +160,56 @@ module Agenda
       KIND_ORDER.fetch(other) < KIND_ORDER.fetch(current) ? other : current
     end
 
-    def resources_for(block)
-      names = block.booking_groups.map do |group|
-        group.booking.lodging&.name.presence ||
-          group.reservations.map { |reservation| reservation.room&.name }.compact.uniq.join(", ")
+    # La couleur de la bande (Michael 2026-12-22) : Tiny house, hébergements,
+    # cuisine et salles ont chacun la leur. Un séjour qui mêle la Tiny house et
+    # un gîte est un hébergement ; la cuisine louée avec une salle, une salle.
+    def family_of(item)
+      case item.kind
+      when :lodging then only?(item.beds, TINY_HOUSE) ? :tiny : :lodging
+      when :room then only?(item.spaces, KITCHEN) ? :kitchen : :room
+      else item.kind
       end
+    end
+
+    def only?(names, pattern)
+      names.present? && names.all? { |name| name.match?(pattern) }
+    end
+
+    def resources_for(block)
+      names = beds_for(block) + spaces_for(block)
+      names += block.activity_bookings.map { |booking| booking.experience_availability&.experience&.name }
+      names.compact_blank.uniq
+    end
+
+    def beds_for(block)
+      names = block.booking_groups.map { |group| bed_name(group.booking, group) }
       names << "Tentes" if block.camping_bookings.any?
       names << "Van" if block.van_bookings.any?
       names << "Hamacs" if block.hamac_bookings.any?
-      names += block.space_groups.flat_map { |group| group.space_reservations.map { |sr| sr.space&.name } }
-      names << "Terrasse" if block.terrace_bookings.any?
-      names += block.activity_bookings.map { |booking| booking.experience_availability&.experience&.name }
       names.compact_blank.uniq
+    end
+
+    def spaces_for(block)
+      names = block.space_groups.flat_map { |group| group.space_reservations.map { |sr| space_name(sr.space) } }
+      names << "Terrasse" if block.terrace_bookings.any?
+      names.compact_blank.uniq
+    end
+
+    # « Cuisine professionnelle » tient sur une ligne en « Cuisine » (Michael
+    # 2026-12-22) ; le nom complet reste partout ailleurs.
+    def space_name(space)
+      space&.name&.match?(KITCHEN) ? "Cuisine" : space&.name
+    end
+
+    # Le gîte entier, sinon les chambres louées.
+    def bed_name(booking, group)
+      booking.lodging&.name.presence ||
+        group.reservations.map { |reservation| reservation.room&.name }.compact.uniq.join(", ")
+    end
+
+    # Airbnb ou Booking.com, sinon nil : le badge de la bande.
+    def ota_platform(booking)
+      booking.platform if Stay::OTA_PLATFORMS.include?(booking.platform)
     end
 
     def add_orphan_booking(by_key, group, index)
@@ -174,8 +219,9 @@ module Agenda
                                        status: status_for(booking.status), resources: [], halves: Set.new,
                                        title: booking.group_name.presence || booking.name))
       add_halves(item, (2 * index) + 1, (2 * index) + 3)
-      item.resources |= [booking.lodging&.name.presence ||
-                         group.reservations.map { |reservation| reservation.room&.name }.compact.uniq.join(", ")]
+      item.resources |= [bed_name(booking, group)]
+      item.beds = item.resources
+      item.platform = ota_platform(booking)
     end
 
     def add_orphan_space(by_key, group, index)
@@ -185,7 +231,8 @@ module Agenda
                                        status: status_for(space_booking.status), resources: [], halves: Set.new,
                                        title: space_booking.group_name.presence || space_booking.name))
       add_halves(item, 2 * index, (2 * index) + 2)
-      item.resources |= group.space_reservations.map { |sr| sr.space&.name }.compact
+      item.resources |= group.space_reservations.map { |sr| space_name(sr.space) }.compact
+      item.spaces = item.resources
     end
 
     def add_orphan_global(by_key, record, label, icon, index)
@@ -260,10 +307,10 @@ module Agenda
         finish = [to, high].min
         next if finish <= start
 
-        Ribbon.new(key: item.key, kind: item.kind, status: item.status, icon: item.icon,
+        Ribbon.new(key: item.key, kind: item.kind, family: family_of(item), status: item.status, icon: item.icon,
                    title: title, detail: (item.resources - [title]).join(" + ").presence,
                    start: start - low, span: finish - start, cont_left: from < low, cont_right: to > high,
-                   stay: item.stay, record: item.record)
+                   stay: item.stay, record: item.record, platform: item.platform)
       end
     end
 

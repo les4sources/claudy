@@ -177,15 +177,11 @@ RSpec.describe "Le Guide des 4 Sources", type: :request do
     end
   end
 
-  describe "« Voir la procédure » depuis un écran" do
+  describe "lien d'un écran vers une page du Guide" do
     let(:communication) { User.create!(email: "com@les4sources.be", password: "password123", access_roles: %w[communication]) }
 
-    it "un rédacteur lie l'écran à une page ; tout le monde voit alors le lien" do
+    it "un rédacteur lie l'écran à une page ; la page le liste, l'en-tête de l'écran n'affiche rien" do
       sign_in sourcier
-      get events_path
-      expect(response.body).to include("Lier une page du Guide à cet écran")
-      expect(response.body).not_to include("Voir la procédure")
-
       get new_guide_screen_link_path(screen: "events#index", path: "/events", label: "Activités")
       expect(response.body).to include("Procédures › Soumettre une note de frais")
 
@@ -195,8 +191,8 @@ RSpec.describe "Le Guide des 4 Sources", type: :request do
 
       sign_in communication
       get events_path
-      expect(response.body).to include("Voir la procédure", guide_page_path(page))
-      expect(response.body).not_to include("Lier une page du Guide", "Changer la procédure")
+      expect(response.body).not_to include("Voir la procédure")
+      expect(response.body).not_to include(guide_page_path(page))
 
       get guide_page_path(page)
       expect(response.body).to include("S'ouvre depuis les écrans", %(href="/events">Activités</a>))
@@ -217,13 +213,9 @@ RSpec.describe "Le Guide des 4 Sources", type: :request do
       expect(response).to redirect_to(guide_root_path)
     end
 
-    it "se tait quand la page est retirée du Guide, et se retire" do
+    it "se retire" do
       link = GuideScreenLink.create!(screen: "events#index", page: page, path: "/events")
       sign_in sourcier
-      page.soft_delete!(validate: false)
-      get events_path
-      expect(response.body).not_to include("Voir la procédure")
-
       delete guide_screen_link_path(link)
       expect(GuideScreenLink.count).to eq(0)
     end

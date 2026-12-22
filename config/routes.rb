@@ -965,6 +965,8 @@ Rails.application.routes.draw do
       # sans ouvrir le form d'édition. C'est l'écriture la plus fréquente du
       # quotidien : elle mérite d'être à un clic.
       patch :update_notes
+      # Note pour le client, affichée sur sa page web (Michael, 2026-12-22).
+      patch :update_public_notes
       # Note COMPTABLE, même mécanique que la note interne (Michael, 2026-10-19).
       patch :update_accounting_notes
       # Demande de modification client (issue #133) : approbation / refus par

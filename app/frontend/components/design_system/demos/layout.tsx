@@ -32,15 +32,14 @@ export function Header() {
     <>
       <Specimen
         title="Complet"
-        note="Fil d’Ariane, surtitre, titre, « Voir la procédure » (la page du Guide rattachée à l’écran), la phrase qui dit l’essentiel, ce qui attend une réponse (une vitre allumée par chose, quatre au plus), puis les actions : une seule teal."
-        code={'<PageHeader crumbs={…} over="Accueil" title="Séjour #1428" procedure={{ href }} phrase={…} waiting={["le repas de samedi", "l’acompte"]} actions={…} />'}
+        note="Fil d’Ariane, surtitre, titre, la phrase qui dit l’essentiel, ce qui attend une réponse (une vitre allumée par chose, quatre au plus), puis les actions : une seule teal."
+        code={'<PageHeader crumbs={…} over="Accueil" title="Séjour #1428" phrase={…} waiting={["le repas de samedi", "l’acompte"]} actions={…} />'}
         plain
       >
         <PageHeader
           crumbs={[{ label: 'Séjours', href: '#' }, { label: 'Janvier 2027', href: '#' }, { label: 'Séjour #1428' }]}
           over="Accueil"
           title="Famille Dupont"
-          procedure={{ href: '#', title: 'Préparer une arrivée' }}
           phrase="Arrivée vendredi à 17h, 2 nuits au gîte."
           waiting={['le repas de samedi', 'l’acompte']}
           actions={

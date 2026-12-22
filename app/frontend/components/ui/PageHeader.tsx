@@ -1,14 +1,13 @@
 import { useLayoutEffect, useState, type ReactNode } from 'react'
 
 import { Bay } from './Bay'
-import { Icon } from './Icon'
 import { useWentOut } from './useWentOut'
 
 export type Crumb = { label: string; href?: string }
 
 // En-tête d'écran de la nouvelle interface (`header.ui-phead` des vues v2) :
-// fil d'Ariane, surtitre, titre, lien « Voir la procédure » (la page du Guide
-// rattachée à l'écran), une phrase qui dit l'essentiel, puis les actions.
+// fil d'Ariane, surtitre, titre, une phrase qui dit l'essentiel, puis les
+// actions. Pas de lien vers le Guide ici (Michael, 2026-12-22).
 // Remplace `layouts/components/page_header` (249 écrans Slim).
 //
 // La fenêtre du logo est à gauche du titre. `waiting` : ce qui attend une
@@ -24,15 +23,14 @@ export type Crumb = { label: string; href?: string }
 // de section dit déjà où l'on est, et un outil de comptable n'attend personne.
 //
 // Sur téléphone, la barre du haut dit la SECTION (« Séjours ») ; le titre
-// reste donc sur la page, en plus petit, avec « Voir la procédure ». Il ne
-// s'efface (à l'œil seulement) que s'il répète mot pour mot la barre.
+// reste donc sur la page, en plus petit. Il ne s'efface (à l'œil seulement) que s'il
+// répète mot pour mot la barre.
 export function PageHeader({
   over,
   title,
   phrase,
   actions,
   crumbs,
-  procedure,
   waiting,
   tags,
   intro,
@@ -43,7 +41,6 @@ export function PageHeader({
   phrase?: ReactNode
   actions?: ReactNode
   crumbs?: Crumb[]
-  procedure?: { href: string; title?: string }
   waiting?: string[]
   // Étiquettes et statut de la fiche, au-dessus du titre.
   tags?: ReactNode
@@ -65,7 +62,6 @@ export function PageHeader({
           <div className="ui-title-row">
             <h1 className={`ui-h1 ui-h1-keep${repeated ? ' is-repeated' : ''}`}>{title}</h1>
             {tags}
-            {procedure && <Procedure procedure={procedure} />}
           </div>
           {phrase && <p className="ui-phead-p">{phrase}</p>}
           {intro && <div className="ui-phead-i">{intro}</div>}
@@ -85,7 +81,6 @@ export function PageHeader({
           {over && <p className="ui-over">{over}</p>}
           <div className="ui-title-row">
             <h1 className={`ui-h1 ui-h1-keep${repeated ? ' is-repeated' : ''}`}>{title}</h1>
-            {procedure && <Procedure procedure={procedure} />}
           </div>
           {phrase && <p className="ui-phrase">{phrase}</p>}
           {intro && <div className="ui-phead-i">{intro}</div>}
@@ -119,14 +114,5 @@ function Crumbs({ crumbs }: { crumbs: Crumb[] }) {
         ))}
       </ol>
     </nav>
-  )
-}
-
-function Procedure({ procedure }: { procedure: { href: string; title?: string } }) {
-  return (
-    <a className="ui-procedure" href={procedure.href} title={procedure.title ? `Le Guide : ${procedure.title}` : undefined}>
-      <Icon name="guide" size={15} />
-      Voir la procédure
-    </a>
   )
 }

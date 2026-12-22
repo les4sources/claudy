@@ -11,6 +11,7 @@
 #  deleted_at         :datetime
 #  email              :citext
 #  first_name         :string
+#  internal           :boolean          default(FALSE), not null
 #  language           :string           default("fr"), not null
 #  last_name          :string
 #  marketing_consent  :boolean          default(FALSE), not null
@@ -154,6 +155,11 @@ class Customer < ApplicationRecord
   def organization?
     customer_type == "organization"
   end
+
+  # Client INTERNE (Michael, 2026-12-22) : il occupe un lieu (Tranches de Vie dans
+  # la cuisine) sans check-in ni check-out. Ses séjours ne comptent ni comme
+  # arrivées ni comme départs (`Calendar::TodayStayCards`, `Maps::DayOccupancy`).
+  # La colonne `internal` porte le réglage, sur la fiche client.
 
   def catch_all?
     CATCH_ALL_EMAILS.include?(email)

@@ -18,6 +18,7 @@ json.address do
 end
 json.marketing_consent customer.marketing_consent
 json.nps_eligible customer.nps_eligible
+json.internal customer.internal
 json.stripe_customer_id customer.stripe_customer_id
 json.human { json.partial! "api/v1/shared/ref", record: customer.human } if customer.human
 json.created_at customer.created_at

@@ -55,7 +55,7 @@ module Today
     # Ceux qui dorment sur place ce soir : arrivés aujourd'hui ou déjà là, avec
     # une nuit. Une salle louée à la journée ne compte pas.
     def staying_tonight
-      @staying_tonight ||= @cards.cards.select { |card| %i[checkin ongoing].include?(card.state) && card.overnight? }
+      @staying_tonight ||= @cards.cards.select { |card| %i[checkin internal ongoing].include?(card.state) && card.overnight? }
     end
 
     def staying_tonight_people = staying_tonight.sum { |card| people(card) }
@@ -76,7 +76,7 @@ module Today
     # qui demande d'agir. Les couverts du soir quand il y en a, sinon les
     # arrivées.
     def phrase
-      hello = first_name.present? ? "Bonjour #{first_name}." : "Bonjour."
+      hello = first_name.present? ? "Bonjour, #{first_name}." : "Bonjour."
       parts = []
       parts << count_words(arrivals.size, "arrivée", "arrivées", NUMBERS_F) if arrivals.any?
       parts << count_words(departures.size, "départ", "départs", NUMBERS_M) if departures.any?
@@ -98,7 +98,8 @@ module Today
 
     # Départs du matin, arrivées, salles, événements : dans l'ordre de l'horloge.
     # Une heure inconnue se range à son moment habituel (départ 11:00, arrivée
-    # 16:00) sans être affichée comme sûre.
+    # 16:00) sans être affichée comme sûre. Un client interne a sa ligne, sans
+    # arrivée ni départ.
     def entries
       @entries ||= begin
         rows = @cards.cards.reject { |card| card.state == :ongoing }.map { |card| stay_entry(card) }
@@ -255,7 +256,7 @@ module Today
     end
 
     def stay_entry(card)
-      kind = { checkin: :arrival, checkout: :departure, dayuse: :day }.fetch(card.state, :day)
+      kind = { checkin: :arrival, checkout: :departure, dayuse: :day, internal: :internal }.fetch(card.state, :day)
       time = kind == :departure ? card.departure_time : card.arrival_time
       # Un séjour venu pour une activité seulement (agenda en rubans) : la
       # ligne dit « Activité » et prend l'heure du créneau.

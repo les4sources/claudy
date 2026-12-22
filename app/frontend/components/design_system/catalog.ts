@@ -18,7 +18,7 @@ export const CATALOG: DsEntry[] = [
   { slug: 'typographie', group: 'Fondations', title: 'Typographie', summary: 'Averia parle, Be Vietnam Pro travaille : titres, phrase, texte, chiffres.', components: ['Code'], Demo: Typography },
   { slug: 'pictogrammes', group: 'Fondations', title: 'Pictogrammes', summary: 'Tous les pictogrammes, les mêmes que les vues Slim.', components: ['Icon'], Demo: Pictograms },
 
-  { slug: 'en-tete', group: 'Mise en page', title: 'En-tête de page', summary: 'Fil d’Ariane, titre, « Voir la procédure », phrase, actions.', replaces: 'layouts/components/page_header (249 écrans)', components: ['PageHeader'], Demo: Header },
+  { slug: 'en-tete', group: 'Mise en page', title: 'En-tête de page', summary: 'Fil d’Ariane, titre, phrase, actions.', replaces: 'layouts/components/page_header (249 écrans)', components: ['PageHeader'], Demo: Header },
   { slug: 'cartes', group: 'Mise en page', title: 'Cartes', summary: 'Un bloc de page titré, avec son compteur et son lien de pied.', replaces: 'section.ui-card, blocs bg-white shadow', components: ['Card'], Demo: Cards },
   { slug: 'onglets', group: 'Mise en page', title: 'Onglets et vues', summary: 'Onglets de page (parties d’un écran) et pastilles de vue (Segmented).', replaces: 'kitchen/settings_tabs, onglets écrits à la main (13 écrans)', components: ['Tabs', 'Segmented'], Demo: TabsDemo },
   { slug: 'fiche', group: 'Mise en page', title: 'Fiche', summary: 'Libellé → valeur, une valeur absente se dit.', replaces: 'dl/dt/dd à la main (54 écrans)', components: ['Facts'], Demo: FactsDemo },
