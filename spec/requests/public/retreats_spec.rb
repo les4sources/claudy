@@ -97,6 +97,18 @@ RSpec.describe "Formulaire public des mises au vert", type: :request do
       expect(Stay.count).to eq(0)
     end
 
+    it "compte la salle pareil quel que soit l'ordre des clics, et jamais moins pour plus" do
+      hall_cents = lambda do |parts|
+        post public_retreat_quote_path, params: { choices: choices.merge(slots: { "0" => parts, "1" => %w[jour] }) }, as: :json
+        response.parsed_body["lines"].find { |line| line["label"] == "Petite Salle" }["amountCents"]
+      end
+
+      # Après-midi décochée puis recochée : le navigateur l'envoie en dernier.
+      expect(hall_cents.call(%w[soir jour])).to eq(hall_cents.call(%w[jour soir]))
+      expect(hall_cents.call(%w[soir jour])).to be > hall_cents.call(%w[soir])
+      expect(hall_cents.call(%w[soir])).to be > hall_cents.call([])
+    end
+
     it "applique le forfait minimum du disc-golf" do
       post public_retreat_quote_path, params: { choices: choices.merge(discPeople: 2) }, as: :json
       expect(response.parsed_body["lines"].last["amountCents"]).to eq(5_000)
