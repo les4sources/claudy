@@ -376,6 +376,7 @@ Rails.application.routes.draw do
     get "budget", to: "budgets#show", as: :budget
     patch "budget", to: "budgets#update"
     get "ledger", to: "ledger#index"
+    get "ledger/export", to: "ledger#export", as: :export_ledger
     # Les journaux et la fiche d'une écriture (Michael, 2026-12-22). Lecture
     # seule : l'`id` d'un journal est sa clé (« purchases », « bank-3 »).
     resources :journals, path: "journaux", only: %i[index show]
@@ -413,6 +414,7 @@ Rails.application.routes.draw do
     end
     post "immobilisations/dotations/:id/annuler", to: "fixed_assets#cancel_depreciation", as: :cancel_fixed_asset_depreciation
     get "trial_balance", to: "trial_balance#index"
+    get "trial_balance/export", to: "trial_balance#export", as: :export_trial_balance
     # La balance des tiers (2026-10-30) : le solde de chaque fournisseur ou
     # client à une date.
     get "third_party_balance", to: "third_party_balance#index"

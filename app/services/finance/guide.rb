@@ -434,7 +434,8 @@ module Finance
       "finance/ledger" => Page.new(
         "Le grand livre : toutes les écritures d'un compte, avec le solde qui court.",
         ["Choisis un compte et une période pour retrouver d'où vient un chiffre.",
-         "Chaque écriture mène à la pièce ou à la ligne qui l'a produite."],
+         "Chaque écriture mène à la pièce ou à la ligne qui l'a produite.",
+         "Avec une structure choisie, exporte ce compte ou tout le grand livre en Excel."],
         %w[grand-livre ecriture debit-credit]
       ),
       "finance/manual_entries" => Page.new(
@@ -478,8 +479,10 @@ module Finance
         %w[lettrage tiers grand-livre]
       ),
       "finance/trial_balance" => Page.new(
-        "La balance : le total de chaque compte sur une période. Débits et crédits doivent être égaux.",
-        ["Si les totaux ne sont pas égaux, signale-le : c'est une erreur à corriger."],
+        "La balance : le report, les mouvements et le solde de chaque compte sur une période. Débits et crédits doivent être égaux.",
+        ["Si les totaux ne sont pas égaux, signale-le : c'est une erreur à corriger.",
+         "Clique sur un compte pour lire ses lignes au grand livre.",
+         "Avec une structure choisie, exporte la balance en Excel."],
         %w[balance debit-credit compte]
       ),
       "finance/third_party_balance" => Page.new(

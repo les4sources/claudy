@@ -53,7 +53,7 @@ RSpec.describe "Finances > Balance tiers", type: :request do
                             from: Date.current.beginning_of_year, to: Date.current.end_of_year)
 
     corps = CGI.unescapeHTML(response.body)
-    expect(corps).to include("Facture Proximus").and match(/Clôture.{0,200}300/m)
+    expect(corps).to include("Facture Proximus").and match(/Solde au.{0,200}300/m)
     expect(corps).not_to include("Facture Vivaqua")
   end
 end
