@@ -2,7 +2,7 @@ module Retreats
   # Les choix d'un groupe, tels que la page les envoie, bornés et vérifiés.
   #
   # Tout ce qui sort des contraintes du formulaire est ramené dedans (pas plus
-  # de 16 personnes, 12 avec les ânes) ou refusé (`errors`). Les jours se
+  # de 15 personnes, 12 avec les ânes) ou refusé (`errors`). Les jours se
   # désignent par leur rang dans le séjour (0 = l'arrivée), pour que les choix
   # tiennent quand la date change ou n'est pas encore connue.
   class Selection
@@ -188,7 +188,7 @@ module Retreats
       elsif arrival.nil?
         "Choisissez votre jour d'arrivée."
       elsif !allowed?(arrival)
-        overnight? ? "Les séjours avec nuit ont lieu du lundi au jeudi." : "Choisissez une date à venir."
+        overnight? ? "Les séjours avec nuit ont lieu entre le lundi et le jeudi." : "Choisissez une date à venir."
       end
     end
 

@@ -183,8 +183,8 @@ RSpec.describe "Formulaire public des mises au vert", type: :request do
 
     it "ramène le groupe dans les limites du formulaire" do
       submit(people: 40, sleepers: 40, donkeysPeople: 40, discPeople: 40)
-      expect(last_stay.adults).to eq(16)
-      expect(last_stay.activity_wishes.order(:id).pluck(:participants)).to eq([12, 16])
+      expect(last_stay.adults).to eq(15)
+      expect(last_stay.activity_wishes.order(:id).pluck(:participants)).to eq([12, 15])
     end
   end
 

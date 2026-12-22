@@ -40,7 +40,7 @@ describe('change', () => {
   })
 
   it('emmène les dormeurs avec le groupe, dans les bornes', () => {
-    expect(pick({ people: 20 })).toMatchObject({ people: 16, sleepers: 16, donkeysPeople: 12, discPeople: 16 })
+    expect(pick({ people: 20 })).toMatchObject({ people: 15, sleepers: 15, donkeysPeople: 12, discPeople: 15 })
     const some = pick({ sleepers: 9 })
     expect(pick({ people: 14 }, some).sleepers).toBe(9)
     expect(pick({ people: 7 }, some).sleepers).toBe(7)

@@ -6,28 +6,28 @@ module Retreats
   module Catalog
     Formula = Data.define(:id, :title, :group, :detail, :hours, :nights, :starts, :ends, :min, :max, :capacity)
 
-    # Toujours 16 personnes au plus, avec ou sans nuit (Michael, 2026-12-22).
-    MAX_PEOPLE = 16
+    # Toujours 15 personnes au plus, avec ou sans nuit (Michael, 2026-12-22).
+    MAX_PEOPLE = 15
 
     FORMULAS = [
-      Formula.new(id: "jour", title: "La journée au vert", group: "jusqu’à 16 personnes", nights: 0,
+      Formula.new(id: "jour", title: "La journée au vert", group: "jusqu’à 15 personnes", nights: 0,
                   detail: "Une journée de 8h à 18h, salle privative, café, thé et tisanes en libre-service. Sans nuitée.",
                   hours: "Accueil à 8h, fin de journée à 18h.", starts: "08:00", ends: "18:00",
-                  min: 1, max: MAX_PEOPLE, capacity: "Jusqu’à 16 personnes en journée."),
-      Formula.new(id: "r24", title: "Le 24h résidentiel", group: "6 à 16 personnes", nights: 1,
-                  detail: "Du lundi au jeudi. Arrivée à 16h, une nuit sur place, départ le lendemain à 17h.",
+                  min: 1, max: MAX_PEOPLE, capacity: "Jusqu’à 15 personnes en journée."),
+      Formula.new(id: "r24", title: "Le 24h résidentiel", group: "6 à 15 personnes", nights: 1,
+                  detail: "Entre le lundi et le jeudi. Arrivée à 16h, une nuit sur place, départ le lendemain à 17h.",
                   hours: "Arrivée le lundi, le mardi ou le mercredi à 16h, départ le lendemain à 17h.",
-                  starts: "16:00", ends: "17:00", min: 6, max: MAX_PEOPLE, capacity: "De 6 à 16 personnes en résidentiel."),
-      Formula.new(id: "long", title: "La longue mise au vert", group: "6 à 16 personnes", nights: 2,
-                  detail: "Du lundi au jeudi. Deux nuits, trois jours, avec un ou plusieurs ateliers.",
+                  starts: "16:00", ends: "17:00", min: 6, max: MAX_PEOPLE, capacity: "De 6 à 15 personnes en résidentiel."),
+      Formula.new(id: "long", title: "La longue mise au vert", group: "6 à 15 personnes", nights: 2,
+                  detail: "Entre le lundi et le jeudi. Deux nuits, trois jours, avec une ou plusieurs activités.",
                   hours: "Arrivée le lundi ou le mardi à 16h, départ le surlendemain à 17h.",
-                  starts: "16:00", ends: "17:00", min: 6, max: MAX_PEOPLE, capacity: "De 6 à 16 personnes en résidentiel.")
+                  starts: "16:00", ends: "17:00", min: 6, max: MAX_PEOPLE, capacity: "De 6 à 15 personnes en résidentiel.")
     ].freeze
 
     # Un groupe peut prendre un gîte plus grand que lui, jamais plus petit.
     LODGINGS = {
       "La Chevêche"  => { beds: 8,  detail: "4 à 8 personnes · 2 chambres" },
-      "La Hulotte"   => { beds: 16, detail: "9 à 16 personnes · 5 chambres" },
+      "La Hulotte"   => { beds: 16, detail: "9 à 15 personnes · 5 chambres" },
       "Le Grand-Duc" => { beds: 24, detail: "7 chambres · pour prendre ses aises" }
     }.freeze
     TINY_HOUSE = "Tiny house".freeze
