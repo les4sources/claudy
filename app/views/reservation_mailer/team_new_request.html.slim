@@ -77,6 +77,13 @@ h3 Composition
         td
           strong = @stay.formatted_total
 
+- wishes = @stay.activity_wishes.ordered.includes(:experience)
+- if wishes.any?
+  h3 Activités souhaitées, à voir avec les porteurs
+  ul
+    - wishes.each do |wish|
+      li = [wish.name, ("#{wish.participants} pers." if wish.participants), (l(wish.wished_on, format: :long) if wish.wished_on), wish.starts_at].compact_blank.join(" · ")
+
 / Les deux notes que le funnel dépose et que personne ne voit sans ouvrir la
   fiche : la précision libre du client sur les espaces, et la note interne du
   séjour (aujourd'hui l'avertissement multi-chiens posé par le Builder).

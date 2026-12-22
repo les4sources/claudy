@@ -30,6 +30,20 @@ class ReservationMailer < ApplicationMailer
     )
   end
 
+  # Accusé de réception d'une demande de mise au vert (Michael, 2026-12-22) :
+  # mêmes lignes et même total que la page, activités souhaitées comprises.
+  # Dates à convenir (`flexible`) : on ne donne ni la date provisoire ni le
+  # lien de la page séjour, qui l'afficherait comme acquise.
+  def retreat_request(stay, estimate, flexible: false)
+    @stay = stay.decorate
+    @estimate = estimate.with_indifferent_access
+    @flexible = flexible
+    @stay_url = public_stay_url(stay.token, host: application_host) unless flexible
+    return if stay.customer&.email.blank?
+
+    mail(to: stay.customer.email, subject: "Votre demande de mise au vert aux 4 Sources", tag: "retreat_request")
+  end
+
   # Email d'ÉQUIPE à CHAQUE nouvelle demande du funnel (décision Michael du
   # 2026-09-08). Jusqu'ici sejours@ ne recevait qu'une COPIE CACHÉE de l'accusé
   # de réception client : un email écrit POUR le client, sans la composition

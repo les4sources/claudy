@@ -62,6 +62,10 @@ module Reservations
                   # la demande est rangée dans la note INTERNE du séjour, que
                   # l'équipe lit aussi dans l'email de nouvelle demande.
                   :activities_note,
+                  # Ce que dit une demande de mise au vert et qui n'a pas de champ
+                  # (`Retreats::SubmitRequest`, Michael 2026-12-22) : recopié dans
+                  # la note interne. Jamais lu depuis les params d'un formulaire.
+                  :request_note,
                   # Facture demandée (étape Coordonnées — Michael 2026-10-03) :
                   # la case « Besoin d'une facture ? » et les coordonnées de
                   # facturation, vérifiées par Reservations::BillingCheck. À la
@@ -131,6 +135,7 @@ module Reservations
       @group_name        = attrs[:group_name].presence || @organization_name
       @spaces_note       = attrs[:spaces_note].presence
       @activities_note   = attrs[:activities_note].presence
+      @request_note      = attrs[:request_note].presence
       @invoice_requested = ActiveModel::Type::Boolean.new.cast(attrs[:invoice_requested]) || false
       @billing_name      = attrs[:billing_name].presence
       @billing_vat       = attrs[:billing_vat].presence
@@ -295,6 +300,7 @@ module Reservations
         organization_name:  organization_name,
         spaces_note:        spaces_note,
         activities_note:    activities_note,
+        request_note:       request_note,
         invoice_requested:  invoice_requested,
         billing_name:       billing_name,
         billing_vat:        billing_vat,

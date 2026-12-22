@@ -1,0 +1,52 @@
+- euros = ->(cents) { number_to_currency(cents.to_i / 100.0, unit: "€", format: "%n %u", precision: 2) }
+p Bonjour #{@stay.customer.first_name.presence || ""},
+
+p
+  | Merci pour votre demande de mise au vert aux 4 Sources. Malau la vérifie et
+    vous confirme votre réservation sous 72h ouvrées.
+
+- if @flexible
+  p
+    strong Dates :
+    |  à convenir ensemble. Nous vous proposons des dates libres.
+- elsif @stay.arrival_date
+  p
+    strong Dates :
+    = " #{[@stay.arrival_date, @stay.departure_date].uniq.map { |date| l(date, format: :long) }.join(' → ')}"
+
+h3 Votre budget
+table
+  tbody
+    - @estimate[:lines].each do |line|
+      tr
+        td = line[:label]
+        td = euros.(line[:amount_cents])
+    tr
+      td
+        strong Total TVAC (TVA 0 %)
+      td
+        strong = euros.(@estimate[:total_cents])
+    tr
+      td Par personne
+      td = euros.(@estimate[:per_person_cents])
+- if @flexible
+  p Ce prix est une estimation, le temps de fixer vos dates.
+p
+  | À la confirmation, vous versez un acompte de #{euros.(@estimate[:deposit_cents])} pour bloquer vos dates.
+    Rien n'est prélevé aujourd'hui.
+- if @stay.activity_wishes.any?
+  p Nous calons l'horaire de vos activités avec vous.
+- if @estimate[:caution_cents].to_i.positive?
+  p Caution pour le matériel de disc-golf : #{euros.(@estimate[:caution_cents])}, hors total.
+
+- if @stay_url
+  p
+    | Votre réservation se consulte à tout moment ici :
+    br
+    = link_to @stay_url, @stay_url
+
+p
+  | Dans le rush ? Appelez Malau au +32 (0)490 46 77 10 pour savoir quand elle
+    pourra traiter votre demande.
+
+= render "shared/email_signature"
