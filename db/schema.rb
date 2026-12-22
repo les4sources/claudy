@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_22_090000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_22_140000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "citext"
   enable_extension "pg_catalog.plpgsql"
@@ -1566,6 +1566,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_090000) do
     t.bigint "general_account_id", null: false
     t.bigint "journal_entry_id", null: false
     t.string "label"
+    t.bigint "lettering_id"
     t.bigint "team_id"
     t.bigint "third_party_id"
     t.datetime "updated_at", null: false
@@ -1573,6 +1574,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_090000) do
     t.index ["deleted_at"], name: "index_journal_lines_on_deleted_at"
     t.index ["general_account_id"], name: "index_journal_lines_on_general_account_id"
     t.index ["journal_entry_id"], name: "index_journal_lines_on_journal_entry_id"
+    t.index ["lettering_id"], name: "index_journal_lines_on_lettering_id"
     t.index ["team_id"], name: "index_journal_lines_on_team_id"
     t.index ["third_party_id"], name: "index_journal_lines_on_third_party_id"
     t.check_constraint "debit_cents >= 0 AND credit_cents >= 0 AND (debit_cents = 0 OR credit_cents = 0) AND (debit_cents > 0 OR credit_cents > 0)", name: "journal_lines_one_side_only"
@@ -1614,6 +1616,21 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_090000) do
     t.string "vat_regime", default: "exempt", null: false
     t.index ["deleted_at"], name: "index_legal_entities_on_deleted_at"
     t.index ["name"], name: "index_legal_entities_on_name", unique: true
+  end
+
+  create_table "letterings", force: :cascade do |t|
+    t.string "code", null: false
+    t.datetime "created_at", null: false
+    t.bigint "general_account_id", null: false
+    t.bigint "legal_entity_id", null: false
+    t.bigint "third_party_id", null: false
+    t.datetime "updated_at", null: false
+    t.bigint "user_id"
+    t.index ["general_account_id"], name: "index_letterings_on_general_account_id"
+    t.index ["legal_entity_id", "general_account_id", "code"], name: "idx_on_legal_entity_id_general_account_id_code_99f635310b", unique: true
+    t.index ["legal_entity_id"], name: "index_letterings_on_legal_entity_id"
+    t.index ["third_party_id"], name: "index_letterings_on_third_party_id"
+    t.index ["user_id"], name: "index_letterings_on_user_id"
   end
 
   create_table "liabilities", force: :cascade do |t|
@@ -3209,8 +3226,13 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_090000) do
   add_foreign_key "journal_lines", "analytic_accounts"
   add_foreign_key "journal_lines", "general_accounts"
   add_foreign_key "journal_lines", "journal_entries"
+  add_foreign_key "journal_lines", "letterings"
   add_foreign_key "journal_lines", "teams"
   add_foreign_key "journal_lines", "third_parties"
+  add_foreign_key "letterings", "general_accounts"
+  add_foreign_key "letterings", "legal_entities"
+  add_foreign_key "letterings", "third_parties"
+  add_foreign_key "letterings", "users"
   add_foreign_key "liabilities", "general_accounts"
   add_foreign_key "liabilities", "legal_entities"
   add_foreign_key "liabilities", "teams"

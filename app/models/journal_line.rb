@@ -22,6 +22,7 @@
 #  analytic_account_id :bigint
 #  general_account_id  :bigint           not null
 #  journal_entry_id    :bigint           not null
+#  lettering_id        :bigint
 #  team_id             :bigint
 #  third_party_id      :bigint
 #
@@ -31,6 +32,7 @@
 #  index_journal_lines_on_deleted_at           (deleted_at)
 #  index_journal_lines_on_general_account_id   (general_account_id)
 #  index_journal_lines_on_journal_entry_id     (journal_entry_id)
+#  index_journal_lines_on_lettering_id         (lettering_id)
 #  index_journal_lines_on_team_id              (team_id)
 #  index_journal_lines_on_third_party_id       (third_party_id)
 #
@@ -39,6 +41,7 @@
 #  fk_rails_...  (analytic_account_id => analytic_accounts.id)
 #  fk_rails_...  (general_account_id => general_accounts.id)
 #  fk_rails_...  (journal_entry_id => journal_entries.id)
+#  fk_rails_...  (lettering_id => letterings.id)
 #  fk_rails_...  (team_id => teams.id)
 #  fk_rails_...  (third_party_id => third_parties.id)
 #
@@ -51,6 +54,7 @@ class JournalLine < ApplicationRecord
   belongs_to :analytic_account, optional: true
   belongs_to :team, optional: true
   belongs_to :third_party, optional: true
+  belongs_to :lettering, optional: true
 
   monetize :debit_cents
   monetize :credit_cents

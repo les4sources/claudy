@@ -138,6 +138,10 @@ module Finance
                "Relier une ligne de banque à ce qu'elle paie ou encaisse : une facture, une note de frais, un séjour, le " \
                "compte d'un habitant, un versement Stripe. Le compte se déduit de la pièce : c'est plus sûr que " \
                "d'affecter à la main, et la dette se solde du même geste."),
+      Term.new("lettrage", "Lettrage",
+               "Pointer ensemble, sur le compte d'un fournisseur ou d'un client, la facture et ce qui la paie : leur " \
+               "total fait zéro, ils reçoivent la même lettre (A, B…). Ce qui reste sans lettre, ce sont les postes " \
+               "ouverts : ce qu'on doit encore, ou ce qu'on attend."),
       Term.new("rapprochement-bancaire", "Rapprochement bancaire",
                "Vérifier, à une date, que le solde de la banque selon son relevé est celui du compte 55 au grand " \
                "livre, et expliquer chaque euro d'écart : lignes pas encore passées, à-nouveau qui ne suit pas la " \
@@ -446,6 +450,14 @@ module Finance
          "Un écart d'ouverture veut dire que l'à-nouveau ne suit pas la banque : vois-le avec le comptable.",
          "Rapproché = zéro écart. C'est ce que le comptable demande à la clôture."],
         %w[rapprochement-bancaire coda a-nouveau grand-livre]
+      ),
+      "finance/letterings" => Page.new(
+        "Le lettrage : sur les comptes fournisseurs (44) et clients (40), pointer chaque facture avec ce qui la paie.",
+        ["Commence par « (sans tiers) » : donne à chaque paiement le fournisseur ou le client qu'il paie.",
+         "Puis « Lettrer les paires évidentes » : Claudy pointe tout seul une facture et un paiement du même montant.",
+         "Pour le reste, ouvre un tiers, coche les lignes qui vont ensemble (leur total doit faire zéro) et lettre-les.",
+         "Ce qui reste ouvert à la clôture, c'est ce qu'on doit vraiment, ou ce qu'on attend vraiment."],
+        %w[lettrage tiers grand-livre]
       ),
       "finance/trial_balance" => Page.new(
         "La balance : le total de chaque compte sur une période. Débits et crédits doivent être égaux.",
