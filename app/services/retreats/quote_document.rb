@@ -62,7 +62,7 @@ module Retreats
       details = [
         ([formula.nights, "nuit", "Gîte entier, draps de lit inclus"] if @selection.lodging),
         ([formula.nights, "nuit", "Pour votre facilitateur·rice"] if @selection.tiny_house),
-        ([1, "forfait", hall_detail] if @selection.hall?),
+        [1, "forfait", hall_detail],
         *@selection.wishes.map { |wish| wish_detail(wish) }
       ].compact
       @estimate.lines.zip(details).map { |line, (quantity, unit, detail)| line_for(line, quantity, unit, detail) }
@@ -88,21 +88,8 @@ module Retreats
     end
 
     def hall_detail
-      moments = @selection.slots.filter_map do |rank, parts|
-        next if parts.empty?
-
-        names = parts.map { |part| part == "soir" ? "soirée" : arrival_afternoon?(rank) ? "fin d'après-midi" : "journée" }
-        "#{day_name(rank)} #{names.join(' et ')}"
-      end
-      "#{moments.join(', ').upcase_first}.\nCompris : écran, vidéoprojecteur, flipchart, WiFi ; café, thé et tisanes en libre-service."
-    end
-
-    def arrival_afternoon?(rank) = rank.zero? && @selection.overnight?
-
-    def day_name(rank)
-      return "jour #{rank + 1}" if @selection.flexible?
-
-      I18n.l(@selection.arrival + rank, format: "%a %-d/%-m")
+      whole = @selection.overnight? ? "Du début à la fin de votre séjour." : "Toute la journée."
+      "#{whole}\nCompris : écran, vidéoprojecteur, flipchart, WiFi ; café, thé et tisanes en libre-service."
     end
 
     def day(date) = I18n.l(date, format: "%A #{date.day == 1 ? '1er' : '%-d'} %B %Y")

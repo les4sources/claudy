@@ -13,10 +13,10 @@ module Public
 
     CHOICES = [
       :formula, :mode, :arrival, :margin, :moment, :people, :sleepers, :lodging_id, :facilitator, :tiny, :hall,
-      :donkeys, :donkeys_day, :donkeys_people, :tour, :disc, :disc_people, :referral, :quote,
+      :donkeys, :donkeys_day, :tour, :disc, :disc_people, :referral, :quote,
       :organization, :organization_type, :first_name, :last_name, :email, :phone, :project,
       :invoice_requested, :billing_name, :billing_vat, :billing_no_vat, :billing_address, :billing_zip,
-      :billing_city, :billing_country, { months: [], meals: [], slots: {} }
+      :billing_city, :billing_country, { months: [], meals: [] }
     ].freeze
 
     included { layout "retreat" }

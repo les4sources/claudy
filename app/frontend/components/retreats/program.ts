@@ -1,4 +1,4 @@
-import { findFormula } from './choices'
+import { findFormula, hallSlots } from './choices'
 import { addDays, capitalize, hour, longDay, monthName } from './dates'
 import type { Catalog, StayChoices } from './types'
 
@@ -18,7 +18,7 @@ export function buildProgram(choices: StayChoices, catalog: Catalog): ProgramDay
   return Array.from({ length: formula.nights + 1 }, (_, rank) => {
     const first = rank === 0
     const last = rank === formula.nights
-    const parts = choices.slots[rank] ?? []
+    const parts = hallSlots(formula)[rank] ?? []
     const day = parts.includes('jour')
     const evening = parts.includes('soir')
     const items: ProgramItem[] = []
@@ -40,7 +40,7 @@ export function buildProgram(choices: StayChoices, catalog: Catalog): ProgramDay
     if (choices.donkeys && catalog.experiences.donkeys && choices.donkeysDay === rank) {
       items.push({
         time: '10h-12h', kind: 'activity', title: catalog.experiences.donkeys.name,
-        detail: `${persons(choices.donkeysPeople)} · bottes conseillées`,
+        detail: `${persons(choices.people)} · bottes conseillées`,
       })
     }
     if (last) {

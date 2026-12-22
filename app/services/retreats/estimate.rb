@@ -12,7 +12,7 @@ module Retreats
       @lines ||= [
         lodging_line(@selection.lodging, quote.lodging_only_cents),
         lodging_line(@selection.tiny_house, quote.extra_lodging_cents),
-        ({ label: Catalog::HALLS[@selection.hall][:name], amount_cents: quote.spaces_cents } if @selection.hall?),
+        { label: Catalog::HALLS[@selection.hall][:name], amount_cents: quote.spaces_cents },
         *@selection.wishes.map { |wish| wish_line(wish) }
       ].compact
     end

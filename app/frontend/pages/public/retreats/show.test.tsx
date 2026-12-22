@@ -62,3 +62,16 @@ it('demande les champs obligatoires, garde la saisie et montre les refus du serv
   expect(screen.getByText('Indiquez un numéro de téléphone.')).toBeTruthy()
   expect(router.post).not.toHaveBeenCalled()
 })
+
+it('dit que la tiny house est prise, et ne la laisse pas cocher', () => {
+  const catalog = testCatalog()
+  catalog.tiny!.busy = ['2027-01-06']
+  const choices = { arrival: '2027-01-06', people: 9, facilitator: true, tiny: true }
+  page.url = '/reservation/mise-au-vert?etape=programme&devis=abc'
+  render(<RetreatForm catalog={catalog} referral={null} saved={{ token: 'abc', choices }} />)
+  const tiny = screen.getByRole<HTMLInputElement>('checkbox', { name: /tiny house/ })
+  expect(tiny.disabled).toBe(true)
+  expect(tiny.checked).toBe(false)
+  expect(screen.getByText('Indisponible à vos dates')).toBeTruthy()
+  expect(screen.queryByText('Quand ?')).toBeNull()
+})

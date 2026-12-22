@@ -30,15 +30,9 @@ module Retreats
       @closed[lodging.id] ||= lodging.unavailabilities.where(date: from..to).distinct.pluck(:date).sort
     end
 
+    # « Les 2 salles » : un jour est pris dès que l'une des deux l'est.
     def hall_days(key)
-      @hall_days ||= {}
-      @hall_days[key] ||= begin
-        space = space_for_key(key)
-        counts = space ? SpaceReservation.joins(:space_booking)
-          .where(date: from..to, space_id: space.id, space_bookings: { status: Stay::BLOCKING_STATUSES })
-          .group(:date).count : {}
-        counts.select { |_date, count| count >= space.capacity }.keys.sort
-      end
+      Catalog.hall_spaces(key).flat_map { |space_key| space_days(space_key) }.uniq.sort
     end
 
     def lodging_free?(lodging, arrival, nights_count)
@@ -47,5 +41,18 @@ module Retreats
     end
 
     def hall_free?(key, days) = (hall_days(key) & days).empty?
+
+    private
+
+    def space_days(key)
+      @space_days ||= {}
+      @space_days[key] ||= begin
+        space = space_for_key(key)
+        counts = space ? SpaceReservation.joins(:space_booking)
+          .where(date: from..to, space_id: space.id, space_bookings: { status: Stay::BLOCKING_STATUSES })
+          .group(:date).count : {}
+        counts.select { |_date, count| count >= space.capacity }.keys
+      end
+    end
   end
 end

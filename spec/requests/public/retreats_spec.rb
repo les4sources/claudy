@@ -31,8 +31,7 @@ RSpec.describe "Formulaire public des mises au vert", type: :request do
     {
       formula: "r24", mode: "exact", arrival: "2027-03-10", margin: 2, months: [], moment: "semaine",
       people: 14, sleepers: 13, lodgingId: hulotte.id, facilitator: true, tiny: true, hall: "petite_salle",
-      slots: { "0" => %w[jour soir], "1" => %w[jour] },
-      donkeys: true, donkeysDay: 1, donkeysPeople: 12, tour: false, disc: true, discPeople: 14,
+      donkeys: true, donkeysDay: 1, tour: false, disc: true, discPeople: 14,
       organization: "La Pépinière", organizationType: "ASBL", firstName: "Camille", lastName: "Dubois",
       email: "camille@example.com", phone: "+32 470 12 34 56", project: "Préparer l'AG"
     }
@@ -97,16 +96,19 @@ RSpec.describe "Formulaire public des mises au vert", type: :request do
       expect(Stay.count).to eq(0)
     end
 
-    it "compte la salle pareil quel que soit l'ordre des clics, et jamais moins pour plus" do
-      hall_cents = lambda do |parts|
-        post public_retreat_quote_path, params: { choices: choices.merge(slots: { "0" => parts, "1" => %w[jour] }) }, as: :json
-        response.parsed_body["lines"].find { |line| line["label"] == "Petite Salle" }["amountCents"]
+    it "loue la salle du début à la fin, et les deux au tarif duo" do
+      hall_cents = lambda do |hall, **changes|
+        post public_retreat_quote_path, params: { choices: choices.merge(hall: hall, **changes) }, as: :json
+        response.parsed_body["lines"].third.values_at("label", "amountCents")
       end
 
-      # Après-midi décochée puis recochée : le navigateur l'envoie en dernier.
-      expect(hall_cents.call(%w[soir jour])).to eq(hall_cents.call(%w[jour soir]))
-      expect(hall_cents.call(%w[soir jour])).to be > hall_cents.call(%w[soir])
-      expect(hall_cents.call(%w[soir])).to be > hall_cents.call([])
+      _, small = hall_cents.call("petite_salle")
+      _, large = hall_cents.call("grande_salle")
+      label, both = hall_cents.call("deux_salles")
+      expect(label).to eq("Les 2 salles")
+      expect(both).to be_between(large + 1, small + large - 1)
+      # Un moment retiré, comme l'envoyait l'ancienne page, ne change plus rien.
+      expect(hall_cents.call("petite_salle", slots: { "0" => [], "1" => %w[jour] }).last).to eq(small)
     end
 
     it "applique le forfait minimum du disc-golf" do
@@ -129,10 +131,24 @@ RSpec.describe "Formulaire public des mises au vert", type: :request do
         [[Date.new(2027, 3, 10), "fullday"], [Date.new(2027, 3, 11), "day"]]
       )
       expect(stay.activity_wishes.order(:id).pluck(:experience_id, :participants, :wished_on, :starts_at)).to eq(
-        [[donkeys.id, 12, Date.new(2027, 3, 11), "10h"], [disc.id, 14, nil, nil]]
+        [[donkeys.id, 14, Date.new(2027, 3, 11), "10h"], [disc.id, 14, nil, nil]]
       )
       expect(stay.cautions.pluck(:amount_cents)).to eq([5_000])
       expect(stay.internal_notes.to_plain_text).to include("Le 24h résidentiel", "± 2 jours", "ASBL", "dont 13 qui dorment", "Un·e facilitateur·rice", "Préparer l")
+    end
+
+    it "réserve les deux salles, et refuse si l'une est prise" do
+      submit(hall: "deux_salles")
+      expect(SpaceReservation.order(:date, :space_id).pluck(:date, :space_id, :duration)).to match_array(
+        [petite_salle, grande_salle].flat_map { |space|
+          [[Date.new(2027, 3, 10), space.id, "fullday"], [Date.new(2027, 3, 11), space.id, "day"]]
+        }
+      )
+
+      SpaceReservation.where(space: petite_salle).delete_all
+      SpaceBooking.update_all(status: "confirmed")
+      expect { submit(hall: "deux_salles") }.not_to change(Stay, :count)
+      expect(errors_after_submit.values.join).to include("n'est plus libre")
     end
 
     it "écrit au client, au vouvoiement, et à l'équipe" do
@@ -144,7 +160,7 @@ RSpec.describe "Formulaire public des mises au vert", type: :request do
       expect(text).to include("72h ouvrées", "Découverte du disc-golf · 14 pers.", "TVA 0 %", "/sejour/#{last_stay.token}")
       expect(text).not_to match(/\b(tu|ton|ta|tes)\b/i)
       team = ActionMailer::Base.deliveries.find { |mail| mail.to != ["camille@example.com"] }
-      expect(team.text_part.decoded).to include("ACTIVITÉS SOUHAITÉES", "Rencontre avec le troupeau d'ânes · 12 pers.")
+      expect(team.text_part.decoded).to include("ACTIVITÉS SOUHAITÉES", "Rencontre avec le troupeau d'ânes · 14 pers.")
     end
 
     it "montre la confirmation, une seule fois envoyée depuis ce navigateur" do
@@ -182,9 +198,9 @@ RSpec.describe "Formulaire public des mises au vert", type: :request do
     end
 
     it "ramène le groupe dans les limites du formulaire" do
-      submit(people: 40, sleepers: 40, donkeysPeople: 40, discPeople: 40)
+      submit(people: 40, sleepers: 40, discPeople: 40)
       expect(last_stay.adults).to eq(15)
-      expect(last_stay.activity_wishes.order(:id).pluck(:participants)).to eq([12, 15])
+      expect(last_stay.activity_wishes.order(:id).pluck(:participants)).to eq([15, 15])
     end
   end
 

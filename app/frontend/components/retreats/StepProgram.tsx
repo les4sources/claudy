@@ -1,11 +1,11 @@
 import type { ReactNode } from 'react'
 
 import { formatCents } from '../../utils/money'
-import { findFormula, fits, hallFree, offeredSlots, placeFree, proposedLodging } from './choices'
-import { addDays, longDay, shortDay } from './dates'
+import { findFormula, fits, hallFree, placeFree } from './choices'
+import { addDays, longDay } from './dates'
 import { Budget, Counter, Glyph, Pill, Programme, SectionTitle } from './parts'
 import { stayLine } from './program'
-import type { Catalog, Estimate, Slot, StayChoices } from './types'
+import type { Catalog, Estimate, StayChoices } from './types'
 
 type Props = {
   catalog: Catalog
@@ -71,7 +71,6 @@ function Notes({ children }: { children: ReactNode }) {
 
 function Sleep({ catalog, choices, update }: Part) {
   const { nights } = findFormula(catalog, choices.formula)
-  const proposed = proposedLodging(catalog, choices)
   const { arrival } = choices
   const tinyFree = catalog.tiny && (!arrival || placeFree(catalog.tiny, arrival, nights))
 
@@ -83,12 +82,12 @@ function Sleep({ catalog, choices, update }: Part) {
         {catalog.lodgings.map((lodging) => {
           const small = !fits(lodging, choices.sleepers)
           const taken = !small && arrival !== null && !placeFree(lodging, arrival, nights)
-          const free = arrival ? 'ibre à vos dates' : ''
+          const chosen = choices.lodgingId === lodging.id
           return (
             <label key={lodging.id} className="mav-opt is-col">
               <span className="mav-opt-r">
                 <input
-                  type="radio" name="lodging" checked={choices.lodgingId === lodging.id} disabled={small || taken}
+                  type="radio" name="lodging" checked={chosen} disabled={small || taken}
                   onChange={() => update({ lodgingId: lodging.id })}
                 />
                 <b>{lodging.name}</b>
@@ -96,11 +95,7 @@ function Sleep({ catalog, choices, update }: Part) {
               <small>{lodging.detail}</small>
               {small && <small>Trop petit pour {choices.sleepers}</small>}
               {taken && <small>Complet à vos dates</small>}
-              {lodging.id === proposed?.id ? (
-                <span className="mav-tag">Proposé{free && ` · l${free}`}</span>
-              ) : (
-                !small && !taken && free && <small>L{free}</small>
-              )}
+              {arrival && !small && !taken && (chosen ? <span className="mav-tag">Libre à vos dates</span> : <small>Libre à vos dates</small>)}
             </label>
           )
         })}
@@ -119,10 +114,10 @@ function Sleep({ catalog, choices, update }: Part) {
           <span className="mav-opt-b">
             <b>La tiny house, un logement insolite</b>
             <small>
-              {tinyFree ? 'Facultatif. Sans la tiny house, cette personne dort au gîte avec le groupe.' : 'Complète à vos dates : cette personne dort au gîte avec le groupe.'}
+              {tinyFree ? 'Facultatif. Sans la tiny house, cette personne dort au gîte avec le groupe.' : 'Cette personne dort au gîte avec le groupe.'}
             </small>
           </span>
-          <b className="mav-price">{euros(catalog.tiny.nightCents)} / nuit</b>
+          <b className="mav-price">{tinyFree ? `${euros(catalog.tiny.nightCents)} / nuit` : 'Indisponible à vos dates'}</b>
         </label>
       )}
     </section>
@@ -130,16 +125,12 @@ function Sleep({ catalog, choices, update }: Part) {
 }
 
 function Work({ catalog, choices, update }: Part) {
-  const formula = findFormula(catalog, choices.formula)
-  const toggle = (day: string, slot: Slot) => {
-    const parts = choices.slots[day] ?? []
-    update({ slots: { ...choices.slots, [day]: parts.includes(slot) ? parts.filter((part) => part !== slot) : [...parts, slot] } })
-  }
+  const { nights } = findFormula(catalog, choices.formula)
 
   return (
     <section className="mav-card">
       <SectionTitle icon="hall">Où travailler</SectionTitle>
-      <div className="mav-two">
+      <div className="mav-three">
         {catalog.halls.map((hall) => {
           const free = hallFree(catalog, hall.id, choices)
           return (
@@ -154,28 +145,10 @@ function Work({ catalog, choices, update }: Part) {
         })}
       </div>
       <Notes>
+        {nights > 0 && <li><Glyph name="check" /><span><b>À vous</b> du début à la fin de votre séjour</span></li>}
         <li><Glyph name="cup" /><span><b>Café, thé et tisanes en libre-service</b>, avec le matériel pour les préparer</span></li>
         <li><Glyph name="screen" /><span><b>À votre disposition :</b> écran, vidéoprojecteur, flipchart et connexion WiFi</span></li>
       </Notes>
-      {formula.nights > 0 && (
-        <>
-          <p className="mav-lab is-spaced">Quand ?</p>
-          <div className="mav-pills">
-            {Object.entries(offeredSlots(formula)).flatMap(([day, slots]) =>
-              slots.map((slot) => {
-                const name = slot === 'soir' ? 'soirée' : day === '0' ? "fin d'après-midi" : 'journée'
-                const when = choices.arrival ? shortDay(addDays(choices.arrival, Number(day))) : `Jour ${Number(day) + 1}`
-                return (
-                  <Pill key={`${day}-${slot}`} on={(choices.slots[day] ?? []).includes(slot)} onClick={() => toggle(day, slot)}>
-                    {when} · {name}
-                  </Pill>
-                )
-              }),
-            )}
-          </div>
-          <p className="mav-hint">Préremplis selon votre formule : touchez une pastille pour l'enlever.</p>
-        </>
-      )}
     </section>
   )
 }
@@ -188,12 +161,7 @@ function Activities({ catalog, choices, update }: Part) {
 
   return (
     <section className="mav-card">
-      <SectionTitle
-        icon="leaf"
-        aside={<a className="mav-sec-a" href="https://www.les4sources.be/catalogue" target="_blank" rel="noopener">Voir le catalogue ↗</a>}
-      >
-        Des activités entre collègues
-      </SectionTitle>
+      <SectionTitle icon="leaf">Des activités entre collègues</SectionTitle>
       <p className="mav-hint is-lead">Facultatif. Cochez ce qui vous tente, nous calons l'horaire avec vous.</p>
       <div className="mav-stack">
         {donkeys && (
@@ -201,26 +169,18 @@ function Activities({ catalog, choices, update }: Part) {
             title={donkeys.name} detail="2h · uniquement le matin, de 10h à 12h · bottes ou bottines fermées"
             price={donkeys.priceCents} minimum={donkeys.minimumCents} on={choices.donkeys} onToggle={(on) => update({ donkeys: on })}
           >
-            <div className="mav-two">
-              <div>
-                <span className="mav-lab is-small">Quel matin ?</span>
-                {formula.nights === 0 ? (
-                  <p className="mav-only">{choices.arrival ? longDay(choices.arrival) : 'Le jour de votre venue'}, 10h-12h</p>
-                ) : (
-                  <div className="mav-pills">
-                    {mornings.map((day) => (
-                      <Pill key={day} on={choices.donkeysDay === day} onClick={() => update({ donkeysDay: day })}>
-                        {choices.arrival ? longDay(addDays(choices.arrival, day)) : `Jour ${day + 1}`}, 10h-12h
-                      </Pill>
-                    ))}
-                  </div>
-                )}
+            <span className="mav-lab is-small">Quel matin ?</span>
+            {formula.nights === 0 ? (
+              <p className="mav-only">{choices.arrival ? longDay(choices.arrival) : 'Le jour de votre venue'}, 10h-12h</p>
+            ) : (
+              <div className="mav-pills">
+                {mornings.map((day) => (
+                  <Pill key={day} on={choices.donkeysDay === day} onClick={() => update({ donkeysDay: day })}>
+                    {choices.arrival ? longDay(addDays(choices.arrival, day)) : `Jour ${day + 1}`}, 10h-12h
+                  </Pill>
+                ))}
               </div>
-              <div>
-                <Counter label="Pour combien de personnes ?" value={choices.donkeysPeople} min={1} max={donkeys.max} onChange={(count) => update({ donkeysPeople: count })} />
-                <p className="mav-hint">{donkeys.max} personnes maximum par rencontre.</p>
-              </div>
-            </div>
+            )}
             {formula.nights > 0 && <p className="mav-hint">Pas de rencontre le jour de votre arrivée : vous arrivez à 16h.</p>}
           </Activity>
         )}

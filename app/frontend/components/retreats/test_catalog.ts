@@ -20,9 +20,10 @@ export function testCatalog(): Catalog {
     halls: [
       { id: 'petite_salle', name: 'Petite Salle', detail: 'Idéale pour 15 personnes', busy: [] },
       { id: 'grande_salle', name: 'Grande Salle', detail: '', busy: [] },
+      { id: 'deux_salles', name: 'Les 2 salles', detail: '', busy: [] },
     ],
     experiences: {
-      donkeys: { name: 'Rencontre avec le troupeau d’ânes', max: 12, priceCents: 0, minimumCents: 0, cautionCents: null },
+      donkeys: { name: 'Rencontre avec le troupeau d’ânes', max: 15, priceCents: 0, minimumCents: 0, cautionCents: null },
       disc: { name: 'Découverte du disc-golf', max: 15, priceCents: 1000, minimumCents: 5000, cautionCents: 5000 },
     },
     moments: [{ id: 'semaine', label: 'En semaine' }],

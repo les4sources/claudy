@@ -28,6 +28,10 @@ export function StepStay({ catalog, choices, update, onNext, ready }: Props) {
       <p className="mav-intro">
         Trois questions pour commencer. Vous voyez le prix au fil de vos choix, et rien n'est payé avant que nous ne confirmions.
       </p>
+      <p className="mav-callout">
+        <Glyph name="info" />
+        Ce formulaire vous permet d’effectuer une demande de réservation ou de générer un devis.
+      </p>
       <form
         className="mav-card mav-form"
         noValidate

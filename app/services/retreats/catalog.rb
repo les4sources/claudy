@@ -26,15 +26,17 @@ module Retreats
 
     # Un groupe peut prendre un gîte plus grand que lui, jamais plus petit.
     LODGINGS = {
-      "La Chevêche"  => { beds: 8,  detail: "4 à 8 personnes · 2 chambres" },
-      "La Hulotte"   => { beds: 16, detail: "9 à 15 personnes · 5 chambres" },
+      "La Chevêche"  => { beds: 8,  detail: "8 personnes max · 2 chambres" },
+      "La Hulotte"   => { beds: 16, detail: "15 personnes max · 5 chambres" },
       "Le Grand-Duc" => { beds: 24, detail: "7 chambres · pour prendre ses aises" }
     }.freeze
     TINY_HOUSE = "Tiny house".freeze
 
     HALLS = {
       "petite_salle" => { name: "Petite Salle", detail: "Idéale pour 15 personnes" },
-      "grande_salle" => { name: "Grande Salle", detail: "Si vos ateliers demandent de l'espace" }
+      "grande_salle" => { name: "Grande Salle", detail: "Si vos ateliers demandent de l'espace" },
+      # Au tarif duo de Claudy (`PricingModel::DUO_KEYS`), Michael, 2026-12-22.
+      "deux_salles"  => { name: "Les 2 salles", detail: "La Petite et la Grande Salle ensemble" }
     }.freeze
 
     # Les seules activités proposées ici (Michael, 2026-12-22), retrouvées par
@@ -44,7 +46,7 @@ module Retreats
       tour:    "Un tour à la découverte du projet%",
       disc:    "Découverte du disc-golf"
     }.freeze
-    EXPERIENCE_MAX = { donkeys: 12, tour: MAX_PEOPLE, disc: MAX_PEOPLE }.freeze
+    EXPERIENCE_MAX = { donkeys: MAX_PEOPLE, tour: MAX_PEOPLE, disc: MAX_PEOPLE }.freeze
     DONKEYS_START = "10h".freeze
     DISC_CAUTION_CENTS = 5_000
 
@@ -54,6 +56,9 @@ module Retreats
     MAX_MARGIN = 7
 
     module_function
+
+    # Les espaces de Claudy que recouvre un choix de salle.
+    def hall_spaces(key) = key == "deux_salles" ? %w[petite_salle grande_salle] : [key]
 
     def formula(id) = FORMULAS.find { |formula| formula.id == id.to_s }
 
