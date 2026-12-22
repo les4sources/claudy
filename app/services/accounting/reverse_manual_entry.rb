@@ -7,12 +7,13 @@ module Accounting
   # l'extourne d'une opération qui n'existe plus. On contre-passe d'abord
   # l'extourne.
   class ReverseManualEntry
-    def initialize(manual_entry:, entry_date:, reason:, user: nil)
+    def initialize(manual_entry:, entry_date:, reason:, user: nil, whodunnit: nil)
       @manual_entry = manual_entry
       @entry = manual_entry.journal_entry
       @entry_date = entry_date
       @reason = reason.to_s.strip
       @user = user
+      @whodunnit = whodunnit
     end
 
     def run!
@@ -29,7 +30,7 @@ module Accounting
 
       ReverseEntry.new(journal_entry: @entry, entry_date: @entry_date,
                        label: "Contre-passation — #{@manual_entry.label}".first(250),
-                       whodunnit: [@user&.email, "contre-passation OD — #{@reason}"].compact.join(" : ").first(250)).run!
+                       whodunnit: @whodunnit || [@user&.email, "contre-passation OD — #{@reason}"].compact.join(" : ").first(250)).run!
     end
 
     private

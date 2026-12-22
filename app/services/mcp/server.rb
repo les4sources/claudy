@@ -141,6 +141,9 @@ module Mcp
       Tools::Finances::GrandLivre,
       Tools::Finances::BalanceComptable,
       Tools::Finances::ControleCroise,
+      Tools::Finances::OperationsDiverses,
+      Tools::Finances::OperationDiverse,
+      Tools::Finances::Tva,
       Tools::Finances::Echeancier,
       Tools::Finances::Echeance,
       Tools::Finances::Obligation,
@@ -242,7 +245,10 @@ module Mcp
       (partages_revenus, accord_partage, releve_partage). Émettre un relevé ou
       renvoyer une demande ÉCRIT au porteur, à l'artisan ou au bénéficiaire.
       Vue d'ensemble : vue_comptabilite. États : grand_livre,
-      balance_comptable (générale ou analytique), controle_croise. Échéancier
+      balance_comptable (générale ou analytique), controle_croise, tva
+      (grilles et listing clients). Une régularisation, une provision, un
+      reclassement sans document : operations_diverses, puis operation_diverse
+      (elle s'extourne ou se contre-passe, elle ne se corrige pas). Échéancier
       légal : echeancier, echeance, obligation. Paramétrage : parametrage_compta,
       compte_general, entite_juridique, exercice (clôturer un exercice le fige).
 

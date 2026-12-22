@@ -26,7 +26,7 @@ module Accounting
     end
 
     # `lines` : [{ account_id:, debit_cents:, credit_cents:, third_party_id:, team_id:, label: }]
-    def initialize(legal_entity:, entry_date:, label:, reason:, lines:, user: nil, piece: nil, extourne_of: nil)
+    def initialize(legal_entity:, entry_date:, label:, reason:, lines:, user: nil, piece: nil, extourne_of: nil, whodunnit: nil)
       @entity = legal_entity
       @entry_date = entry_date
       @label = label.to_s.strip
@@ -35,6 +35,7 @@ module Accounting
       @user = user
       @piece = piece
       @extourne_of = extourne_of
+      @whodunnit = whodunnit
     end
 
     def run!
@@ -60,8 +61,9 @@ module Accounting
 
     private
 
+    # Le connecteur Claude signe lui-même (`claude:<e-mail> — <motif>`).
     def whodunnit
-      [@user&.email, "OD — #{@reason}"].compact.join(" : ").first(250)
+      @whodunnit || [@user&.email, "OD — #{@reason}"].compact.join(" : ").first(250)
     end
 
     def check
