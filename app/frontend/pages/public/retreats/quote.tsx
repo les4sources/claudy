@@ -48,7 +48,7 @@ export default function RetreatQuote({ number, validUntil, expired, requested, e
         </section>
         <p className="mav-rush">
           {requested
-            ? 'Votre demande de réservation est envoyée : Malau vous répond sous 72h ouvrées.'
+            ? 'Votre demande de réservation est envoyée : nous vous répondons sous 72h ouvrées.'
             : 'Un devis ne bloque pas de dates. Elles sont à vous une fois la réservation confirmée et l’acompte versé.'}
         </p>
         <Questions />

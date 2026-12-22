@@ -1,7 +1,7 @@
 <% euros = ->(cents) { number_to_currency(cents.to_i / 100.0, unit: "€", format: "%n %u", precision: 2) } %>
 Bonjour <%= @stay.customer.first_name.presence || "" %>,
 
-Merci pour votre demande de mise au vert aux 4 Sources. Malau la vérifie et vous confirme votre réservation sous 72h ouvrées.
+Merci pour votre demande de mise au vert aux 4 Sources. Nous la vérifions et vous confirmons votre réservation sous 72h ouvrées.
 
 <% if @flexible %>
 Dates : à convenir ensemble. Nous vous proposons des dates libres.

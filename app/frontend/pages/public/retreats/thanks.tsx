@@ -42,7 +42,7 @@ export default function RetreatThanks({ catalog, choices: sent, estimate, firstN
         <span className="mav-done"><Glyph name="check" size={28} /></span>
         <h1 className="mav-f mav-h1">Merci {firstName} !</h1>
         <p className="mav-intro">
-          Votre demande est bien envoyée. Malau vous confirme votre réservation sous 72h ouvrées. Vous recevez aussi un e-mail à {email} avec
+          Votre demande est bien envoyée. Nous vous confirmons votre réservation sous 72h ouvrées. Vous recevez aussi un e-mail à {email} avec
           le récapitulatif.
         </p>
         <section className="mav-sheet" aria-label="Récapitulatif de votre demande">

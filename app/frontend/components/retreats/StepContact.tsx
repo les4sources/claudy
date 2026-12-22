@@ -78,7 +78,7 @@ export function StepContact({ catalog, contact, update, errors: refused, estimat
   return (
     <>
       <h1 className="mav-f mav-h1">Vos coordonnées</h1>
-      <p className="mav-intro">Pour que Malau puisse confirmer votre réservation.</p>
+      <p className="mav-intro">Pour que nous puissions confirmer votre réservation.</p>
       <form
         ref={form} className="mav-card mav-form" noValidate
         onSubmit={(event) => {
@@ -156,7 +156,7 @@ export function StepContact({ catalog, contact, update, errors: refused, estimat
             id="project" rows={4} maxLength={4000} className="mav-in" value={contact.project} onChange={(event) => set({ project: event.target.value })}
             placeholder="Ex. : préparer notre AG, poser la stratégie entre associés, souder l'équipe après une année chargée…"
           />
-          <p className="mav-hint">Régimes alimentaires, besoins d'accessibilité, besoin de navette depuis la gare d'Yvoir : dites-le ici.</p>
+          <p className="mav-hint">{catalog.meals.length > 0 ? 'Régimes alimentaires, besoins' : 'Besoins'} d'accessibilité, besoin de navette depuis la gare d'Yvoir : dites-le ici.</p>
         </section>
 
         <section className="mav-fields">
@@ -192,7 +192,7 @@ export function StepContact({ catalog, contact, update, errors: refused, estimat
         <div role="note" className="mav-after">
           <p className="mav-f">Et ensuite ?</p>
           <ol>
-            <li>Malau vérifie votre demande et vous confirme la réservation sous 72h ouvrées.</li>
+            <li>Nous vérifions votre demande et vous confirmons votre réservation sous 72h ouvrées.</li>
             <li>
               Vous versez l'acompte{estimate ? ` de ${formatCents(estimate.depositCents)}` : ''} pour bloquer vos dates : 50 %{' '}
               {overnight ? 'du logement et de la salle' : 'de la salle'}.
