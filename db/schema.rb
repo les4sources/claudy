@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_22_140000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_22_200000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "citext"
   enable_extension "pg_catalog.plpgsql"
@@ -1150,6 +1150,15 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_140000) do
     t.index ["stay_id"], name: "index_experience_bookings_on_stay_id"
   end
 
+  create_table "experience_carriers", force: :cascade do |t|
+    t.bigint "experience_id", null: false
+    t.bigint "human_id", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["experience_id", "human_id"], name: "index_experience_carriers_on_experience_id_and_human_id", unique: true
+    t.index ["human_id"], name: "index_experience_carriers_on_human_id"
+  end
+
   create_table "experiences", force: :cascade do |t|
     t.integer "carrier_hourly_rate_cents"
     t.string "color"
@@ -1170,6 +1179,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_140000) do
     t.string "summary"
     t.bigint "team_id"
     t.datetime "updated_at", null: false
+    t.integer "minimum_price_cents"
     t.index ["human_id"], name: "index_experiences_on_human_id"
     t.index ["slug"], name: "index_experiences_on_slug", unique: true
     t.index ["team_id"], name: "index_experiences_on_team_id"
@@ -2722,6 +2732,38 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_140000) do
     t.datetime "updated_at", null: false
   end
 
+  create_table "stay_activity_wishes", force: :cascade do |t|
+    t.bigint "stay_id", null: false
+    t.bigint "experience_id", null: false
+    t.bigint "experience_booking_id"
+    t.integer "participants"
+    t.date "wished_on"
+    t.string "starts_at"
+    t.text "notes"
+    t.datetime "deleted_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["deleted_at"], name: "index_stay_activity_wishes_on_deleted_at"
+    t.index ["experience_booking_id"], name: "index_stay_activity_wishes_on_experience_booking_id"
+    t.index ["experience_id"], name: "index_stay_activity_wishes_on_experience_id"
+    t.index ["stay_id"], name: "index_stay_activity_wishes_on_stay_id"
+  end
+
+  create_table "stay_cautions", force: :cascade do |t|
+    t.bigint "stay_id", null: false
+    t.string "label", null: false
+    t.integer "amount_cents", null: false
+    t.datetime "received_at"
+    t.string "received_method"
+    t.datetime "returned_at"
+    t.text "notes"
+    t.datetime "deleted_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["deleted_at"], name: "index_stay_cautions_on_deleted_at"
+    t.index ["stay_id"], name: "index_stay_cautions_on_stay_id"
+  end
+
   create_table "stay_change_requests", force: :cascade do |t|
     t.datetime "created_at", null: false
     t.datetime "deleted_at"
@@ -2791,6 +2833,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_140000) do
     t.datetime "transfer_notified_at"
     t.integer "transfer_notified_cents"
     t.datetime "updated_at", null: false
+    t.integer "adults"
+    t.integer "children"
+    t.boolean "linen_included", default: false, null: false
     t.index ["activity_selection_token"], name: "index_stays_on_activity_selection_token"
     t.index ["customer_id"], name: "index_stays_on_customer_id"
     t.index ["invoice_status"], name: "index_stays_on_invoice_status_present", where: "(invoice_status IS NOT NULL)"
@@ -3182,6 +3227,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_140000) do
   add_foreign_key "experience_bookings", "humans", column: "outcome_recorded_by_id"
   add_foreign_key "experience_bookings", "humans", column: "performed_by_id"
   add_foreign_key "experience_bookings", "stays"
+  add_foreign_key "experience_carriers", "experiences"
+  add_foreign_key "experience_carriers", "humans"
   add_foreign_key "experiences", "humans"
   add_foreign_key "experiences", "teams"
   add_foreign_key "fiscal_years", "legal_entities"
@@ -3333,6 +3380,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_140000) do
   add_foreign_key "space_bookings", "events"
   add_foreign_key "space_reservations", "space_bookings"
   add_foreign_key "space_reservations", "spaces"
+  add_foreign_key "stay_activity_wishes", "experience_bookings", on_delete: :nullify
+  add_foreign_key "stay_activity_wishes", "experiences"
+  add_foreign_key "stay_activity_wishes", "stays"
+  add_foreign_key "stay_cautions", "stays"
   add_foreign_key "stay_change_requests", "stays"
   add_foreign_key "stay_items", "stays"
   add_foreign_key "stay_service_lines", "general_accounts"

@@ -80,8 +80,8 @@ h2.mt-8.text-lg.font-bold Par activité
                   span.font-medium.text-gray-500 = row.name
                 - else
                   = link_to row.name, experience_path(row.experience), class: "font-medium text-gray-900 hover:text-4s-main"
-              - if row.experience&.human
-                .ml-5.text-xs.text-gray-500 = "Porté par #{row.experience.human.name}"
+              - if row.experience&.carrier_names
+                .ml-5.text-xs.text-gray-500 = "Porté par #{row.experience.carrier_names}"
             td.whitespace-nowrap.px-3.py-4.text-sm.text-right.text-gray-700 = row.totals.bookings
             td.whitespace-nowrap.px-3.py-4.text-sm.text-right.text-gray-700 = row.totals.participants
             td.whitespace-nowrap.px-3.py-4.text-sm.text-right.text-gray-500 = number_with_delimiter(row.totals.average_participants, separator: ",")

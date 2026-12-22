@@ -20,6 +20,12 @@ json.fixed_price do
   json.amount_cents experience.fixed_price_cents.to_i
   json.currency "EUR"
 end
+if experience.minimum_price_cents.to_i.positive?
+  json.minimum_price do
+    json.amount_cents experience.minimum_price_cents
+    json.currency "EUR"
+  end
+end
 json.min_participants experience.min_participants
 json.max_participants experience.max_participants
 if experience.human

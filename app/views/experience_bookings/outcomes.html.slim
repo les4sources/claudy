@@ -30,8 +30,15 @@
                 | &nbsp;—&nbsp;
                 = "#{booking.participants} participant#{'s' if booking.participants.to_i > 1}"
               .text-sm.text-gray-500 = booking.stay&.customer&.name
+              - if booking.performer_missing?
+                .text-sm.text-amber-800 = "Portée par #{booking.experience.carrier_names} : dis qui l'a animée"
           .flex.items-center.gap-2.shrink-0
-            = button_to "A eu lieu", record_outcome_experience_booking_path(booking, outcome: "held"), method: :patch, class: "px-3 py-1.5 bg-green-600 text-white rounded text-sm font-medium hover:bg-green-700", form: { class: "inline" }
+            - if booking.performer_missing?
+              = form_with url: record_outcome_experience_booking_path(booking, outcome: "held"), method: :patch, class: "flex items-center gap-2" do |f|
+                = render "experience_bookings/performer_select", field: "performed_by_id", experience: booking.experience, label: "Qui l'a animée ?", required: true
+                = f.submit "A eu lieu", class: "cursor-pointer px-3 py-1.5 bg-green-600 text-white rounded text-sm font-medium hover:bg-green-700"
+            - else
+              = button_to "A eu lieu", record_outcome_experience_booking_path(booking, outcome: "held"), method: :patch, class: "px-3 py-1.5 bg-green-600 text-white rounded text-sm font-medium hover:bg-green-700", form: { class: "inline" }
             = button_to "N'a pas eu lieu", record_outcome_experience_booking_path(booking, outcome: "no_show"), method: :patch, class: "px-3 py-1.5 bg-red-100 text-red-700 rounded text-sm font-medium hover:bg-red-200", form: { class: "inline" }
 
     / La confirmation en masse n'est offerte qu'à l'admin global : un porteur n'a

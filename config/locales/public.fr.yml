@@ -105,6 +105,9 @@ fr:
         sheets_option_1: "Soit un drap de lit avec un sac de couchage + une taie d'oreiller"
         sheets_option_2: "Soit un drap de lit et une housse de couette + une taie d'oreiller"
         sheets_rental: "Des draps sont disponibles à la location, sur demande avant ton séjour : %{single} par lit simple, %{double} par lit double."
+        sheets_provided:
+          one: "1 set de draps de lit fourni à ton arrivée"
+          other: "%{count} sets de draps de lit fournis à ton arrivée"
         soap: "Du savon biodégradable"
         soap_note: "pour notre lagunage, notre système d'épuration naturel"
         toilet_paper: "Du papier toilette de réserve (si tu viens plus d'un week-end)"

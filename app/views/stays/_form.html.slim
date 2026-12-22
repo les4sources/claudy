@@ -165,7 +165,7 @@
         .grid.grid-cols-3.gap-4
           .space-y-1
             label.block.text-sm.font-medium.text-gray-700 Adultes
-            = number_field_tag "stay[adults]", (@draft&.adults.to_i.positive? ? @draft.adults : 1), min: 1, class: "block w-full rounded-md border-gray-300 shadow-sm sm:text-sm"
+            = number_field_tag "stay[adults]", (@draft.adults if @draft&.adults.to_i.positive?), min: 1, class: "block w-full rounded-md border-gray-300 shadow-sm sm:text-sm"
           .space-y-1
             label.block.text-sm.font-medium.text-gray-700 Enfants
             = number_field_tag "stay[children]", @draft&.children.to_i, min: 0, class: "block w-full rounded-md border-gray-300 shadow-sm sm:text-sm"
@@ -258,6 +258,12 @@
                           = room.name_with_level.presence || room.name
                 - else
                   p.text-sm.text-gray-400 Aucune chambre déclarée pour cet hébergement.
+          /  Hébergement d'appoint, en plus du gîte (Michael 2026-12-22) : la tiny
+             house d'un·e facilitateur·rice, toutes les nuits du séjour.
+          - @lodgings.reject { |l| Pricing::Catalog.site_lodging?(l.name) }.first(1).each do |extra|
+            label.flex.items-center.gap-2.text-sm.text-gray-700
+              input type="checkbox" name="stay[extra_lodging_id]" value=extra.id checked=(@draft&.extra_lodging_id.to_i == extra.id) class="h-4 w-4 rounded border-gray-300 text-indigo-600 focus:ring-indigo-500"
+              = "En plus du gîte : #{extra.name}, pour tout le séjour (#{number_to_currency(Pricing::Catalog.lodging_from_night_cents(extra.name).to_i / 100.0, unit: '€', format: '%n %u', precision: 0)}/nuit)"
           / Indicateur de disponibilité en temps réel (issue #77). Informe sans bloquer :
           / la checkbox « Forcer la disponibilité » plus bas reste la seule décision.
           .hidden.text-sm.font-medium.rounded-md.px-3.py-2(data-stay-availability-target="indicator")

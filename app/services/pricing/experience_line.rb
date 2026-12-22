@@ -11,9 +11,13 @@ module Pricing
     module_function
 
     # Montant TVAC d'une réservation d'activité : forfait fixe (facturé une
-    # fois) + prix par personne × nombre de participants.
+    # fois) + prix par personne × nombre de participants, jamais sous le tarif
+    # minimum de l'activité quand elle en a un (« 10 €/pers, minimum 50 € »).
     def amount_cents(experience, participants:)
-      experience.fixed_price_cents.to_i + experience.price_cents.to_i * participants.to_i
+      amount = experience.fixed_price_cents.to_i + experience.price_cents.to_i * participants.to_i
+      return amount unless participants.to_i.positive?
+
+      [amount, experience.minimum_price_cents.to_i].max
     end
 
     # Libellé du barème affiché dans le funnel, reproduisant à l'identique les
@@ -22,7 +26,15 @@ module Pricing
     #   - €/pers seul            → "15 €/pers"
     #   - forfait fixe seul      → "40 €"
     #   - ni l'un ni l'autre     → "Gratuit"
+    # suivies du minimum quand il y en a un → "10 €/pers (minimum 50 €)".
     def rate_label(experience)
+      minimum = experience.minimum_price_cents.to_i
+      return base_rate_label(experience) unless minimum.positive?
+
+      "#{base_rate_label(experience)} (minimum #{format_eur(minimum)})"
+    end
+
+    def base_rate_label(experience)
       fixed = experience.fixed_price_cents.to_i
       per   = experience.price_cents.to_i
 

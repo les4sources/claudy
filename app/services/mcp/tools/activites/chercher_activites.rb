@@ -23,7 +23,7 @@ module Mcp
                                        .where(experience_availabilities: { experience_id: liste.map(&:id) })
                                        .group("experience_availabilities.experience_id").count
           lignes = liste.map do |activite|
-            "##{activite.id} #{activite.name} · porteur #{activite.human&.name || 'aucun'} · " \
+            "##{activite.id} #{activite.name} · porteur #{activite.carrier_names || 'aucun'} · " \
               "#{Pricing::ExperienceLine.rate_label(activite)} · #{activite.public_duration_text.presence || 'durée ?'} · " \
               "#{activite.published_at ? 'publiée' : 'non publiée'} · #{a_venir[activite.id].to_i} créneau(x) à venir" \
               "#{" · #{a_valider[activite.id]} réservation(s) à valider" if a_valider[activite.id].to_i.positive?}"

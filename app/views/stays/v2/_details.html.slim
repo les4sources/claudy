@@ -58,6 +58,13 @@ div id="stay-details-#{@stay.id}" class="ui-sd"
               - if sub && index == current
                 small = " · #{sub}"
 
+    / Mise au vert demandée en ligne : la réponse promise (Michael 2026-12-22).
+    - if (deadline = Stays::ResponseDeadline.for(@stay))
+      p.ui-sd-steps
+        span.ui-st(class=(deadline.overdue? ? "ui-st-no" : (deadline.near? ? "ui-st-wait" : "ui-st-todo")))
+          = ui_icon(:clock, size: 12)
+          = deadline.label
+
     - badges = safe_join([@stay.platform_badge, @stay.referral_badge, @stay.referral_commission_tag, @stay.invoice_badge].compact_blank, " ")
     - if badges.present?
       .ui-sd-badges = badges

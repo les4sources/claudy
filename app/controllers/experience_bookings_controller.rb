@@ -10,6 +10,8 @@
 # l'ID d'une réservation ou d'un créneau d'un autre porteur obtient un 404 / un
 # refus (jamais une action réussie hors périmètre).
 class ExperienceBookingsController < BaseController
+  include StayActivityPanels
+
   access_section :events
   before_action :load_scoped_booking,
                 only: [:show, :update, :destroy, :restore, :confirm, :new_refusal, :refuse, :record_outcome, :payout]
@@ -45,7 +47,8 @@ class ExperienceBookingsController < BaseController
 
   # Un verdict sur UNE réservation.
   def record_outcome
-    @booking.record_outcome!(params[:outcome], by: current_user&.human)
+    @booking.record_outcome!(params[:outcome], by: current_user&.human,
+                                               performed_by: @booking.performer_among_carriers(params[:performed_by_id]))
     redirect_back fallback_location: outcomes_experience_bookings_path,
                   notice: "« #{@booking.experience.name} » — #{@booking.outcome_label.downcase}."
   rescue ExperienceBooking::OutcomeNotRecordable, ArgumentError => e
@@ -190,11 +193,15 @@ class ExperienceBookingsController < BaseController
     after_the_fact = !@booking.slot_in_the_future?
     ExperienceBooking.transaction do
       @booking.confirm!
-      @booking.mark_held!(by: current_user&.human) if after_the_fact
+      # Portée à plusieurs sans personne désignée : on valide, et elle attend
+      # dans « À confirmer » qu'on dise qui l'a animée.
+      @booking.mark_held!(by: current_user&.human) if after_the_fact && !@booking.performer_missing?
     end
     refresh_stay_totals!(@booking.stay)
 
-    if after_the_fact
+    if after_the_fact && !@booking.held?
+      notice = "Activité « #{@booking.experience.name} » validée. Il reste à dire qui l'a animée, dans « À confirmer »."
+    elsif after_the_fact
       notice = "Activité « #{@booking.experience.name} » validée : elle a eu lieu."
     else
       ActivitySelectionMailer.booking_confirmed(@booking).deliver_later
@@ -322,10 +329,11 @@ class ExperienceBookingsController < BaseController
     attrs = {}
     attrs[:status] = params[:status] if params.key?(:status)
     if params[:experience_booking].present?
-      attrs.merge!(params.require(:experience_booking).permit(:participants, :effective_duration).to_h.symbolize_keys)
+      attrs.merge!(params.require(:experience_booking).permit(:participants, :effective_duration, :performed_by_id).to_h.symbolize_keys)
     end
     # La durée fait la rémunération : comme `payout`, c'est un geste de l'équipe.
-    attrs.delete(:effective_duration) if current_user&.restricted_to_own_activities?
+    attrs = attrs.except(:effective_duration, :performed_by_id) if current_user&.restricted_to_own_activities?
+    attrs[:performed_by_id] = attrs[:performed_by_id].presence if attrs.key?(:performed_by_id)
     attrs
   end
 
@@ -336,6 +344,7 @@ class ExperienceBookingsController < BaseController
     duree = "#{duree} (durée standard #{ExperienceBooking.format_duration(@booking.standard_duration_minutes)})" if @booking.duration_adjusted?
     morceaux = ["#{@booking.participants} participant(s)"]
     morceaux << duree if duree
+    morceaux << "animée par #{@booking.carrier.name}" if @booking.experience.shared? && @booking.carrier
     if @booking.carrier_fee_cents
       morceaux << "porteur : #{helpers.humanized_money_with_symbol(Money.new(@booking.carrier_fee_cents, 'EUR'))}"
     end
@@ -349,29 +358,6 @@ class ExperienceBookingsController < BaseController
   def refresh_stay_totals!(stay)
     stay.recompute_aggregates!
     stay.set_payment_status
-  end
-
-  # Une mutation d'activité change DEUX zones de la fiche séjour : la liste des
-  # activités et les montants (total, encaissé, solde). Un simple redirect ne
-  # remplace que la frame d'où part la soumission — l'admin voyait donc sa
-  # nouvelle activité apparaître au-dessus d'un total resté faux jusqu'au
-  # rechargement suivant. On répond en Turbo Stream pour rafraîchir les deux.
-  #
-  # `notice` / `alert` s'affichent DANS la frame des activités : la modale est un
-  # <dialog> en top-layer, un flash du layout resterait sous son voile — et un
-  # remplacement à l'identique (même nombre de participants) passait pour un
-  # clic sans effet. Turbo applique un flux même en 404/422 : l'échec est donc
-  # visible lui aussi, là où `head` laissait l'écran muet.
-  def render_stay_panels(stay, notice: nil, alert: nil, status: :ok)
-    @stay = stay.reload
-    @assignable_availabilities = ExperienceAvailability.assignable_for(current_user, @stay)
-
-    render turbo_stream: [
-      turbo_stream.replace("stay_#{@stay.id}_activities") do
-        render_to_string(partial: "stays/activities", locals: { notice: notice, alert: alert })
-      end,
-      turbo_stream.replace("stay_#{@stay.id}_payments") { render_to_string(partial: "stays/payments_panel") }
-    ], status: status
   end
 
   def deny_out_of_scope

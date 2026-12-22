@@ -173,6 +173,10 @@
               - if rate
                 .text-xs.text-gray-400 = "#{number_to_currency(rate / 100.0, unit: '€', format: '%n %u', precision: 2)} par lit"
             = render "public/reservations/stepper_cell", name: field, val: value, max: 30
+      / Mises au vert (Michael 2026-12-22) : draps préparés, sans supplément.
+      label.flex.items-center.gap-2.text-sm.text-gray-700
+        input type="checkbox" name="stay[linen_included]" value="1" checked=@draft&.linen_included class="h-4 w-4 rounded border-gray-300 text-indigo-600 focus:ring-indigo-500"
+        | Compris dans le prix (rien à payer pour les draps)
 
   /  --- Activités ----------------------------------------------------------
      DANS LE FRAME depuis 2026-07-27 : la liste des créneaux dépend des dates du

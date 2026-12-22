@@ -91,10 +91,18 @@ class ExperienceBooking < ApplicationRecord
   # le porteur de l'activité. C'est lui qu'une question concerne et lui que le
   # relevé paie. `Experience#human` peut être absent (activité orpheline) — on
   # ne prévient alors personne plutôt que de prévenir au hasard.
+  # Portée à plusieurs (Michael, 2026-12-22), il est vide tant que personne n'est
+  # désigné : rien n'est payé au hasard.
   def carrier = performed_by || experience&.human
 
+  # Portée à plusieurs, et personne n'a encore dit qui l'anime.
+  def performer_missing? = performed_by_id.nil? && (experience&.shared? || false)
+
+  # À qui parler de cette réservation : qui l'anime, sinon tous les porteurs.
+  def contact_people = carrier ? [carrier] : (experience&.carrier_people || [])
+
   def comment_recipients
-    [carrier&.user].compact
+    contact_people.filter_map(&:user)
   end
 
   def comment_label
@@ -117,6 +125,7 @@ class ExperienceBooking < ApplicationRecord
 
   validate :outcome_frozen_once_reported
   validate :payout_frozen_once_reported
+  validate :held_by_someone
 
   before_save :freeze_carrier_fee
   after_update :sync_draft_statement_line
@@ -160,13 +169,14 @@ class ExperienceBooking < ApplicationRecord
   # ailleurs. Base du scoping d'autorisation du canal admin.
   scope :visible_to_carrier, ->(human) {
     joins(experience_availability: :experience)
-      .where("experiences.human_id = :id OR experience_bookings.performed_by_id = :id", id: human.id)
+      .where("experiences.id IN (SELECT experience_id FROM experience_carriers WHERE human_id = :id) " \
+             "OR experience_bookings.performed_by_id = :id", id: human.id)
   }
 
   # Toutes les personnes qu'un relevé peut payer : les porteurs des activités et
   # celles qui ont tenu une prestation à leur place.
   def self.carriers
-    Human.where(id: Experience.where.not(human_id: nil).select(:human_id))
+    Human.where(id: ExperienceCarrier.where(experience_id: Experience.select(:id)).select(:human_id))
          .or(Human.where(id: where.not(performed_by_id: nil).select(:performed_by_id)))
   end
 
@@ -366,7 +376,11 @@ class ExperienceBooking < ApplicationRecord
 
   class OutcomeNotRecordable < StandardError; end
 
-  def mark_held!(by: nil) = record_outcome!("held", by: by)
+  # Portée à plusieurs : « a eu lieu » demande qui l'a animée, c'est cette
+  # personne que le relevé paiera.
+  class PerformerMissing < OutcomeNotRecordable; end
+
+  def mark_held!(by: nil, performed_by: nil) = record_outcome!("held", by: by, performed_by: performed_by)
   def mark_no_show!(by: nil) = record_outcome!("no_show", by: by)
 
   # Deux gardes, et les deux comptent.
@@ -378,7 +392,7 @@ class ExperienceBooking < ApplicationRecord
   # Un créneau À VENIR ne peut pas avoir eu lieu. Sans cette garde, un porteur
   # pressé solderait sa saison en janvier — et le relevé paierait des heures que
   # personne n'a faites.
-  def record_outcome!(value, by: nil)
+  def record_outcome!(value, by: nil, performed_by: nil)
     raise ArgumentError, "Verdict inconnu : #{value}" unless OUTCOMES.include?(value.to_s)
 
     unless confirmed?
@@ -390,7 +404,20 @@ class ExperienceBooking < ApplicationRecord
             "Ce créneau n'a pas encore eu lieu — reviens après le #{I18n.l(slot_date, format: :long)}."
     end
 
+    self.performed_by = performed_by if performed_by && performer_missing?
+    if value.to_s == "held" && performer_missing?
+      raise PerformerMissing, "Dis d'abord qui a animé « #{experience.name} » : elle est portée par #{experience.carrier_names}."
+    end
+
     update!(outcome: value.to_s, outcome_recorded_at: Time.current, outcome_recorded_by: by)
+  end
+
+  # La personne désignée, prise parmi les porteurs seulement : c'est la borne des
+  # gestes ouverts aux porteurs eux-mêmes et aux liens envoyés par email.
+  def performer_among_carriers(human_id)
+    return nil if human_id.blank?
+
+    experience&.carrier_people&.find { |person| person.id == human_id.to_i }
   end
 
   def slot_date = experience_availability&.available_on
@@ -490,6 +517,14 @@ class ExperienceBooking < ApplicationRecord
     statement = line.carrier_statement
     statement.recompute_total
     statement.save!
+  end
+
+  # « A eu lieu » sans personne à payer se perdrait : aucun relevé ne la verrait.
+  def held_by_someone
+    return unless held? && performer_missing?
+    return unless will_save_change_to_outcome? || will_save_change_to_performed_by_id?
+
+    errors.add(:base, "Dis qui a animé cette activité : elle est portée par plusieurs personnes.")
   end
 
   def outcome_frozen_once_reported

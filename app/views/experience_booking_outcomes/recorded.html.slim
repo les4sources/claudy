@@ -2,4 +2,4 @@
   h1.text-xl.font-bold.mb-2 C'est noté
   p.text-gray-700
     | « #{@booking.experience.name} » du #{@booking.experience_availability.available_on&.strftime('%-d/%m/%Y')} a eu lieu.
-  p.mt-3.text-sm.text-gray-500 Ce créneau entrera dans votre relevé de rémunération.
+  p.mt-3.text-sm.text-gray-500 = "Ce créneau entrera dans #{@booking.experience.shared? && @booking.carrier ? "le relevé de rémunération de #{@booking.carrier.name}" : "votre relevé de rémunération"}."

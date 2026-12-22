@@ -109,6 +109,9 @@ nl:
         sheets_option_1: "Ofwel een hoeslaken met een slaapzak + een kussensloop"
         sheets_option_2: "Ofwel een hoeslaken en een dekbedovertrek + een kussensloop"
         sheets_rental: "Beddengoed is te huur, op aanvraag vóór je verblijf: %{single} per eenpersoonsbed, %{double} per tweepersoonsbed."
+        sheets_provided:
+          one: "1 set beddengoed ligt klaar bij je aankomst"
+          other: "%{count} sets beddengoed liggen klaar bij je aankomst"
         soap: "Biologisch afbreekbare zeep"
         soap_note: "voor onze lagune, ons natuurlijk zuiveringssysteem"
         toilet_paper: "Wat extra toiletpapier (als je langer dan een weekend blijft)"

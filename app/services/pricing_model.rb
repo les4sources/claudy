@@ -64,6 +64,10 @@ class PricingModel
     # les `LinenOrder` persistés — comme les repas, sans occupation calendrier.
     def linen_cents   = category_cents(:linen)
 
+    # Hébergement d'appoint (tiny house en plus du gîte, Michael 2026-12-22) :
+    # part portée par son propre `Booking`.
+    def extra_lodging_cents = category_cents(:extra_lodging)
+
     # Base hébergement/camping/repas = total hors activités ET hors espaces.
     # INCHANGÉ pour préserver EXACTEMENT le canal public (funnel) : côté public,
     # camping/van/repas restent devis-only et noyés dans le prix du `Booking`.
@@ -77,7 +81,7 @@ class PricingModel
     #   lodging_only + spaces + camping + van + meals == total_excluding_experiences.
     def lodging_only_cents
       lodging_bundle_cents - camping_cents - van_cents - meals_cents - terrace_cents -
-        hamac_cents - linen_cents
+        hamac_cents - linen_cents - extra_lodging_cents
     end
 
     def category_cents(category)
@@ -109,6 +113,7 @@ class PricingModel
   def quote
     lines = []
     lines.concat(lodging_lines)
+    lines.concat(extra_lodging_lines)
     lines.concat(camping_lines)
     lines.concat(van_lines)
     lines.concat(hamac_lines)
@@ -292,6 +297,14 @@ class PricingModel
 
     quote = rate.quote_for(night_count)
     [Line.new(label: quote[:label], amount_cents: quote[:amount_cents])]
+  end
+
+  # Hébergement d'appoint, toutes les nuits du séjour, à sa formule à la nuit.
+  def extra_lodging_lines
+    lodging = read(:extra_lodging)
+    return [] if lodging.nil?
+
+    formula_lodging_lines(lodging, read(:nights).to_i).each { |line| line.category = :extra_lodging }
   end
 
   # --- Camping / bivouac : €/pers/nuit ---
@@ -603,8 +616,9 @@ class PricingModel
       rate = Pricing::Catalog.linen_rate(kind)
       next if rate.nil?
 
-      Line.new(label: "#{Pricing::Catalog.linen_label(kind)} × #{count}",
-               amount_cents: rate.to_i * count, category: :linen)
+      included = read(:linen_included)
+      Line.new(label: "#{Pricing::Catalog.linen_label(kind)} × #{count}#{' (compris)' if included}",
+               amount_cents: included ? 0 : rate.to_i * count, category: :linen)
     end
   end
 
