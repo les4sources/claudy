@@ -23,8 +23,8 @@ export function testCatalog(): Catalog {
       { id: 'deux_salles', name: 'Les 2 salles', detail: '', busy: [] },
     ],
     experiences: {
-      donkeys: { name: 'Rencontre avec le troupeau d’ânes', max: 15, priceCents: 0, minimumCents: 0, cautionCents: null },
-      disc: { name: 'Découverte du disc-golf', max: 15, priceCents: 1000, minimumCents: 5000, cautionCents: 5000 },
+      donkeys: { name: 'Rencontre avec le troupeau d’ânes', max: 15, fixedCents: 12000, priceCents: 0, minimumCents: 0, cautionCents: null },
+      disc: { name: 'Découverte du disc-golf', max: 15, fixedCents: 0, priceCents: 1000, minimumCents: 5000, cautionCents: 5000 },
     },
     moments: [{ id: 'semaine', label: 'En semaine' }],
     meals: [],

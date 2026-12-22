@@ -55,6 +55,7 @@ RSpec.describe "Formulaire public des mises au vert", type: :request do
       expect(catalog[:formulas].pluck(:id)).to eq(%w[jour r24 long])
       expect(catalog[:lodgings].pluck(:name)).to eq(["La Chevêche", "La Hulotte", "Le Grand-Duc"])
       expect(catalog[:experiences].keys).to contain_exactly(:donkeys, :disc)
+      expect(catalog[:experiences][:donkeys]).to include(fixedCents: 12_000, priceCents: 0)
       expect(catalog[:meals]).to be_empty
       expect(catalog[:firstDay]).to eq("2026-12-23")
     end

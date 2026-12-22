@@ -39,6 +39,7 @@ module Retreats
         next unless experience
 
         [key, { name: experience.name, max: Catalog::EXPERIENCE_MAX[key], price_cents: experience.price_cents.to_i,
+                fixed_cents: experience.fixed_price_cents.to_i,
                 minimum_cents: experience.minimum_price_cents.to_i, caution_cents: (Catalog::DISC_CAUTION_CENTS if key == :disc) }]
       }.to_h
     end
