@@ -7,7 +7,7 @@ module Mcp
         tool "modifier_reservation_activite",
              title: "Modifier une réservation d'activité",
              description: "Change le nombre de participants d'une réservation d'activité (le total du séjour suit), " \
-                          "qui l'a tenue (`tenue_par`, vide = le porteur de l'activité), combien de temps elle a " \
+                          "qui l'a tenue (`tenue_par`, vide = le porteur de l'activité ; obligatoire avant « a eu lieu » si elle est portée à plusieurs), combien de temps elle a " \
                           "réellement duré (`duree_effective`, la rémunération suit) ou ce qu'on lui doit " \
                           "(`remuneration`, en euros). Figé une fois la prestation sur un relevé. Aucun email.",
              schema: {
@@ -56,7 +56,7 @@ module Mcp
               humain = tenue_par!(arguments["tenue_par"], resa.experience)
               if humain&.id != resa.performed_by_id
                 changements[:performed_by_id] = humain&.id
-                lignes << "Tenue par : #{resa.carrier&.name || '—'} → #{humain&.name || resa.experience.human&.name || '—'}"
+                lignes << "Tenue par : #{resa.carrier&.name || '—'} → #{humain&.name || resa.experience.human&.name || (resa.experience.shared? ? 'à désigner' : '—')}"
               end
             end
             if arguments.key?("remuneration")

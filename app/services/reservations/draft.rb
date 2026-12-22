@@ -8,6 +8,9 @@ module Reservations
   # transporte que la composition tarifable.
   class Draft
     attr_accessor :lodging_id, :lodging_night_ids, :per_night_resources,
+                  # Hébergement d'appoint, en plus du gîte et pour tout le séjour
+                  # (Michael 2026-12-22) : la tiny house d'un·e facilitateur·rice.
+                  :extra_lodging_id,
                   :arrival_date, :departure_date,
                   :arrival_time, :departure_time,
                   :dogs_count,
@@ -16,6 +19,9 @@ module Reservations
                   # facturée par LIT et non par nuit. Deux compteurs, portés par
                   # le funnel public ET le formulaire admin.
                   :linen_single, :linen_double,
+                  # Draps compris dans le prix (mises au vert, Michael
+                  # 2026-12-22) : comptés et préparés, facturés 0 €.
+                  :linen_included,
                   # Terrasse (ADMIN uniquement, décision Michael 2026-07-20) :
                   # lignes datées `[{date:, people:}]` — une par JOUR d'occupation,
                   # comme les repas datés. Le funnel public ne la porte JAMAIS
@@ -86,6 +92,7 @@ module Reservations
     def initialize(attrs = {})
       attrs = (attrs || {}).symbolize_keys
       @lodging_id        = attrs[:lodging_id].presence
+      @extra_lodging_id  = attrs[:extra_lodging_id].presence
       @lodging_night_ids = Array(attrs[:lodging_night_ids]).map { |id| id.presence }
       @per_night_resources = parse_per_night_resources(attrs[:per_night_resources])
       @arrival_date      = parse_date(attrs[:arrival_date])
@@ -104,6 +111,7 @@ module Reservations
       @pizza_parties     = symbolize_rows(attrs[:pizza_parties])
       @linen_single      = attrs[:linen_single].to_i
       @linen_double      = attrs[:linen_double].to_i
+      @linen_included    = ActiveModel::Type::Boolean.new.cast(attrs[:linen_included]) || false
       @hamacs            = symbolize_rows(attrs[:hamacs])
       @experiences       = symbolize_rows(attrs[:experiences])
       @booking_type      = attrs[:booking_type].presence
@@ -141,9 +149,18 @@ module Reservations
 
     # --- Contrat PricingModel ---------------------------------------------
 
+    # Un appoint demandé sans gîte EST l'hébergement du séjour : on ne le perd
+    # pas, et tout ce qui lit `lodging` (dispo, nuits, devis) le voit.
     def lodging
-      id = lodging_night_ids.compact.first.presence || lodging_id
+      id = lodging_night_ids.compact.first.presence || lodging_id || extra_lodging_candidate&.id
       @lodging ||= id.present? ? Lodging.find_by(id: id) : nil
+    end
+
+    # L'hébergement d'appoint, ou nil. Jamais un des trois gîtes du site : ils
+    # se choisissent dans la grille, et leur barème n'est pas à la nuit.
+    def extra_lodging
+      candidate = extra_lodging_candidate
+      candidate if candidate && candidate.id != lodging&.id
     end
 
     def nights
@@ -245,6 +262,7 @@ module Reservations
       {
         lodging_id:         lodging_id,
         lodging_night_ids:  lodging_night_ids,
+        extra_lodging_id:   extra_lodging_id,
         per_night_resources: per_night_resources,
         arrival_date:       arrival_date&.iso8601,
         departure_date:     departure_date&.iso8601,
@@ -263,6 +281,7 @@ module Reservations
         hamacs:             hamacs,
         linen_single:       linen_single,
         linen_double:       linen_double,
+        linen_included:     linen_included,
         experiences:        experiences,
         booking_type:       booking_type,
         room_ids:           room_ids,
@@ -305,6 +324,13 @@ module Reservations
     end
 
     private
+
+    def extra_lodging_candidate
+      return @extra_lodging_candidate if defined?(@extra_lodging_candidate)
+
+      found = extra_lodging_id.present? ? Lodging.find_by(id: extra_lodging_id) : nil
+      @extra_lodging_candidate = found && !Pricing::Catalog.site_lodging?(found.name) ? found : nil
+    end
 
     def parse_date(value)
       return value if value.is_a?(Date)

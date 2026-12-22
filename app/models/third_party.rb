@@ -26,6 +26,7 @@
 #  kind        :string           not null
 #  name        :string           not null
 #  notes       :text
+#  vat_exempt  :boolean          default(FALSE), not null
 #  vat_number  :string
 #  created_at  :datetime         not null
 #  updated_at  :datetime         not null

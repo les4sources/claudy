@@ -82,6 +82,13 @@ module Mcp
           stay.service_lines.ordered.each do |ligne|
             lignes << "- Service annexe ##{ligne.id} #{ligne.label} : #{euros(ligne.amount_cents)}"
           end
+          stay.activity_wishes.to_place.includes(:experience).ordered.each do |souhait|
+            lignes << "- Souhait d'activité à placer (hors total) : #{[souhait.name, souhait.wished_on, souhait.starts_at.presence, souhait.participants && "#{souhait.participants} pers.", souhait.notes.presence].compact.join(', ')}"
+          end
+          stay.cautions.ordered.each do |caution|
+            etat = caution.returned? ? "rendue" : (caution.held? ? "reçue" : "pas encore reçue")
+            lignes << "- Caution (hors total) #{caution.label} : #{euros(caution.amount_cents)}, #{etat}"
+          end
           return "Composition : vide." if lignes.empty?
 
           "Composition :\n#{lignes.join("\n")}"

@@ -33,6 +33,8 @@
               | &nbsp;—&nbsp;
               = "#{booking.participants} participant#{"s" if booking.participants.to_i > 1}"
             .text-sm.text-gray-500 = booking.stay.customer.name
+            - if booking.performer_missing? && (booking.pending? || booking.confirmed?)
+              .text-sm.text-amber-800 = "Portée par #{booking.experience.carrier_names} : à désigner"
             - if booking.refused? && booking.refusal_reason.present?
               .text-sm.text-red-600.mt-1
                 strong Raison du refus :

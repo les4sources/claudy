@@ -19,7 +19,8 @@ module Mcp
           resa = reservation!(arguments["reservation"])
           raise Error, "Seule une réservation à valider se valide (celle-ci est #{resa.status_label.downcase})." unless resa.pending?
 
-          avis = if !resa.slot_in_the_future? then "Créneau passé : elle sera aussi déclarée « a eu lieu ». Aucun email."
+          avis = if !resa.slot_in_the_future? && resa.performer_missing? then "Créneau passé : il restera à dire qui l'a tenue (declarer_tenue). Aucun email."
+                 elsif !resa.slot_in_the_future? then "Créneau passé : elle sera aussi déclarée « a eu lieu ». Aucun email."
                  elsif (email = email_client_activite(resa)) then "Un email de confirmation part au client (#{email})."
                  else "Aucun email ne pourra partir (client sans adresse)."
                  end
@@ -33,7 +34,7 @@ module Mcp
           apres_coup = !resa.slot_in_the_future?
           ExperienceBooking.transaction do
             resa.confirm!
-            resa.mark_held!(by: user.human) if apres_coup
+            resa.mark_held!(by: user.human) if apres_coup && !resa.performer_missing?
             recalculer!(resa.stay)
           end
           ActivitySelectionMailer.booking_confirmed(resa).deliver_later unless apres_coup

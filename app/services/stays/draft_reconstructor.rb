@@ -26,12 +26,9 @@ module Stays
     # `call` garde les lignes `halls` : la duplication en a besoin pour vider
     # les dates sans perdre les salles.
     # L'occupation d'hébergement que le formulaire édite (modèle mono-Booking,
-    # issue #138). Si l'historique en a laissé plusieurs, celle qui porte un gîte
-    # l'emporte, sinon la plus ancienne.
-    def self.lodging_booking_of(stay)
-      bookings = stay.stay_items.where(bookable_type: "Booking").order(:id).filter_map(&:bookable)
-      bookings.find(&:lodging) || bookings.first
-    end
+    # issue #138). Si l'historique en a laissé plusieurs, `LodgingBookings`
+    # tranche ; la tiny house louée en plus du gîte se lit à part.
+    def self.lodging_booking_of(stay) = LodgingBookings.for(stay).main
 
     def self.priced(stay)
       draft = call(stay)
@@ -65,8 +62,10 @@ module Stays
         # lit `lodging_night_ids`, pas `lodging_id`) : sans elle, le formulaire
         # de modification client s'affichait vide (bug 2026-07-21).
         lodging_night_ids: lodging_night_ids_from_stay,
-        adults:         booking&.adults,
-        children:       booking&.children,
+        extra_lodging_id: extra_lodging_booking&.lodging_id,
+        # Sans hébergement, les personnes sont celles du séjour lui-même.
+        adults:         booking&.adults || @stay.adults,
+        children:       booking&.children || @stay.children,
         # Chiens (2026-10-12) : sans eux, le devis rouvert perdait son
         # supplément, et un réenregistrement le retirait du prix.
         dogs_count:     @stay.dogs_count,
@@ -99,6 +98,7 @@ module Stays
         # `LinenOrder` vivants du séjour — c'est l'aller-retour du form admin.
         linen_single:   linen_quantity_from_stay("single_bed"),
         linen_double:   linen_quantity_from_stay("double_bed"),
+        linen_included: @stay.linen_included,
         terrasses:      terrasses_from_stay,
         # Précision libre du besoin d'espace (funnel public) : reconstruite depuis
         # la note interne préfixée du SpaceBooking, PRÉFIXE RETIRÉ, pour que le
@@ -168,7 +168,7 @@ module Stays
       nights = (departure - arrival).to_i
       return nil if nights < 1
 
-      bookings = @stay.stay_items.select { |i| i.bookable_type == "Booking" }.filter_map(&:bookable)
+      bookings = @stay.stay_items.select { |i| i.bookable_type == "Booking" }.filter_map(&:bookable) - [extra_lodging_booking]
       return nil if bookings.empty?
 
       arr = Array.new(nights, nil)
@@ -182,9 +182,11 @@ module Stays
       arr
     end
 
-    def lodging_booking
-      self.class.lodging_booking_of(@stay)
-    end
+    def lodging_booking = lodging_bookings.main
+
+    def extra_lodging_booking = lodging_bookings.extra
+
+    def lodging_bookings = @lodging_bookings ||= LodgingBookings.for(@stay)
 
     def space_booking
       @stay.stay_items.where(bookable_type: "SpaceBooking").first&.bookable

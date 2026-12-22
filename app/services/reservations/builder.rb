@@ -21,6 +21,7 @@ module Reservations
     include LinenComposition
     include MealComposition
     include TerraceComposition
+    include ExtraLodgingComposition
     # Reservations de chambres de l'hébergement (epic #66, Phase 6) : on réutilise
     # `build_reservations` + `get_rooms` du concern Bookable — SOURCE UNIQUE
     # partagée avec Bookings::CreateService — plutôt que de dupliquer la logique.
@@ -138,6 +139,10 @@ module Reservations
           # Chiens (2026-10-12) : gardés pour que la réouverture du séjour
           # retrouve le supplément au lieu de le perdre.
           dogs_count: draft.dogs_count.to_i,
+          # Personnes du séjour, avec ou sans nuitée (Michael, 2026-12-22).
+          adults: draft.adults.to_i.positive? ? draft.adults : nil,
+          children: draft.children.to_i.positive? ? draft.children : nil,
+          linen_included: draft.linen_included,
           total_amount_cents: quote.total_excluding_experiences_cents,
           # Prix imposé (epic #81, Phase 3) : persisté d'entrée. `total_amount_cents`
           # est réaligné juste après (voir plus bas) pour que le total reflète
@@ -150,6 +155,11 @@ module Reservations
           invoice_status: (Invoicing::Queue::REQUESTED if invoice_requested?)
         )
         @stay.stay_items.create!(bookable: @booking) if @booking
+        # Tiny house en plus du gîte (Michael, 2026-12-22) : son propre Booking.
+        if draft.extra_lodging
+          persist_extra_lodging!(stay: @stay, draft: draft, status: stay_status, platform: booking_platform,
+                                 price_cents: quote.extra_lodging_cents)
+        end
         # Espaces (epic #66, Phase 2) : les salles / cuisine pro choisies
         # deviennent un SpaceBooking + StayItem, MÊME sans hébergement (séjour
         # « espaces seuls »). Sa part de prix vient du devis (`spaces_cents`) —
@@ -294,10 +304,23 @@ module Reservations
           raise_invalid("Ces dates ne sont plus disponibles pour cet hébergement.")
         end
       end
+      check_extra_lodging!
       check_weekend_night_rule!
       check_space_availability!
       check_outdoor_capacity!
       check_hamac_stock!
+    end
+
+    # Même règle que le gîte : l'indisponibilité bloque, sauf forçage admin.
+    def check_extra_lodging!
+      return if draft.extra_lodging.nil? ||
+                draft.extra_lodging.available_between?(draft.arrival_date, draft.departure_date)
+
+      name = draft.extra_lodging.name
+      raise_invalid("#{name} : ces dates ne sont plus disponibles.") unless @skip_availability
+
+      message = "Ces dates ne sont plus disponibles pour #{name} : séjour enregistré en forçant la disponibilité."
+      @availability_warning = [@availability_warning, message].compact.join(" ")
     end
 
     # Client identifié côté admin : soit une fiche existante désignée par le

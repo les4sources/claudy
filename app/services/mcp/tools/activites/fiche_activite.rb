@@ -19,7 +19,7 @@ module Mcp
         def call(arguments)
           activite = activite!(arguments["activite"])
           lignes = ["Activité ##{activite.id} — #{activite.name}"]
-          lignes << "Porteur : #{activite.human&.name || 'aucun'}#{" · équipe : #{activite.team.name}" if activite.try(:team)}"
+          lignes << "Porteur : #{activite.carrier_names || 'aucun'}#{" · équipe : #{activite.team.name}" if activite.try(:team)}"
           lignes << "Tarif : #{Pricing::ExperienceLine.rate_label(activite)} · durée : #{activite.public_duration_text.presence || '?'}" \
                     "#{" (#{activite.duration_hours} h payées au porteur)" if activite.duration_hours}"
           lignes << "Participants : #{activite.min_participants || '?'} à #{activite.max_participants || 'sans limite'}"

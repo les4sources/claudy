@@ -27,7 +27,7 @@ RSpec.describe "Experiences (UI « Activités »)", type: :request do
       expect(response.body).to include("Nouvelle activité")
       # l'apostrophe est échappée en HTML (&#39;)
       expect(response.body).to include("Libellé de l&#39;activité")
-      expect(response.body).to include("Porteur·euse d&#39;activité")
+      expect(response.body).to include("Porteur·euses de l&#39;activité")
     end
   end
 end

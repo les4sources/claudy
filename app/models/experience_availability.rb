@@ -57,7 +57,7 @@ class ExperienceAvailability < ApplicationRecord
     return scope if user.nil? || !user.restricted_to_own_activities?
     return scope.none if user.human_id.blank?
 
-    scope.where(experiences: { human_id: user.human_id })
+    scope.where(experience_id: Experience.carried_by(user.human_id))
   end
 
   # Créneaux proposables à l'ajout d'une activité SUR un séjour (epic #55,

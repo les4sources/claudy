@@ -49,7 +49,7 @@ RSpec.describe "Comptabilité — encaisser une facture de vente (epic #240, pha
     RevenueMapping.find_or_create_by!(category: "lodging") { |m| m.general_account = hebergement }
     RevenueMapping.find_or_create_by!(category: "meals") { |m| m.general_account = repas }
 
-    quote = instance_double(PricingModel::Quote, lodging_only_cents: lodging, spaces_cents: 0,
+    quote = instance_double(PricingModel::Quote, lodging_only_cents: lodging, extra_lodging_cents: 0, spaces_cents: 0,
                                                  meals_cents: meals, camping_cents: 0, van_cents: 0,
                                                  terrace_cents: 0, hamac_cents: 0, experiences_cents: 0)
     allow(Stays::DraftReconstructor).to receive(:priced).with(stay).and_return(:draft)

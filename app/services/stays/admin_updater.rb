@@ -30,6 +30,7 @@ module Stays
     include LinenComposition
     include MealComposition
     include TerraceComposition
+    include ExtraLodgingComposition
 
     class Invalid < StandardError; end
 
@@ -81,6 +82,10 @@ module Stays
           # sans y toucher la PRÉSERVE. Vidée → nil.
           category:             @draft.category,
           dogs_count:           @draft.dogs_count.to_i,
+          # Personnes du séjour, avec ou sans nuitée (Michael, 2026-12-22).
+          adults:               @draft.adults.to_i.positive? ? @draft.adults : nil,
+          children:             @draft.children.to_i.positive? ? @draft.children : nil,
+          linen_included:       @draft.linen_included,
           price_override_cents: @requested_price_override_cents.presence
         )
         # Séjour vide : rien dont dériver les dates, `recompute_aggregates!` les
@@ -205,14 +210,16 @@ module Stays
 
     def check_availability!
       return if @draft.lodging.blank?
-      return if lodging_available?
+
+      pris = unavailable_lodgings
+      return if pris.empty?
 
       if @skip_availability
         @availability_warning =
-          "Ces dates ne sont plus disponibles pour #{@draft.lodging.name} — " \
+          "Ces dates ne sont plus disponibles pour #{pris.map(&:name).to_sentence} — " \
           "séjour enregistré en forçant la disponibilité (surbooking / saisie a posteriori)."
       else
-        raise_invalid("Ces dates ne sont plus disponibles pour cet hébergement.")
+        raise_invalid("Ces dates ne sont plus disponibles pour cet hébergement (#{pris.map(&:name).to_sentence}).")
       end
     end
 
@@ -228,8 +235,8 @@ module Stays
     # Déléguée à `Stays::LodgingAvailability` (issue #133) : la demande de
     # modification client doit appliquer EXACTEMENT la même règle de dispo que
     # la validation admin. Le corps a été déplacé tel quel, sans changement.
-    def lodging_available?
-      Stays::LodgingAvailability.call(stay: @stay, draft: @draft)
+    def unavailable_lodgings
+      Stays::LodgingAvailability.new(stay: @stay, draft: @draft).unavailable_lodgings
     end
 
     # Dispo espaces capacity-aware (`Space#available_on?`), même logique de force
@@ -294,16 +301,15 @@ module Stays
     end
 
     def reconcile_lodging!
-      booking = existing_lodging_booking
+      bookings = LodgingBookings.for(@stay)
+      booking  = bookings.main
+      extra    = bookings.extra
 
       # Séjour « espaces seuls » (epic #66, Phase 2) : plus d'hébergement au
       # draft → on détache et libère l'occupation existante (soft-delete du
       # StayItem ET du Booking, pour rendre les dates au calendrier).
       if @draft.lodging.blank?
-        if booking
-          @stay.stay_items.where(bookable_type: "Booking").each { |i| i.soft_delete!(validate: false) }
-          booking.soft_delete!(validate: false)
-        end
+        detach_lodging_bookings!
         return
       end
 
@@ -359,16 +365,29 @@ module Stays
       # On les rebâtit intégralement pour rester la source de vérité : gîte entier
       # → toutes les chambres du gîte ; chambres seules → le sous-ensemble coché.
       rebuild_reservations!(booking)
-      detach_extra_lodging_bookings!(booking)
+      kept = [booking, reconcile_extra_lodging!(extra)].compact
+      detach_lodging_bookings!(except: kept)
     end
 
-    # Le formulaire ne porte qu'UNE occupation d'hébergement (modèle mono-Booking,
-    # issue #138). Un second Booking laissé par une fusion ou l'historique n'était
-    # jamais touché à l'édition : ses dates gardaient le séjour ouvert (séjour
+    # La tiny house louée en plus du gîte (Michael, 2026-12-22) : créée,
+    # mise à jour, ou nil quand le formulaire ne la porte plus.
+    def reconcile_extra_lodging!(existing)
+      return nil if @draft.extra_lodging.nil?
+
+      price = @draft.quote.extra_lodging_cents
+      return update_extra_lodging!(existing, draft: @draft, price_cents: price) if existing
+
+      persist_extra_lodging!(stay: @stay, draft: @draft, status: stay_status,
+                             platform: booking_platform, price_cents: price)
+    end
+
+    # Le formulaire ne porte qu'une occupation d'hébergement (modèle mono-Booking,
+    # issue #138), plus l'éventuelle tiny house d'appoint. Un autre Booking,
+    # laissé par une fusion ou l'historique, n'était jamais touché à l'édition : ses dates gardaient le séjour ouvert (séjour
     # #1438, date de fin restée en avril après un passage en janvier). Le
     # formulaire faisant foi, on le détache et on libère ses nuits.
-    def detach_extra_lodging_bookings!(kept)
-      @stay.stay_items.where(bookable_type: "Booking").where.not(bookable_id: kept.id).each do |item|
+    def detach_lodging_bookings!(except: [])
+      @stay.stay_items.where(bookable_type: "Booking").where.not(bookable_id: except.map(&:id)).each do |item|
         extra = item.bookable
         item.soft_delete!(validate: false)
         next unless extra
@@ -422,12 +441,6 @@ module Stays
       end
     end
 
-    # Même choix que `DraftReconstructor#lodging_booking` : le formulaire a été
-    # prérempli depuis ce Booking-là, c'est donc lui qu'on met à jour.
-    def existing_lodging_booking
-      DraftReconstructor.lodging_booking_of(@stay)
-    end
-
     # Réconcilie l'occupation d'ESPACES du séjour (epic #66, Phase 2) : rebuild
     # complet des `SpaceReservation` depuis le draft. Comme pour l'hébergement,
     # on NE TOUCHE PAS au `status`/`email` du SpaceBooking à l'édition (l'update
@@ -455,6 +468,7 @@ module Stays
           lastname:    @draft.last_name,
           phone:       @draft.phone,
           group_name:  @draft.group_name,
+          persons:     space_booking_persons(@draft) || space_booking.persons,
           from_date:   @draft.arrival_date || dates.min,
           to_date:     @draft.departure_date || dates.max,
           price_cents: price

@@ -279,22 +279,30 @@ RSpec.describe "Public /sejour/:token — page client enrichie", type: :request 
       end
     end
 
-    # Michael, 2026-11-26 : plus de mention « draps prévus » ; on demande
-    # toujours d'emporter ses draps, avec le prix de la location sur demande.
-    it "garde « Tes draps » et donne le prix de la location sur demande" do
-      stay = build_stay
-      stay.linen_orders.create!(kind: "double_bed", quantity: 1)
-      stay.linen_orders.create!(kind: "single_bed", quantity: 1)
-
-      get "/sejour/#{stay.token}"
+    # Michael, 2026-11-26 : le prix de la location, sur demande.
+    it "sans draps prévus, demande d'emporter les siens et donne le prix de la location" do
+      get "/sejour/#{build_stay.token}"
 
       block = packing(response.body)
       expect(block).to include('data-stay-packing-sheets="true"')
+      expect(block).not_to include("data-stay-linen-provided")
       rental = block[/data-stay-linen-rental="true".*?<\/span>/m]
       expect(rental).to include("sur demande avant ton séjour")
       expect(rental).to include("10\u00A0€ par lit simple")
       expect(rental).to include("20\u00A0€ par lit double")
-      expect(block).not_to include("tu les as loués")
+    end
+
+    # Michael, 2026-12-22 : des draps prévus ne sont plus à emporter.
+    it "avec des draps prévus, dit combien sont fournis au lieu de les demander" do
+      stay = build_stay
+      stay.linen_orders.create!(kind: "double_bed", quantity: 1)
+      stay.linen_orders.create!(kind: "single_bed", quantity: 4)
+
+      get "/sejour/#{stay.token}"
+
+      block = packing(response.body)
+      expect(block).to include("5 sets de draps de lit fournis à ton arrivée")
+      expect(block).not_to include("data-stay-packing-sheets")
     end
   end
 end

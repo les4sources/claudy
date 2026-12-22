@@ -140,4 +140,19 @@ RSpec.describe Mcp::Server, "activités" do
     expect(outil("fiche_activite", { "activite" => autre.id }, serveur: serveur)[:isError]).to be(true)
     expect(outil("enregistrer_activite", { "nom" => "Mon atelier" }, serveur: serveur)[:isError]).to be(true)
   end
+
+  it "gère une activité portée à plusieurs : porteurs, puis qui l'a tenue" do
+    Human.create!(name: "Colin Test", email: "colin@example.com", status: "active")
+    confirme("enregistrer_activite", { "activite" => anes.id, "porteur" => ["Porteuse Anna", "Colin Test"] })
+    expect(texte(outil("fiche_activite", { "activite" => "ânes" }))).to include("Colin Test et Porteuse Anna")
+
+    passe = ExperienceAvailability.create!(experience: anes, available_on: Date.current - 3, starts_at: "10:00")
+    resa = sejour.experience_bookings.create!(experience_availability: passe, participants: 2, status: "confirmed")
+    refus = outil("declarer_tenue", { "reservations" => [resa.id], "tenue" => "held" })
+    expect(refus[:isError]).to be(true)
+    expect(texte(refus)).to include("dis qui l'a tenue")
+
+    confirme("declarer_tenue", { "reservations" => [resa.id], "tenue" => "held", "tenue_par" => "Colin Test" })
+    expect(resa.reload).to have_attributes(outcome: "held", carrier: have_attributes(name: "Colin Test"))
+  end
 end

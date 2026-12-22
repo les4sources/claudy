@@ -14,7 +14,10 @@
     p.text-green-700
       | C'est déjà noté : #{@booking.outcome_label.downcase}. Merci !
   - else
-    = button_to "Oui, elle a eu lieu", activity_outcome_held_path(params[:token]), method: :post, class: "px-4 py-2 bg-green-600 text-white rounded font-medium hover:bg-green-700"
+    = form_with url: activity_outcome_held_path(params[:token]), method: :post do |f|
+      - if @booking.performer_missing?
+        = render "experience_bookings/performer_radios", legend: "Qui l'a animée ?", people: @booking.experience.carrier_people, required: true
+      = f.submit "Oui, elle a eu lieu", class: "cursor-pointer px-4 py-2 bg-green-600 text-white rounded font-medium hover:bg-green-700"
     p.mt-4.text-sm.text-gray-500
       | Elle n'a pas eu lieu ? Utilisez le lien « N'a pas eu lieu » de l'email —
       | une connexion vous sera demandée, parce que ce créneau sortira de votre

@@ -5,7 +5,7 @@
 - lignes = []
 - @stay.lodging_bookings.each do |b|
   - occupants = "#{b.adults.to_i} adulte#{'s' if b.adults.to_i > 1}#{b.children.to_i.positive? ? ", #{b.children} enfant#{'s' if b.children.to_i > 1}" : ''}"
-  - lignes << { icon: :bed, titre: b.lodging&.name.presence || "Hébergement", details: [b.decorate.date_range, occupants], montant: @stay.formatted_item_amount(b) }
+  - lignes << { icon: :bed, titre: b.lodging&.name.presence || "Hébergement", details: [b.decorate.date_range, (occupants unless b == @stay.extra_lodging_booking)], montant: @stay.formatted_item_amount(b) }
 - @stay.space_bookings.each do |sb|
   - d = sb.decorate
   - lignes << { icon: :room, titre: @stay.item_label(sb), details: [d.date_range, d.duration], montant: @stay.formatted_item_amount(sb) }
@@ -16,7 +16,7 @@
 - @stay.hamac_bookings.each do |hamac|
   - lignes << { icon: :tent, titre: "#{hamac.label} × #{hamac.count}", details: [outdoor_nights_label(hamac)], montant: @stay.formatted_item_amount(hamac) }
 - @stay.linen_orders.each do |linen|
-  - lignes << { icon: :linen, titre: linen.label, details: ["#{linen.quantity} lit#{'s' if linen.quantity.to_i > 1}"], montant: @stay.formatted_item_amount(linen) }
+  - lignes << { icon: :linen, titre: linen.label, details: ["#{linen.quantity} lit#{'s' if linen.quantity.to_i > 1}", ("compris dans le prix" if @stay.linen_included?)], montant: @stay.formatted_item_amount(linen) }
 / Un repas qui n'est qu'une demande d'info ne compte pas dans le total : sa
   pastille le dit, plutôt qu'un écart inexpliqué entre les cartes et le total.
 - @stay.meals.each do |m|

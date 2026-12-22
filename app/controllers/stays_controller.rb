@@ -1082,6 +1082,8 @@ class StaysController < BaseController
       # funnel — mêmes clés, même devis, même persistance.
       linen_single:   p[:linen_single],
       linen_double:   p[:linen_double],
+      linen_included: p[:linen_included],
+      extra_lodging_id: p[:extra_lodging_id],
       # Terrasse (ADMIN uniquement, décision Michael 2026-07-20) : lignes datées
       # {date, people}. Le funnel public ne porte JAMAIS cette clé (non permise
       # dans le contrôleur public) ; ce contrôleur admin la lit du form.

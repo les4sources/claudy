@@ -478,9 +478,9 @@ class StayDecorator < ApplicationDecorator
       {
         kind: "LinenOrder",
         icon: :bed,
-        name: "#{linen.label} × #{linen.quantity}",
+        name: "#{linen.label} × #{linen.quantity}#{" (compris)" if linen.price_cents.to_i.zero?}",
         date_range: nil,
-        amount: h.humanized_money_with_symbol(Money.new(linen.price_cents.to_i))
+        amount: linen.price_cents.to_i.zero? ? nil : h.humanized_money_with_symbol(Money.new(linen.price_cents.to_i))
       }
     end
 
@@ -741,6 +741,9 @@ class StayDecorator < ApplicationDecorator
     end
   end
 
+  # Combien de lits seront faits à l'arrivée (Michael, 2026-12-22).
+  def linen_sets_count = linen_orders.sum { |linen| linen.quantity.to_i }
+
   # Prix de location des draps affiché dans « À emporter avec toi » (Michael,
   # 2026-11-26) : le tarif paramétré (`Pricing::Catalog.linen_rate`), jamais un
   # montant en dur, pour que la page suive Paramètres › Tarifs. Espace
@@ -750,12 +753,21 @@ class StayDecorator < ApplicationDecorator
     h.number_to_currency(cents / 100.0, unit: "€", format: "%n\u00A0%u", precision: (cents % 100).zero? ? 0 : 2)
   end
 
+  # Les personnes du séjour. La tiny house d'appoint n'est pas comptée : le
+  # nombre du groupe est sur le gîte. Sans nuitée, c'est celui du séjour
+  # lui-même (Michael, 2026-12-22).
   def occupants
-    bookables = lodging_bookings + camping_bookings + van_bookings
-    {
-      adults:   bookables.sum { |b| b.try(:adults).to_i },
-      children: bookables.sum { |b| b.try(:children).to_i }
-    }
+    bookables = lodging_bookings - [extra_lodging_booking] + camping_bookings + van_bookings
+    adults    = bookables.sum { |b| b.try(:adults).to_i }
+    children  = bookables.sum { |b| b.try(:children).to_i }
+    return { adults: object.adults.to_i, children: object.children.to_i } if (adults + children).zero?
+
+    { adults: adults, children: children }
+  end
+
+  # La tiny house louée en plus du gîte, ou nil.
+  def extra_lodging_booking
+    Stays::LodgingBookings.new(lodging_bookings).extra
   end
 
   # Dernière édition de la NOTE interne : qui, quand. nil si la note n'a jamais

@@ -13,6 +13,8 @@ module Mcp
         PROPRIETES = {
           hebergement: { type: "string",
                          description: "Gîte, par son nom (« La Hulotte ») ou son identifiant. Vide (\"\") pour retirer l'hébergement." },
+          tiny_house: { type: "boolean",
+                        description: "La Tiny house EN PLUS du gîte, toutes les nuits du séjour (facilitateur·rice)." },
           chambres: { type: "array", items: { type: %w[string integer] },
                       description: "Chambres seules plutôt que le gîte entier : noms ou identifiants des chambres." },
           arrivee: Base::DATE.merge(description: "Date d'arrivée (AAAA-MM-JJ)."),
@@ -44,7 +46,8 @@ module Mcp
                        items: { type: "object", additionalProperties: false, required: %w[creneau participants],
                                 properties: { creneau: { type: "integer" }, participants: { type: "integer" } } } },
           draps_simples: { type: "integer", description: "Jeux de draps pour lit simple." },
-          draps_doubles: { type: "integer", description: "Jeux de draps pour lit double." }
+          draps_doubles: { type: "integer", description: "Jeux de draps pour lit double." },
+          draps_compris: { type: "boolean", description: "Draps compris dans le prix (mises au vert) : fournis, facturés 0 €." }
         }.freeze
 
         private
@@ -63,11 +66,13 @@ module Mcp
           {
             "heure_arrivee" => :arrival_time, "heure_depart" => :departure_time, "adultes" => :adults,
             "enfants" => :children, "chiens" => :dogs_count, "nom_groupe" => :group_name, "categorie" => :category,
-            "draps_simples" => :linen_single, "draps_doubles" => :linen_double
+            "draps_simples" => :linen_single, "draps_doubles" => :linen_double,
+            "draps_compris" => :linen_included
           }.each { |cle, champ| attrs[champ] = arguments[cle] if arguments.key?(cle) }
           attrs[:dogs_count] ||= 0
 
           hebergement!(attrs, arguments) if arguments.key?("hebergement") || arguments.key?("chambres")
+          attrs[:extra_lodging_id] = (tiny_house!.id if arguments["tiny_house"]) if arguments.key?("tiny_house")
           # La grille nuit par nuit de l'édition n'a de sens que sur les dates
           # d'origine : décalé, le séjour occupe son gîte toutes les nuits.
           attrs[:lodging_night_ids] = [] if dates_changees || arguments.key?("hebergement")
@@ -118,6 +123,11 @@ module Mcp
           else
             attrs.merge!(booking_type: "rooms", room_ids: chambres.map { |c| chambre!(gite, c).id })
           end
+        end
+
+        def tiny_house!
+          Lodging.where(name: Pricing::Catalog::LODGING_RATES.keys).find { |l| !Pricing::Catalog.site_lodging?(l.name) } ||
+            raise(Base::Error, "Aucune tiny house en base.")
         end
 
         def gite!(reference)

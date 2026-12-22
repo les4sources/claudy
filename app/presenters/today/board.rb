@@ -119,7 +119,8 @@ module Today
     def todos
       return [] unless full_access?
 
-      @todos ||= [pending_stays_todo, change_requests_todo, activities_todo, kitchen_todo].compact
+      @todos ||= [retreats_todo, pending_stays_todo, change_requests_todo, activities_todo, kitchen_todo,
+                  cautions_todo].compact
     end
 
     # ---- Pour toi ------------------------------------------------------------
@@ -322,6 +323,28 @@ module Today
 
       names = waiting.map(&:client_label).uniq
       " La cuisine n’a pas encore répondu pour #{to_sentence(names)}."
+    end
+
+    # Mises au vert demandées en ligne dont les 72h ouvrées touchent à leur fin
+    # (Michael 2026-12-22). La plus urgente s'ouvre d'un clic.
+    def retreats_todo
+      urgent = Stays::ResponseDeadline.urgent(Stay.where("departure_date IS NULL OR departure_date >= ?", @date).includes(:customer))
+      return nil if urgent.empty?
+
+      stay, deadline = urgent.first
+      { title: urgent.size == 1 ? "1 mise au vert à confirmer" : "#{urgent.size} mises au vert à confirmer",
+        detail: "#{stay.decorate.display_name} : #{deadline.label.downcase_first}",
+        path: [:stays, { status: "pending", open_stay: stay.id }] }
+    end
+
+    # Cautions encore chez nous alors que le groupe est parti.
+    def cautions_todo
+      cautions = StayCaution.held.joins(:stay).where(stays: { departure_date: ...@date }).order("stays.departure_date").to_a
+      return nil if cautions.empty?
+
+      { title: cautions.size == 1 ? "1 caution à rendre" : "#{cautions.size} cautions à rendre",
+        detail: "#{cautions.first.stay.decorate.display_name} · #{cautions.first.label}",
+        path: [:stays, { open_stay: cautions.first.stay_id }] }
     end
 
     def pending_stays_todo

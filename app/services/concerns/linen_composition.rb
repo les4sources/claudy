@@ -50,7 +50,9 @@ module LinenComposition
     entries.each_with_index.map do |entry, idx|
       stay.linen_orders.create!(
         kind: entry[:kind], quantity: entry[:count],
-        unit_price_cents: linen_rate_for(entry[:kind]),
+        # Draps compris dans le prix (mises au vert) : tarif 0 sur la ligne,
+        # sinon `LinenOrder#recompute_price` la remettrait au barème.
+        unit_price_cents: draft.try(:linen_included) ? 0 : linen_rate_for(entry[:kind]),
         price_cents: prices[idx]
       )
     end
