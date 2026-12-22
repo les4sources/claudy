@@ -9,7 +9,12 @@ import { StepProgram } from '../../../components/retreats/StepProgram'
 import { StepStay } from '../../../components/retreats/StepStay'
 import type { Catalog, ContactFields, StayChoices } from '../../../components/retreats/types'
 
-type Props = { catalog: Catalog; referral: string | null }
+type Props = {
+  catalog: Catalog
+  referral: string | null
+  // Le formulaire rouvert depuis un devis (`?devis=`).
+  saved?: { token: string; choices: Partial<StayChoices & ContactFields> } | null
+}
 
 const STEPS = ['dates', 'programme', 'coordonnees']
 
@@ -18,17 +23,24 @@ const LOST = "Votre demande n'est pas partie. Vérifiez votre connexion et rées
 // Formulaire public des mises au vert, en trois étapes (Michael, 2026-12-22).
 // L'étape est dans l'adresse (`?etape=`) : le bouton Précédent fait ce qu'on
 // attend, et la saisie est gardée dans l'onglet.
-export default function RetreatForm({ catalog, referral }: Props) {
+export default function RetreatForm({ catalog, referral, saved: fromQuote }: Props) {
   const page = usePage()
+  // Un devis qu'on rouvre remplace la saisie de l'onglet, une seule fois : ce
+  // qu'on corrige ensuite survit au rechargement.
+  const [start] = useState(() => {
+    const kept = loadSaved()
+    return fromQuote && kept.quote !== fromQuote.token ? splitQuote(fromQuote.token, fromQuote.choices) : kept
+  })
+  const quote = start.quote ?? null
   const [stay, setStay] = useState<StayChoices>(() => {
-    const saved = loadSaved().stay
+    const saved = start.stay
     const initial = initialChoices(catalog)
     return saved ? settle({ ...initial, ...saved }, catalog) : initial
   })
-  const [contact, setContact] = useState<ContactFields>(() => ({ ...EMPTY_CONTACT, ...loadSaved().contact }))
-  const [sending, setSending] = useState(false)
+  const [contact, setContact] = useState<ContactFields>(() => ({ ...EMPTY_CONTACT, ...start.contact }))
+  const [sending, setSending] = useState<'' | 'request' | 'quote'>('')
   const [lost, setLost] = useState(false)
-  useEffect(() => save({ stay, contact }), [stay, contact])
+  useEffect(() => save({ stay, contact, quote }), [stay, contact, quote])
 
   const ready = datesReady(stay)
   const asked = new URLSearchParams(page.url.split('?')[1]).get('etape') ?? 'dates'
@@ -41,15 +53,15 @@ export default function RetreatForm({ catalog, referral }: Props) {
   }
   const update = (patch: Partial<StayChoices>) => setStay((current) => change(current, patch, catalog))
 
-  const send = () =>
-    router.post(FORM_PATH, { choices: { ...stay, ...contact, referral } }, {
+  const send = (kind: 'request' | 'quote') =>
+    router.post(kind === 'quote' ? `${FORM_PATH}/devis` : FORM_PATH, { choices: { ...stay, ...contact, referral, quote } }, {
       preserveState: 'errors',
       preserveScroll: 'errors',
       onStart: () => {
-        setSending(true)
+        setSending(kind)
         setLost(false)
       },
-      onFinish: () => setSending(false),
+      onFinish: () => setSending(''),
       // Ni connexion ni réponse lisible : la saisie reste, on le dit sur la page.
       onNetworkError: () => {
         setLost(true)
@@ -83,6 +95,17 @@ export default function RetreatForm({ catalog, referral }: Props) {
       )}
     </main>
   )
+}
+
+// Rails garde les choix à plat ; la page sépare le séjour des coordonnées.
+function splitQuote(quote: string, choices: Partial<StayChoices & ContactFields>) {
+  const isContact = ([key]: [string, unknown]) => key in EMPTY_CONTACT
+  const given = Object.entries(choices).filter(([, value]) => value !== null)
+  return {
+    quote,
+    contact: Object.fromEntries(given.filter(isContact)) as ContactFields,
+    stay: Object.fromEntries(given.filter((entry) => !isContact(entry))) as StayChoices,
+  }
 }
 
 // Rails nomme ses champs en snake_case (`billing_vat`), la page en camelCase.

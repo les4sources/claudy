@@ -36,6 +36,18 @@ it('revient à la première étape si on ouvre la troisième sans rien avoir cho
   expect(screen.getByText('Quelle formule ?')).toBeTruthy()
 })
 
+it('rouvre un devis, et en demande un autre à la bonne adresse', () => {
+  page.url = '/reservation/mise-au-vert?etape=coordonnees&devis=abc'
+  const choices = { arrival: '2027-01-06', people: 9, organization: 'La Pépinière', firstName: 'Camille', email: 'camille@example.com', phone: '+32470123456' }
+  render(<RetreatForm catalog={testCatalog()} referral={null} saved={{ token: 'abc', choices }} />)
+  expect(screen.getByLabelText<HTMLInputElement>("Nom de l'organisation *").value).toBe('La Pépinière')
+
+  fireEvent.click(screen.getByRole('button', { name: 'Recevoir un devis PDF' }))
+  expect(router.post).toHaveBeenCalledWith(
+    '/reservation/mise-au-vert/devis', { choices: expect.objectContaining({ people: 9, organization: 'La Pépinière', quote: 'abc' }) }, expect.anything(),
+  )
+})
+
 it('demande les champs obligatoires, garde la saisie et montre les refus du serveur', () => {
   const { unmount } = show()
   fireEvent.click(screen.getByRole('button', { name: 'mercredi 6 janvier 2027' }))

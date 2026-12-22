@@ -16,8 +16,8 @@ type Props = {
   errors: Errors
   estimate: Estimate | null
   overnight: boolean
-  sending: boolean
-  onSend: () => void
+  sending: '' | 'request' | 'quote'
+  onSend: (kind: 'request' | 'quote') => void
   onBack: (step?: 'dates' | 'programme') => void
 }
 
@@ -59,11 +59,11 @@ export function StepContact({ catalog, contact, update, errors: refused, estimat
     setFound((current) => ({ ...current, ...Object.fromEntries(Object.keys(patch).map((field) => [field, ''])) }))
   }
 
-  const send = () => {
+  const send = (kind: 'request' | 'quote') => {
     const problems = missingFields(contact)
     if (!problems.phone && phoneValid.current === false) problems.phone = PHONE_WRONG
     setFound(problems)
-    if (Object.keys(problems).length === 0) return onSend()
+    if (Object.keys(problems).length === 0) return onSend(kind)
     // Au premier champ à corriger, une fois les messages affichés.
     window.setTimeout(() => form.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus(), 0)
   }
@@ -83,7 +83,7 @@ export function StepContact({ catalog, contact, update, errors: refused, estimat
         ref={form} className="mav-card mav-form" noValidate
         onSubmit={(event) => {
           event.preventDefault()
-          if (!sending) send()
+          if (!sending) send('request')
         }}
       >
         {(errors.base || earlier.length > 0) && (
@@ -204,8 +204,17 @@ export function StepContact({ catalog, contact, update, errors: refused, estimat
 
         <div className="mav-actions">
           <button type="button" className="mav-link" onClick={() => onBack('programme')}>← Mon programme</button>
-          <button type="submit" className="mav-btn" disabled={sending}>
-            {sending ? 'Envoi en cours…' : <>Envoyer ma demande de réservation <span aria-hidden="true">→</span></>}
+          <button type="submit" className="mav-btn" disabled={sending !== ''}>
+            {sending === 'request' ? 'Envoi en cours…' : <>Envoyer ma demande de réservation <span aria-hidden="true">→</span></>}
+          </button>
+        </div>
+        <div className="mav-quote">
+          <div>
+            <p className="mav-f">Besoin d'y réfléchir ?</p>
+            <p className="mav-hint">Gardez ce prix : un devis en PDF, valable 30 jours, aussi envoyé par e-mail. Il ne bloque pas vos dates.</p>
+          </div>
+          <button type="button" className="mav-btn is-second" disabled={sending !== ''} onClick={() => send('quote')}>
+            {sending === 'quote' ? 'Préparation du devis…' : 'Recevoir un devis PDF'}
           </button>
         </div>
       </form>
