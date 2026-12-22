@@ -234,7 +234,7 @@
       .rounded-2xl.bg-white.ring-1.ring-gray-200.px-4.py-4
         h3.text-xs.uppercase.tracking-wide.text-gray-400.mb-2 Écriture comptable
         p.text-sm.text-gray-700
-          = link_to @journal_entry.reference, finance_ledger_path(q: @journal_entry.reference), class: "text-blue-500 border-b-2 border-blue-200 hover:text-blue-700"
+          = link_to @journal_entry.reference, finance_journal_entry_path(@journal_entry), class: "text-blue-500 border-b-2 border-blue-200 hover:text-blue-700"
           = " · journal des achats · #{l(@journal_entry.entry_date, format: :short)}"
         p.mt-1.text-xs.text-gray-400
           | Passée le #{l(@invoice.posted_at.to_date, format: :short)}. Pour la défaire, on contre-passe — on ne réécrit pas.

@@ -46,7 +46,7 @@
   .mb-6.p-4.rounded-lg.border.border-green-100(class="bg-green-50/60")
     p.text-sm.text-gray-700
       | Comptabilisée :
-      strong.ml-1= @entry.journal_entry.reference
+      = link_to @entry.journal_entry.reference, finance_journal_entry_path(@entry.journal_entry), class: "ml-1 font-semibold text-blue-500 border-b-2 border-blue-200 hover:text-blue-700"
       = link_to "voir au grand livre", finance_ledger_path(general_account_id: @entry.cash_account.general_account_id, from: @entry.entry_date.beginning_of_year, to: @entry.entry_date.end_of_year), class: "ml-2 text-blue-500 border-b-2 border-blue-200 hover:text-blue-700"
     = button_to "Annuler la passation", unpost_finance_cash_entry_path(@entry), method: :post, class: "mt-2 text-sm text-gray-500 hover:text-gray-700", data: { turbo_confirm: "L'écriture sera contre-passée, pas supprimée. On continue ?" }
 

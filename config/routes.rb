@@ -376,6 +376,10 @@ Rails.application.routes.draw do
     get "budget", to: "budgets#show", as: :budget
     patch "budget", to: "budgets#update"
     get "ledger", to: "ledger#index"
+    # Les journaux et la fiche d'une écriture (Michael, 2026-12-22). Lecture
+    # seule : l'`id` d'un journal est sa clé (« purchases », « bank-3 »).
+    resources :journals, path: "journaux", only: %i[index show]
+    resources :journal_entries, path: "ecritures", only: %i[show]
     # Rapprochement bancaire (Michael, 2026-12-22) : la banque contre le grand
     # livre, par structure et à une date. Lecture seule.
     get "rapprochement-bancaire", to: "bank_reconciliations#show", as: :bank_reconciliation

@@ -1638,6 +1638,9 @@ dialog.ui-full { width: 100vw; max-width: none; height: 100dvh; max-height: none
 .ui-table .is-num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .ui-table tfoot td { font-weight: 700; border-bottom: 0; }
 .ui-table tr.is-muted td { color: var(--ui-ink3); }
+/* Un journal : les lignes d'une même écriture se tiennent, le trait ne tombe qu'entre deux écritures. */
+.ui-table tr.is-entry td { border-bottom-color: transparent; padding-bottom: 4px; }
+.ui-table tr.is-entry td, .ui-table tr.is-entry-end td { padding-top: 6px; vertical-align: top; }
 /* La première colonne reste visible quand le tableau défile de côté (Michael,
    2026-12-21) ; un trait et une ombre l'en détachent dès qu'on a défilé.
    `border-collapse: separate` : sinon ses bordures défileraient sans elle. */

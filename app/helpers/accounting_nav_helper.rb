@@ -64,6 +64,7 @@ module AccountingNavHelper
       ]],
       ["États", "etats", [
         ["Grand livre", finance_ledger_path, %w[finance/ledger]],
+        ["Journaux", finance_journals_path, %w[finance/journals finance/journal_entries]],
         ["Opérations diverses", finance_manual_entries_path, %w[finance/manual_entries]],
         ["Balance", finance_trial_balance_path, %w[finance/trial_balance]],
         ["Balance tiers", finance_third_party_balance_path, %w[finance/third_party_balance]],
@@ -118,6 +119,7 @@ module AccountingNavHelper
       ]],
       ["Livres", "v2-livres", [
         ["Grand livre", finance_ledger_path, %w[finance/ledger]],
+        ["Journaux", finance_journals_path, %w[finance/journals finance/journal_entries]],
         ["Opérations diverses", finance_manual_entries_path, %w[finance/manual_entries]],
         ["Balance", finance_trial_balance_path, %w[finance/trial_balance]],
         ["Balance tiers", finance_third_party_balance_path, %w[finance/third_party_balance]],
@@ -191,6 +193,7 @@ module AccountingNavHelper
     "Trésorerie" => "Tous les mouvements d'argent, et la file À affecter",
     "Arrêté du mois" => "Vérifier puis fermer le mois",
     "Échéancier" => "Les dates légales à tenir",
+    "Journaux" => "Toutes les écritures, journal par journal, et leur fiche",
     "CODA" => "Déposer les relevés de la banque",
     "Comptes de trésorerie" => "Les comptes en banque et leur IBAN",
     "Règles d'affectation" => "Les propositions automatiques d'affectation",

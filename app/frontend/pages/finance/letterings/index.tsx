@@ -26,7 +26,7 @@ import {
 import { formatCents } from '../../../utils/money'
 
 export type Summary = { id: string; name: string; count: number; dueCents: number; none: boolean; url: string }
-export type Line = { id: number; dateLabel: string; reference: string; label: string; account: string; signedCents: number; locked: boolean; hint: string | null }
+export type Line = { id: number; dateLabel: string; reference: string; url: string; label: string; account: string; signedCents: number; locked: boolean; hint: string | null }
 export type LetteringProps = { id: number; code: string; author: string | null; dateLabel: string; lines: Line[]; destroyUrl: string }
 
 export type Props = {
@@ -119,7 +119,7 @@ function PartyLines({ lines, autoUrl, createUrl, params }: { lines: Line[]; auto
         <>
           {l.label}
           <div className="ui-small ui-muted">
-            {l.reference} · <Code>{l.account}</Code>
+            <a href={l.url}>{l.reference}</a> · <Code>{l.account}</Code>
           </div>
         </>
       ),
@@ -173,7 +173,8 @@ function AssignLines({ lines, options, assignUrl }: { lines: Line[]; options: Se
         <>
           {l.label}
           <div className="ui-small ui-muted">
-            {l.hint ? `${l.hint} · ` : ''}{l.reference} · <Code>{l.account}</Code>
+            {l.hint ? `${l.hint} · ` : ''}
+            <a href={l.url}>{l.reference}</a> · <Code>{l.account}</Code>
           </div>
         </>
       ),
