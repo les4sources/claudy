@@ -149,7 +149,7 @@ export default function New({ guide, options, closedMonths, defaults, prefilled,
     <>
       <Head title="Nouvelle opération diverse" />
       <PageHeader
-        over="Comptabilité · Opérations diverses"
+        dense
         title="Nouvelle opération diverse"
         crumbs={[{ label: 'Opérations diverses', href: indexUrl }, { label: 'Nouvelle' }]}
         phrase="Une écriture tapée à la main : autant au débit qu’au crédit, un motif, et la pièce quand il y en a une."

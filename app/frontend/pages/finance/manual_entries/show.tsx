@@ -100,11 +100,11 @@ export default function Show({ guide, entry, canExtourne, extourneDateLabel, ext
     <>
       <Head title={entry.reference ?? entry.label} />
       <PageHeader
-        over={`Comptabilité · Opérations diverses · ${entry.entity}`}
+        dense
         title={entry.label}
         crumbs={[{ label: 'Opérations diverses', href: urls.index }, { label: entry.reference ?? 'Opération' }]}
         tags={state}
-        phrase={`${entry.reference ?? ''} du ${entry.dateLabel}`}
+        phrase={`${entry.reference ?? ''} du ${entry.dateLabel} · ${entry.entity}`}
         actions={
           <>
             {canExtourne && !extourneYearMissing && (

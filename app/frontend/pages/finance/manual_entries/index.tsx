@@ -50,7 +50,7 @@ export default function Index({ guide, entities, entries, newUrl }: Props) {
     <>
       <Head title="Opérations diverses" />
       <PageHeader
-        over="Comptabilité · Livres"
+        dense
         title="Opérations diverses"
         phrase="Ce qu’aucune pièce ne produit : régularisations, extournes, reclassements."
         actions={
