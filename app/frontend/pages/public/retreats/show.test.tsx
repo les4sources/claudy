@@ -1,0 +1,52 @@
+import { fireEvent, render, screen } from '@testing-library/react'
+import { beforeEach, expect, it, vi } from 'vitest'
+
+import { testCatalog } from '../../../components/retreats/test_catalog'
+import RetreatForm from './show'
+
+const page = vi.hoisted(() => ({ url: '/reservation/mise-au-vert', props: { errors: {} as Record<string, string> } }))
+const router = vi.hoisted(() => ({ push: vi.fn(), post: vi.fn() }))
+vi.mock('@inertiajs/react', () => ({ router, usePage: () => page }))
+
+beforeEach(() => {
+  window.sessionStorage.clear()
+  page.url = '/reservation/mise-au-vert'
+  page.props.errors = {}
+  router.push.mockClear()
+  router.post.mockClear()
+  vi.stubGlobal('fetch', vi.fn(() => new Promise(() => {})))
+})
+
+const show = () => render(<RetreatForm catalog={testCatalog()} referral={null} />)
+
+it('ne passe à la suite qu’avec une date', () => {
+  show()
+  fireEvent.click(screen.getByRole('button', { name: /Continuer/ }))
+  expect(screen.getByRole('alert').textContent).toContain("Choisissez votre jour d'arrivée")
+  expect(router.push).not.toHaveBeenCalled()
+
+  fireEvent.click(screen.getByRole('button', { name: 'mercredi 6 janvier 2027' }))
+  fireEvent.click(screen.getByRole('button', { name: /Continuer/ }))
+  expect(router.push).toHaveBeenCalledWith(expect.objectContaining({ url: '/reservation/mise-au-vert?etape=programme' }))
+})
+
+it('revient à la première étape si on ouvre la troisième sans rien avoir choisi', () => {
+  page.url = '/reservation/mise-au-vert?etape=coordonnees'
+  show()
+  expect(screen.getByText('Quelle formule ?')).toBeTruthy()
+})
+
+it('demande les champs obligatoires, garde la saisie et montre les refus du serveur', () => {
+  const { unmount } = show()
+  fireEvent.click(screen.getByRole('button', { name: 'mercredi 6 janvier 2027' }))
+  unmount()
+
+  page.url = '/reservation/mise-au-vert?etape=coordonnees'
+  page.props.errors = { lodging_id: "La Hulotte n'est plus libre à vos dates." }
+  show()
+  expect(screen.getByRole('alert').textContent).toContain("La Hulotte n'est plus libre")
+  fireEvent.click(screen.getByRole('button', { name: /Envoyer/ }))
+  expect(screen.getByText('Indiquez votre prénom.')).toBeTruthy()
+  expect(screen.getByText('Indiquez un numéro de téléphone.')).toBeTruthy()
+  expect(router.post).not.toHaveBeenCalled()
+})

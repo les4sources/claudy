@@ -37,6 +37,14 @@ Aucun élément dans cette réservation.
 <% end %>
 Total : <%= @stay.formatted_total %>
 <% end %>
+<% wishes = @stay.activity_wishes.ordered.includes(:experience) %>
+<% if wishes.any? %>
+
+ACTIVITÉS SOUHAITÉES, À VOIR AVEC LES PORTEURS
+<% wishes.each do |wish| %>
+- <%= [wish.name, ("#{wish.participants} pers." if wish.participants), (l(wish.wished_on, format: :long) if wish.wished_on), wish.starts_at].compact_blank.join(" · ") %>
+<% end %>
+<% end %>
 <% if @spaces_note.present? %>
 
 NOTE DU CLIENT SUR LES ESPACES

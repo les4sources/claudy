@@ -1105,6 +1105,13 @@ Rails.application.routes.draw do
   # tout le monde et faisait passer la suite de tests de 38 s à 2 min 23.
   get  "reservation/gite/:slug/photos", to: "public/reservations#lodging_photos", as: :public_reservation_lodging_photos
 
+  # Mises au vert (Michael, 2026-12-22) — formulaire public à part, en React.
+  get  "reservation/mise-au-vert",       to: "public/retreats#show",   as: :public_retreat
+  post "reservation/mise-au-vert",       to: "public/retreats#create"
+  post "reservation/mise-au-vert/prix",  to: "public/retreats#quote",  as: :public_retreat_quote
+  get  "reservation/mise-au-vert/tva",   to: "public/retreats#vat",    as: :public_retreat_vat
+  get  "reservation/mise-au-vert/merci", to: "public/retreats#thanks", as: :public_retreat_thanks
+
   # Bons cadeaux (Michael, 2026-11-29) — page publique d'achat, retour de
   # Stripe, et le bon lui-même à imprimer (par jeton, sans compte).
   get  "bons-cadeaux",               to: "public/gift_vouchers#new",    as: :public_gift_vouchers

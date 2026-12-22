@@ -1,0 +1,18 @@
+/ Formulaire public des mises au vert (React, Inertia) : la charte du funnel,
+  sans Turbo ni Stimulus. `entrypoints/retreat.tsx` charge le CSS et la page.
+doctype html
+html(lang="fr")
+  head
+    meta(charset="utf-8")
+    meta(name="viewport" content="width=device-width, initial-scale=1")
+    title Mise au vert | Les 4 Sources
+    meta(name="robots" content="noindex,nofollow")
+    meta(name="theme-color" content="#F7F2E9")
+    = csrf_meta_tags
+    = csp_meta_tag
+    = vite_client_tag
+    = react_refresh_preamble_tag
+    = vite_javascript_tag "retreat.tsx"
+  body.funnel-page.retreat.min-h-screen.min-w-0
+    = render "layouts/public/components/google_tag"
+    = yield
