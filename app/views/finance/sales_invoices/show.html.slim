@@ -79,10 +79,14 @@
           p.text-sm.text-stone-700 À l'encaissement
           p class="mt-0.5 text-[0.65rem] text-stone-400" La recette arrive par la ventilation du séjour : pas d'écriture de vente.
         - elsif @invoice.attached?
-          p.text-sm.text-stone-700 = "Écriture reprise · #{@invoice.journal_entry.reference}"
+          p.text-sm.text-stone-700
+            | Écriture reprise ·#{" "}
+            = link_to @invoice.journal_entry.reference, finance_journal_entry_path(@invoice.journal_entry), class: "text-4s-main hover:underline"
           p class="mt-0.5 text-[0.65rem] text-stone-400" Rattachée à une écriture déjà au grand livre : retirer la facture ne touche pas à l'écriture.
         - elsif @invoice.journal_entry
-          p.text-sm.text-stone-700 = "À l'émission · #{@invoice.journal_entry.reference}"
+          p.text-sm.text-stone-700
+            | À l'émission ·#{" "}
+            = link_to @invoice.journal_entry.reference, finance_journal_entry_path(@invoice.journal_entry), class: "text-4s-main hover:underline"
         - else
           p.text-sm.text-amber-700 À l'émission · pas encore passée
       div

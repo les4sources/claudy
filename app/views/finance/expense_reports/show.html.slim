@@ -194,7 +194,7 @@
       .px-4.py-4.space-y-2.text-sm
         - if @entry
           .text-gray-700
-            = link_to @entry.reference, finance_ledger_path(entry_id: @entry.id), class: "font-medium text-4s-main hover:underline"
+            = link_to @entry.reference, finance_journal_entry_path(@entry), class: "font-medium text-4s-main hover:underline"
             = " — journal #{@entry.journal}, #{l(@entry.entry_date, format: :long)}"
           .text-xs.text-gray-500 = "#{@entry.journal_lines.size} ligne(s) d'écriture"
         - else

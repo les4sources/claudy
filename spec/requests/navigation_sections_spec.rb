@@ -97,7 +97,7 @@ RSpec.describe "Appartenance des contrôleurs Finance::", type: :model do
 
   # Les écrans React de la Comptabilité (2026-12-22) : même accès, mais le
   # socle `InertiaController` (la page est rendue par React).
-  COMPTABILITE_REACT = %w[bank_reconciliations letterings manual_entries].freeze
+  COMPTABILITE_REACT = %w[bank_reconciliations journal_entries journals letterings manual_entries].freeze
 
   # Troisième camp, et il faut le nommer pour qu'il reste un choix : les canaux
   # à JETON. Ils ne demandent pas de connexion — c'est le lien signé de l'email

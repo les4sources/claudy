@@ -6,9 +6,7 @@ module Finance
   # `Accounting::BankReconciliation`. Écran React
   # (`app/frontend/pages/finance/bank_reconciliations/show.tsx`).
   class BankReconciliationsController < InertiaController
-    access_section :accounting
-
-    before_action :set_accounting_shell
+    include AccountingReactScreen
 
     def show
       entities = LegalEntity.actives.ordered.to_a
@@ -33,19 +31,6 @@ module Finance
     end
 
     private
-
-    def set_accounting_shell
-      @accounting_view = true
-      @page_guide_inline = true
-    end
-
-    def guide_props
-      page = Finance::Guide.page(controller_path, action_name)
-      return nil unless page
-
-      { purpose: page.purpose, steps: page.steps,
-        terms: page.terms.map { |key| Finance::Guide.term(key) }.compact.map { |t| { word: t.word, definition: t.definition } } }
-    end
 
     # Les dates qu'on rapproche : la fin de l'exercice en cours et de l'exercice
     # précédent, et aujourd'hui.
@@ -89,7 +74,7 @@ module Finance
         opening_gap_cents: row.opening_gap_cents,
         others: row.others.map do |other|
           { id: other.journal_entry.id, date_label: long_date(other.date), reference: other.reference,
-            label: other.label, cents: other.cents, url: other_url(other.journal_entry, row.general_account) }
+            label: other.label, cents: other.cents, url: other_url(other.journal_entry) }
         end,
         others_cents: row.others_cents,
         mismatch_cents: row.mismatch_cents,
@@ -99,17 +84,10 @@ module Finance
       }
     end
 
-    # Une OD mène à sa fiche ; le reste au grand livre du compte, ce jour-là.
-    def other_url(journal_entry, general_account)
-      if journal_entry.source_type == "ManualEntry"
-        finance_manual_entry_path(journal_entry.source_id)
-      else
-        finance_ledger_path(general_account_id: general_account.id, legal_entity_id: journal_entry.legal_entity_id,
-                            from: journal_entry.entry_date, to: journal_entry.entry_date)
-      end
+    # La fiche de l'écriture ; pour une OD, la sienne.
+    def other_url(entry)
+      entry.source_type == "ManualEntry" ? finance_manual_entry_path(entry.source_id) : finance_journal_entry_path(entry)
     end
-
-    def long_date(date) = I18n.l(date, format: "%-d %B %Y")
 
     def parsed_date(raw)
       raw.present? ? Date.parse(raw.to_s) : nil

@@ -117,6 +117,9 @@ module Finance
       Term.new("immobilisation", "Immobilisation",
                "Un bien que l'entité garde plusieurs années (mobilier, machines, véhicule). Il est inscrit au registre " \
                "des immobilisations et s'amortit."),
+      Term.new("journal", "Journal",
+               "Les écritures rangées par nature et dans l'ordre : achats, ventes, opérations diverses, et un journal par " \
+               "compte de banque ou de caisse. Le grand livre dit les mêmes choses, compte par compte."),
       Term.new("grand-livre", "Grand livre",
                "Toutes les écritures d'un compte, dans l'ordre, avec le solde qui court. C'est là qu'on répond à " \
                "« d'où vient ce chiffre ? »."),
@@ -450,6 +453,21 @@ module Finance
          "Un écart d'ouverture veut dire que l'à-nouveau ne suit pas la banque : vois-le avec le comptable.",
          "Rapproché = zéro écart. C'est ce que le comptable demande à la clôture."],
         %w[rapprochement-bancaire coda a-nouveau grand-livre]
+      ),
+      "finance/journals" => Page.new(
+        "Les journaux : toutes les écritures d'un exercice, rangées par nature et dans l'ordre où elles sont datées.",
+        ["Choisis la structure et l'exercice, puis ouvre un journal : achats, ventes, ou le compte de banque que tu cherches.",
+         "Dans un journal, prends un mois ou cherche un mot, un tiers, un compte.",
+         "La référence d'une écriture ouvre sa fiche : ses lignes et la pièce d'où elle vient.",
+         "Les numéros doivent se suivre. S'il en manque un, Claudy te dit lequel."],
+        %w[journal ecriture debit-credit grand-livre]
+      ),
+      "finance/journal_entries" => Page.new(
+        "La fiche d'une écriture : ses lignes, la pièce d'où elle vient, et ce qui l'a corrigée.",
+        ["Vérifie que chaque compte est le bon.",
+         "Pour corriger, ouvre la pièce d'origine : une écriture ne se modifie pas, elle se contre-passe.",
+         "Un compte ouvre son grand livre sur l'exercice."],
+        %w[ecriture journal contre-passer]
       ),
       "finance/letterings" => Page.new(
         "Le lettrage : sur les comptes fournisseurs (44) et clients (40), pointer chaque facture avec ce qui la paie.",

@@ -8,6 +8,7 @@ const line = (id: number, signedCents: number): Line => ({
   id,
   dateLabel: `${id} mars 2026`,
   reference: `Achats 2026/${id}`,
+  url: `/finance/ecritures/${id}`,
   label: `Pièce ${id}`,
   account: '440000',
   signedCents,

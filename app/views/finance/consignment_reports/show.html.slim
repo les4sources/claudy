@@ -210,4 +210,4 @@
 
         - if @report.journal_entry
           p.text-xs
-            = link_to "Voir l'écriture au grand livre", finance_ledger_path(journal: "purchases"), class: "text-blue-500 hover:text-blue-700"
+            = link_to "Voir l'écriture", finance_journal_entry_path(@report.journal_entry), class: "text-blue-500 hover:text-blue-700"

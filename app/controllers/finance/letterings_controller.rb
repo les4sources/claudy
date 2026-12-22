@@ -5,9 +5,8 @@ module Finance
   # les paires évidentes, et on y donne un tiers aux lignes qui n'en ont pas.
   # Écran React (`app/frontend/pages/finance/letterings/index.tsx`).
   class LetteringsController < InertiaController
-    access_section :accounting
+    include AccountingReactScreen
 
-    before_action :set_accounting_shell
     before_action :set_scope
 
     NONE = "none".freeze
@@ -68,11 +67,6 @@ module Finance
 
     private
 
-    def set_accounting_shell
-      @accounting_view = true
-      @page_guide_inline = true
-    end
-
     def set_scope
       @entities = LegalEntity.actives.ordered.to_a
       @entity = @entities.find { |e| e.id == params[:legal_entity_id].to_i } || @entities.first
@@ -109,7 +103,7 @@ module Finance
 
     def line_props(line)
       entry = line.journal_entry
-      { id: line.id, date_label: long_date(entry.entry_date), reference: entry.reference, label: line.label.presence || entry.label,
+      { id: line.id, date_label: long_date(entry.entry_date), reference: entry.reference, url: finance_journal_entry_path(entry), label: line.label.presence || entry.label,
         account: line.general_account.code, signed_cents: line.signed_cents, locked: entry.locked?,
         hint: counterparty_hint(entry) }
     end
@@ -143,15 +137,5 @@ module Finance
       scope = @items.side == "suppliers" ? ThirdParty.suppliers : ThirdParty.customers
       scope.actives.ordered.map { |t| { value: t.id.to_s, label: t.name } }
     end
-
-    def guide_props
-      page = Finance::Guide.page(controller_path, action_name)
-      return nil unless page
-
-      { purpose: page.purpose, steps: page.steps,
-        terms: page.terms.map { |key| Finance::Guide.term(key) }.compact.map { |t| { word: t.word, definition: t.definition } } }
-    end
-
-    def long_date(date) = I18n.l(date, format: "%-d %B %Y")
   end
 end

@@ -9,9 +9,8 @@ module Finance
   # Une OD passée ne se modifie pas : pas d'`edit`, pas de `destroy`. Elle
   # s'extourne au 1er jour de l'exercice suivant ou se contre-passe.
   class ManualEntriesController < InertiaController
-    access_section :accounting
+    include AccountingReactScreen
 
-    before_action :set_accounting_shell
     before_action :set_manual_entry, only: %i[show extourne reverse]
 
     REGULARISATION_PREFIXES = %w[490 491 492 493].freeze
@@ -132,23 +131,8 @@ module Finance
 
     private
 
-    # La coquille de la Comptabilité (barre des files) et l'aide de l'écran,
-    # que la page React rend elle-même sous son en-tête.
-    def set_accounting_shell
-      @accounting_view = true
-      @page_guide_inline = true
-    end
-
     def set_manual_entry
       @manual_entry = ManualEntry.includes(:legal_entity, journal_entry: :fiscal_year).find(params[:id])
-    end
-
-    def guide_props
-      page = Finance::Guide.page(controller_path, action_name)
-      return nil unless page
-
-      { purpose: page.purpose, steps: page.steps,
-        terms: page.terms.map { |key| Finance::Guide.term(key) }.compact.map { |t| { word: t.word, definition: t.definition } } }
     end
 
     def form_options(entities)
@@ -241,8 +225,6 @@ module Finance
     def piece_props
       { name: @manual_entry.piece.filename.to_s, url: rails_blob_path(@manual_entry.piece, disposition: "inline") }
     end
-
-    def long_date(date) = I18n.l(date, format: "%-d %B %Y")
 
     def parsed_date(raw)
       raw.present? ? Date.parse(raw.to_s) : nil
