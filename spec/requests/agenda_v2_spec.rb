@@ -206,16 +206,6 @@ RSpec.describe "Agenda en rubans", type: :request do
     expect(link["href"]).to eq("/stays/new?date=2026-10-21")
   end
 
-  it "garde le « + » de l'ancien calendrier sur un jour passé" do
-    user.update!(new_interface: false)
-
-    travel_to Date.new(2026, 10, 28) do
-      get "/", params: { date: month.iso8601 }
-    end
-
-    expect(Nokogiri::HTML(response.body).css("a[href='/stays/new?date=2026-10-21']").map(&:text)).to include("+")
-  end
-
   it "montre les événements et les repas sans séjour" do
     category = EventCategory.create!(name: "Convivialité")
     Event.create!(name: "Pizza Party", starts_at: Time.zone.local(2026, 10, 24, 19), ends_at: Time.zone.local(2026, 10, 24, 23),
@@ -241,12 +231,6 @@ RSpec.describe "Agenda en rubans", type: :request do
     expect(headings.first).to include("lundi 26")
     expect(mobile.text.squish).to include("Chorale du Bocq", "Arrivée", "Départ")
     expect(mobile.at_css(".ui-ag-wd.is-sel").text).to include("26")
-  end
-
-  it "garde l'ancien calendrier pour l'ancienne interface" do
-    user.update!(new_interface: false)
-    get "/"
-    expect(response.body).not_to include("ui-ag-desk")
   end
 
   # Deux agendas séparés (Michael 2026-11-29) : plus de bascule « Accueil |

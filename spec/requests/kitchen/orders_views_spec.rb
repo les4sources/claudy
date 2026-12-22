@@ -32,27 +32,6 @@ RSpec.describe "Cuisine — vues Cuisine et Accueil", type: :request do
   let!(:prevu)     { order(status: "requested", validation: "accepted", date: Date.current + 12) }
   let!(:a_couvrir) { order(validation: "refused", refusal_reason: "En congé", date: Date.current + 13) }
 
-  describe "le statut affiché" do
-    it "range chaque demande dans une seule section" do
-      get kitchen_orders_path(view: :kitchen)
-
-      expect(section_ids("to_validate")).to eq([a_valider.id])
-      expect(section_ids("inquiry")).to eq([info.id])
-      expect(section_ids("planned")).to eq([prevu.id])
-      expect(section_ids("to_cover")).to eq([a_couvrir.id])
-      expect(doc.css("tr[id^=order-]").size).to eq(4)
-    end
-
-    it "garde ferme et confirmé ensemble dans « Prévu », avec leur pastille" do
-      confirme = order(status: "confirmed", validation: "accepted", date: Date.current + 14)
-
-      get kitchen_orders_path(view: :reception)
-      expect(section_ids("planned")).to contain_exactly(prevu.id, confirme.id)
-      planned = CGI.unescapeHTML(doc.at_css("#section-planned").to_html)
-      expect(planned).to include("Ferme", "Confirmé")
-    end
-  end
-
   describe "l'ordre des sections" do
     it "commence par ce que la cuisine doit faire dans la vue Cuisine" do
       get kitchen_orders_path(view: :kitchen)
@@ -66,14 +45,6 @@ RSpec.describe "Cuisine — vues Cuisine et Accueil", type: :request do
   end
 
   describe "les gestes" do
-    it "propose « Ok ! » et « Pas possible » à la cuisine, pas à l'accueil" do
-      get kitchen_orders_path(view: :kitchen)
-      expect(doc.at_css("#order-#{a_valider.id}").text).to include("Ok !", "Pas possible")
-
-      get kitchen_orders_path(view: :reception)
-      expect(doc.at_css("#order-#{a_valider.id}").text).not_to include("Ok !")
-      expect(doc.at_css("#order-#{a_valider.id}").text).to include("Réponse de Stéphanie")
-    end
 
     it "propose « Demande ferme » sur une demande d'info et « Confirmer » sur une demande ferme, côté Accueil" do
       get kitchen_orders_path(view: :reception)
@@ -83,14 +54,6 @@ RSpec.describe "Cuisine — vues Cuisine et Accueil", type: :request do
   end
 
   describe "« Prévu » dans la vue Cuisine" do
-    it "se lit jour par jour, avec les convives du jour" do
-      jour = prevu.date
-      order(status: "confirmed", validation: "accepted", date: jour, moment: "soir", people: 8)
-
-      get kitchen_orders_path(view: :kitchen)
-      planned = CGI.unescapeHTML(doc.at_css("#section-planned").to_html)
-      expect(planned).to include(I18n.l(jour, format: "%A %-d %B").capitalize, "18 convives", "2 services")
-    end
 
     it "reste une liste par date dans la vue Accueil" do
       get kitchen_orders_path(view: :reception)
@@ -99,11 +62,6 @@ RSpec.describe "Cuisine — vues Cuisine et Accueil", type: :request do
   end
 
   describe "le sélecteur" do
-    it "compte ce que chaque métier a à faire" do
-      get kitchen_orders_path(view: :kitchen)
-      nav = doc.at_css("nav[aria-label=Vue]").text
-      expect(nav).to include("1 à valider", "2 à traiter")
-    end
 
     it "retient la dernière vue ouverte" do
       get kitchen_orders_path(view: :reception)

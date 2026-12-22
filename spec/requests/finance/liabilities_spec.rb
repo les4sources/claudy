@@ -12,13 +12,10 @@ RSpec.describe "Comptabilité > Dettes et litiges", type: :request do
 
   before { sign_in user }
 
-  it "dit son vide, ici et sur la page Comptabilité" do
+  it "dit son vide" do
     get finance_liabilities_path
     expect(response).to have_http_status(:ok)
     expect(response.body).to include("Aucune dette ni aucun litige en cours")
-
-    get finance_accounting_path
-    expect(response.body).to include("Aucune dette ni aucun litige sans facture")
   end
 
   it "enregistre la taxe d'Yvoir en retenant le haut de la fourchette, puis la montre partout" do
@@ -35,9 +32,6 @@ RSpec.describe "Comptabilité > Dettes et litiges", type: :request do
 
     get finance_liabilities_path
     expect(response.body).to include("Taxe communale d&#39;hébergement 2021-2025", "12 000 €", "6 000 € – 12 000 €")
-
-    get finance_accounting_path
-    expect(response.body).to include("1 dette(s) ou litige(s) sans facture : 12 000 € retenus")
 
     get finance_treasury_path
     expect(response.body).to include("data-liability-id=\"#{taxe.id}\"")

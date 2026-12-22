@@ -267,6 +267,14 @@
                   = link_to label, path,
                             class: "flex h-7 items-center rounded-md px-1.5 text-xs text-stone-600 hover:bg-stone-100 hover:text-forest",
                             data: { "map_#{key}_link": true }
+              / La carte publique du lieu sur Terranova, à part (2026-12-22).
+              li
+                = link_to ENV.fetch("TERRANOVA_MAP_URL", "https://terranova.semisto.org/p/les-4-sources-jcmqywj24rjlga"),
+                          target: "_blank", rel: "noopener",
+                          class: "flex h-7 items-center gap-1 rounded-md px-1.5 text-xs text-stone-600 hover:bg-stone-100 hover:text-forest",
+                          data: { map_terranova_link: true } do
+                  | Terranova
+                  span aria-hidden="true" ↗
 
       / Barre des notes manuscrites (phase 12), visible quand un dessin est actif.
       = render "maps/sketch_toolbar"

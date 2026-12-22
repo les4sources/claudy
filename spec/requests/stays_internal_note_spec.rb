@@ -41,12 +41,11 @@ RSpec.describe "Séjours — note interne en texte riche", type: :request do
   end
 
   describe "modale du séjour" do
-    it "rend la note en texte riche, en écriture manuscrite" do
+    it "rend la note en texte riche" do
       stay.update!(internal_notes: "<p>Le mot laissé sur le comptoir.</p>")
 
       get stay_path(stay)
 
-      expect(response.body).to include("font-caveat")
       expect(response.body).to include("Le mot laissé sur le comptoir.")
       expect(response.body).to match(/<lexxy-editor[^>]*name="stay\[internal_notes\]"/)
     end
@@ -54,7 +53,7 @@ RSpec.describe "Séjours — note interne en texte riche", type: :request do
     it "invite à en ajouter une quand il n'y en a pas" do
       get stay_path(stay)
 
-      expect(response.body).to include("Aucune note interne")
+      expect(response.body).to include("Aucune note. Cliquer pour en ajouter une.")
     end
   end
 

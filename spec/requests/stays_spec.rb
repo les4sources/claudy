@@ -24,8 +24,8 @@ RSpec.describe "Stays (détails admin)", type: :request do
       get stay_path(stay)
       expect(response).to have_http_status(:ok)
       expect(response.body).to include("Séjour ##{stay.id}")
-      expect(response.body).to include("14 février 2026")
-      expect(response.body).to include("Confirmé") # statut en label
+      expect(response.body).to include("Samedi 14 → dimanche 15 février")
+      expect(response.body).to include("Confirmé") # étape du dossier
     end
 
     # Le contact porté par la réservation d'origine a quitté la modale (Michael

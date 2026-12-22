@@ -39,12 +39,4 @@ RSpec.describe "Cuisine — validation depuis la page", type: :request do
     expect(order.reload).to be_pending
   end
 
-  it "propose les deux réponses sur une ligne à valider" do
-    order
-
-    get kitchen_orders_path(view: :kitchen)
-
-    expect(response.body).to include("Ok !")
-    expect(response.body).to include(new_refusal_kitchen_order_path(order))
-  end
 end

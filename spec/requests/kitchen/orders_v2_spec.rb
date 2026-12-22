@@ -57,11 +57,4 @@ RSpec.describe "Cuisine — nouvelle interface", type: :request do
     expect(page.at_css(".ui-kt-arch [aria-current='page']").text).to include("Annulés")
   end
 
-  it "laisse l'ancienne page à l'ancienne interface" do
-    user.update!(new_interface: false)
-
-    get kitchen_orders_path(view: :kitchen)
-
-    expect(page.at_css(".ui-kt")).to be_nil
-  end
 end

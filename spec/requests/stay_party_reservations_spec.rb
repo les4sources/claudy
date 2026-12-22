@@ -219,8 +219,9 @@ RSpec.describe "Fiche séjour — Pizza Party de Tranches de Vie", type: :reques
       TranchesDeVie::AttachPartyReservation.new(stay: stay).run(1234)
 
       get stay_path(stay)
-      expect(response.body).to include("Pizza Party · Tranches de Vie")
-      expect(response.body).to include("Tranches de Vie (Pizza Party)")
+      ligne = Nokogiri::HTML(response.body).css("li.ui-pay").find { |li| li.text.include?("Pizza Party") }
+      expect(ligne.text).to include("Tranches de Vie (Pizza Party)")
+      expect(ligne.at_css("details")).to be_nil
       payment = stay.reload.party_reservations.first.payment
       expect(response.body).not_to include(stay_payment_path(stay, payment))
     end

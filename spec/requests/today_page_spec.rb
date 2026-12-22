@@ -27,27 +27,16 @@ RSpec.describe "Nouvelle interface et écran Aujourd'hui", type: :request do
   end
 
   describe "interrupteur" do
-    it "garde l'ancienne interface par défaut" do
-      get "/"
-
-      expect(response.body).not_to include("ui-side")
-      expect(response.body).to include("Essayer la nouvelle interface")
-    end
-
-    it "bascule dans la nouvelle interface, puis revient d'un clic" do
-      patch "/interface", params: { new_interface: true }
-
-      expect(user.reload.new_interface).to be(true)
-      expect(response).to redirect_to("/aujourdhui")
+    it "ouvre la nouvelle interface pour tout le monde, sans bascule (2026-12-22)" do
+      user.update!(new_interface: false)
 
       get "/"
+
       expect(response.body).to include('class="ui-side"')
       expect(response.body).to include("ui-tabbar")
-      expect(response.body).to include("Revenir à l’ancienne interface")
       expect(response.body).not_to include("Essayer la nouvelle interface")
-
-      patch "/interface", params: { new_interface: false }
-      expect(user.reload.new_interface).to be(false)
+      expect(response.body).not_to include("Revenir à l’ancienne interface")
+      expect { patch "/interface", params: { new_interface: false } }.to raise_error(ActionController::RoutingError)
     end
 
     it "montre la barre latérale en icônes, sans bouton pour la déplier, avec une infobulle par entrée" do

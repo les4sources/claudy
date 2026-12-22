@@ -49,12 +49,8 @@ RSpec.describe "Documents", type: :request do
       expect(response.body).not_to include(documents_path)
     end
 
-    it "met l'icône Documents dans les deux barres de navigation" do
+    it "met Documents dans la barre latérale" do
       sign_in sourcier
-      get documents_path
-      expect(html.at_css("nav a[href='#{documents_path}'][title='Documents']")).to be_present
-
-      sourcier.update!(new_interface: true)
       get documents_path
       expect(html.at_css(".ui-side a[href='#{documents_path}']")&.text).to include("Documents")
     end

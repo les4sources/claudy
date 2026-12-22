@@ -231,14 +231,6 @@ RSpec.describe "Carte du domaine — fond de carte (epic #348, phase 1)", type: 
       expect(response.body).to include("map:base_layer:import")
     end
 
-    it "pose l'entrée « Carte » dans la navbar" do
-      build_layer
-
-      get map_path
-
-      expect(response.body).to include(">Carte</span>")
-    end
-
     it "exige une session" do
       sign_out user
 

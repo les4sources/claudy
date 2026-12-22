@@ -33,12 +33,4 @@ RSpec.describe "Comptabilité — À faire", type: :request do
     expect(labels).not_to include("Situation financière")
   end
 
-  it "laisse l'ancienne page à l'ancienne interface" do
-    user.update!(new_interface: false)
-
-    get finance_accounting_path
-
-    expect(page.at_css(".ui-acc")).to be_nil
-    expect(response.body).to include("Gérer les exercices")
-  end
 end

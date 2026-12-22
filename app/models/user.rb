@@ -32,6 +32,11 @@ class User < ApplicationRecord
   devise :database_authenticatable, :registerable,
          :recoverable, :rememberable, :validatable
 
+  # La nouvelle interface pour tout le monde (Michael 2026-12-22) : l'ancienne
+  # est désactivée, plus de bascule. La colonne `new_interface` reste en base,
+  # sans effet ; les écrans qui demandent `new_interface?` ouvrent tous la v2.
+  def new_interface? = true
+
   belongs_to :human, optional: true
 
   # Les liens de connexion par e-mail (issue #306). `dependent: :destroy` :

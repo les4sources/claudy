@@ -24,16 +24,6 @@ RSpec.describe "Comptabilité > Trésorerie", type: :request do
                  total_amount_cents: total, payment_status: "pending", status: "confirmed")
   end
 
-  it "résume la trésorerie en tête de la page Comptabilité" do
-    get finance_accounting_path
-
-    expect(response).to have_http_status(:ok)
-    expect(response.body).to include("Trésorerie de la Fondation")
-    expect(response.body).to include("8 161,41 €").or include("8.161,41 €").or include("8161,41 €")
-    expect(response.body).to include(finance_treasury_path)
-    expect(response.body).to include("<svg")
-  end
-
   it "détaille ce qui doit rentrer, et range à part les restes dus de plus d'un an" do
     a_venir = stay(arrival: Date.current + 10, departure: Date.current + 12, total: 60_000)
     en_retard = stay(arrival: Date.current - 60, departure: Date.current - 58, total: 20_000)

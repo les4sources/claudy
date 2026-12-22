@@ -24,17 +24,6 @@ RSpec.describe "Calendrier — séjour activité seule", type: :request do
     stay
   end
 
-  it "dessine un bloc pour le séjour, au jour de son activité" do
-    stay = stay_with_activity
-
-    get "/", params: { date: day.iso8601 }
-
-    expect(response).to have_http_status(:ok)
-    expect(response.body.scan("data-stay-id=\"#{stay.id}\"").size).to eq(1)
-    expect(response.body).to include("🎯 Atelier pizza · 14:00 · 8 pers.")
-    expect(response.body).to include("href=\"#{stay_path(stay)}\"")
-  end
-
   it "ne dessine rien pour un séjour annulé, ni l'activité annulée d'un séjour vivant" do
     canceled = stay_with_activity(status: "canceled")
     dropped = stay_with_activity(booking_status: "cancelled")

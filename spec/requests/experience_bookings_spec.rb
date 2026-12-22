@@ -49,9 +49,9 @@ RSpec.describe "ExperienceBookings — canal admin", type: :request, queue_adapt
       admin = User.create!(email: "staff@les4sources.be", password: "password123")
       sign_in admin
       get experience_bookings_path
-      expect(response.body).to include("Tenue par Porteuse A")
-      expect(response.body).to include("Tenue par Magali Remplaçante")
-      expect(response.body).not_to include("Tenue par Porteur B")
+      expect(response.body).to include("Porteuse A")
+      expect(response.body).to include("tenue par Magali Remplaçante")
+      expect(response.body).not_to include("tenue par Porteur B")
     end
   end
 

@@ -97,13 +97,4 @@ RSpec.describe "Fiche séjour en panneau", type: :request do
     expect(note.at_css("lexxy-editor")["name"]).to eq("stay[public_notes]")
   end
 
-  it "garde la modale en deux colonnes dans l'ancienne interface" do
-    user.update!(new_interface: false)
-    @stay = stay_with_lodging
-
-    get stay_path(@stay, modal: 1)
-
-    expect(response.body).to include("stay-details-#{@stay.id}", "Pré-confirmer").or include("Confirmer le séjour")
-    expect(Nokogiri::HTML(response.body).at_css(".ui-sd")).to be_nil
-  end
 end

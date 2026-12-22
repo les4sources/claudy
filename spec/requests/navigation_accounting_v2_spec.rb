@@ -56,16 +56,6 @@ RSpec.describe "Barre de la Comptabilité — nouvelle interface", type: :reques
     expect(entree("Plan comptable")["class"]).to include("bg-teal-100")
   end
 
-  it "laisse l'ancienne barre à l'ancienne interface" do
-    user.update!(new_interface: false)
-
-    get finance_accounting_path
-
-    html = Nokogiri::HTML(response.body)
-    expect(html.at_css("[data-accounting-nav='v2']")).to be_nil
-    expect(html.at_css("#subnav-accounting").text).to include("Banque & caisse")
-  end
-
   describe "le recensement des écrans" do
     SANS_ENTREE_V2 = %w[
       finance/allocation_suggestions

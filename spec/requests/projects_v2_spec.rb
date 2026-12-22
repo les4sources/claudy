@@ -118,12 +118,4 @@ RSpec.describe "Projets façon Basecamp", type: :request do
     expect(project.comment_recipients).to eq([olivier_user])
   end
 
-  it "garde l'ancienne page pour qui n'a pas basculé" do
-    user.update!(new_interface: false)
-
-    get "/projects/#{project.id}"
-
-    expect(response.body).not_to include("ui-todo")
-    expect(response.body).to include("project_bundles")
-  end
 end

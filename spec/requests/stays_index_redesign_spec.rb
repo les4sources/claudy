@@ -193,7 +193,8 @@ RSpec.describe "Index Séjours — refonte du tableau", type: :request do
       get stays_path(status: "all")
       # On cible la pastille ACTIVE par `aria-current` : les flèches d'année
       # portent elles aussi `quarter=<courant>` dans leur href.
-      pastille = response.body[%r{<a[^>]*aria-current="page".*?</a>}m]
+      # La barre latérale porte aussi un `aria-current` (l'entrée Accueil).
+      pastille = response.body.scan(%r{<a[^>]*aria-current="page".*?</a>}m).find { |a| a.include?("T#{trimestre_courant}") }
       expect(pastille).to be_present
       expect(pastille).to include("T#{trimestre_courant}")
       expect(pastille).to include(">1</span>")

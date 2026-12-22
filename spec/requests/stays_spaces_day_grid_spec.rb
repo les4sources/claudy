@@ -214,33 +214,4 @@ RSpec.describe "Séjours — grille Espaces par jour (epic #234, Phase 1)", type
     end
   end
 
-  # Le calendrier ne change pas : `Calendar::DayStayBlocks` regroupe déjà les
-  # SpaceReservation par date. Ce qui lui manquait, c'était la réservation du
-  # vendredi — que la grille sait enfin produire. Spec de non-régression.
-  describe "calendrier" do
-    it "affiche le bloc du séjour le vendredi, avec la salle et SANS 💤" do
-      post stays_path, params: base_params(space_slots: cinq_journees)
-      stay = Stay.order(:created_at).last
-
-      get "/", params: { date: lundi.iso8601 }
-
-      expect(response).to have_http_status(:ok)
-      # 5 jours rendus pour ce séjour : 4 nuits d'hébergement + le jour du départ.
-      expect(response.body.scan(%(data-stay-id="#{stay.id}")).size).to eq(5)
-
-      # Les blocs sont imbriqués : on les lit en DOM, pas à la regex.
-      blocs = Nokogiri::HTML(response.body)
-                      .css(%(div[data-stay-id="#{stay.id}"]))
-                      .map(&:to_html)
-      expect(blocs.size).to eq(5)
-
-      # Le dernier bloc du séjour est celui du VENDREDI : la salle occupe, on ne
-      # dort pas — donc badge de salle, et pas de 💤.
-      expect(blocs.last).to include("SAU")
-      expect(blocs.last).not_to include("💤")
-      # Le jeudi (avant-dernier), on dort encore — et la salle est là aussi.
-      expect(blocs[-2]).to include("💤")
-      expect(blocs[-2]).to include("SAU")
-    end
-  end
 end

@@ -65,10 +65,4 @@ RSpec.describe "Barre latérale de la nouvelle interface", type: :request do
     expect(page.at_css("#subnav-organisation").text).not_to include("Ligne de garde")
   end
 
-  it "laisse l'ancienne interface telle quelle" do
-    user.update!(new_interface: false)
-    get stays_path
-
-    expect(page.at_css("#subnav-home").text).to include("Facturation", "Paiements")
-  end
 end

@@ -125,16 +125,6 @@ RSpec.describe "Situation financière", type: :request do
     expect(page.at_css("[data-entity-soon]").text).to include("Rien à tenir dans les trois mois")
   end
 
-  it "invite l'ancienne interface à basculer, sans rien calculer" do
-    user.update!(new_interface: false)
-
-    get finance_situation_path
-
-    expect(response).to have_http_status(:ok)
-    expect(page.at_css(".ui-acc")).to be_nil
-    expect(response.body).to include("Passer à la nouvelle interface")
-  end
-
   describe "accès" do
     it "est fermée à l'Administratif qui n'est pas Sourcier" do
       user.update!(access_roles: %w[administratif])

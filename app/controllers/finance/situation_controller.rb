@@ -4,7 +4,7 @@ module Finance
   # travaillent en Comptabilité (« À faire »), les Sourciers lisent ici comment
   # va chaque structure, ce qui l'attend et ce qu'il faut trancher ensemble.
   #
-  # Réservée aux Sourciers (`Access::EXCLUSIVE`), et à la nouvelle interface :
+  # Réservée aux Sourciers (`Access::EXCLUSIVE`) :
   # tous les chiffres viennent de `Finance::Overview`, qui lit les briques
   # existantes ; cette page n'en calcule aucun.
   class SituationController < ::BaseController
@@ -12,8 +12,6 @@ module Finance
     breadcrumb "Situation financière", :finance_situation_path, match: :exact
 
     def show
-      return render("finance/situation/old_interface") unless current_user.new_interface?
-
       @loans = Finance::Loans.new
       @verdicts = Finance::SpendingVerdict.for_all(loans: @loans)
       @overview = Finance::Overview.new(loans: @loans, verdicts: @verdicts)
