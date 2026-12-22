@@ -43,7 +43,8 @@ module Retreats
       raw = @params["slots"].is_a?(Hash) ? @params["slots"] : {}
       (0..formula.nights).to_h do |day|
         offered = day == formula.nights ? ["jour"] : DAY_SLOTS
-        [day, Array(raw[day.to_s]).map(&:to_s) & offered]
+        # L'ordre est celui de la journée, pas celui des clics : `period` le lit.
+        [day, offered & Array(raw[day.to_s]).map(&:to_s)]
       end
     end
 
