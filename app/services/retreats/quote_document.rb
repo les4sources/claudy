@@ -94,7 +94,7 @@ module Retreats
         names = parts.map { |part| part == "soir" ? "soirée" : arrival_afternoon?(rank) ? "fin d'après-midi" : "journée" }
         "#{day_name(rank)} #{names.join(' et ')}"
       end
-      "#{moments.join(', ').upcase_first}.\nCompris : pauses café-thé, écran, vidéoprojecteur, flipchart et WiFi."
+      "#{moments.join(', ').upcase_first}.\nCompris : écran, vidéoprojecteur, flipchart, WiFi ; café, thé et tisanes en libre-service."
     end
 
     def arrival_afternoon?(rank) = rank.zero? && @selection.overnight?

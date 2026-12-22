@@ -60,7 +60,7 @@ RSpec.describe "Devis des mises au vert", type: :request do
     expect(text).to include(
       "MV-2026-001", "Les 4 Sources, fondation privée", "BE 0508.977.707", "Fonds d'Ahinvaux 1", "Pépinière & <Co>", "Camille Dubois",
       "22 décembre 2026", "21 janvier 2027", "Du mercredi 10 mars 2027 au jeudi 11 mars 2027", "La Hulotte", "14 personnes", "TVA 0 %",
-      "fin d'après-midi et soirée", "Acompte", "Annulation", "Bon pour accord"
+      "fin d'après-midi et soirée", "tisanes en libre-service", "Acompte", "Annulation", "Bon pour accord"
     )
     expect(text).not_to match(/\b(tu|ton|ta|tes)\b/i)
   end

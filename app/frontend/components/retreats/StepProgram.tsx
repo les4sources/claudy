@@ -154,7 +154,7 @@ function Work({ catalog, choices, update }: Part) {
         })}
       </div>
       <Notes>
-        <li><Glyph name="cup" /><span><b>Pauses café-thé comprises</b> pendant toute la mise au vert</span></li>
+        <li><Glyph name="cup" /><span><b>Café, thé et tisanes en libre-service</b>, avec le matériel pour les préparer</span></li>
         <li><Glyph name="screen" /><span><b>À votre disposition :</b> écran, vidéoprojecteur, flipchart et connexion WiFi</span></li>
       </Notes>
       {formula.nights > 0 && (

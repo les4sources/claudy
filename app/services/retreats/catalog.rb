@@ -11,7 +11,7 @@ module Retreats
 
     FORMULAS = [
       Formula.new(id: "jour", title: "La journée au vert", group: "jusqu’à 16 personnes", nights: 0,
-                  detail: "Une journée de 8h à 18h, salle privative, pauses café-thé. Sans nuitée.",
+                  detail: "Une journée de 8h à 18h, salle privative, café, thé et tisanes en libre-service. Sans nuitée.",
                   hours: "Accueil à 8h, fin de journée à 18h.", starts: "08:00", ends: "18:00",
                   min: 1, max: MAX_PEOPLE, capacity: "Jusqu’à 16 personnes en journée."),
       Formula.new(id: "r24", title: "Le 24h résidentiel", group: "6 à 16 personnes", nights: 1,
