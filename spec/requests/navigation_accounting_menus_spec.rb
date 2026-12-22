@@ -99,8 +99,15 @@ RSpec.describe "Menus de la sous-navigation Comptabilité", type: :request do
 
     def ecrans_de_comptabilite
       Finance.constants.map { |c| Finance.const_get(c) }
-             .select { |k| k.is_a?(Class) && k < Finance::AccountingBaseController }
+             .select { |k| k.is_a?(Class) && (k < Finance::AccountingBaseController || comptabilite_react?(k)) }
              .map(&:controller_path)
+    end
+
+    # Les écrans React de la Comptabilité (2026-12-22) héritent
+    # d'`InertiaController`, pas du socle Comptabilité : c'est leur section
+    # d'accès qui les range ici.
+    def comptabilite_react?(klass)
+      klass < InertiaController && klass.access_sections["*"] == :accounting
     end
 
     it "donne une entrée de barre à chaque écran de comptabilité" do

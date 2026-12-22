@@ -63,6 +63,7 @@ module AccountingNavHelper
       ]],
       ["États", "etats", [
         ["Grand livre", finance_ledger_path, %w[finance/ledger]],
+        ["Opérations diverses", finance_manual_entries_path, %w[finance/manual_entries]],
         ["Balance", finance_trial_balance_path, %w[finance/trial_balance]],
         ["Balance tiers", finance_third_party_balance_path, %w[finance/third_party_balance]],
         ["Analytique", finance_analytic_balance_path, %w[finance/analytic_balance]],
@@ -114,6 +115,7 @@ module AccountingNavHelper
       ]],
       ["Livres", "v2-livres", [
         ["Grand livre", finance_ledger_path, %w[finance/ledger]],
+        ["Opérations diverses", finance_manual_entries_path, %w[finance/manual_entries]],
         ["Balance", finance_trial_balance_path, %w[finance/trial_balance]],
         ["Balance tiers", finance_third_party_balance_path, %w[finance/third_party_balance]],
         ["Analytique", finance_analytic_balance_path, %w[finance/analytic_balance]],
@@ -198,6 +200,7 @@ module AccountingNavHelper
     "Charges fixes" => "Les dépenses qui reviennent, pour prévoir",
     "Tiers" => "Fournisseurs, clients et prêteurs",
     "Ventes" => "Les factures émises et leur paiement",
+    "Opérations diverses" => "Les écritures tapées à la main : régularisations, extournes",
     "Notes de frais" => "Rembourser ce qu'une personne a avancé",
     "Porteurs" => "Rémunérer les porteurs d'activité",
     "Dépôt-vente" => "Régler les artisans",

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_17_180000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_22_090000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "citext"
   enable_extension "pg_catalog.plpgsql"
@@ -1745,6 +1745,20 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_17_180000) do
     t.index ["status", "received_at"], name: "index_mail_messages_on_status_and_received_at"
   end
 
+  create_table "manual_entries", force: :cascade do |t|
+    t.datetime "created_at", null: false
+    t.date "entry_date", null: false
+    t.bigint "extourne_of_id"
+    t.string "label", null: false
+    t.bigint "legal_entity_id", null: false
+    t.text "reason", null: false
+    t.datetime "updated_at", null: false
+    t.bigint "user_id"
+    t.index ["extourne_of_id"], name: "index_manual_entries_on_extourne_of_id", unique: true, where: "(extourne_of_id IS NOT NULL)"
+    t.index ["legal_entity_id"], name: "index_manual_entries_on_legal_entity_id"
+    t.index ["user_id"], name: "index_manual_entries_on_user_id"
+  end
+
   create_table "map_base_layers", force: :cascade do |t|
     t.jsonb "bounds", default: {}, null: false
     t.date "captured_on"
@@ -3211,6 +3225,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_17_180000) do
   add_foreign_key "mail_attachments", "purchase_invoices"
   add_foreign_key "mail_messages", "mail_accounts"
   add_foreign_key "mail_messages", "users", column: "handled_by_id"
+  add_foreign_key "manual_entries", "journal_entries", column: "extourne_of_id"
+  add_foreign_key "manual_entries", "legal_entities"
+  add_foreign_key "manual_entries", "users"
   add_foreign_key "map_comments", "map_comments", column: "parent_id"
   add_foreign_key "map_comments", "map_features"
   add_foreign_key "map_comments", "users", column: "author_id"

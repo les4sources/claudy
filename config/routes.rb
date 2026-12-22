@@ -376,6 +376,15 @@ Rails.application.routes.draw do
     get "budget", to: "budgets#show", as: :budget
     patch "budget", to: "budgets#update"
     get "ledger", to: "ledger#index"
+    # Les opérations diverses tapées à la main (Michael, 2026-12-22) :
+    # régularisations, extournes, reclassements. Une OD passée ne se modifie
+    # pas : elle s'extourne au 1er jour de l'exercice suivant ou se contre-passe.
+    resources :manual_entries, path: "operations-diverses", only: %i[index new create show] do
+      member do
+        post :extourne
+        post :reverse, path: "contre-passer"
+      end
+    end
     # Les comptes annuels au schéma BNB (2026-10-20) : bilan, compte de
     # résultats et affectation d'un exercice, en regard du précédent.
     get "annual_accounts", to: "annual_accounts#show", as: :annual_accounts

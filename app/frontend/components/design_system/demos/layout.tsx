@@ -63,6 +63,21 @@ export function Header() {
       <Specimen title="Minimal" note="Un titre et, si elle aide, une phrase. C’est la forme de la plupart des listes : la fenêtre, éteinte, est le logo." code={'<PageHeader title="Clients" phrase="…" />'} plain>
         <PageHeader title="Clients" phrase="312 clients, dont 4 nouveaux ce mois-ci." />
       </Specimen>
+      <Specimen
+        title="Outil (dense)"
+        note="Pour les écrans où l’on travaille en série, comme la Comptabilité › Livres : pas de fenêtre, titre plus petit, étiquettes sur la ligne du titre, phrase en texte courant, actions à droite. Ni surtitre ni « ça attend »."
+        code={'<PageHeader dense crumbs={…} title="Assurance payée d’avance" tags={<Status … />} phrase="Opérations diverses 2026/3 du 31 décembre 2026" actions={…} />'}
+        plain
+      >
+        <PageHeader
+          dense
+          crumbs={[{ label: 'Opérations diverses', href: '#' }, { label: 'Opérations diverses 2026/3' }]}
+          title="Assurance incendie payée d’avance"
+          tags={<Status kind="ok" label="Extournée" />}
+          phrase="Opérations diverses 2026/3 du 31 décembre 2026 · Fondation Les 4 Sources"
+          actions={<Button icon="undo">Contre-passer</Button>}
+        />
+      </Specimen>
       <Specimen title="Avec des pastilles de vue" note="Le choix de vue (Segmented) se met dans les actions, à droite du titre." plain>
         <PageHeader
           over="Cuisine"
