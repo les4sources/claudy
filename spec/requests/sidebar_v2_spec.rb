@@ -25,14 +25,20 @@ RSpec.describe "Barre latérale de la nouvelle interface", type: :request do
     page.at_css("#subnav-#{section} a[aria-current='page']")&.text&.strip
   end
 
-  it "suit l'ordre voulu et n'a plus la carte ni le tableau de bord" do
+  it "suit l'ordre voulu, avec la carte et sans le tableau de bord" do
     get stays_path
 
     expect(sidebar_labels).to eq(
-      ["Aujourd’hui", "Accueil", "Agenda", "Cycles", "Rassemblements", "Projets", "Comptes", "Guide", "Documents",
+      ["Aujourd’hui", "Accueil", "Agenda", "Cycles", "Rassemblements", "Projets", "Comptes", "Carte", "Guide", "Documents",
        "Situation", "Comptabilité", "Activité récente", "Paramètres"]
     )
     expect(page.css(".ui-side .ui-nav-g[aria-label]").map { |group| group["aria-label"] }).to eq(%w[Sourciers Argent])
+  end
+
+  it "allume « Carte » sur la carte du domaine" do
+    get map_path
+
+    expect(page.at_css(".ui-side a[aria-current='page'] .ui-nav-t")&.text).to eq("Carte")
   end
 
   it "montre les onglets d'Accueil sur chacun de ses écrans" do
