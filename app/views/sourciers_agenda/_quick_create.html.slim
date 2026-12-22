@@ -1,0 +1,17 @@
+/ Ajouter un rassemblement ce jour-là : on choisit sa catégorie, ses horaires
+  habituels suivent. `from` : le trimestre affiché, où l'on revient ensuite.
+- menu_id = "quick-create-#{date.iso8601}"
+.ui-ag-add
+  button.ui-ag-add-b(type="button" aria-haspopup="true" aria-expanded="false" aria-label="Ajouter un rassemblement le #{l(date, format: '%-d %B')}" data-controller="dropdown" data-action="click->dropdown#toggle click@window->dropdown#hideOnClickOutside dropdown:open@window->dropdown#hideOnOtherOpen keydown.esc@window->dropdown#hide" data-dropdown-toggle-value=menu_id)
+    = ui_icon(:plus, size: 16)
+  .ui-ag-add-m.hidden(id=menu_id)
+    p = l(date, format: "%A %-d %B").capitalize
+    - GatheringCategory::KINDS.each do |kind, nature|
+      - categories = @gathering_categories.select { |category| category.kind == kind }
+      - next if categories.empty?
+      p.ui-ag-add-k = nature[:plural]
+      - categories.each do |category|
+        = button_to quick_create_gatherings_path(category_id: category.id, date: date.iso8601, from: from.iso8601), method: :post, form_class: "ui-ag-add-f" do
+          i(style=category_ribbon_color(category))
+          span = category.name
+          small = category.default_start_time ? category.default_start_time.strftime("%H:%M").sub(":00", "h").sub(":", "h") : "à préciser"

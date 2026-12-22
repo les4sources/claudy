@@ -17,6 +17,11 @@ module AgendaHelper
     end
   end
 
+  # « Airbnb », « Booking.com » : d'où vient la réservation (nil = de chez nous).
+  def agenda_platform_label(ribbon)
+    StayDecorator::PLATFORM_STYLES.dig(ribbon.platform, :label)
+  end
+
   # « du 24 au 27 octobre », « le 24 octobre » : la fin de l'intitulé lu d'une
   # bande de séjour.
   def agenda_stay_dates(stay)

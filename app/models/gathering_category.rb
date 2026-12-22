@@ -9,6 +9,7 @@
 #  default_duration_minutes :integer
 #  default_start_time       :time
 #  deleted_at               :datetime
+#  kind                     :string           default("gathering"), not null
 #  name                     :string           not null
 #  notes_enabled            :boolean          default(TRUE), not null
 #  report_enabled           :boolean          default(TRUE), not null
@@ -48,6 +49,19 @@ class GatheringCategory < ApplicationRecord
     }
   }.freeze
 
+  # La nature de ce que la catégorie met à l'agenda (Michael, 2026-12-22) : on y
+  # note aussi des choses qui ne sont pas des rassemblements. Elle décide de
+  # l'affichage (`Agenda::GatheringQuarter`) et de ce qui compte comme
+  # « prochain moment » (`Gathering.meetings`).
+  KINDS = {
+    "gathering" => { label: "Rassemblement", plural: "Rassemblements",
+                     hint: "Réunion, chantier, souper : on s'y retrouve. En couleur pleine dans l'agenda." },
+    "absence" => { label: "Absence ou garde", plural: "Absences et gardes",
+                   hint: "Vacances d'une famille, tour de garde : qui est là ou pas. En filet pâle." },
+    "holiday" => { label: "Calendrier scolaire", plural: "Calendrier scolaire",
+                   hint: "Congés scolaires, jours fériés : le décor. Teinte la date." }
+  }.freeze
+
   has_many :gatherings, dependent: :nullify
 
   has_paper_trail
@@ -58,7 +72,11 @@ class GatheringCategory < ApplicationRecord
             numericality: { greater_than: 0 },
             allow_nil: true
 
+  validates :kind, inclusion: { in: KINDS.keys }
+
   scope :ordered, -> { order(:name) }
+
+  def kind_label = KINDS.fetch(kind)[:label]
 
   def variable_time?
     default_start_time.nil?

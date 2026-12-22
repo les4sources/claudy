@@ -50,15 +50,13 @@ RSpec.describe "Nouvelle interface et écran Aujourd'hui", type: :request do
       expect(user.reload.new_interface).to be(false)
     end
 
-    it "arrive déjà repliée quand le navigateur l'a choisi, avec une infobulle par entrée" do
+    it "montre la barre latérale en icônes, sans bouton pour la déplier, avec une infobulle par entrée" do
       user.update!(new_interface: true)
-      cookies[:ui_side] = "collapsed"
 
       get "/aujourdhui"
 
-      expect(response.body).to match(/<body[^>]*class="[^"]*ui-side-collapsed/)
       expect(response.body).to include('data-tip="Aujourd’hui"')
-      expect(response.body).to include('data-tip="Déplier la barre"')
+      expect(response.body).not_to include("ui-side-toggle")
     end
 
     it "marque l'écran courant dans la barre latérale" do
@@ -71,6 +69,22 @@ RSpec.describe "Nouvelle interface et écran Aujourd'hui", type: :request do
   end
 
   describe "Aujourd'hui" do
+    it "ne compte ni arrivée ni départ pour un client interne, mais garde sa ligne" do
+      user.update!(new_interface: true)
+      staying = stay_with_room(name: "Tranches de Vie", arrival: today, departure: today + 1)
+      leaving = stay_with_room(name: "Atelier interne", arrival: today - 1, departure: today)
+      [staying, leaving].each { |stay| stay.customer.update!(internal: true) }
+
+      get "/aujourdhui"
+
+      page = Nokogiri::HTML(response.body)
+      expect(page.css(".ui-mo-v").first(2).map(&:text)).to eq(%w[0 0])
+      expect(page.text).to include("Journée calme")
+      row = page.css(".ui-row").find { |node| node.text.include?("Tranches de Vie") }
+      expect(row.at_css(".ui-time").text).to include("Sur place")
+      expect(page.text).not_to include("Atelier interne")
+    end
+
     it "dit la journée : arrivées, départs, couverts du soir, sans aucun montant" do
       arriving = stay_with_room(name: "Les Scouts de Namur", arrival: today, departure: today + 2, adults: 24)
       stay_with_room(name: "Atelier Céramique", arrival: today - 2, departure: today, adults: 12)
@@ -81,7 +95,7 @@ RSpec.describe "Nouvelle interface et écran Aujourd'hui", type: :request do
 
       expect(response).to have_http_status(:ok)
       body = response.body
-      expect(body).to include("Bonjour Malau.")
+      expect(body).to include("Bonjour, Malau.")
       expect(body).to include('<mark class="ui-hl">24 couverts</mark>')
       expect(body).to include("La cuisine n’a pas encore répondu pour Les Scouts de Namur.")
       expect(body).to include("Les Scouts de Namur")

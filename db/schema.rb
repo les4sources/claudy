@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_22_140000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_22_170000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "citext"
   enable_extension "pg_catalog.plpgsql"
@@ -851,6 +851,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_140000) do
     t.citext "email"
     t.string "first_name"
     t.bigint "human_id"
+    t.boolean "internal", default: false, null: false
     t.string "language", default: "fr", null: false
     t.string "last_name"
     t.boolean "marketing_consent", default: false, null: false
@@ -1256,6 +1257,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_140000) do
     t.integer "default_duration_minutes"
     t.time "default_start_time"
     t.datetime "deleted_at"
+    t.string "kind", default: "gathering", null: false
     t.string "name", null: false
     t.boolean "notes_enabled", default: true, null: false
     t.boolean "report_enabled", default: true, null: false

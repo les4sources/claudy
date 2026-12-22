@@ -33,7 +33,9 @@ div id="stay-details-#{@stay.id}" class="ui-sd"
            pleine /stays/:id, où il n'y a rien à fermer.
         button.ui-ibtn.ui-sd-close(type="button" data-action="stay-details#close" aria-label="Fermer")
           = ui_icon(:x, size: 20)
-    h2.ui-sd-title = @stay.display_name
+    h2.ui-sd-title
+      = @stay.display_name
+      = @stay.platform_badge
     p.ui-sd-when
       = [@stay.arrival_date && @stay.departure_date ? "#{l(@stay.arrival_date, format: '%A %-d').capitalize} → #{l(@stay.departure_date, format: '%A %-d %B')}" : nil, (@stay.nights_count.to_i.positive? ? "#{@stay.nights_count} nuit#{'s' if @stay.nights_count > 1}" : nil), (headcount.positive? ? "#{headcount} personne#{'s' if headcount > 1}" : nil)].compact.join(" · ")
 
@@ -58,7 +60,7 @@ div id="stay-details-#{@stay.id}" class="ui-sd"
               - if sub && index == current
                 small = " · #{sub}"
 
-    - badges = safe_join([@stay.platform_badge, @stay.referral_badge, @stay.referral_commission_tag, @stay.invoice_badge].compact_blank, " ")
+    - badges = safe_join([@stay.referral_badge, @stay.referral_commission_tag, @stay.invoice_badge].compact_blank, " ")
     - if badges.present?
       .ui-sd-badges = badges
 
@@ -132,11 +134,21 @@ div id="stay-details-#{@stay.id}" class="ui-sd"
     .ui-sd-legacy = render "stays/extras_panel"
 
     = render "stays/v2/internal_note"
+    = render "stays/v2/public_note"
 
     section.ui-sd-sec(aria-labelledby="stay-#{@stay.id}-billing")
       .ui-sd-sec-h
         h3.ui-h3 id="stay-#{@stay.id}-billing" Facturation
       .ui-sd-legacy.ui-sd-billing = render "stays/accounting_panel"
+      details.ui-sd-fold
+        summary Réassigner le client…
+        .ui-sd-legacy = render "stays/reassign_form"
+
+    /  Ce qui ne sert qu'aux statistiques, à part de la facturation (Michael
+       2026-12-22).
+    section.ui-sd-sec(aria-labelledby="stay-#{@stay.id}-reporting")
+      .ui-sd-sec-h
+        h3.ui-h3 id="stay-#{@stay.id}-reporting" Reporting
       .ui-sd-field
         label.ui-sd-label for="stay_#{@stay.id}_category" Type de groupe
         = turbo_frame_tag "stay_#{@stay.id}_category" do
@@ -144,9 +156,6 @@ div id="stay-details-#{@stay.id}" class="ui-sd"
             .relative(data-controller="searchable-select" data-searchable-select-clearable-value="true" data-searchable-select-placeholder-value="Choisir un type…")
               = select_tag "stay[category]", options_for_select(Stay::CATEGORIES.map(&:reverse), @stay.category), include_blank: "— Aucune —", id: "stay_#{@stay.id}_category", class: "block w-full rounded-md border-gray-300 text-sm py-1.5", data: { searchable_select_target: "select" }
               = render "shared/searchable_select_search", label: "Type de groupe"
-      details.ui-sd-fold
-        summary Réassigner le client…
-        .ui-sd-legacy = render "stays/reassign_form"
 
   /  PIED DE PANNEAU : ce que fera l'action principale, le menu des autres,
      l'action principale. Un seul bouton plein, celui qui fait avancer le

@@ -37,7 +37,7 @@ hr.my-6
   .col-span-2.mb-4.space-y-6
     = f.label :gathering_id, "Rassemblement d'origine"
     = f.collection_select :gathering_id,
-                          Gathering.includes(:gathering_category).order(starts_at: :desc).limit(100),
+                          Gathering.meetings.includes(:gathering_category).order(starts_at: :desc).limit(100),
                           :id,
                           ->(g) { "#{g.gathering_category.name} du #{l(g.starts_at.to_date)}" },
                           { include_blank: "— Aucun —" },

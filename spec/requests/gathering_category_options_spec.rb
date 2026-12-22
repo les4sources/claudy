@@ -65,4 +65,12 @@ RSpec.describe "Options d'un type de rassemblement", type: :request do
     expect(inertia.props[:options].values).to all(be(false))
     expect(inertia.props[:urls]["category"]).to eq(edit_gathering_category_path(chantier))
   end
+
+  it "enregistre la nature d'une catégorie" do
+    category = GatheringCategory.create!(name: "Congés", color: "sky")
+
+    patch gathering_category_path(category), params: { gathering_category: { kind: "holiday" } }
+
+    expect(category.reload.kind).to eq("holiday")
+  end
 end

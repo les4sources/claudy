@@ -53,6 +53,9 @@ class Gathering < ApplicationRecord
   scope :upcoming, -> { where("ends_at >= ?", Time.current).order(:starts_at) }
   # Le complément d'upcoming : ce qui est terminé, le plus récent d'abord.
   scope :past, -> { where("ends_at < ?", Time.current).order(starts_at: :desc) }
+  # Les vrais rassemblements, sans les absences ni le calendrier scolaire que
+  # l'agenda porte aussi (`GatheringCategory::KINDS`).
+  scope :meetings, -> { where.not(gathering_category_id: GatheringCategory.unscoped.where.not(kind: "gathering").select(:id)) }
   scope :for_team, ->(team_id) { joins(:gathering_teams).where(gathering_teams: { team_id: team_id }) }
 
   def transversal? = teams.empty?

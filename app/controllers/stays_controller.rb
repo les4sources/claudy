@@ -3,7 +3,7 @@ class StaysController < BaseController
   # sous-navigation Séjours · Coworking · Reporting · Comptabilité, qui remplace
   # l'ancien dropdown de la barre principale.
   before_action :set_home_view
-  before_action :set_stay, only: %i[edit update destroy update_status update_category update_invoice_status update_notes update_accounting_notes approve_change_request refuse_change_request send_confirmation_email pre_confirm create_pre_confirmation refuse create_refusal]
+  before_action :set_stay, only: %i[edit update destroy update_status update_category update_invoice_status update_notes update_public_notes update_accounting_notes approve_change_request refuse_change_request send_confirmation_email pre_confirm create_pre_confirmation refuse create_refusal]
 
   # Index admin des séjours (epic #81) — le séjour devient le point d'entrée
   # unique. Tableau paginé (30/page) orienté GESTION des réservations et
@@ -551,6 +551,14 @@ class StaysController < BaseController
     submitted = params.dig(:stay, :internal_notes).to_s
     @stay.update(internal_notes: Stays::InternalNote.present?(submitted) ? submitted : nil)
     redirect_to stay_path(@stay), notice: "Note enregistrée."
+  end
+
+  # Note POUR LE CLIENT, affichée sur sa page web (Michael, 2026-12-22) : même
+  # mécanique, sa propre frame. N'écrit QUE `public_notes`, n'envoie rien.
+  def update_public_notes
+    submitted = params.dig(:stay, :public_notes).to_s
+    @stay.update(public_notes: Stays::InternalNote.present?(submitted) ? submitted : nil)
+    redirect_to stay_path(@stay), notice: "Note pour le client enregistrée."
   end
 
   # Note COMPTABLE de la section « Comptabilité » de la modale (Michael,

@@ -9,7 +9,8 @@ module Mcp
           "prenom" => :first_name, "nom" => :last_name, "email" => :email, "telephone" => :phone,
           "type" => :customer_type, "organisation" => :organization_name, "tva" => :vat_number, "peppol" => :peppol_id,
           "adresse" => :address_line, "code_postal" => :address_zip, "ville" => :address_city, "pays" => :address_country,
-          "langue" => :language, "accepte_nouvelles" => :marketing_consent, "enquete_satisfaction" => :nps_eligible
+          "langue" => :language, "accepte_nouvelles" => :marketing_consent, "enquete_satisfaction" => :nps_eligible,
+          "interne" => :internal
         }.freeze
 
         tool "modifier_client",
@@ -25,6 +26,7 @@ module Mcp
                  code_postal: { type: "string" }, ville: { type: "string" }, pays: { type: "string" },
                  langue: { type: "string", enum: Customer::LANGUAGES },
                  accepte_nouvelles: { type: "boolean" }, enquete_satisfaction: { type: "boolean" },
+                 interne: { type: "boolean", description: "Client interne : occupe un lieu sans arrivée ni départ à l'accueil." },
                  notes: { type: "string", description: "Remplace les notes du client." }
                },
                required: %w[client]

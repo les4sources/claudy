@@ -1,0 +1,22 @@
+/ NOTE POUR LE CLIENT (Michael 2026-12-22) : celle que sa page web affiche,
+  modifiable ici, à côté de la note interne. Même geste (un clic ouvre la
+  saisie) mais sans le jaune du post-it, réservé à l'équipe, pour ne jamais
+  écrire dans la mauvaise. L'enregistrer n'écrit pas au client.
+- note_html = @stay.public_notes&.body&.to_html
+- derniere = @stay.public_note_last_edit
+= turbo_frame_tag "stay_#{@stay.id}_public_notes" do
+  section.ui-sd-sec(aria-labelledby="stay-#{@stay.id}-public-note")
+    .ui-sd-sec-h
+      h3.ui-h3 id="stay-#{@stay.id}-public-note" Note pour le client
+      - if derniere
+        span.ui-sd-meta = [derniere[:by].presence, l(derniere[:at].to_date, format: "%A %-d %B")].compact.join(" · ")
+    details.ui-sd-note
+      summary
+        - if Stays::InternalNote.present?(note_html)
+          .ui-sd-public.ui-prose == note_html
+        - else
+          .ui-sd-note-empty.is-public Aucune note. Cliquer pour en ajouter une.
+      = form_with url: update_public_notes_stay_path(@stay), method: :patch, class: "ui-sd-note-form" do
+        = rich_text_area_tag "stay[public_notes]", note_html, id: "stay_#{@stay.id}_public_notes", class: "lexxy-content", placeholder: "Ce que le client doit savoir sur son séjour…"
+        = submit_tag "Enregistrer la note", class: "ui-btn ui-btn-s ui-btn-p"
+    p.ui-sd-note-hint Affichée sur sa page web. Aucun email ne part à l’enregistrement.

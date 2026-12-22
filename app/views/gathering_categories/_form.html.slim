@@ -15,6 +15,16 @@
                    class: "md:w-1/2 lg:w-2/3",
                    hint: link_to("Toutes les couleurs Tailwind", "https://tailwindcss.com/docs/background-color", target: "_blank", class: "text-emerald-700 underline")
 
+    fieldset
+      legend.block.text-sm.font-medium.text-gray-700 Nature *
+      .mt-2.grid.grid-cols-1.sm:grid-cols-3.gap-3
+        - GatheringCategory::KINDS.each do |kind, nature|
+          label.flex.items-start.gap-3.rounded-lg.border.border-gray-200.bg-white.px-4.py-3.cursor-pointer.hover:border-emerald-400(class="has-[:checked]:border-emerald-500 has-[:checked]:ring-2 has-[:checked]:ring-emerald-200")
+            = radio_button_tag "gathering_category[kind]", kind, f.object.kind == kind, class: "mt-0.5 h-4 w-4 border-gray-400 text-emerald-600 focus:ring-emerald-500"
+            span
+              span.block.text-sm.font-medium.text-gray-900 = nature[:label]
+              span.mt-0.5.block.text-xs.text-gray-500 = nature[:hint]
+
 hr.my-6
 
 .border-l-8.border-emerald-700.-ml-4.pl-4.md:p-0.md:m-0.md:border-0.grid.grid-cols-1.md:grid-cols-3.md:gap-4

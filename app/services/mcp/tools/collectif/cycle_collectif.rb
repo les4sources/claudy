@@ -41,7 +41,7 @@ module Mcp
         end
 
         def autour
-          prochain = Gathering.upcoming.includes(:gathering_category, :teams).first
+          prochain = Gathering.meetings.upcoming.includes(:gathering_category, :teams).first
           decisions = Decision.recent.limit(4).map { |d| "- #{ligne_decision(d)}" }
           "Prochain rassemblement : #{prochain ? ligne_rassemblement(prochain) : 'aucun'}\n" \
             "Dernières décisions :\n#{decisions.join("\n").presence || '(aucune)'}"

@@ -75,6 +75,9 @@
   --ui-blue-mid: #9db3e6;
   --ui-orange-tint: #ffe6db;
   --ui-orange-ink: #a2431f;
+  /* Les salles, dans l'agenda. */
+  --ui-plum-tint: #f0e2ee;
+  --ui-plum-ink: #7a3f73;
   /* Les quatre familles : de quoi on parle, jamais un état. */
   --ui-stay-tint: #d6e4e2;
   --ui-stay-ink: var(--ui-teal);
@@ -86,7 +89,7 @@
   --ui-money-ink: #6b5437;
   --ui-f-d: 'Averia Serif Libre', Georgia, serif;
   --ui-f-ui: 'Be Vietnam Pro', system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --ui-side-w: 256px;
+  --ui-side-w: 76px;
   --ui-tab-h: 76px;
 }
 
@@ -155,24 +158,21 @@ body.ui-v2-map .ui-main { height: 100dvh; }
 .ui-side {
   position: sticky; top: 0; height: 100dvh; overflow-y: auto; scrollbar-width: thin;
   width: var(--ui-side-w); flex: none; background: var(--ui-teal); color: #fff;
-  display: flex; flex-direction: column; gap: 18px; padding: 18px 12px 12px;
+  display: flex; flex-direction: column; gap: 14px; padding: 16px 10px 12px;
   /* `sticky` crée son propre contexte d'empilement : sans z-index, les
-     infobulles (z 60, à l'intérieur) passaient sous les rubans de l'agenda. */
-  z-index: 30;
+     infobulles (z 60, à l'intérieur) passaient sous les rubans de l’agenda. Au-dessus
+     de l’en-tête collant des jours (`.calendar-weekdays-header`, 40), sous les
+     fenêtres (50 et plus). */
+  z-index: 45;
 }
 /* Avec `body.ui-v2`, sinon l'anneau teal de la page l'emporte : invisible ici. */
 body.ui-v2 :is(.ui-side, .ui-toast) :focus-visible { outline-color: var(--ui-yellow); }
 /* Sur blanc ou jaune, l'anneau redevient teal. */
 body.ui-v2 .ui-side .ui-me-menu :focus-visible { outline-color: var(--ui-teal); }
-.ui-brand { display: flex; align-items: center; gap: 11px; padding: 4px 10px 2px; color: #fff; text-decoration: none; }
-.ui-brand:hover { color: #fff; }
+.ui-brand { display: flex; align-items: center; justify-content: center; padding: 4px 0; }
 .ui-brand-mark { width: 30px; height: auto; flex: none; }
-.ui-brand-t { display: flex; flex-direction: column; line-height: 1; }
-.ui-brand-t b { font-family: var(--ui-f-d); font-weight: 700; font-size: 25px; letter-spacing: -.01em; }
-.ui-brand-t small { font-size: 10.5px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--ui-side-muted); margin-top: 5px; }
 .ui-nav { display: flex; flex-direction: column; gap: 14px; }
 .ui-nav-g { display: flex; flex-direction: column; gap: 1px; }
-.ui-nav-l { font-size: 11.5px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--ui-side-muted); padding: 0 12px; margin: 0 0 5px; }
 .ui-nav a {
   position: relative; display: flex; align-items: center; gap: 12px; min-height: 40px; padding: 0 10px 0 12px;
   border-radius: 10px; color: #e3e8e8; text-decoration: none; font-weight: 500; font-size: 14.5px;
@@ -226,7 +226,7 @@ body.ui-v2 .ui-side .ui-me-menu :focus-visible { outline-color: var(--ui-teal); 
    soulignée de jaune (au lieu des pastilles teal de l'ancienne barre). */
 .ui-subnavs nav { background: var(--ui-paper) !important; border-color: var(--ui-line) !important; }
 .ui-subnavs nav > div { max-width: 1280px; padding-left: 28px; padding-right: 28px; }
-.ui-subnavs nav > div > div { min-width: 0; }
+.ui-subnavs nav > div > div { min-width: 0; overflow: visible; } /* sinon le menu « Plus » est coupé */
 /* Une seule ligne, jamais de barre de défilement : ce qui ne tient pas passe
    dans « Plus ▾ » (`ui_subnav_controller.js`, Michael 2026-10-24). */
 .ui-subnav-list { flex: 1 1 0; min-width: 0; flex-wrap: nowrap !important; gap: 2px !important; }
@@ -263,6 +263,20 @@ body.ui-v2 .ui-side .ui-me-menu :focus-visible { outline-color: var(--ui-teal); 
 .ui-subnav-menu a:hover { background: var(--ui-surface); color: var(--ui-ink); }
 .ui-subnav-menu a[aria-current="page"] { background: var(--ui-yellow-tint); font-weight: 700; }
 .ui-subnav-menu p { margin: 8px 12px 2px; font-size: 11.5px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--ui-ink3); }
+
+/* Second niveau (Michael, 2026-12-22) : une barre SOUS une autre (Reporting,
+   Cuisine…) ne reprend pas le trait jaune. Plus basse et plus petite, l'entrée
+   active y est une pastille. */
+.ui-subnavs nav + nav > div { padding-top: 6px; padding-bottom: 6px; }
+.ui-subnavs nav + nav .ui-subnav-list > li > :is(a, button) {
+  min-height: 32px; padding: 0 12px; border-bottom: 0; border-radius: 999px !important;
+  font-size: 13px; font-weight: 500 !important; color: var(--ui-ink3) !important;
+}
+.ui-subnavs nav + nav .ui-subnav-list > li > :is(a, button):is(:hover, [aria-expanded="true"]) { background: var(--ui-line-soft) !important; color: var(--ui-ink) !important; }
+.ui-subnavs nav + nav .ui-subnav-list > li > :is(a, button).bg-teal-100 { background: var(--ui-teal) !important; color: #fff !important; font-weight: 600 !important; }
+@media (max-width: 640px) {
+  .ui-subnavs nav + nav .ui-subnav-list > li > :is(a, button) { min-height: 40px; }
+}
 
 /* Téléphone : barre du haut et onglets, cachés au-delà */
 .ui-mtop, .ui-tabbar { display: none; }
@@ -433,20 +447,24 @@ a.ui-row-t { margin-block: -4px; padding-block: 4px; }
 .ui-v2 .ui-page :is(.focus\:ring-indigo-500, .focus\:ring-blue-500):focus { --tw-ring-color: var(--ui-teal); }
 
 
-/* --- Barre repliée en icônes (Michael 2026-10-24) -------------------------------
-   Choix de chacun, sur tous les écrans de bureau et de tablette. Les libellés
-   restent lus par les lecteurs d'écran (masqués visuellement, pas retirés). */
-.ui-side-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.ui-side-head .ui-brand { flex: 1; min-width: 0; }
-/* Un contrôle, pas une rubrique : bouton-icône encadré, plus discret que les
-   liens et sans leur forme de ligne. */
-.ui-side-toggle {
-  display: inline-flex; align-items: center; justify-content: center; flex: none; width: 40px; height: 40px; padding: 0;
-  border: 1.5px solid rgba(255, 255, 255, .24); border-radius: 12px; background: none; color: var(--ui-side-muted); cursor: pointer;
+/* --- Barre en icônes (Michael 2026-12-22 : toujours repliée, sans bouton) ------
+   Les libellés restent lus par les lecteurs d'écran (masqués visuellement, pas
+   retirés) ; une infobulle les dit au survol et au focus. */
+.ui-side .ui-nav { gap: 8px; }
+.ui-side .ui-nav-g + .ui-nav-g { border-top: 1px solid rgba(255, 255, 255, .14); padding-top: 8px; }
+.ui-side :is(.ui-nav-t, .ui-me-t) {
+  position: absolute; width: 1px; height: 1px; padding: 0; border: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
 }
-.ui-side-toggle:hover { background: rgba(255, 255, 255, .1); border-color: rgba(255, 255, 255, .45); color: #fff; }
-.ui-side-toggle .ui-ico-fold { display: inline-flex; }
-.ui-side-toggle .ui-ico-unfold { display: none; }
+.ui-side .ui-nav a { justify-content: center; gap: 0; min-height: 42px; padding: 0; }
+.ui-side .ui-nav a .ui-cnt {
+  position: absolute; top: 3px; left: 50%; margin: 0 0 0 6px; min-width: 18px; height: 18px;
+  padding: 0 5px; font-size: 11px; border: 2px solid var(--ui-teal);
+}
+.ui-side .ui-nav a[aria-current="page"] .ui-cnt { border-color: #fff; }
+.ui-side .ui-me > summary { justify-content: center; padding: 10px 0 2px; }
+/* Le menu du compte sort de la barre : en fixe, la barre qui défile ne le
+   coupe plus. */
+.ui-side .ui-me-menu { position: fixed; left: calc(var(--ui-side-w) + 8px); right: auto; bottom: 12px; width: 260px; }
 
 .ui-tip {
   position: fixed; z-index: 60; transform: translateY(-50%); pointer-events: none;
@@ -459,33 +477,6 @@ a.ui-row-t { margin-block: -4px; padding-block: 4px; }
 }
 .ui-tip[hidden] { display: none; }
 
-@media (min-width: 761px) {
-  body.ui-side-collapsed { --ui-side-w: 76px; }
-  .ui-side-collapsed .ui-side { padding: 16px 10px 12px; gap: 14px; }
-  .ui-side-collapsed .ui-brand { justify-content: center; padding: 4px 0; }
-  .ui-side-collapsed .ui-brand-t, .ui-side-collapsed .ui-nav-l { display: none; }
-  .ui-side-collapsed .ui-nav { gap: 8px; }
-  .ui-side-collapsed .ui-nav-g + .ui-nav-g { border-top: 1px solid rgba(255, 255, 255, .14); padding-top: 8px; }
-  .ui-side-collapsed .ui-nav-t {
-    position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap;
-  }
-  .ui-side-collapsed .ui-side-head { flex-direction: column; gap: 12px; }
-  .ui-side-collapsed .ui-nav a {
-    flex-direction: row; justify-content: center; gap: 0; min-height: 42px; padding: 0;
-  }
-  .ui-side-collapsed .ui-nav a .ui-cnt {
-    position: absolute; top: 3px; left: 50%; margin: 0 0 0 6px; min-width: 18px; height: 18px;
-    padding: 0 5px; font-size: 11px; border: 2px solid var(--ui-teal);
-  }
-  .ui-side-collapsed .ui-nav a[aria-current="page"] .ui-cnt { border-color: #fff; }
-  .ui-side-collapsed .ui-side-toggle .ui-ico-fold { display: none; }
-  .ui-side-collapsed .ui-side-toggle .ui-ico-unfold { display: inline-flex; }
-  .ui-side-collapsed .ui-me-t { display: none; }
-  .ui-side-collapsed .ui-me > summary { justify-content: center; padding: 10px 0 2px; }
-  /* Le menu du compte sort de la barre : en fixe, la barre qui défile ne le
-     coupe plus. Même chose pour le rail de tablette, plus bas. */
-  .ui-side-collapsed .ui-me-menu { position: fixed; left: calc(var(--ui-side-w) + 8px); right: auto; bottom: 12px; width: 260px; }
-}
 
 /* --- Projets, façon Basecamp (Michael 2026-10-24) ------------------------------
    Page Projets : des cartes par pôle ; page d'un projet : ses groupes d'actions
@@ -599,6 +590,9 @@ body.ui-v2 .ui-seg-i[aria-current="page"]:focus-visible { outline-color: var(--u
 .ui-todo.is-done .ui-todo-t { color: var(--ui-ink3); text-decoration: line-through; text-decoration-color: var(--ui-control); }
 .ui-todo-s { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; font-size: 13px; color: var(--ui-ink2); }
 .ui-todo-who { display: inline-flex; align-items: center; gap: 7px; }
+.ui-todo-nobody { color: var(--ui-ink3); text-decoration: none; }
+.ui-todo-nobody i { display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; border-radius: 50%; border: 1.5px dashed var(--ui-control); }
+.ui-todo-nobody:hover { color: var(--ui-ink); text-decoration: underline; text-underline-offset: 3px; }
 .ui-addtodo {
   display: inline-flex; align-items: center; gap: 8px; min-height: 44px; margin: 2px 0 2px 8px; padding: 0 10px;
   border-radius: 10px; color: var(--ui-ink2); font-weight: 600; font-size: 14px; text-decoration: none;
@@ -661,12 +655,25 @@ body.ui-v2 .ui-seg-i[aria-current="page"]:focus-visible { outline-color: var(--u
    Le mois en semaines ; chaque semaine = sept colonnes de fond, l'en-tête des
    jours, puis une grille de QUATORZE demi-journées où chaque bande prend sa
    place (`grid-column` / `grid-row` posés par la vue). Statut = forme :
-   plein (confirmé), hachuré bleu (pré-confirmé), pointillé (en attente). */
+   plein (confirmé), hachuré (pré-confirmé), pointillé (en attente). */
 .ui-ag-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 20px; margin-bottom: 14px; }
-.ui-ag-month { display: flex; align-items: center; gap: 10px; }
-.ui-ag-title { font-family: var(--ui-f-d); font-weight: 700; font-size: 28px; line-height: 1.1; color: var(--ui-ink); min-width: 7.6em; text-align: center; }
-.ui-ag-jump { gap: 2px; }
-.ui-ag-jump .ui-seg-i { min-height: 34px; padding: 0 11px; font-size: 13.5px; white-space: nowrap; }
+.ui-ag-title { font-family: var(--ui-f-d); font-weight: 700; font-size: 28px; line-height: 1.1; color: var(--ui-ink); }
+/* Activités réservées : une carte par activité, son porteur à droite du titre. */
+.ui-xb { margin-top: 20px; }
+.ui-xb-wait { margin-top: 10px; }
+.ui-xb-by { display: inline-flex; align-items: center; gap: 8px; flex: none; font-size: var(--ui-t-small); color: var(--ui-ink3); }
+.ui-xb-date { width: 96px; }
+/* Téléphone : le statut et les gestes passent sous le nom du client. */
+@media (max-width: 640px) {
+  .ui-xb .ui-xb-date { width: 64px; }
+  .ui-xb .ui-row { row-gap: 8px; }
+  .ui-xb .ui-row-m { flex: 1 1 calc(100% - 90px); }
+  .ui-xb .ui-row > :is(.ui-st, .ui-row-act) { margin-left: 78px; }
+}
+
+/* 36 px en tout, la hauteur d'un petit bouton (`.ui-btn-s`). */
+.ui-ag-jump { gap: 2px; padding: 2px; }
+.ui-ag-jump .ui-seg-i { min-height: 29px; padding: 0 11px; font-size: 13.5px; white-space: nowrap; }
 .ui-ag-filters { display: flex; flex-wrap: wrap; gap: 8px; }
 .ui-chip {
   display: inline-flex; align-items: center; gap: 7px; min-height: 40px; padding: 0 16px; border-radius: 999px;
@@ -674,15 +681,13 @@ body.ui-v2 .ui-seg-i[aria-current="page"]:focus-visible { outline-color: var(--u
 }
 .ui-chip:hover { background: var(--ui-surface); }
 .ui-chip[aria-pressed="true"] { background: var(--ui-teal); border-color: var(--ui-teal); color: #fff; }
-.ui-ag-legend { display: flex; flex-wrap: wrap; gap: 8px 18px; font-size: 13px; font-weight: 600; color: var(--ui-ink2); }
-.ui-ag-legend li { display: flex; align-items: center; gap: 7px; }
-.ui-rib-swatch { display: inline-block; width: 26px; height: 12px; border-radius: 4px; border: 1.5px solid transparent; }
 
 .ui-ag-grid { display: flex; flex-direction: column; gap: 14px; }
 .ui-ag-week { position: relative; background: #fff; border: 1.5px solid var(--ui-line); border-radius: 16px; overflow: hidden; }
 .ui-ag-week.hidden { display: none; }
 /* Le bouton qui déplie les semaines passées du mois en cours (2026-11-29). */
 .ui-ag-past { display: flex; justify-content: center; }
+.ui-ag-past .ui-btn { opacity: .85; }
 .ui-ag-cols { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); pointer-events: none; }
 .ui-ag-cols i { border-left: 1.5px solid var(--ui-line-soft); }
 .ui-ag-cols i:first-child { border-left: 0; }
@@ -750,15 +755,32 @@ a.ui-postit:hover, .ui-postit:has(a:hover) { box-shadow: 0 1px 1px rgba(24, 47, 
 .ui-rib.is-tiny .ui-rib-t small { display: none; }
 .ui-rib-t b { font-size: 13.5px; font-weight: 700; }
 .ui-rib-t small { font-size: 12px; font-weight: 500; opacity: .92; }
+/* Venu d'Airbnb ou de Booking.com (Michael 2026-12-22) : le logo dans une
+   pastille blanche, lisible sur toutes les couleurs, au bout de la bande. */
+.ui-rib-ota {
+  display: inline-flex; align-items: center; justify-content: center; flex: none; width: 24px; height: 24px; margin-left: auto;
+  border-radius: 50%; background: #fff; box-shadow: 0 0 0 1px rgba(24, 47, 50, .12);
+}
+.ui-rib-ota svg { width: 15px; height: 15px; margin: 0; fill: currentColor; }
+.ui-rib-ota.is-airbnb { color: #ff385c; }
+.ui-rib-ota.is-bookingdotcom { color: #003b95; }
+.ui-rib.is-tiny .ui-rib-ota { display: none; }
 .ui-rib.is-short { padding: 0 7px; }
 .ui-rib.is-short .ui-ico { display: none; }
 .ui-rib.is-cl { margin-left: 0; border-top-left-radius: 0; border-bottom-left-radius: 0; border-left-width: 0; }
 .ui-rib.is-cr { margin-right: 0; border-top-right-radius: 0; border-bottom-right-radius: 0; border-right-width: 0; }
 a.ui-rib:hover { box-shadow: 0 6px 16px -8px rgba(24, 47, 50, .55); color: inherit; }
-.ui-rib-ok { background: var(--ui-teal); border-color: var(--ui-teal); color: #fff; }
+/* La couleur dit le lieu (Michael 2026-12-22) : hébergements, Tiny house,
+   cuisine, salles. La forme dit le statut, dans la couleur du lieu : plein,
+   hachuré, pointillé. */
+.ui-rib { --rib: var(--ui-teal); --rib-tint: var(--ui-stay-tint); }
+.ui-rib-k-tiny { --rib: var(--ui-blue-ink); --rib-tint: var(--ui-blue-tint); }
+.ui-rib-k-kitchen { --rib: var(--ui-orange-ink); --rib-tint: var(--ui-orange-tint); }
+.ui-rib-k-room { --rib: var(--ui-plum-ink); --rib-tint: var(--ui-plum-tint); }
+.ui-rib-ok { background: var(--rib); border-color: var(--rib); color: #fff; }
 a.ui-rib-ok:hover { color: #fff; }
-.ui-rib-pre { background: repeating-linear-gradient(135deg, var(--ui-blue-tint) 0 6px, #f5f8ff 6px 12px); border-color: #8ea8de; }
-.ui-rib-wait { background: #fff; border-style: dashed; border-color: var(--ui-control); }
+.ui-rib-pre { background: repeating-linear-gradient(135deg, var(--rib-tint) 0 6px, #fff 6px 12px); border-color: var(--rib); }
+.ui-rib-wait { background: #fff; border-style: dashed; border-color: var(--rib); }
 .ui-rib-event { background: var(--ui-yellow-tint); border-color: #e2cf7a; }
 .ui-rib-meal { background: var(--ui-orange-tint); border-color: #efb79f; }
 /* Une activité ou des repas confirmés gardent leur teinte (jaune, orange) ;
@@ -766,13 +788,7 @@ a.ui-rib-ok:hover { color: #fff; }
 .ui-rib-ok.ui-rib-k-activity { background: var(--ui-yellow-tint); border-color: #d9c062; color: var(--ui-ink); }
 .ui-rib-ok.ui-rib-k-meal { background: var(--ui-orange-tint); border-color: #efb79f; color: var(--ui-ink); }
 a.ui-rib-ok:is(.ui-rib-k-activity, .ui-rib-k-meal):hover { color: var(--ui-ink); }
-.ui-ag-grid:not([data-agenda-filter="all"]) .ui-rib { opacity: .16; }
-.ui-ag-grid[data-agenda-filter="lodging"] .ui-rib[data-kind="lodging"],
-.ui-ag-grid[data-agenda-filter="room"] .ui-rib[data-kind="room"],
-.ui-ag-grid[data-agenda-filter="activity"] .ui-rib[data-kind="activity"],
-.ui-ag-grid[data-agenda-filter="meal"] .ui-rib[data-kind="meal"] { opacity: 1; }
-.ui-ag-note { margin-top: 12px; max-width: 72ch; font-size: 13px; color: var(--ui-ink3); }
-.ui-ag-merge { margin-top: 4px; }
+.ui-ag-merge { margin-top: 14px; }
 
 /* Le jour choisi dans un tiroir collé au bas de l'écran (Michael 2026-11-12) :
    la grille prend toute la largeur. `position: sticky` le garde à la largeur
@@ -838,7 +854,7 @@ a.ui-rib-ok:is(.ui-rib-k-activity, .ui-rib-k-meal):hover { color: var(--ui-ink);
 /* Téléphone : la semaine en pastilles, puis les jours en lignes. */
 .ui-ag-mob { display: none; }
 .ui-ag-strip-h { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.ui-ag-strip .ui-ag-title { min-width: 0; text-align: left; font-size: 24px; }
+.ui-ag-strip .ui-ag-title { font-size: 24px; }
 .ui-ag-strip-nav { display: flex; gap: 2px; }
 .ui-ag-week-m { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; margin-top: 8px; }
 .ui-ag-wd {
@@ -858,6 +874,87 @@ a.ui-rib-ok:is(.ui-rib-k-activity, .ui-rib-k-meal):hover { color: var(--ui-ink);
 .ui-ag-st { margin-top: 6px; }
 .ui-ag-star { color: var(--ui-yellow); }
 
+/* Agenda des Sourciers (Michael, 2026-12-22) : un planning mural de trois
+   mois, une ligne par jour. Le décor teinte la date, les périodes courent en
+   filet, les moments d'un jour sont pleins. */
+.ui-quarter { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 16px; }
+.ui-qm { min-width: 0; background: #fff; border: 1.5px solid var(--ui-line); border-radius: 16px; }
+.ui-qm-h { padding: 13px 14px 12px; border-bottom: 1.5px solid var(--ui-line-soft); }
+.ui-qm-h h2 { font-family: var(--ui-f-d); font-weight: 700; font-size: 21px; line-height: 1.1; color: var(--ui-ink); }
+.ui-qm-days { padding-bottom: 6px; }
+.ui-qd { position: relative; display: grid; grid-template-columns: 54px auto minmax(0, 1fr); min-height: 29px; scroll-margin-top: 90px; }
+.ui-qd.is-monday { border-top: 1.5px solid var(--ui-line-soft); }
+.ui-qd.is-monday:first-child { border-top: 0; }
+.ui-qd.is-we { background: var(--ui-paper-2); }
+.ui-qd.is-today { background: #fffbe8; }
+/* Le cycle en cours : un trait continu au bord du mois. */
+/* La zone sensible (14 px) déborde le trait (4 px), sinon la souris le rate. */
+.ui-qd-cycle { position: absolute; z-index: 1; left: 0; top: -1.5px; bottom: 0; width: 14px; font-style: normal; }
+.ui-qd-cycle::before { content: ""; position: absolute; inset: 0 auto 0 4px; width: 4px; background: var(--ui-teal); }
+.ui-qd-cycle.is-first::before { top: 5.5px; border-top-left-radius: 4px; border-top-right-radius: 4px; }
+.ui-qd-cycle.is-last::before { bottom: 4px; border-bottom-left-radius: 4px; border-bottom-right-radius: 4px; }
+.ui-qd-cycle .ui-tip { position: absolute; left: 18px; top: 50%; opacity: 0; visibility: hidden; transform: translate(-4px, -50%); transition: opacity .15s, transform .15s; }
+.ui-qd-cycle:hover { z-index: 20; }
+.ui-qd-cycle:hover .ui-tip { opacity: 1; visibility: visible; transform: translate(0, -50%); }
+@media (prefers-reduced-motion: reduce) { .ui-qd-cycle .ui-tip { transition: none; } }
+.ui-qd-d { display: flex; align-items: baseline; gap: 6px; padding: 5px 6px 0 14px; }
+.ui-qd-d span { width: 17px; font-size: 12px; font-weight: 600; color: var(--ui-ink3); }
+.ui-qd-d b { font-size: 13.5px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--ui-ink); }
+.ui-qd.is-off .ui-qd-d { background: var(--ui-blue-tint); }
+.ui-qd.is-today .ui-qd-d b { background: linear-gradient(transparent 55%, var(--ui-yellow) 55%, var(--ui-yellow) 92%, transparent 92%); }
+.ui-qd.is-past :is(.ui-qd-d, .ui-qd-bars, .ui-ql) { opacity: .55; }
+.ui-qd-bars { display: flex; gap: 3px; padding-left: 6px; }
+.ui-qd-bars:empty { padding: 0; }
+.ui-qd-bars i { width: 7px; background: var(--rib); }
+.ui-qd-bars i.is-quiet { background: color-mix(in srgb, var(--rib) 38%, #fff); }
+.ui-qd-bars i.is-none { background: none; }
+.ui-qd-bars i.is-first { margin-top: 5px; border-top-left-radius: 4px; border-top-right-radius: 4px; }
+.ui-qd-bars i.is-last { margin-bottom: 4px; border-bottom-left-radius: 4px; border-bottom-right-radius: 4px; }
+.ui-qd-b { display: flex; flex-wrap: wrap; align-items: center; gap: 3px 5px; min-width: 0; padding: 3px 36px 3px 7px; }
+.ui-ql { display: inline-flex; align-items: baseline; gap: 5px; min-width: 0; max-width: 100%; padding: 3px 8px; border-radius: 7px; font-size: 13px; line-height: 1.25; text-decoration: none; }
+.ui-ql b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; }
+.ui-ql small { flex: none; font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.ui-ql-moment { background: var(--rib); color: #fff; }
+.ui-ql-presence { padding-inline: 2px; color: color-mix(in srgb, var(--rib) 78%, var(--ui-ink)); }
+.ui-ql-backdrop { padding-inline: 2px; color: var(--ui-blue-ink); }
+.ui-ql-backdrop b, .ui-ql-presence b { font-weight: 600; }
+.ui-ql:hover { text-decoration: underline; text-underline-offset: 3px; }
+.ui-ql-moment:hover { color: #fff; }
+.ui-qd .ui-ag-add { position: absolute; right: 5px; top: 1px; }
+.ui-qd .ui-ag-add-b { margin: 0; width: 26px; height: 26px; }
+.ui-only-m { display: none; }
+@media (max-width: 760px) {
+  .ui-only-m { display: inline-flex; }
+  .ui-qd { min-height: 44px; }
+  .ui-qd:is(.is-empty, .is-past):not(.is-today) { display: none; }
+  .ui-qd-d { padding-top: 12px; }
+  .ui-qd-b { padding-block: 6px; padding-right: 8px; }
+  .ui-ql { padding-block: 7px; }
+  .ui-qd .ui-ag-add { display: none; }
+}
+.ui-ag-add { position: relative; align-self: center; margin-left: auto; }
+.ui-ag-add-b {
+  display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; margin: -4px 0; border-radius: 50%;
+  border: 1.5px solid var(--ui-line); background: #fff; color: var(--ui-ink); cursor: pointer;
+}
+.ui-ag-add-b:is(:hover, [aria-expanded="true"]) { background: var(--ui-teal); border-color: var(--ui-teal); color: #fff; }
+@media (hover: hover) {
+  .ui-qd .ui-ag-add-b { opacity: 0; transition: opacity .15s; }
+  .ui-qd:hover .ui-ag-add-b, .ui-qd .ui-ag-add-b:is(:focus-visible, [aria-expanded="true"]) { opacity: 1; }
+}
+.ui-ag-add-m {
+  position: absolute; right: 0; top: calc(100% + 8px); z-index: 30; width: 260px; max-height: 360px; overflow-y: auto; padding: 6px;
+  background: #fff; border: 1.5px solid var(--ui-line); border-radius: 14px; box-shadow: 0 16px 40px -12px rgba(24, 47, 50, .35);
+}
+.ui-ag-add-m.hidden { display: none; }
+.ui-ag-add-m p { padding: 6px 10px 4px; font-size: 12.5px; font-weight: 700; color: var(--ui-ink3); }
+.ui-ag-add-m p.ui-ag-add-k { margin-top: 4px; font-size: 11.5px; font-weight: 600; }
+.ui-ag-add-m button { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 38px; padding: 0 10px; border-radius: 9px; text-align: left; cursor: pointer; }
+.ui-ag-add-m button:hover { background: var(--ui-surface); }
+.ui-ag-add-m i { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--rib); }
+.ui-ag-add-m button span { flex: 1; min-width: 0; font-size: 14px; font-weight: 600; color: var(--ui-ink); }
+.ui-ag-add-m small { flex: none; font-size: 12px; font-weight: 500; color: var(--ui-ink3); }
+
 @media (max-width: 1100px) {
   .ui-ag-drawer-h { flex-wrap: wrap; padding-left: 18px; }
   .ui-ag-day { padding: 9px 7px 7px; gap: 4px; }
@@ -869,17 +966,8 @@ a.ui-rib-ok:is(.ui-rib-k-activity, .ui-rib-k-meal):hover { color: var(--ui-ink);
   .ui-ag-mob .ui-row { flex-wrap: nowrap; }
 }
 
-/* --- Bureau étroit et tablette : la barre devient un rail ---------------------- */
+/* --- Bureau étroit et tablette --------------------------------------------------- */
 @media (max-width: 1100px) and (min-width: 761px) {
-  :root { --ui-side-w: 92px; }
-  .ui-side { padding: 16px 8px; }
-  .ui-brand-t, .ui-nav-l, .ui-me-t { display: none; }
-  .ui-brand { justify-content: center; padding: 4px 0; }
-  .ui-nav a { flex-direction: column; justify-content: center; gap: 4px; min-height: 56px; padding: 6px 2px; font-size: 11px; text-align: center; line-height: 1.15; hyphens: auto; overflow-wrap: anywhere; }
-  .ui-nav a .ui-cnt { position: absolute; top: 4px; left: 50%; margin: 0 0 0 8px; min-width: 18px; height: 18px; font-size: 11px; padding: 0 5px; }
-  .ui-me > summary { justify-content: center; padding: 10px 0 2px; }
-  .ui-me-menu { position: fixed; left: calc(var(--ui-side-w) + 8px); right: auto; bottom: 12px; width: 260px; }
-  .ui-side-head { flex-direction: column; gap: 12px; }
   .ui-page { padding: 28px 28px 60px; }
   .ui-split { grid-template-columns: minmax(0, 1fr); }
 }
@@ -969,6 +1057,8 @@ body.ui-v2 dialog[data-stay-details-target="dialog"]::backdrop { background: rgb
 .ui-sd-close { display: none; }
 dialog .ui-sd-close { display: inline-flex; }
 .ui-sd-title { margin: 6px 0 0; font-family: var(--ui-f-d); font-weight: 700; font-size: 30px; line-height: 1.15; color: var(--ui-ink); }
+.ui-sd-title [role="img"] { margin-left: 10px; vertical-align: -.08em; }
+.ui-sd-title [role="img"] svg { width: 26px; height: 26px; margin: 0; }
 .ui-sd-when { margin: 6px 0 0; font-size: 15.5px; color: var(--ui-ink2); }
 .ui-sd-when::first-letter { text-transform: uppercase; }
 .ui-sd-steps { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 0; margin: 14px 0 0; padding: 0; list-style: none; }
@@ -1002,6 +1092,7 @@ dialog .ui-sd-close { display: inline-flex; }
 
 .ui-sd-sec { padding: 20px 0; border-bottom: 1.5px solid var(--ui-line-soft); }
 .ui-sd-sec-h { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+.ui-sd-sec-h:has(.ui-sd-ok) { align-items: center; }
 .ui-sd-meta { font-size: 13px; color: var(--ui-ink3); }
 .ui-sd-money { margin: 0; }
 .ui-sd-money > div { display: flex; justify-content: space-between; gap: 12px; padding: 3px 0; font-size: 15px; }
@@ -1012,10 +1103,39 @@ dialog .ui-sd-close { display: inline-flex; }
 .ui-sd-gauge i { display: block; height: 100%; border-radius: 999px; background: var(--ui-yellow); }
 .ui-sd-gauge.is-done i { background: var(--ui-green); }
 .ui-sd-payments { display: flex; flex-direction: column; gap: 8px; margin: 0 0 4px; padding: 0; list-style: none; }
-.ui-sd-payments > li { border-color: var(--ui-line) !important; border-radius: 12px !important; padding: 10px 12px !important; }
+.ui-pay { border: 1.5px solid var(--ui-line); border-radius: 14px; background: #fff; }
+.ui-pay-row { display: flex; align-items: center; gap: 12px; padding: 12px 14px; list-style: none; border-radius: 12px; }
+.ui-pay-row::-webkit-details-marker { display: none; }
+summary.ui-pay-row { cursor: pointer; }
+summary.ui-pay-row:hover { background: var(--ui-paper-2); }
+.ui-pay-m { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.ui-pay-m b { font-size: 15px; font-weight: 700; line-height: 1.3; }
+.ui-pay-s { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; font-size: 13.5px; color: var(--ui-ink3); }
+.ui-pay-a { flex: none; font-size: 15.5px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.ui-pay-a.is-off { color: var(--ui-ink3); text-decoration: line-through; }
+.ui-pay-c { color: var(--ui-ink3); transform: rotate(180deg); transition: transform .2s; }
+.ui-pay details[open] .ui-pay-c { transform: none; }
+.ui-pay-edit { padding: 14px; border-top: 1.5px solid var(--ui-line-soft); }
+.ui-pay-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
+.ui-pay-form .ui-label small { font-weight: 500; font-size: inherit; color: var(--ui-ink3); }
+.ui-pay-wide { grid-column: 1 / -1; }
+.ui-pay-form [data-searchable-select-target="wrap"] { margin-top: 0; }
+/* `.ui-input` pose `display: block` : le <select> remplacé doit rester caché. */
+.ui-pay-form select.hidden { display: none; }
+.ui-pay-form [data-searchable-select-target="input"] {
+  min-height: 44px; padding: 8px 12px; border-radius: 12px; border: 1.5px solid var(--ui-control); box-shadow: none;
+  color: var(--ui-ink); font: 500 var(--ui-t-body)/1.3 var(--ui-f-ui);
+}
+.ui-pay-form > .ui-btn { justify-self: start; }
+.ui-pay-more { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 8px; margin: 14px -8px -6px; padding-top: 8px; border-top: 1.5px solid var(--ui-line-soft); }
+.ui-pay-more:empty { display: none; }
+.ui-pay-del, .ui-pay-del:hover { color: var(--ui-red-ink); }
+.ui-pay-del:hover { background: var(--ui-red-tint); }
+.ui-pay-from { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; padding: 0 14px 12px; font-size: 13.5px; color: var(--ui-ink2); }
+@media (prefers-reduced-motion: reduce) { .ui-pay-c { transition: none; } }
 .ui-sd-due { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-top: 10px; font-weight: 700; font-size: 15.5px; }
 .ui-sd-due b { font-size: 18px; font-variant-numeric: tabular-nums; }
-.ui-sd-ok { display: inline-flex; align-items: center; gap: 8px; margin: 10px 0 0; padding: 8px 12px; border-radius: 999px; background: var(--ui-green-tint); color: var(--ui-green-ink); font-weight: 700; font-size: 14px; }
+.ui-sd-ok { display: inline-flex; align-items: center; gap: 6px; margin: 0; padding: 5px 12px 5px 10px; border-radius: 999px; background: var(--ui-green-tint); color: var(--ui-green-ink); font-weight: 700; font-size: 14px; }
 .ui-sd-pay { list-style: none; }
 .ui-sd-pay::-webkit-details-marker { display: none; }
 
@@ -1039,9 +1159,12 @@ dialog .ui-sd-close { display: inline-flex; }
 .ui-sd-note > summary::-webkit-details-marker { display: none; }
 .ui-sd-note .ui-postit { padding: 12px 14px; transform: rotate(-.4deg); }
 .ui-sd-note-empty { padding: 12px 14px; border: 1.5px dashed #e2cf7a; border-radius: 12px; color: var(--ui-warn-ink); font-size: 14px; }
-.ui-sd-note-form { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; margin-top: 12px; }
-.ui-sd-note-form > :first-child { width: 100%; }
-.ui-sd-public { margin-top: 12px; padding: 10px 14px; border-radius: 12px; background: var(--ui-surface); }
+.ui-sd-note-form { display: flex; flex-direction: column; gap: 10px; margin-top: 12px; }
+.ui-sd-note-form lexxy-editor { max-width: none; }
+.ui-sd-note-form > .ui-btn { align-self: flex-start; }
+.ui-sd-public { padding: 12px 14px; border-radius: 12px; background: var(--ui-surface); }
+.ui-sd-note-empty.is-public { border-color: var(--ui-control); color: var(--ui-ink2); }
+.ui-sd-note-hint { margin: 8px 0 0; font-size: 13.5px; color: var(--ui-ink3); }
 .ui-sd-field { margin-top: 14px; }
 .ui-sd-label { display: block; margin-bottom: 6px; font-size: 14px; color: var(--ui-ink2); }
 .ui-sd-fold { margin-top: 14px; }
@@ -1448,24 +1571,16 @@ a.ui-kt-who:hover { text-decoration: underline; text-decoration-color: var(--ui-
 }
 
 /* --- Palette ⌘K (redesign, Michael 2026-10-29) ------------------------------
-   « Chercher… » dans la barre latérale, la palette en <dialog> au tiers haut
+   La loupe dans la barre latérale, la palette en <dialog> au tiers haut
    de l'écran ; plein écran sur téléphone. */
 .ui-side-search {
-  display: flex; align-items: center; gap: 10px; width: 100%; min-height: 42px; padding: 0 10px 0 12px;
-  /* Fond blanc (Michael 2026-11-29) : le champ se lit comme un champ, posé
-     sur le teal de la barre. */
-  border-radius: 12px; border: 1.5px solid #fff; background: #fff;
-  color: var(--ui-ink3); font: 500 14.5px/1 var(--ui-f-ui); cursor: pointer; text-align: left;
+  display: flex; align-items: center; justify-content: center; width: 100%; min-height: 42px; padding: 0;
+  /* Un contour, pas de fond : le blanc plein est réservé à la page où l'on est
+     (Michael 2026-12-22, la recherche semblait toujours active). */
+  border-radius: 12px; border: 1.5px solid rgba(255, 255, 255, .32); background: transparent;
+  color: #fff; cursor: pointer;
 }
-.ui-side-search:hover { background: var(--ui-surface); color: var(--ui-ink); }
-.ui-side-search span { flex: 1; }
-.ui-side-search kbd {
-  padding: 3px 6px; border-radius: 6px; border: 1px solid var(--ui-line);
-  font: 600 11px/1 var(--ui-f-ui); color: var(--ui-ink3);
-}
-@media (min-width: 761px) {
-  .ui-side-collapsed .ui-side-search { justify-content: center; padding: 0; }
-}
+.ui-side-search:hover { background: rgba(255, 255, 255, .08); border-color: rgba(255, 255, 255, .6); }
 
 .ui-cmd {
   width: min(640px, calc(100vw - 32px)); max-height: min(600px, calc(100dvh - 120px)); margin: 12vh auto auto;
@@ -1712,11 +1827,6 @@ dialog.ui-full { width: 100vw; max-width: none; height: 100dvh; max-height: none
 .ui-crumbs a { padding-block: 4px; margin-block: -4px; color: var(--ui-ink3); text-decoration: none; }
 .ui-crumbs a:hover { color: var(--ui-ink); text-decoration: underline; text-decoration-color: var(--ui-yellow); text-decoration-thickness: 2px; text-underline-offset: 3px; }
 .ui-crumbs [aria-current] { color: var(--ui-ink2); }
-.ui-procedure {
-  display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 12px; border-radius: 999px;
-  background: var(--ui-yellow-tint); color: var(--ui-warn-ink); font: 600 var(--ui-t-small)/1 var(--ui-f-ui); text-decoration: none;
-}
-.ui-procedure:hover { background: #f8e9a3; color: var(--ui-ink); }
 
 /* Boutons : discret (`ghost`) et copier. */
 .ui-btn-g { border-color: transparent; background: transparent; }
@@ -2143,8 +2253,8 @@ body.ui-v2 .ui-cal-r:focus-visible { outline-offset: 1px; }
 /* Au doigt, 44 px partout : ce qui se dessine plus petit garde sa taille à
    l'œil, sa zone de toucher déborde un peu. */
 @media (pointer: coarse), (max-width: 760px) {
-  :where(.ui-btn-s, .ui-ibtn-s, .gm-chip, .ui-chip, .ui-procedure, .ui-seg-i, .ui-afilter) { position: relative; }
-  :where(.ui-btn-s, .ui-ibtn-s, .gm-chip, .ui-chip, .ui-procedure, .ui-seg-i, .ui-afilter)::after { content: ""; position: absolute; inset: -5.5px 0; }
+  :where(.ui-btn-s, .ui-ibtn-s, .gm-chip, .ui-chip, .ui-seg-i, .ui-afilter) { position: relative; }
+  :where(.ui-btn-s, .ui-ibtn-s, .gm-chip, .ui-chip, .ui-seg-i, .ui-afilter)::after { content: ""; position: absolute; inset: -5.5px 0; }
   .gm-picker-list { gap: 8px 6px; }
-  :where(.ui-procedure, .ui-afilter)::after { inset: -6px 0; }
+  :where(.ui-afilter)::after { inset: -6px 0; }
 }

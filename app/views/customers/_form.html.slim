@@ -18,6 +18,9 @@
     = f.label :customer_type, "Type de client"
     = f.select :customer_type,
                options_for_select(Customer::CUSTOMER_TYPES.map { |t| [t == "organization" ? "Organisation" : "Particulier", t] }, @customer.customer_type)
+    = f.check_input :internal,
+                    label: "Client interne",
+                    message: "Il occupe un lieu sans check-in ni check-out : ses séjours restent visibles, sans compter comme arrivées ou départs."
     = f.text_field :organization_name,
                    label: "Nom de l'organisation (si organisation)",
                    class: "md:w-1/2 lg:w-2/3"

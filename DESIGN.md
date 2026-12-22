@@ -254,7 +254,7 @@ Averia a des contours un peu usés, comme imprimés : elle donne la voix. Be Vie
 
 ## Layout
 
-- **Coquille** : barre latérale de 256px, repliable en icônes ; contenu centré, 1280px au plus, marges de 32px en haut et 44px sur les côtés.
+- **Coquille** : barre latérale de 76px, toujours en icônes avec infobulles ; contenu centré, 1280px au plus, marges de 32px en haut et 44px sur les côtés.
 - **1280px et moins** : marges latérales de 32px. **De 761 à 1100px** : la barre devient un rail de 92px, les écrans en deux colonnes passent en une.
 - **760px et moins** : la barre disparaît, remplacée par une barre du haut et cinq onglets en bas (76px) ; marges de 16px ; les zones sûres du téléphone sont respectées.
 - **Rythme** : surtout 4, 8, 12, 16 et 20px à l'intérieur d'un bloc, 28px sous l'en-tête de page. Le code contient encore beaucoup de valeurs intermédiaires (6, 7, 10, 14px) : reprendre les pas du frontmatter pour ce qui est neuf.

@@ -3281,6 +3281,7 @@ components:
             country: { type: string, nullable: true }
         marketing_consent: { type: boolean }
         nps_eligible: { type: boolean }
+        internal: { type: boolean, description: "Client interne : ses séjours ne comptent ni comme arrivées ni comme départs." }
         stripe_customer_id: { type: string, nullable: true }
         human: { allOf: [{ $ref: "#/components/schemas/Ref" }], nullable: true }
         stays:

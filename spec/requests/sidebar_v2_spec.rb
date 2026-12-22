@@ -32,7 +32,7 @@ RSpec.describe "Barre latérale de la nouvelle interface", type: :request do
       ["Aujourd’hui", "Accueil", "Agenda", "Cycles", "Rassemblements", "Projets", "Comptes", "Guide", "Documents",
        "Situation", "Comptabilité", "Activité récente", "Paramètres"]
     )
-    expect(page.css(".ui-side .ui-nav-l").map(&:text)).to eq(%w[Sourciers Argent])
+    expect(page.css(".ui-side .ui-nav-g[aria-label]").map { |group| group["aria-label"] }).to eq(%w[Sourciers Argent])
   end
 
   it "montre les onglets d'Accueil sur chacun de ses écrans" do

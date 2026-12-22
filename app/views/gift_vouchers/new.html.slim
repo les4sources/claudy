@@ -5,7 +5,7 @@
 - label = "block text-sm font-medium text-gray-700 mb-1"
 .max-w-xl.bg-white.rounded-lg.border.border-gray-100.p-6
   p.text-sm.text-gray-500.mb-5
-    | Le bon part par email à l'acheteur dès qu'il est payé. L'argent, lui, entre par la caisse ou la banque : affecte la ligne au compte 489100 « Bons cadeaux à honorer » sur « À affecter ».
+    | Le bon part par email à l'acheteur dès qu'il est payé.
   = form_with model: @voucher, url: gift_vouchers_path, method: :post, class: "space-y-5" do |f|
     div
       = label_tag "gift_voucher_amount_euros", "Montant (€)", class: label

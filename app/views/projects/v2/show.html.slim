@@ -14,7 +14,6 @@ header.ui-phead
         = link_to project.team.name, team_path(project.team, anchor: "projets"), class: "ui-over-a"
     .ui-title-row
       h1.ui-h1.ui-h1-keep = project.name
-      = render "guide/screen_links/header", title: project.name
     .ui-proj-meta
       - case project.status
       - when "done"

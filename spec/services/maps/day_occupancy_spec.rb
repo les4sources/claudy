@@ -50,6 +50,18 @@ RSpec.describe Maps::DayOccupancy do
     expect(state_of(hulotte_feature)).to eq("occupied")
   end
 
+  it "un client interne occupe le gîte sans arrivée ni départ" do
+    booking = book(from: today, to: today + 2)
+    customer = Customer.create!(first_name: "Interne", internal: true)
+    stay = Stay.create!(customer: customer, source: "manual", status: "confirmed", arrival_date: today, departure_date: today + 2)
+    StayItem.create!(stay: stay, bookable: booking)
+
+    expect(state_of(hulotte_feature)).to eq("occupied")
+    expect(state_of(hulotte_feature, today + 2)).to eq("free")
+    expect(described_class.new(today).lodging_groups(hulotte).map(&:arriving)).to eq([false])
+    expect(described_class.new(today + 2).lodging_groups(hulotte)).to be_empty
+  end
+
   it "un jour d'arrivée ou de départ est un jour de rotation" do
     book(from: today, to: today + 2)
     expect(described_class.new(today).states[hulotte_feature.id]).to eq(state: "turnover", label: "Arrivée")

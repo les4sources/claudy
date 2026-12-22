@@ -1,0 +1,21 @@
+/ Une réservation : la date et l'heure, le client, puis où elle en est. Le nom
+  du porteur est sur la carte ; la ligne ne nomme que qui le remplace.
+- slot = booking.experience_availability
+- status = booking.held? ? [:ok, "A eu lieu"] : (booking.no_show? ? [:off, "N’a pas eu lieu"] : [{ "pending" => :wait, "confirmed" => :ok }.fetch(booking.status, :off), booking.status_label])
+- people = "#{booking.participants} participant#{'s' if booking.participants.to_i > 1}"
+- replaced_by = booking.performed_by if booking.performed_by_id && booking.performed_by_id != booking.experience.human_id
+.ui-row
+  span.ui-time.ui-xb-date
+    = ui_short_date(slot.available_on)
+    small = slot.starts_at
+  span.ui-row-m
+    = link_to booking.stay.customer.name, experience_booking_path(booking), class: "ui-row-t"
+    span.ui-row-s = [people, ("tenue par #{replaced_by.name}" if replaced_by)].compact.join(" · ")
+    - if booking.refused? && booking.refusal_reason.present?
+      span.ui-row-s = "Raison du refus : #{booking.refusal_reason}"
+  = ui_status(*status)
+  / Un compte restreint à ses activités valide les siennes sans rôle d’accès.
+  - if booking.pending? && (section_writable?(:events) || current_user.restricted_to_own_activities?)
+    .ui-row-act
+      = button_to "Valider", confirm_experience_booking_path(booking), method: :patch, class: "ui-btn ui-btn-p ui-btn-s"
+      = link_to "Refuser", new_refusal_experience_booking_path(booking), class: "ui-btn ui-btn-s"
