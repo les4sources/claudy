@@ -4,7 +4,7 @@
 - lignes = []
 - @stay.lodging_bookings.each do |b|
   - occupants = "#{b.adults.to_i} adulte(s)#{b.children.to_i.positive? ? ", #{b.children} enfant(s)" : ''}"
-  - lignes << { titre: b.lodging&.name.presence || "Hébergement", details: [b.decorate.date_range, occupants], montant: @stay.formatted_item_amount(b) }
+  - lignes << { titre: b.lodging&.name.presence || "Hébergement", details: [b.decorate.date_range, (occupants unless b == @stay.extra_lodging_booking)], montant: @stay.formatted_item_amount(b) }
 - @stay.space_bookings.each do |sb|
   - d = sb.decorate
   /  Titre via `item_label` (Michael 2026-08-25) : l'association `spaces` rend UNE
@@ -21,7 +21,7 @@
 / Draps (epic #260, phase 2) : facturés par LIT, jamais par nuit — la ligne le
   dit, pour qu'on ne cherche pas une durée dans le montant.
 - @stay.linen_orders.each do |linen|
-  - lignes << { titre: linen.label, details: ["#{linen.quantity} lit(s)"], montant: @stay.formatted_item_amount(linen) }
+  - lignes << { titre: linen.label, details: ["#{linen.quantity} lit(s)", ("compris dans le prix" if @stay.linen_included?)], montant: @stay.formatted_item_amount(linen) }
 / Cuisine (#219) : les lignes ACTIVES s'affichent, mais une demande d'info ne
   compte pas dans le total du séjour — on le dit sur la ligne plutôt que de
   laisser un écart inexpliqué entre les lignes et le total.

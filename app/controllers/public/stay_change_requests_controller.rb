@@ -100,6 +100,11 @@ module Public
       # Le formulaire de modification ne montre pas les chiens : reportés,
       # sans quoi une demande approuvée retirait le supplément.
       attrs[:dogs_count]    = current.dogs_count unless attrs.key?(:dogs_count)
+      # Ni la tiny house d'appoint, ni les draps : reportés aussi.
+      attrs[:extra_lodging_id] = current.extra_lodging_id
+      attrs[:linen_single]     = current.linen_single
+      attrs[:linen_double]     = current.linen_double
+      attrs[:linen_included]   = current.linen_included
       # Heures d'arrivée/départ portées par le SÉJOUR (refonte 2026-07-22) :
       # reportées depuis l'état courant pour qu'une demande approuvée ne les
       # efface pas (le formulaire de modification client ne les affiche pas).

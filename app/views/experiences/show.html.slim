@@ -29,7 +29,7 @@
             dt.text-sm.font-medium.text-gray-500
               | Prix
             dd.mt-1.text-sm.text-gray-900.sm:col-span-2.sm:mt-0
-              | #{@experience.fixed_price} + #{@experience.price}/participant
+              = Pricing::ExperienceLine.rate_label(@experience)
 
             dt.text-sm.font-medium.text-gray-500
               | Participants
@@ -129,27 +129,28 @@
 
     = render "experiences/upcoming_bookings", bookings: @upcoming_bookings
 
-    - if @experience.human.presence
+    - if @experience.carrier_people.any?
       ul.grid.grid-cols-1.gap-6[role="list"]
-        li.col-span-1.flex.flex-col.divide-y.divide-gray-200.rounded-lg.bg-white.text-center.shadow
-          .flex.flex-1.flex-col.p-8
-            - if @experience.human.photo?
-              = image_tag @experience.human.photo_url(:thumb),
-                          class: "mx-auto flex-shrink-0 rounded-md",
-                          alt: ""
+        - @experience.carrier_people.each do |carrier|
+          li.col-span-1.flex.flex-col.divide-y.divide-gray-200.rounded-lg.bg-white.text-center.shadow
+            .flex.flex-1.flex-col.p-8
+              - if carrier.photo?
+                = image_tag carrier.photo_url(:thumb),
+                            class: "mx-auto flex-shrink-0 rounded-md",
+                            alt: ""
 
-            h3.mt-6.text-sm.font-medium.text-gray-900
-              = @experience.human.name
-            dl.mt-1.flex.flex-grow.flex-col.justify-between
-              dt.sr-only
-                | Tagline
-              dd.text-sm.text-gray-500
-                = @experience.human.summary
-              dt.sr-only
-                | Rôle
-              dd.mt-3
-                span.inline-flex.items-center.rounded-full.bg-green-50.px-2.py-1.text-xs.font-medium.text-green-700.ring-1.ring-inset.ring-green-600/20
-                  | Porteur·euse d'activité
+              h3.mt-6.text-sm.font-medium.text-gray-900
+                = carrier.name
+              dl.mt-1.flex.flex-grow.flex-col.justify-between
+                dt.sr-only
+                  | Tagline
+                dd.text-sm.text-gray-500
+                  = carrier.summary
+                dt.sr-only
+                  | Rôle
+                dd.mt-3
+                  span.inline-flex.items-center.rounded-full.bg-green-50.px-2.py-1.text-xs.font-medium.text-green-700.ring-1.ring-inset.ring-green-600/20
+                    | Porteur·euse d'activité
                   
 
 / Calendrier MENSUEL des disponibilités — pleine largeur sous la fiche, la

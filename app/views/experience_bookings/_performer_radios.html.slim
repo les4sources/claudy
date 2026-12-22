@@ -1,0 +1,7 @@
+/ Pages ouvertes depuis un email : qui, parmi les porteurs, anime l'activité.
+fieldset.mb-4
+  legend.mb-2.text-sm.font-medium.text-gray-900 = legend
+  - people.each do |person|
+    label.flex.items-center.gap-2.py-1.text-gray-700
+      = radio_button_tag "performed_by_id", person.id, false, required: required
+      = person.name

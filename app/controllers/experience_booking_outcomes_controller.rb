@@ -27,7 +27,9 @@ class ExperienceBookingOutcomesController < ActionController::Base
 
     # Idempotent : un second clic sur le lien du mail ne réécrit pas la date ni
     # l'auteur du verdict déjà posé.
-    @booking.mark_held! unless @booking.outcome_recorded?
+    unless @booking.outcome_recorded?
+      @booking.mark_held!(performed_by: @booking.performer_among_carriers(params[:performed_by_id]))
+    end
     render :recorded
   rescue ExperienceBooking::OutcomeNotRecordable => e
     @message = e.message

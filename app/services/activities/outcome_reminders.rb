@@ -24,6 +24,7 @@ module Activities
     def run
       result = Result.new(carriers: [], bookings_count: 0, skipped: [])
 
+      reached = []
       by_carrier.each do |human, bookings|
         if human.email.blank?
           result.skipped << "#{human.name} (#{bookings.size} créneau(x))"
@@ -31,25 +32,29 @@ module Activities
         end
 
         result.carriers << "#{human.name} — #{bookings.size} créneau(x)"
-        result.bookings_count += bookings.size
+        reached |= bookings
         ActivityOutcomeMailer.reminder(human, bookings).deliver_now unless @dry_run
       end
 
+      # Une activité portée à plusieurs relance chacun mais ne compte qu'une fois.
+      result.bookings_count = reached.size
       result
     end
 
     private
 
     # Groupé par qui tient la prestation (la personne nommée, sinon le porteur
-    # de l'activité). Une activité sans porteur rattaché n'a personne à
+    # de l'activité ; tous les porteurs quand elle est partagée et que personne
+    # n'est désigné). Une activité sans porteur rattaché n'a personne à
     # relancer : elle reste dans l'écran « À confirmer » de l'admin, qui est le
     # bon endroit pour la voir.
     def by_carrier
       ExperienceBooking.awaiting_outcome
                        .includes(:performed_by, experience_availability: { experience: :human }, stay: :customer)
                        .order("experience_availabilities.available_on ASC")
-                       .group_by(&:carrier)
-                       .except(nil)
+                       .flat_map { |booking| booking.contact_people.map { |person| [person, booking] } }
+                       .group_by(&:first)
+                       .transform_values { |pairs| pairs.map(&:last) }
     end
   end
 end

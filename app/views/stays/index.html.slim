@@ -188,6 +188,8 @@
               td.px-3.py-2.text-sm
                 .text-gray-900.whitespace-nowrap = stay.date_range
                 .mt-1 = stay.status_badge
+                - if (deadline = Stays::ResponseDeadline.for(stay))&.near?
+                  .mt-1.text-xs.font-medium.text-red-700 = deadline.label
               /  `min-w` : sans elle, la mise en page auto du tableau serrait la
                  colonne à ~136 px et rognait le plus long libellé
                  (« Formation/Initiation » → « Formation/Initia »).

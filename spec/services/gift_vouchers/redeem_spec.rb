@@ -28,7 +28,7 @@ RSpec.describe GiftVouchers::Redeem do
     # Un séjour à 300 € dont 100 € de repas : le bon ne peut payer que 200 €.
     stay.update_columns(total_amount_cents: 300_00)
     allow(stay).to receive(:gift_voucher_eligible_cents).and_return(200_00)
-    quote = instance_double(PricingModel::Quote, lodging_only_cents: 200_00, spaces_cents: 0, meals_cents: 100_00,
+    quote = instance_double(PricingModel::Quote, lodging_only_cents: 200_00, extra_lodging_cents: 0, spaces_cents: 0, meals_cents: 100_00,
                                                  camping_cents: 0, van_cents: 0, terrace_cents: 0, hamac_cents: 0,
                                                  experiences_cents: 0)
     allow(Stays::DraftReconstructor).to receive(:priced).and_return(:draft)

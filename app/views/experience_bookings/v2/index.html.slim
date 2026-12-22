@@ -33,10 +33,10 @@ nav.ui-seg(aria-label="Quelles activités")
     section.ui-card(aria-labelledby="activite-#{experience.id}")
       .ui-card-h
         h2.ui-h3(id="activite-#{experience.id}") = experience.name
-        - if experience.human
-          span.ui-xb-by title="Porté par #{experience.human.name}"
-            = ui_avatar(experience.human.name, human: experience.human, small: true)
-            span = experience.human.name
+        - if (carriers = experience.carrier_people).any?
+          span.ui-xb-by title="Porté par #{carriers.map(&:name).to_sentence}"
+            = ui_avatar_stack(carriers, max: 3, small: true)
+            span(aria-hidden="true") = carriers.map(&:name).to_sentence
       .ui-card-b
         .ui-rows
           = render partial: "experience_bookings/v2/row", collection: bookings, as: :booking

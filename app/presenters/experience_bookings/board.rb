@@ -4,7 +4,7 @@ module ExperienceBookings
   # est encore à venir. `scope` est déjà cloisonné (`ExperienceBooking.for_user`).
   class Board
     PAST = "passees".freeze
-    INCLUDES = [:performed_by, { experience_availability: { experience: :human }, stay: :customer }].freeze
+    INCLUDES = [:performed_by, { experience_availability: { experience: %i[human experience_carriers] }, stay: :customer }].freeze
 
     def initialize(scope:, view: nil)
       @scope = scope

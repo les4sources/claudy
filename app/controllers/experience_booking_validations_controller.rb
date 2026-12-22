@@ -31,6 +31,8 @@ class ExperienceBookingValidationsController < ActionController::Base
     return render :invalid, status: :not_found if @booking.nil?
 
     if @booking.pending?
+      performer = @booking.performer_among_carriers(params[:performed_by_id]) if @booking.performer_missing?
+      @booking.performed_by = performer if performer
       @booking.confirm!
       ActivitySelectionMailer.booking_confirmed(@booking).deliver_later
     end

@@ -4,7 +4,7 @@ namespace :activity_carriers do
     send_invitation = ENV["SEND_INVITES"] == "1"
 
     carriers = Human.with_email
-                    .where(id: Experience.where.not(human_id: nil).select(:human_id))
+                    .where(id: ExperienceCarrier.where(experience_id: Experience.select(:id)).select(:human_id))
                     .order(:name)
 
     puts "#{carriers.count} porteur·euse(s) avec email."

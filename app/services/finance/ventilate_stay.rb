@@ -100,7 +100,7 @@ module Finance
       # ventilation ment alors sur la NATURE de la recette. Une activité rangée
       # dans l'hébergement fausse le pilotage sans qu'aucun total ne bouge.
       {
-        "lodging" => quote.lodging_only_cents.to_i,
+        "lodging" => quote.lodging_only_cents.to_i + quote.extra_lodging_cents.to_i,
         "spaces" => quote.spaces_cents.to_i,
         "camping" => quote.camping_cents.to_i,
         "van" => quote.van_cents.to_i,

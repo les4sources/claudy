@@ -39,12 +39,13 @@
             .text-xs.text-gray-400
               = slots.zero? ? "aucun créneau à venir" : "#{slots} créneau#{"x" if slots > 1} à venir"
           td.py-4.px-6.font-medium.text-gray-900.whitespace-nowrap[scope="row"]
-            - if experience.human.presence
-              = experience.human.name
+            = experience.carrier_names
           td.py-4.px-6.text-gray-900.whitespace-nowrap[scope="row"]
             = experience.fixed_price
           td.py-4.px-6.text-gray-900.whitespace-nowrap[scope="row"]
             = experience.price
+            - if experience.minimum_price_cents.to_i.positive?
+              .text-xs.text-gray-500 = "minimum #{humanized_money_with_symbol(experience.minimum_price)}"
           td.py-4.px-6.text-gray-900.whitespace-nowrap[scope="row"]
             = experience.participants
           / Durée courte (« 1 h ») en texte principal — la version texte libre
