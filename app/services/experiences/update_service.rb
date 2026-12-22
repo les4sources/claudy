@@ -46,7 +46,8 @@ module Experiences
           :duration_hours,
           :slug,
           :team_id,
-          :carrier_hourly_rate
+          :carrier_hourly_rate,
+          carrier_human_ids: []
         )
     end
   end

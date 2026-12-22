@@ -12,8 +12,8 @@
           .flex.items-baseline.justify-between.gap-3
             .min-w-0
               span.font-medium.text-gray-900 = wish.name
-              - if wish.experience&.human
-                span.text-gray-600 = " · à voir avec #{wish.experience.human.name}"
+              - if wish.experience&.carrier_names
+                span.text-gray-600 = " · à voir avec #{wish.experience.carrier_names}"
             - if wish.price
               span.shrink-0.text-gray-700 title="Compté dans le total une fois l'activité placée" = humanized_money_with_symbol(wish.price)
           - if wish.notes.present?
@@ -24,6 +24,8 @@
               = text_field_tag "stay_activity_wish[starts_at]", wish.starts_at, id: nil, required: true, placeholder: "10h", aria: { label: "Heure de début" }, class: "#{field} w-16"
               = number_field_tag "stay_activity_wish[participants]", wish.participants, id: nil, min: 1, required: true, aria: { label: "Nombre de participants" }, class: "#{field} w-16"
               span.text-xs.text-gray-600 pers.
+              - if wish.experience&.shared?
+                = render "experience_bookings/performer_select", field: "performed_by_id", experience: wish.experience
               = f.submit "Placer", title: "Réserver et confirmer l'activité", class: "cursor-pointer rounded bg-indigo-600 px-3 py-1 text-xs font-medium text-white hover:bg-indigo-700"
             = button_to "Retirer", stay_activity_wish_path(@stay, wish), method: :delete, form: { data: { turbo_confirm: "Retirer le souhait « #{wish.name} » ?" } }, class: "text-xs text-red-600 hover:text-red-800"
     p.mt-1.text-xs.text-amber-900

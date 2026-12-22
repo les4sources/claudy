@@ -9,7 +9,7 @@ module Mcp
         CRENEAU = { type: %w[integer string], description: "Identifiant du créneau (#345), rendu par fiche_activite ou disponibilites." }.freeze
         TENUE_PAR = {
           type: "string",
-          description: "Qui tient la prestation, quand ce n'est pas le porteur de l'activité (nom d'un membre). C'est lui que le relevé paie."
+          description: "Qui tient la prestation, quand ce n'est pas le porteur de l'activité, ou quand elle est portée à plusieurs (nom d'un membre). C'est lui que le relevé paie."
         }.freeze
         REMUNERATION = {
           type: %w[number string],
@@ -30,7 +30,7 @@ module Mcp
 
         def activites
           scope = Experience.includes(:human)
-          user.restricted_to_own_activities? ? scope.where(human_id: user.human_id.presence || 0) : scope
+          user.restricted_to_own_activities? ? scope.carried_by(user.human_id.presence || 0) : scope
         end
 
         def activite!(reference)
@@ -97,7 +97,7 @@ module Mcp
 
         # Ce que le relevé paiera, et à qui.
         def ligne_tenue(experience, tenue_par, remuneration_cents)
-          qui = tenue_par&.name || experience&.human&.name || "personne (activité sans porteur)"
+          qui = tenue_par&.name || (experience&.shared? ? "à désigner (#{experience.carrier_names})" : experience&.human&.name) || "personne (activité sans porteur)"
           combien = remuneration_cents ? euros(remuneration_cents) : "tarif horaire × durée, à la validation"
           "Tenue par #{qui} · rémunération : #{combien}\n"
         end
@@ -114,7 +114,7 @@ module Mcp
           sejour = resa.stay
           client = sejour&.customer&.name
           tenue = resa.outcome_recorded? ? " · #{resa.outcome_label}" : ""
-          par = resa.performed_by ? " · tenue par #{resa.performed_by.name}" : ""
+          par = resa.performed_by ? " · tenue par #{resa.performed_by.name}" : (resa.performer_missing? ? " · tenue par : à désigner" : "")
           duree = resa.duration_adjusted? ? " · #{resa.effective_duration} prestées (durée standard #{ExperienceBooking.format_duration(resa.standard_duration_minutes) || '?'})" : ""
           "Réservation ##{resa.id} #{creneau&.experience&.name} le #{creneau&.available_on} à #{creneau&.starts_at} · " \
             "#{resa.participants} pers.#{duree} · #{resa.status_label}#{tenue}#{par} · #{euros(resa.price_cents)} · " \

@@ -22,7 +22,7 @@ module Mcp
              schema: {
                properties: {
                  activite: ACTIVITE.merge(description: "L'activité à modifier. Absente : création."),
-                 nom: { type: "string" }, porteur: { type: "string", description: "Nom du membre qui porte l'activité." },
+                 nom: { type: "string" }, porteur: { type: %w[string array], items: { type: "string" }, description: "Nom du membre qui porte l'activité, ou liste de noms si elle est portée à plusieurs. Remplace les porteurs actuels." },
                  resume: { type: "string" }, description: { type: "string", description: "Texte de présentation (remplace l'actuel)." },
                  prix_par_personne: { type: %w[number string] }, prix_fixe: { type: %w[number string] },
                  prix_minimum: { type: %w[number string], description: "Montant facturé au minimum, quel que soit le nombre de participants ; vide = aucun." },
@@ -41,7 +41,10 @@ module Mcp
           attributs = CHAMPS.each_with_object({}) do |(cle, champ), acc|
             acc[champ] = arguments[cle].to_s.strip.tr(",", ".") if arguments.key?(cle)
           end
-          attributs[:human_id] = porteur!(arguments["porteur"])&.id if arguments.key?("porteur")
+          if arguments.key?("porteur")
+            porteurs = Array(arguments["porteur"]).filter_map { |nom| porteur!(nom)&.id }
+            porteurs.empty? ? attributs[:human_id] = nil : attributs[:carrier_human_ids] = porteurs
+          end
           attributs[:description] = Stays::InternalNote.to_html(arguments["description"]) if arguments.key?("description")
           raise Error, "Rien à enregistrer : donne au moins un champ." if attributs.empty?
           raise Error, "Une nouvelle activité a besoin d'un nom." if activite.nil? && attributs[:name].blank?
@@ -65,7 +68,7 @@ module Mcp
         end
 
         def resume(activite)
-          "#{activite.name} · porteur #{activite.human&.name || 'aucun'} · #{Pricing::ExperienceLine.rate_label(activite)} · " \
+          "#{activite.name} · porteur #{activite.carrier_names || 'aucun'} · #{Pricing::ExperienceLine.rate_label(activite)} · " \
             "#{activite.min_participants || '?'}–#{activite.max_participants || '∞'} pers. · #{activite.duration.presence || 'durée ?'}" \
             "#{" (#{activite.duration_hours} h payées)" if activite.duration_hours}" \
             "#{" · porteur à #{euros(activite.carrier_hourly_rate_cents)}/h" if activite.carrier_hourly_rate_cents}"

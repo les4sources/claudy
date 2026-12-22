@@ -48,7 +48,13 @@ class Experience < ApplicationRecord
   # `slug`, rebuild.
   include Publishable
 
+  # Le porteur quand il est SEUL ; vide quand ils sont plusieurs (Michael,
+  # 2026-12-22). Toute la rémunération lit `performed_by_id`, sinon `human_id` :
+  # une activité partagée n'est donc payée à personne tant qu'on n'a pas dit qui
+  # l'a animée. Pour lister les porteurs, `carrier_people` ; pour les écrire,
+  # `carrier_human_ids=`.
   belongs_to :human, optional: true
+  has_many :experience_carriers, dependent: :delete_all
   # Le pôle qui porte la charge de la rémunération (epic #244, décision 6).
   belongs_to :team, optional: true
 
@@ -84,7 +90,43 @@ class Experience < ApplicationRecord
             format: { with: /\A#[0-9a-f]{6}\z/i },
             allow_nil: true
 
+  # Les activités qu'une personne porte, seule ou à plusieurs.
+  scope :carried_by, ->(human_id) { where(id: ExperienceCarrier.where(human_id: human_id).select(:experience_id)) }
+
+  validate :at_least_one_carrier_chosen
+
   before_validation :assign_color, on: :create
+  before_validation :derive_single_carrier
+  after_save :sync_carriers
+
+  # --- Porteurs (Michael, 2026-12-22) ---
+
+  # Remplace l'ensemble des porteurs, à l'enregistrement.
+  def carrier_human_ids=(ids)
+    @carrier_human_ids = Array(ids).compact_blank.map(&:to_i).uniq
+  end
+
+  def reload(...)
+    @carrier_human_ids = nil
+    super
+  end
+
+  def carrier_human_ids = @carrier_human_ids || carrier_people.map(&:id)
+
+  def carrier_people
+    return Human.where(id: @carrier_human_ids).order(:name).to_a if @carrier_human_ids
+    return [human].compact if human_id.present? || human.present?
+
+    Human.where(id: experience_carriers.map(&:human_id)).order(:name).to_a
+  end
+
+  # « Béné », « Béné et Colin », « Béné, Colin et Seb » ; nil sans porteur.
+  def carrier_names = carrier_people.map(&:name).to_sentence.presence
+
+  # Portée à plusieurs : il faut dire qui anime chaque réservation.
+  def shared? = human_id.nil? && experience_carriers.size > 1
+
+  def carried_by?(human_id) = human_id.present? && carrier_human_ids.include?(human_id)
 
   # Durée d'un bloc de disponibilité, en minutes, dérivée de la durée numérique
   # en heures. Pilote la taille des créneaux (Phase 4 de l'épic #25). Renvoie
@@ -161,6 +203,40 @@ class Experience < ApplicationRecord
   end
 
   private
+
+  def at_least_one_carrier_chosen
+    errors.add(:base, "Choisis au moins une personne qui porte l'activité.") if @carrier_human_ids == []
+  end
+
+  def derive_single_carrier
+    self.human_id = @carrier_human_ids.one? ? @carrier_human_ids.first : nil if @carrier_human_ids
+  end
+
+  def sync_carriers
+    ids = @carrier_human_ids || (saved_change_to_human_id? ? [human_id].compact : nil)
+    @carrier_human_ids = nil
+    return if ids.nil?
+
+    experience_carriers.where.not(human_id: ids).destroy_all
+    (ids - experience_carriers.pluck(:human_id)).each { |id| experience_carriers.create!(human_id: id) }
+    experience_carriers.reset
+    keep_former_carrier_on_bookings(ids) if saved_change_to_human_id? && shared?
+  end
+
+  # L'activité passe d'un porteur à plusieurs : ce qu'il a déjà animé reste à
+  # son nom (et à son relevé), comme les créneaux à venir qu'il a validés, s'il
+  # la porte toujours. Hors validations : une prestation déjà relevée garde
+  # exactement la même personne.
+  def keep_former_carrier_on_bookings(ids)
+    former = human_id_before_last_save
+    return if former.nil?
+
+    bookings = ExperienceBooking.joins(:experience_availability)
+                                .where(experience_availabilities: { experience_id: id }, performed_by_id: nil)
+                                .where("experience_bookings.status = 'confirmed' OR experience_bookings.outcome IS NOT NULL")
+    bookings = bookings.where(experience_availabilities: { available_on: ...Date.current }) unless ids.include?(former)
+    ExperienceBooking.where(id: bookings.pluck(:id)).update_all(performed_by_id: former, updated_at: Time.current)
+  end
 
   # Couleur attribuée à la création : on prend la couleur la moins utilisée de la
   # palette (à égalité, la première dans l'ordre de la palette). Résultat agréable

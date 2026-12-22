@@ -16,11 +16,11 @@ RSpec.describe "Experiences — sélection du porteur", type: :request do
       get new_experience_path
 
       expect(response).to have_http_status(:ok)
-      # On cible les radios du champ porteur : le layout (avatars/tooltips) peut
+      # On cible les cases du champ porteur : le layout (avatars/tooltips) peut
       # légitimement afficher tous les humans ailleurs sur la page.
-      carrier_radio = ->(human) { /name="experience\[human_id\]"[^>]*value="#{human.id}"|value="#{human.id}"[^>]*name="experience\[human_id\]"/ }
-      expect(response.body).to match(carrier_radio.call(with_email))
-      expect(response.body).not_to match(carrier_radio.call(without_email))
+      carrier_box = ->(human) { %(id="experience_carrier_#{human.id}") }
+      expect(response.body).to include(carrier_box.call(with_email))
+      expect(response.body).not_to include(carrier_box.call(without_email))
       expect(response.body).to include("compte à créer")
     end
 

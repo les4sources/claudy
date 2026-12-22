@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_22_180000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_22_200000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "citext"
   enable_extension "pg_catalog.plpgsql"
@@ -1148,6 +1148,15 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_180000) do
     t.index ["outcome_recorded_by_id"], name: "index_experience_bookings_on_outcome_recorded_by_id"
     t.index ["performed_by_id"], name: "index_experience_bookings_on_performed_by_id"
     t.index ["stay_id"], name: "index_experience_bookings_on_stay_id"
+  end
+
+  create_table "experience_carriers", force: :cascade do |t|
+    t.bigint "experience_id", null: false
+    t.bigint "human_id", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["experience_id", "human_id"], name: "index_experience_carriers_on_experience_id_and_human_id", unique: true
+    t.index ["human_id"], name: "index_experience_carriers_on_human_id"
   end
 
   create_table "experiences", force: :cascade do |t|
@@ -3218,6 +3227,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_180000) do
   add_foreign_key "experience_bookings", "humans", column: "outcome_recorded_by_id"
   add_foreign_key "experience_bookings", "humans", column: "performed_by_id"
   add_foreign_key "experience_bookings", "stays"
+  add_foreign_key "experience_carriers", "experiences"
+  add_foreign_key "experience_carriers", "humans"
   add_foreign_key "experiences", "humans"
   add_foreign_key "experiences", "teams"
   add_foreign_key "fiscal_years", "legal_entities"

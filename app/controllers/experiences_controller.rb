@@ -7,7 +7,7 @@ class ExperiencesController < BaseController
   def index
     # Un porteur restreint ne voit QUE ses propres activités (son planning) ;
     # l'admin global voit tout (comportement inchangé).
-    scope = restricted_human_id ? Experience.where(human_id: restricted_human_id) : Experience.all
+    scope = restricted_human_id ? Experience.carried_by(restricted_human_id) : Experience.all
     # Calendrier global MENSUEL des créneaux — borné aux activités du porteur
     # restreint le cas échéant (`?month=YYYY-MM` navigue).
     @global_calendar = Experiences::GlobalMonthCalendar.new(
@@ -121,7 +121,7 @@ class ExperiencesController < BaseController
   def get_experience
     @experience = Experience.find(params[:id])
     # Un porteur restreint ne peut consulter qu'une de SES activités.
-    if restricted_human_id && @experience.human_id != restricted_human_id
+    if restricted_human_id && !@experience.carried_by?(restricted_human_id)
       redirect_to experiences_path
     end
   end

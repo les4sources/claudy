@@ -15,6 +15,9 @@ table(cellpadding="6" style="border-collapse: collapse; margin: 16px 0; font-siz
         = " #{booking.experience_availability.starts_at}"
         br
         = "#{booking.participants} participant#{'s' if booking.participants.to_i > 1}"
+        - if booking.performer_missing?
+          br
+          = "Portée à plusieurs (#{booking.experience.carrier_names}) : dites aussi qui l'a animée."
       td
         = link_to "A eu lieu", activity_outcome_url(booking.outcome_token, host: @host)
         br

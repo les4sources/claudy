@@ -11,7 +11,10 @@
         = @booking.experience_availability.starts_at
         | &nbsp;—&nbsp;
         = "#{@booking.participants} participant#{"s" if @booking.participants.to_i > 1}"
-    = button_to "Confirmer cette activité", activity_validation_confirm_path(params[:token]), method: :post, class: "px-4 py-2 bg-green-600 text-white rounded font-medium hover:bg-green-700"
+    = form_with url: activity_validation_confirm_path(params[:token]), method: :post do |f|
+      - if @booking.performer_missing?
+        = render "experience_bookings/performer_radios", legend: "Qui l'animera ? (facultatif, à préciser plus tard sinon)", people: @booking.experience.carrier_people, required: false
+      = f.submit "Confirmer cette activité", class: "cursor-pointer px-4 py-2 bg-green-600 text-white rounded font-medium hover:bg-green-700"
     p.mt-4.text-sm.text-gray-500
       | Pour refuser ce créneau, utilisez le lien « Refuser » de l'email
       | (une connexion et une raison vous seront demandées).

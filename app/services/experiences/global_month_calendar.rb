@@ -35,8 +35,7 @@ module Experiences
         availabilities = ExperienceAvailability.where(available_on: days.first..days.last)
         # Cloisonnement porteur restreint : ne compter que ses propres activités.
         if @human_id
-          availabilities = availabilities.joins(:experience)
-                                         .where(experiences: { human_id: @human_id })
+          availabilities = availabilities.where(experience_id: Experience.carried_by(@human_id))
         end
         counts = availabilities
                  .group(:experience_id, :available_on)

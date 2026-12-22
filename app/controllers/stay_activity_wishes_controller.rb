@@ -19,7 +19,7 @@ class StayActivityWishesController < BaseController
   def place
     service = Stays::PlaceActivityWish.new(wish: @wish)
     placed = service.run(date: wish_params[:wished_on], starts_at: wish_params[:starts_at],
-                         participants: wish_params[:participants])
+                         participants: wish_params[:participants], performed_by_id: params[:performed_by_id])
     return respond(alert: service.error_message(default: "Impossible de placer l'activité.")) unless placed
 
     notice = "Activité « #{@wish.name} » placée et confirmée."

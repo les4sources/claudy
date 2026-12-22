@@ -17,7 +17,8 @@ module Stays
       catch_error(context: { wish_id: wish.id }) { run!(...) }
     end
 
-    def run!(date:, starts_at:, participants:)
+    # `performed_by_id` : qui l'anime, quand l'activité est portée à plusieurs.
+    def run!(date:, starts_at:, participants:, performed_by_id: nil)
       date  = parse_date(date)
       time  = parse_time(starts_at)
       count = participants.to_i
@@ -29,6 +30,7 @@ module Stays
         @booking = wish.stay.experience_bookings.new(
           experience_availability: slot!(date, time, count), participants: count, status: "confirmed"
         )
+        @booking.performed_by = @booking.performer_among_carriers(performed_by_id) if wish.experience.shared?
         # L'équipe passe outre la capacité en connaissance de cause (2026-08-21).
         @booking.capacity_override = true
         save!(@booking)

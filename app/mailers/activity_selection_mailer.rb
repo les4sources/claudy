@@ -85,7 +85,8 @@ class ActivitySelectionMailer < ApplicationMailer
     @link_host = ENV.fetch("APPLICATION_HOST", "app.les4sources.be")
     return if @bookings.empty?
 
-    animateur_emails = @bookings.filter_map { |b| b.experience.human&.email }.uniq.compact
+    animateur_emails = @bookings.flat_map { |b| b.experience.shared? ? b.contact_people : [b.experience.human] }
+                               .filter_map { |person| person&.email.presence }.uniq
     return if animateur_emails.empty?
 
     mail(
