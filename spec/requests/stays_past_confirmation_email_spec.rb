@@ -32,7 +32,7 @@ RSpec.describe "Stays — confirmer un séjour passé", type: :request do
 
   it "affiche la modale de choix sur un séjour passé, pas sur un séjour à venir" do
     get stay_path(past_stay)
-    expect(response.body).to include("Ce séjour est déjà passé", "Confirmer sans email", "Confirmer et envoyer l&#39;email", "notify_customer=1")
+    expect(response.body).to include("Ce séjour est déjà passé", "Confirmer sans email", "Confirmer et envoyer l’email", "notify_customer=1")
 
     future = create_pending_stay(arrival: Date.current + 30, departure: Date.current + 32)
     get stay_path(future)

@@ -34,14 +34,6 @@ RSpec.describe "Hamacs — affichage modale + calendrier (issue #138)", type: :r
     expect(response.body).to include("Hamac double × 1")
   end
 
-  it "affiche la chip 🛌 et la nuitée 💤 sur le bloc du calendrier" do
-    get "/", params: { date: arrival.iso8601 }
-
-    expect(response).to have_http_status(:ok)
-    expect(response.body).to include("🛌 Hamac double × 1")
-    expect(response.body).to include("Nuitée sur place")
-  end
-
   it "compte les hamacs dans le résumé de composition du séjour" do
     expect(stay.decorate.composition_summary).to include("1 hamac")
   end

@@ -151,7 +151,8 @@ module InterfaceHelper
   # Réorganisée le 2026-11-29 (Michael) : « Accueil » et « Situation »
   # regroupent leurs écrans en ONGLETS sur la page (`interface_section_tabs`)
   # au lieu d'une entrée chacun ; « Carte du domaine » et « Mon tableau de
-  # bord » quittent la barre (toujours ouverts par leur adresse).
+  # bord » quittent la barre (toujours ouverts par leur adresse). La carte y
+  # revient le 2026-12-22, quand l'ancienne interface est coupée.
   def interface_nav_groups
     @interface_nav_groups ||= [
       [nil, [
@@ -166,6 +167,9 @@ module InterfaceHelper
         nav_entry(:accounts, "Comptes", :wallet, finance_accounts_path, section_readable?(:accounts))
       ]],
       [nil, [
+        # La carte du domaine revient dans la barre (Michael 2026-12-22) : une
+        # seule interface, la carte interne n'a plus d'autre porte d'entrée.
+        nav_entry(:map, "Carte", :map, map_path, section_readable?(:map)),
         nav_entry(:guide, "Guide", :guide, guide_root_path, guide_readable?),
         nav_entry(:documents, "Documents", :files, documents_path, section_readable?(:documents))
       ]],

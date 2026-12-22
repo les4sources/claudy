@@ -257,7 +257,7 @@ RSpec.describe "Stays — CRUD admin (epic #66)", type: :request do
 
       get stay_path(stay)
 
-      expect(response.body).to include("Pas d'adresse email")
+      expect(response.body).to include("Pas d’adresse email")
     end
 
     it "n'affiche pas la mention pour un client qui a une adresse" do
@@ -265,7 +265,7 @@ RSpec.describe "Stays — CRUD admin (epic #66)", type: :request do
 
       get stay_path(Stay.order(:created_at).last)
 
-      expect(response.body).not_to include("Pas d'adresse email")
+      expect(response.body).not_to include("Pas d’adresse email")
     end
 
     # Un séjour fourre-tout est un cas DISTINCT : son client porte bien une
@@ -278,7 +278,7 @@ RSpec.describe "Stays — CRUD admin (epic #66)", type: :request do
 
       get stay_path(stay)
 
-      expect(response.body).not_to include("Pas d'adresse email")
+      expect(response.body).not_to include("Pas d’adresse email")
     end
   end
 

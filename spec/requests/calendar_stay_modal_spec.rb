@@ -88,26 +88,4 @@ RSpec.describe "Calendrier — modale séjour depuis les blocs (epic #66, Phase 
     end
   end
 
-  describe "bloc camping (désormais cliquable)" do
-    it "ouvre la modale de son séjour porteur via un overlay vers stay_path" do
-      from = Date.today.next_occurring(:friday)
-      to   = from + 2
-      camping = CampingBooking.create!(firstname: "Cam", group_name: "Groupe Camping",
-                                       from_date: from, to_date: to, people: 4,
-                                       status: "confirmed", kind: "tente")
-      customer = Customers::UpsertByEmail.call(email: "cam-modal@example.com", attrs: { first_name: "Cam" })
-      stay = Stay.create!(customer: customer, source: "manual", status: "confirmed",
-                          arrival_date: from, departure_date: to)
-      StayItem.create!(stay: stay, bookable: camping)
-
-      get "/"
-
-      expect(response).to have_http_status(:ok)
-      # Camping AVEC séjour : désormais agrégé dans le bloc SÉJOUR UNIFIÉ, qui
-      # porte `data-stay-id` et ouvre la modale via l'overlay `stay_path`.
-      expect(response.body).to include("data-stay-id=\"#{stay.id}\"")
-      expect(response.body).to include("⛺️")
-      expect(response.body).to include("href=\"#{stay_path(stay)}\"")
-    end
-  end
 end

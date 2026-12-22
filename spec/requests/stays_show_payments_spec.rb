@@ -26,9 +26,9 @@ RSpec.describe "Stays#show — section Paiements (epic #26 / #55)", type: :reque
     get stay_path(stay)
   end
 
-  it "répond OK et affiche l'en-tête de la section Paiements" do
+  it "répond OK et affiche l'en-tête de la section Paiement" do
     expect(response).to have_http_status(:ok)
-    expect(response.body).to include("Paiements")
+    expect(response.body).to include(">Paiement</h3>")
   end
 
   it "affiche le paiement ENCAISSÉ (montant, moyen, badge Payé)" do
@@ -61,7 +61,7 @@ RSpec.describe "Stays#show — section Paiements (epic #26 / #55)", type: :reque
     it "présélectionne « Via Airbnb ou Booking » et l'affiche sur la ligne de paiement" do
       # Deux fois : l'ajout d'un paiement, et la correction du paiement de plateforme.
       expect(response.body.scan('<option selected="selected" value="ota">Via Airbnb ou Booking</option>').size).to eq(2)
-      expect(response.body).to include(">Via Airbnb ou Booking</span>")
+      expect(response.body).to include("<b>Via Airbnb ou Booking</b>")
     end
   end
 
@@ -71,9 +71,10 @@ RSpec.describe "Stays#show — section Paiements (epic #26 / #55)", type: :reque
                    arrival_date: from, departure_date: to, total_amount_cents: 0)
     end
 
-    it "affiche l'état vide de la section" do
+    it "dit que tout est en ordre, sans ligne de paiement" do
       get stay_path(empty_stay)
-      expect(response.body).to include("Aucun paiement enregistré.")
+      expect(response.body).to include("Tout est en ordre")
+      expect(response.body).not_to include("ui-pay-row")
     end
   end
 end

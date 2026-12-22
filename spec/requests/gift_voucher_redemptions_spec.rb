@@ -51,6 +51,7 @@ RSpec.describe "Utiliser un bon cadeau", type: :request do
 
     get stay_path(stay)
 
-    expect(response.body).to include("🎁 Bon #{voucher.code}", "Annuler l&#39;utilisation")
+    expect(response.body).to include("Bon #{voucher.code}", "Annuler l&#39;utilisation")
+    expect(response.body).not_to include("ui-pay-del\" data-turbo-confirm=\"Supprimer ce paiement")
   end
 end

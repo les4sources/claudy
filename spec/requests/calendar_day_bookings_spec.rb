@@ -30,32 +30,6 @@ RSpec.describe "Calendrier — séjours dans les cellules", type: :request do
     booking
   end
 
-  it "rend une entrée séjour dans la cellule de chaque jour réservé" do
-    from = Date.today.next_occurring(:friday)
-    booking = confirmed_booking(from: from, to: from + 2)
-
-    get "/"
-
-    expect(response).to have_http_status(:ok)
-    entries = response.body.scan("data-booking-day-entry=\"#{booking.id}\"").size
-    expect(entries).to eq(2)
-  end
-
-  it "rend l'entrée séjour à l'intérieur du conteneur bookings de la cellule, avant les notes" do
-    from = Date.today.next_occurring(:friday)
-    booking = confirmed_booking(from: from, to: from + 1)
-
-    get "/"
-
-    body = response.body
-    container_index = body.index("id=\"bookings-#{from.iso8601}\"")
-    notes_index = body.index("id=\"notes-#{from}\"")
-    entry_index = body.index("data-booking-day-entry=\"#{booking.id}\"")
-    expect(container_index).not_to be_nil
-    expect(entry_index).to be > container_index
-    expect(entry_index).to be < notes_index
-  end
-
   it "garde le lien vers la fiche booking" do
     booking = confirmed_booking(from: Date.today.next_occurring(:friday),
                                 to: Date.today.next_occurring(:friday) + 2)

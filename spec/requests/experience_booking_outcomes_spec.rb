@@ -155,7 +155,7 @@ RSpec.describe "Tenue des activités", type: :request do
 
       get experience_bookings_path
 
-      expect(response.body).to include("À confirmer (1)")
+      expect(response.body).to include("Dire si elles ont eu lieu (1)")
     end
 
     it "disparaît quand tout est tranché" do

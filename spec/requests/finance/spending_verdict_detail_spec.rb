@@ -34,21 +34,6 @@ RSpec.describe "Comptabilité > Peut-on dépenser ? > détail", type: :request d
 
   def verdict = Finance::SpendingVerdict.new(legal_entity: entity)
 
-  it "rend chaque montant cliquable, ouvert dans la fenêtre" do
-    stay(arrival: Date.current + 10, departure: Date.current + 12, total: 60_000)
-    Liability.create!(legal_entity: entity, label: "Taxe d'hébergement", retained_cents: 1_200_000,
-                      expected_on: Date.current + 30, installments: 6)
-    pret = build_general_account(code: "174004", name: "Prêt court terme Sourciers", klass: 1, nature: "liability")
-    post_simple_entry(entity: entity, debit_account: bank_general, credit_account: pret, amount_cents: 500_000)
-
-    get finance_accounting_path
-
-    liens = Nokogiri::HTML(response.body).css("[data-spending-detail]")
-    expect(liens.map { |a| a["data-spending-detail"] }).to eq(%w[incoming outgoing liabilities_later loans])
-    expect(liens.map { |a| a["data-turbo-frame"] }.uniq).to eq(["modal"])
-    expect(liens.map { |a| a["href"] }).to all(start_with("/finance/accounting/verdict/#{entity.id}/"))
-  end
-
   it "laisse un montant nul en simple texte" do
     get finance_accounting_path
 

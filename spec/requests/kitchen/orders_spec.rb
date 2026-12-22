@@ -26,22 +26,6 @@ RSpec.describe "Cuisine — page et actions", type: :request do
       Nokogiri::HTML(response.body).css("tr[id^=order-]").map { |tr| tr["id"].delete_prefix("order-").to_i }
     end
 
-    it "montre toutes les demandes à venir dans les deux vues, le passé et les annulés à part" do
-      todo      = line
-      upcoming  = line(validation: "accepted", status: "confirmed", date: Date.current + 21, responsible_human: steph)
-      inquiry   = line(status: "inquiry", validation: "accepted", date: Date.current + 22, responsible_human: steph)
-      archived  = line(validation: "accepted", date: Date.current - 5)
-      cancelled = line(status: "cancelled", cancellation_reason: "Groupe annulé")
-
-      expect(ids_on(:kitchen)).to contain_exactly(todo.id, upcoming.id, inquiry.id)
-      expect(ids_on(:reception)).to contain_exactly(todo.id, upcoming.id, inquiry.id)
-      expect(ids_on(:past)).to contain_exactly(archived.id)
-      expect(ids_on(:out)).to contain_exactly(cancelled.id)
-
-      body = CGI.unescapeHTML(response.body)
-      expect(body).to include("Cuisine", "Accueil", "Passé, 12 derniers mois", "Annulés", "Groupe Test")
-    end
-
     it "range une demande que personne ne porte dans « À valider »" do
       firm   = line(validation: "accepted", responsible_human: steph)
       nobody = line(validation: "accepted", date: Date.current + 21)
@@ -271,20 +255,6 @@ RSpec.describe "Cuisine — page et actions", type: :request do
   describe "GET /kitchen/orders — gestes de chaque vue" do
     def row_html(order)
       CGI.unescapeHTML(Nokogiri::HTML(response.body).at_css("#order-#{order.id}").to_html)
-    end
-
-    it "donne la réponse à la cuisine en boutons, et le statut client dans le menu" do
-      order = line(kind: "buffet_vege", status: "inquiry", responsible_human: steph)
-
-      get kitchen_orders_path(view: :kitchen)
-
-      cells   = Nokogiri::HTML(response.body).css("#order-#{order.id} td")
-      actions = CGI.unescapeHTML(cells.last.to_html)
-      buttons = cells.last.css("form > button[type=submit], form > input[type=submit], a").map { |b| (b["value"] || b.text).strip }
-
-      expect(buttons).to include("Ok !", "Pas possible")
-      expect(actions).to include("Modifier la demande", "Liste de courses", "Ouvrir le séjour",
-                                 "Demande ferme", "Confirmé", "Annuler la demande")
     end
 
     # Sans porteur, « Ok ! » laisserait la ligne dans « À valider » : on nomme

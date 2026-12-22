@@ -3,12 +3,6 @@
   .text-sm.py-4.text-gray-500.text-center
     | <strong>Claudy</strong>, l'app <a href="https://github.com/les4sources/claudy">open source</a> des 4 Sources
     .flex.flex-wrap.items-center.justify-center.gap-x-4
-      - unless new_interface?
-        / Redesign (Michael 2026-10-24) : chacun essaie la nouvelle interface
-          quand il veut, et revient d'un clic depuis son compte.
-        = button_to "Essayer la nouvelle interface",
-                    interface_preference_path, method: :patch, params: { new_interface: true },
-                    class: "text-blue-500 border-b-2 border-blue-200 hover:text-blue-700 focus:text-blue-700"
       / En nouvelle interface, la déconnexion vit dans le menu du compte
         (Michael 2026-10-24) : pas de doublon en pied de page.
       - unless new_interface?

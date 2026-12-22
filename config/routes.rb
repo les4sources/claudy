@@ -1076,8 +1076,9 @@ Rails.application.routes.draw do
   # retrouve les siennes, leur statut, et corrige celles que la compta n'a pas
   # encore traitées. La liste de la Comptabilité reste aux Administratifs.
   resources :my_expense_reports, path: "mes-notes-de-frais", only: %i[index show edit update destroy]
-  # Nouvelle interface (redesign, Michael 2026-10-24) : l'écran « Aujourd'hui »
-  # et l'interrupteur qui fait passer un compte d'une interface à l'autre.
+  # Nouvelle interface (redesign, Michael 2026-10-24) : l'écran « Aujourd'hui ».
+  # L'interrupteur entre les deux interfaces a disparu le 2026-12-22 : la
+  # nouvelle est la seule.
   get "aujourdhui", to: "pages#today", as: :today
   # Écran d'exemple React (Inertia, 2026-12-15), voir docs/ecrans-react.md.
   get "exemple-react", to: "react_example#show", as: :react_example
@@ -1087,7 +1088,6 @@ Rails.application.routes.draw do
   post "design-system/essai", to: "design_system#try_form", as: :design_system_try
   post "design-system/geste", to: "design_system#gesture", as: :design_system_gesture
   get "design-system/:slug", to: "design_system#show", as: :design_system_page
-  patch "interface", to: "interface_preferences#update", as: :interface_preference
   get "pages/other_bookings", to: "pages#other_bookings"
   get "pages/other_space_bookings", to: "pages#other_space_bookings"
   get "pages/month_details", to: "pages#month_details", as: :month_details

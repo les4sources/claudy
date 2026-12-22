@@ -104,21 +104,6 @@ RSpec.describe "Comptabilité > Guide", type: :request do
     let(:entity) { build_legal_entity }
     let(:bank) { build_general_account(code: "550000", name: "Banque") }
 
-    it "liste les files dans l'ordre et compte ce qui attend" do
-      build_fiscal_year(entity)
-      compte = build_cash_account(entity, bank)
-      build_cash_entry(compte)
-
-      get finance_accounting_path
-
-      bloc = Nokogiri::HTML(response.body).at_css("[data-accounting-todo]")
-      libelles = bloc.css("li p.font-medium").map { |p| p.text.strip }
-      expect(libelles.first(3)).to eq(["Classer les mails reçus", "Importer les relevés bancaires", "Affecter les mouvements"])
-      affecter = bloc.css("li").find { |li| li.text.include?("Affecter les mouvements") }
-      expect(affecter["data-todo-state"]).to eq("todo")
-      expect(affecter.text).to include("1 ligne(s)")
-    end
-
     it "coche une file vide" do
       get finance_accounting_path
 

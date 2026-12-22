@@ -28,7 +28,7 @@ RSpec.describe "Stays — pré-confirmation (issue #215)", type: :request do
 
       get stay_path(stay)
 
-      expect(response.body).to include("Pré-confirmer et demander l&#39;acompte")
+      expect(response.body).to include("Pré-confirmer et demander l’acompte")
       expect(response.body).to include(pre_confirm_stay_path(stay))
     end
 
@@ -37,7 +37,7 @@ RSpec.describe "Stays — pré-confirmation (issue #215)", type: :request do
 
       get stay_path(stay)
 
-      expect(response.body).not_to include("Pré-confirmer et demander l&#39;acompte")
+      expect(response.body).not_to include("Pré-confirmer et demander l’acompte")
     end
 
     it "ne s'affiche pas sur un séjour confirmé" do
@@ -45,7 +45,7 @@ RSpec.describe "Stays — pré-confirmation (issue #215)", type: :request do
 
       get stay_path(stay)
 
-      expect(response.body).not_to include("Pré-confirmer et demander l&#39;acompte")
+      expect(response.body).not_to include("Pré-confirmer et demander l’acompte")
     end
 
     it "ne s'affiche pas pour un client fourre-tout" do
@@ -54,7 +54,7 @@ RSpec.describe "Stays — pré-confirmation (issue #215)", type: :request do
 
       get stay_path(stay)
 
-      expect(response.body).not_to include("Pré-confirmer et demander l&#39;acompte")
+      expect(response.body).not_to include("Pré-confirmer et demander l’acompte")
     end
   end
 
@@ -177,13 +177,12 @@ RSpec.describe "Stays — pré-confirmation (issue #215)", type: :request do
   end
 
   describe "badge de statut" do
-    it "affiche « Pré-confirmé » sur la fiche séjour, sans retomber sur le gris par défaut" do
+    it "affiche « Pré-confirmé » sur la fiche séjour, comme étape en cours" do
       stay = build_stay(status: "pre_confirmed")
 
       get stay_path(stay)
 
-      expect(response.body).to include("Pré-confirmé")
-      expect(response.body).to include("bg-indigo-100 text-indigo-800")
+      expect(Nokogiri::HTML(response.body).at_css(".ui-sd-steps li[aria-current='step']").text).to include("Pré-confirmé")
     end
 
     it "affiche « Pré-confirmé » sur /stays/recents" do

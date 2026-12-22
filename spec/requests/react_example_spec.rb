@@ -90,16 +90,4 @@ RSpec.describe "Écran d'exemple React", type: :request do
     expect(flash[:alert]).to eq(AccessControl::NO_ACCESS)
   end
 
-  it "laisse l'ancienne interface telle quelle : ni point d'entrée React, ni Turbo coupé" do
-    sign_in user
-
-    get root_path
-
-    html = Nokogiri::HTML(response.body)
-    expect(response).to have_http_status(:ok)
-    expect(html.at_css("script[src*='inertia']")).to be_nil
-    expect(html.at_css("meta[name='turbo-visit-control']")).to be_nil
-    expect(html.at_css("body")["data-turbo"]).to be_nil
-    expect(html.at_css("body")["class"].to_s).not_to include("ui-v2")
-  end
 end

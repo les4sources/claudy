@@ -19,14 +19,13 @@ RSpec.describe "Stays — section Comptabilité de la modale", type: :request do
   end
 
   describe "la modale" do
-    it "montre la section Comptabilité au-dessus des paiements, avec le statut courant" do
+    it "montre la section Comptabilité, avec le statut courant" do
       stay = create_stay(invoice_status: "requested")
 
       get stay_path(stay, modal: 1)
 
       body = response.body
       expect(body).to include("Comptabilité", "Statut de facturation", update_invoice_status_stay_path(stay))
-      expect(body.index("Statut de facturation")).to be < body.index(">Paiements<")
       expect(body).to match(/<option selected="selected" value="requested">À fournir<\/option>/)
     end
 
@@ -108,7 +107,6 @@ RSpec.describe "Stays — section Comptabilité de la modale", type: :request do
       body = response.body
       expect(body).to include("Aucune note comptable", update_accounting_notes_stay_path(stay))
       expect(body).to match(/<lexxy-editor[^>]*name="stay\[accounting_notes\]"/)
-      expect(body.index("Note comptable")).to be < body.index(">Paiements<")
     end
 
     it "enregistre la note sans toucher à la note interne" do

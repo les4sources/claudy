@@ -37,7 +37,7 @@ RSpec.describe "Projet — case « action terminée »", type: :request do
 
     expect(response).to have_http_status(:ok)
     expect(response.media_type).to eq("text/vnd.turbo-stream.html")
-    expect(response.body).to include(%(target="task_#{task.id}"), "line-through")
+    expect(response.body).to include(%(target="task_#{task.id}"), "ui-todo is-done")
     expect(task.reload).to be_closed
     expect(checkbox_on_project_page["checked"]).to eq("checked")
   end

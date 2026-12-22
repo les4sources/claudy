@@ -8,10 +8,10 @@
 class MapsController < BaseController
   access_section :map
   def show
-    # Nouvelle interface (Michael 2026-10-24) : la carte du domaine est celle de
-    # Terranova, en plein écran ; la carte interne reste à l'ancienne interface.
-    return render "maps/v2/terranova" if current_user&.new_interface?
-
+    # La carte interne dans la nouvelle interface (2026-12-22) : l'ancienne
+    # interface coupée, /map ouvre la carte de Claudy (réseaux, notes vocales,
+    # plantes) dans la coquille v2 ; Terranova reste en lien, en pied de panneau.
+    # Avant, la v2 montrait Terranova en iframe (`maps/v2/terranova`, 2026-10-24).
     @base_layers = MapBaseLayer.ordered.to_a
     @base_layer = MapBaseLayer.find_by(id: params[:base_layer_id]) || MapBaseLayer.default_layer
     # Les couches des lieux (phase 3, la carte du jour), de Gestion (phase 2) et

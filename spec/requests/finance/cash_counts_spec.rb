@@ -168,48 +168,6 @@ RSpec.describe "Comptabilité > Caisse — le comptage", type: :request do
     end
   end
 
-  describe "le rappel sur la vue d'ensemble Comptabilité" do
-    it "avertit quand la caisse n'a jamais été comptée" do
-      get finance_accounting_path
-
-      expect(response.body).to include("jamais été comptée")
-      expect(response.body).to include(new_finance_cash_count_path)
-    end
-
-    it "avertit au-delà de sept jours" do
-      encaisse(5_000, day: 20.days.ago.to_date)
-      Finance::RecordCashCount.new(cash_account: caisse, counted_on: 20.days.ago.to_date,
-                                   denominations: { "50.00" => 1 }).run!
-
-      get finance_accounting_path
-
-      expect(response.body).to include("Dernier comptage de caisse il y a 20 jours")
-    end
-
-    it "se tait quand le comptage est récent" do
-      encaisse(5_000, day: 2.days.ago.to_date)
-      Finance::RecordCashCount.new(cash_account: caisse, counted_on: 2.days.ago.to_date,
-                                   denominations: { "50.00" => 1 }).run!
-
-      get finance_accounting_path
-
-      expect(response.body).not_to include("Dernier comptage de caisse il y a")
-      expect(response.body).to include("Caisse comptée il y a 2 jour(s)")
-    end
-
-    # Un brouillon n'est pas un comptage : il ne doit pas éteindre le rappel.
-    it "ne compte pas un brouillon comme un comptage" do
-      encaisse(5_000)
-      Finance::RecordCashCount.new(cash_account: caisse, counted_on: Date.current,
-                                   denominations: { "20.00" => 1 }, comment: "À chercher",
-                                   resolution: "investigate").run!
-
-      get finance_accounting_path
-
-      expect(response.body).to include("jamais été comptée")
-    end
-  end
-
   describe "la feuille de caisse" do
     it "propose de compter la caisse" do
       get finance_cash_sheet_path

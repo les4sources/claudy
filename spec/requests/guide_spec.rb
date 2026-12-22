@@ -163,17 +163,11 @@ RSpec.describe "Le Guide des 4 Sources", type: :request do
       expect(response).to redirect_to(guide_chapter_path(chapitre.reload))
     end
 
-    it "garde une section fermée au rôle, et renvoie l'ancienne interface au sommaire" do
+    it "garde une section fermée au rôle" do
       chapitre.update!(access_roles: [])
-      kid.update!(new_interface: true)
       sign_in kid
       get guide_chapter_path(chapitre)
       expect(response).to redirect_to(guide_root_path)
-
-      chapitre.update!(access_roles: %w[kid])
-      kid.update!(new_interface: false)
-      get guide_chapter_path(chapitre)
-      expect(response).to redirect_to(guide_root_path(anchor: "chapitre-#{chapitre.id}"))
     end
   end
 

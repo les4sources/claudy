@@ -61,15 +61,11 @@ RSpec.describe "Palette ⌘K", type: :request do
     expect(response.body).not_to include("Claire")
   end
 
-  it "pose la palette et ses déclencheurs dans la nouvelle interface seulement" do
+  it "pose la palette et ses déclencheurs dans la coquille" do
     sign_in user
     get today_path
     expect(page.at_css(".ui-app[data-controller~='command-palette'] dialog.ui-cmd")).to be_present
     expect(page.css("[data-action='command-palette#open']").size).to eq(2)
-
-    user.update!(new_interface: false)
-    get today_path
-    expect(page.at_css("dialog.ui-cmd")).to be_nil
   end
 
   it "présélectionne le client d'un nouveau séjour" do

@@ -67,8 +67,7 @@ RSpec.describe "Stays#show — composition complète (epic #66, Phase 5)", type:
     # porte le nom de la ressource, ce qui est plus parlant que « Hébergement ».
     it "liste la ligne d'hébergement (nom du gîte, dates, occupants)" do
       expect(response.body).to include("La Hulotte")
-      expect(response.body).to include("3 adulte(s)")
-      expect(response.body).to include("1 enfant(s)")
+      expect(response.body).to include("3 adultes, 1 enfant")
     end
 
     it "liste la ligne d'espace (nom de l'espace)" do
@@ -76,13 +75,13 @@ RSpec.describe "Stays#show — composition complète (epic #66, Phase 5)", type:
     end
 
     it "liste la section CAMPING (kind + personnes)" do
-      expect(response.body).to include("Camping")
-      expect(response.body).to include("5 personne(s)")
+      expect(response.body).to include("Camping (tente)")
+      expect(response.body).to include("5 personnes")
     end
 
     it "liste la section VAN (véhicules)" do
       expect(response.body).to include("Van")
-      expect(response.body).to include("2 véhicule(s)")
+      expect(response.body).to include("2 véhicules")
     end
 
     it "liste la section REPAS (libellé + convives)" do
@@ -100,7 +99,7 @@ RSpec.describe "Stays#show — composition complète (epic #66, Phase 5)", type:
 
     # Tout ce qui touche à la composition renvoie au formulaire d'édition.
     it "renvoie vers le form d'édition pour modifier la composition" do
-      expect(response.body).to include("Modifier la composition")
+      expect(response.body).to include("Modifier le séjour")
       expect(response.body).to include(edit_stay_path(stay))
     end
 

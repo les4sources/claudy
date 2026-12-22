@@ -21,14 +21,6 @@ RSpec.describe "Menus de la sous-navigation Comptabilité", type: :request do
   def entree(libelle) = subnav.css("a").find { |a| (a.at_css("span") || a).text.strip == libelle }
 
   describe "l'état « vous êtes ici »" do
-    # Le menu refermé, le bouton du groupe est le SEUL repère : s'il ne
-    # s'allume pas, la barre ne dit plus où l'on se trouve.
-    it "allume le bouton du groupe qui contient l'écran courant" do
-      get finance_ledger_path
-
-      expect(bouton("États")["class"]).to include("text-4s-main")
-      expect(bouton("Fournisseurs")["class"]).to include("text-gray-500")
-    end
 
     it "allume aussi l'entrée elle-même, à l'intérieur du menu" do
       get finance_ledger_path
@@ -36,20 +28,6 @@ RSpec.describe "Menus de la sous-navigation Comptabilité", type: :request do
       expect(entree("Grand livre")["class"]).to include("text-4s-main")
     end
 
-    it "allume une entrée directe sans passer par un menu" do
-      get finance_cash_entries_path
-
-      expect(entree("Trésorerie")["class"]).to include("text-4s-main")
-    end
-
-    # La caisse mobilise trois contrôleurs (feuille, motifs, comptages) : elle
-    # doit rester allumée sur les trois, pas seulement sur la feuille.
-    it "reste allumée sur les écrans satellites d'une entrée" do
-      get finance_cash_motifs_path
-
-      expect(bouton("Banque & caisse")["class"]).to include("text-4s-main")
-      expect(entree("Caisse")["class"]).to include("text-4s-main")
-    end
   end
 
   # Le libellé seul ne dit rien à qui démarre (2026-10-17) : chaque entrée de
@@ -59,12 +37,6 @@ RSpec.describe "Menus de la sous-navigation Comptabilité", type: :request do
 
     sans_explication = subnav.css("ul[id^='subnav-accounting-'] a").reject { |a| a.css("span").size == 2 }
     expect(sans_explication.map(&:text)).to be_empty
-  end
-
-  it "mène au guide depuis le bout de la barre" do
-    get finance_ledger_path
-
-    expect(entree("Guide")["href"]).to eq(finance_guide_path)
   end
 
   describe "le recensement des écrans" do

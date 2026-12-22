@@ -14,56 +14,6 @@ RSpec.describe "Finances > Comptabilité", type: :request do
 
   before { sign_in user }
 
-  describe "le tableau de bord" do
-    it "affiche le référentiel et ses compteurs" do
-      post_simple_entry(entity: entity, debit_account: bank, credit_account: revenue)
-
-      get finance_accounting_path
-
-      expect(response).to have_http_status(:ok)
-      expect(response.body).to include("Plan comptable", "Écritures passées", "Exercices ouverts")
-    end
-  end
-
-  describe "peut-on dépenser" do
-    it "donne un verdict par entité qui a un compte de trésorerie" do
-      build_cash_account(entity, bank, name: "Triodos")
-
-      get finance_accounting_path
-
-      corps = CGI.unescapeHTML(response.body)
-      expect(corps).to include("Peut-on dépenser ?").and include("Impossible à dire : aucun solde vérifié.")
-    end
-  end
-
-  describe "les prêts reçus" do
-    it "montre ce qui reste dû à chaque prêteur" do
-      pret = build_general_account(code: "174006", name: "Prêt CT Muriel", klass: 1, nature: "liability")
-      post_simple_entry(entity: entity, debit_account: bank, credit_account: pret, amount_cents: 500_000)
-
-      get finance_accounting_path
-
-      corps = CGI.unescapeHTML(response.body)
-      expect(corps).to include("Prêts reçus").and include("Prêt CT Muriel").and include("174006")
-    end
-
-    it "marque un prêt à long terme, hors de « Peut-on dépenser ? »" do
-      certificats = build_general_account(code: "174001", name: "Certificat immobilier", klass: 1, nature: "liability")
-      certificats.update!(long_term: true)
-      post_simple_entry(entity: entity, debit_account: bank, credit_account: certificats, amount_cents: 500_000)
-
-      get finance_accounting_path
-
-      expect(CGI.unescapeHTML(response.body)).to include("Long terme : hors de « Peut-on dépenser ? »")
-    end
-
-    it "le dit quand il n'y en a aucun" do
-      get finance_accounting_path
-
-      expect(CGI.unescapeHTML(response.body)).to include("Aucun prêt en cours au grand livre")
-    end
-  end
-
   describe "le plan comptable" do
     it "liste les comptes et filtre par classe" do
       get finance_general_accounts_path

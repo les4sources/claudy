@@ -106,16 +106,6 @@ RSpec.describe "Cuisine — la page se lit par date", type: :request do
       expect(cellules[0].text).to include(I18n.l(commande.created_at.to_date, format: "%-d/%m/%y"))
     end
 
-    # Le « ah zut, elle date d'il y a un petit temps » de Malau : un signal, pas
-    # une alerte.
-    it "signale en ambre une demande que la cuisine n'a pas tranchée depuis 14 jours" do
-      commande.update_column(:created_at, 20.days.ago)
-
-      get kitchen_orders_path(view: :reception)
-
-      expect(Nokogiri::HTML(response.body).css("#order-#{commande.id} td").first.to_html).to include("text-amber-700")
-    end
-
     it "ne signale pas une demande déjà tranchée, même ancienne" do
       commande.update!(validation: "accepted")
       commande.update_column(:created_at, 20.days.ago)

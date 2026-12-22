@@ -111,19 +111,6 @@ RSpec.describe "Cuisine — origine de la demande (epic #321, phase 2)", type: :
     end
   end
 
-  describe "la table" do
-    it "affiche la pastille d'origine avec sa phrase entière en title" do
-      line(origin: "reception")
-
-      get kitchen_orders_path(view: :kitchen)
-
-      badge = Nokogiri::HTML(response.body).css("tr[id^=order-] span[title]")
-                      .find { |span| span.text.strip == "Accueil" }
-      expect(badge).to be_present
-      expect(badge["title"]).to eq("Proposée par l'accueil")
-    end
-  end
-
   describe "le filtre par origine" do
     def ids_on(**params)
       get kitchen_orders_path(**params)

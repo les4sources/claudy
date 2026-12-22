@@ -17,9 +17,6 @@ details.ui-me
       = link_to my_expense_reports_path, class: "ui-me-item" do
         = ui_icon(:receipt, size: 18)
         span Mes notes de frais
-    = button_to interface_preference_path, method: :patch, params: { new_interface: false }, class: "ui-me-item" do
-      = ui_icon(:swap, size: 18)
-      span Revenir à l’ancienne interface
     = button_to destroy_user_session_path, method: :delete, form: { data: { access_keep: true } }, class: "ui-me-item" do
       = ui_icon(:logout, size: 18)
       span Me déconnecter

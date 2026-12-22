@@ -81,7 +81,7 @@ RSpec.describe "Carte du domaine — panneau en deux onglets", type: :request do
   it "met les pages annexes en pied de panneau, hors des onglets" do
     get map_path
     nav = html.at_css("nav[data-map-pages]")
-    expect(nav.css("a").map { |a| a.text.strip }).to eq(["Carnet", "Récoltes", "Plantes", "Espèces", "Biodiversité", "Relief 3D"])
+    expect(nav.css("a").map { |a| a.text.strip }).to eq(["Carnet", "Récoltes", "Plantes", "Espèces", "Biodiversité", "Relief 3D", "Terranova↗"])
     expect(nav.at_css(%(a[data-map-carnet-link][href="#{map_carnet_path}"]))).to be_present
     expect(nav.ancestors("[role='tabpanel']")).to be_empty
   end
