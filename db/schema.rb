@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_22_140000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_22_200000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "citext"
   enable_extension "pg_catalog.plpgsql"
@@ -2957,6 +2957,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_140000) do
     t.string "name", null: false
     t.text "notes"
     t.datetime "updated_at", null: false
+    t.boolean "vat_exempt", default: false, null: false
     t.string "vat_number"
     t.index ["code"], name: "index_third_parties_on_code", unique: true
     t.index ["customer_id"], name: "index_third_parties_on_customer_id"
@@ -3019,6 +3020,32 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_140000) do
     t.integer "vehicles", default: 1, null: false
     t.index ["deleted_at"], name: "index_van_bookings_on_deleted_at"
     t.index ["from_date", "to_date"], name: "index_van_bookings_on_from_date_and_to_date"
+  end
+
+  create_table "vat_returns", force: :cascade do |t|
+    t.bigint "legal_entity_id", null: false
+    t.bigint "user_id"
+    t.date "period_start", null: false
+    t.date "period_end", null: false
+    t.date "filed_on", null: false
+    t.bigint "declared_cents", null: false
+    t.jsonb "grids", default: {}, null: false
+    t.bigint "journal_entry_ids", default: [], null: false, array: true
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["legal_entity_id", "period_start"], name: "index_vat_returns_on_legal_entity_id_and_period_start", unique: true
+    t.index ["legal_entity_id"], name: "index_vat_returns_on_legal_entity_id"
+    t.index ["user_id"], name: "index_vat_returns_on_user_id"
+  end
+
+  create_table "vat_treatments", force: :cascade do |t|
+    t.bigint "journal_entry_id", null: false
+    t.bigint "user_id"
+    t.string "treatment", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["journal_entry_id"], name: "index_vat_treatments_on_journal_entry_id", unique: true
+    t.index ["user_id"], name: "index_vat_treatments_on_user_id"
   end
 
   create_table "versions", force: :cascade do |t|
@@ -3357,4 +3384,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_140000) do
   add_foreign_key "unavailabilities", "lodgings"
   add_foreign_key "user_login_links", "users"
   add_foreign_key "users", "humans"
+  add_foreign_key "vat_returns", "legal_entities"
+  add_foreign_key "vat_returns", "users"
+  add_foreign_key "vat_treatments", "journal_entries"
+  add_foreign_key "vat_treatments", "users"
 end
