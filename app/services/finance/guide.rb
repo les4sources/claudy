@@ -82,7 +82,7 @@ module Finance
       Term.new("debit-credit", "Débit et crédit",
                "Les deux colonnes de toute écriture. Pour la banque, un débit est de l'argent qui entre et un crédit de " \
                "l'argent qui sort. Chaque écriture a autant au débit qu'au crédit : c'est la « partie double ». Claudy " \
-               "les génère, tu n'as jamais à les taper."),
+               "les génère ; tu ne les tapes que dans une opération diverse."),
       Term.new("decompte", "Décompte",
                "Le relevé mensuel du compte courant d'un habitant : ce qu'il doit et ce qu'il a payé. Il s'émet une fois " \
                "le mois terminé (bar et charges posés), puis s'envoie, depuis la section Comptes. Tant qu'il n'est pas " \
@@ -95,7 +95,7 @@ module Finance
                "produit ses échéances (les dates)."),
       Term.new("ecriture", "Écriture",
                "Une ligne datée du grand livre qui dit qu'un montant passe d'un compte à un autre. Elle naît d'un fait " \
-               "(ligne de banque, facture, décompte), jamais d'une saisie à la main."),
+               "(ligne de banque, facture, décompte). Seule l'opération diverse se tape à la main, avec son motif."),
       Term.new("entite", "Entité",
                "Une structure juridique qui tient sa propre comptabilité, comme la Fondation ou la SRL. Une dépense de " \
                "l'une payée depuis le compte de l'autre reste une dépense de la première."),
@@ -104,6 +104,10 @@ module Finance
                "supprime pas : on donne un motif, et la trace reste."),
       Term.new("exercice", "Exercice",
                "L'année comptable d'une entité. Une fois l'exercice clôturé, plus aucune écriture n'y bouge."),
+      Term.new("extourne", "Extourne",
+               "L'opération inverse d'une régularisation, passée au premier jour de l'exercice suivant. La charge ou le " \
+               "produit rattaché à l'année d'avant n'est ainsi pas compté une seconde fois quand la facture ou le " \
+               "paiement arrive."),
       Term.new("facture-achat", "Facture d'achat",
                "Une facture reçue d'un fournisseur. Elle passe par « À traiter » (on complète ses lignes), « À valider » " \
                "(le pôle dit oui), « À payer », puis « Payée » quand le virement est rapproché."),
@@ -119,9 +123,17 @@ module Finance
       Term.new("note-de-frais", "Note de frais, note de mission",
                "Une dépense avancée par quelqu'un pour la maison (avec ses tickets), ou des kilomètres parcourus pour " \
                "elle (note de mission). On l'encode, on la traite, puis on la rembourse."),
+      Term.new("operation-diverse", "Opération diverse (OD)",
+               "Une écriture tapée à la main, pour ce qu'aucune pièce ne produit : une régularisation de fin d'année, " \
+               "son extourne, un reclassement d'un compte d'attente, une provision. Elle porte toujours un motif et, " \
+               "si possible, sa pièce."),
       Term.new("pret", "Prêt reçu",
                "De l'argent prêté à la maison (comptes 17). Il gonfle la banque mais doit être rendu : ce n'est pas de " \
                "la marge."),
+      Term.new("regularisation", "Régularisation",
+               "Rattacher à la bonne année une charge ou un produit payé l'année d'avant ou d'après (comptes 490 à " \
+               "493 : charges à reporter, produits acquis, charges à imputer, produits à reporter). Elle s'extourne " \
+               "au 1er janvier."),
       Term.new("rapprocher", "Rapprocher",
                "Relier une ligne de banque à ce qu'elle paie ou encaisse : une facture, une note de frais, un séjour, le " \
                "compte d'un habitant, un versement Stripe. Le compte se déduit de la pièce : c'est plus sûr que " \
@@ -413,6 +425,14 @@ module Finance
         ["Choisis un compte et une période pour retrouver d'où vient un chiffre.",
          "Chaque écriture mène à la pièce ou à la ligne qui l'a produite."],
         %w[grand-livre ecriture debit-credit]
+      ),
+      "finance/manual_entries" => Page.new(
+        "Les opérations diverses : les écritures tapées à la main, pour ce qu'aucune pièce ne produit.",
+        ["Une ligne par compte, au débit ou au crédit : le total des deux colonnes doit être égal.",
+         "Donne toujours le motif, et joins la pièce quand il y en a une (calcul, mail du comptable).",
+         "Une régularisation du 31 décembre s'extourne au 1er janvier : bouton « Extourner » sur sa fiche.",
+         "Une opération fausse ne se modifie pas : elle se contre-passe."],
+        %w[operation-diverse regularisation extourne contre-passer]
       ),
       "finance/trial_balance" => Page.new(
         "La balance : le total de chaque compte sur une période. Débits et crédits doivent être égaux.",

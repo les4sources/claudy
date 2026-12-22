@@ -52,7 +52,12 @@
         - @lines.each do |line, running|
           tr.border-b.bg-white
             td.py-4.px-6.whitespace-nowrap= l(line.journal_entry.entry_date, format: :short)
-            td.py-4.px-6.whitespace-nowrap.text-gray-900= line.journal_entry.reference
+            td.py-4.px-6.whitespace-nowrap.text-gray-900
+              / Une opération diverse mène à sa fiche (motif, pièce, extourne).
+              - if line.journal_entry.source_type == "ManualEntry"
+                = link_to line.journal_entry.reference, finance_manual_entry_path(line.journal_entry.source_id), class: "text-4s-main hover:underline"
+              - else
+                = line.journal_entry.reference
             td.py-4.px-6= line.label.presence || line.journal_entry.label
             td.py-4.px-6= line.third_party&.name || "—"
             td.py-4.px-6= line.team&.name || "—"

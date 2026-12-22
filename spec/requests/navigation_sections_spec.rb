@@ -95,6 +95,10 @@ RSpec.describe "Appartenance des contrôleurs Finance::", type: :model do
   # propre section, `:situation`.
   SITUATION = %w[situation].freeze
 
+  # Les écrans React de la Comptabilité (2026-12-22) : même accès, mais le
+  # socle `InertiaController` (la page est rendue par React).
+  COMPTABILITE_REACT = %w[manual_entries].freeze
+
   # Troisième camp, et il faut le nommer pour qu'il reste un choix : les canaux
   # à JETON. Ils ne demandent pas de connexion — c'est le lien signé de l'email
   # qui fait foi — donc ils n'héritent d'aucun des deux socles (patron :
@@ -140,8 +144,15 @@ RSpec.describe "Appartenance des contrôleurs Finance::", type: :model do
     end
   end
 
+  it "range les écrans React de la Comptabilité sous l'accès de la Comptabilité" do
+    classes = COMPTABILITE_REACT.map { |n| "Finance::#{n.camelize}Controller".constantize }
+
+    expect(classes).to all(be < ::InertiaController)
+    classes.each { |klass| expect(klass.access_sections["*"]).to eq(:accounting) }
+  end
+
   it "laisse tous les autres écrans aux sourciers" do
-    a_part = (PARAMETRES + SITUATION).map { |n| "Finance::#{n.camelize}Controller" }
+    a_part = (PARAMETRES + SITUATION + COMPTABILITE_REACT).map { |n| "Finance::#{n.camelize}Controller" }
     autres = controleurs.reject { |k| k < Finance::AccountingBaseController || a_part.include?(k.name) }
 
     expect(autres).to all(be < Finance::BaseController)
