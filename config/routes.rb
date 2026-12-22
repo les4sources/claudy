@@ -379,6 +379,13 @@ Rails.application.routes.draw do
     # Rapprochement bancaire (Michael, 2026-12-22) : la banque contre le grand
     # livre, par structure et à une date. Lecture seule.
     get "rapprochement-bancaire", to: "bank_reconciliations#show", as: :bank_reconciliation
+    # Lettrage des comptes de tiers 40 / 44 (Michael, 2026-12-22).
+    resources :letterings, path: "lettrage", only: %i[index create destroy] do
+      collection do
+        post :auto, path: "automatique"
+        post :assign, path: "attribuer-tiers"
+      end
+    end
     # Les opérations diverses tapées à la main (Michael, 2026-12-22) :
     # régularisations, extournes, reclassements. Une OD passée ne se modifie
     # pas : elle s'extourne au 1er jour de l'exercice suivant ou se contre-passe.
