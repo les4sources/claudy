@@ -29,11 +29,24 @@ module Retreats
         @stay = builder.stay
         add_wishes
         add_caution
+        quote&.update!(stay: @stay)
       end
       @errors.empty?
     end
 
     private
+
+    # La demande qui suit un devis : Malau doit savoir quel prix a été remis.
+    def quote
+      @quote ||= RetreatQuote.find_by(token: @selection.text("quote")) if @selection.text("quote")
+    end
+
+    def quote_note
+      return unless quote
+
+      total = ActiveSupport::NumberHelper.number_to_currency(quote.document["total_cents"].to_i / 100.0, unit: "€", format: "%n %u", separator: ",", delimiter: " ")
+      "Fait suite au devis #{quote.number} : #{total}, valable jusqu'au #{I18n.l(quote.valid_until, format: '%-d %B %Y')}"
+    end
 
     def add_wishes
       @selection.wishes.each do |wish|
@@ -54,7 +67,7 @@ module Retreats
       formula = @selection.formula
       [
         "Mise au vert : #{formula.title}, #{hour(formula.starts)} → #{hour(formula.ends)}",
-        dates_note,
+        quote_note, dates_note,
         ("Organisation : #{@selection.organization_type}" if @selection.organization_type),
         group_note, facilitator_note, hall_note,
         ("Repas souhaités : #{Catalog::MEALS.values_at(*@selection.meals).join(', ')}" if @selection.meals.any?),

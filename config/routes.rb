@@ -1124,6 +1124,8 @@ Rails.application.routes.draw do
   post "reservation/mise-au-vert/prix",  to: "public/retreats#quote",  as: :public_retreat_quote
   get  "reservation/mise-au-vert/tva",   to: "public/retreats#vat",    as: :public_retreat_vat
   get  "reservation/mise-au-vert/merci", to: "public/retreats#thanks", as: :public_retreat_thanks
+  post "reservation/mise-au-vert/devis",        to: "public/retreat_quotes#create", as: :public_retreat_quotes
+  get  "reservation/mise-au-vert/devis/:token", to: "public/retreat_quotes#show",   as: :public_retreat_quote_document
 
   # Bons cadeaux (Michael, 2026-11-29) — page publique d'achat, retour de
   # Stripe, et le bon lui-même à imprimer (par jeton, sans compte).

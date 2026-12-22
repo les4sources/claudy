@@ -34,7 +34,7 @@ export function buildProgram(choices: StayChoices, catalog: Catalog): ProgramDay
       const moments = [day && (late ? 'fin d’après-midi' : 'journée'), evening && 'soirée'].filter(Boolean).join(' et ')
       items.push({
         time: late ? 'Puis' : day ? 'Journée' : 'Soir', kind: 'work', title: hall,
-        detail: late || evening ? capitalize(moments) : 'Pauses café-thé comprises',
+        detail: late || evening ? capitalize(moments) : 'Café, thé et tisanes en libre-service',
       })
     }
     if (choices.donkeys && catalog.experiences.donkeys && choices.donkeysDay === rank) {

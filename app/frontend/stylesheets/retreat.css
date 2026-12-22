@@ -142,13 +142,19 @@ div.mav-opt { cursor: default; }
 /* Boutons */
 /* `.mav` devant : la remise à zéro de Tailwind vide le fond des boutons. */
 .mav .mav-btn { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 52px; padding: 10px 30px; border-radius: 12px; background: var(--mav-forest); color: #fff; font-size: 17px; font-weight: 600; }
-.mav .mav-btn:hover { background: #12524D; }
+.mav .mav-btn:hover { background: #12524D; color: #fff; }
 .mav-btn:disabled { opacity: .6; cursor: progress; }
 .mav .mav-btn.is-wide { width: 100%; margin-top: 20px; padding: 10px 16px; }
 .mav-link { font-size: 14px; font-weight: 600; color: var(--mav-forest); text-decoration: underline; text-underline-offset: 2px; }
 .mav .mav-link.is-center { display: block; width: 100%; min-height: 44px; margin-top: 6px; }
 .mav-actions { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 16px; }
 .mav-actions.is-end { justify-content: flex-end; }
+.mav .mav-btn.is-second { background: #fff; color: var(--mav-forest); border: 1.5px solid var(--mav-forest); white-space: nowrap; }
+.mav .mav-btn.is-second:hover { background: var(--mav-tint); color: var(--mav-forest); }
+.mav-quote { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 16px 24px; padding-top: 24px; border-top: 1px solid var(--mav-line); }
+.mav-quote > div { flex: 1 1 280px; }
+.mav-quote p { margin: 0; }
+.mav-quote .mav-f { margin-bottom: 4px; font-size: 18px; }
 .mav-alert { padding: 14px 18px; border-radius: 12px; background: #FDECEA; color: #8C1D13; }
 .mav-alert p { margin: 0; }
 .mav-alert .mav-link { color: inherit; }
@@ -184,7 +190,7 @@ div.mav-opt { cursor: default; }
 .mav-after li { counter-increment: suite; position: relative; padding-left: 38px; }
 .mav-after li::before { content: counter(suite); position: absolute; left: 0; top: -2px; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--mav-forest); color: #fff; font-size: 13px; font-weight: 600; }
 
-/* Merci */
+/* Merci et devis */
 .is-thanks > .mav-card { padding: 40px; }
 .is-thanks .mav-h1 { font-size: 36px; }
 .mav-done { display: grid; place-items: center; width: 56px; height: 56px; margin-bottom: 20px; border-radius: 50%; background: var(--mav-tint); color: var(--mav-forest); }
@@ -201,6 +207,11 @@ div.mav-opt { cursor: default; }
 .mav-sheet dl { display: flex; flex-wrap: wrap; gap: 20px 44px; margin: 0; padding: 20px 28px; background: var(--mav-sand); border-top: 1px solid var(--mav-line); }
 .mav-sheet dt { font-size: 13px; color: var(--mav-soft); }
 .mav-sheet dd { margin: 3px 0 0; font-weight: 600; }
+.mav-quote-h { display: grid; gap: 14px; padding: 0 20px; }
+.mav-quote-h > div { display: flex; flex-direction: column; gap: 2px; }
+.mav a.mav-btn { text-decoration: none; }
+.mav-quote-b { display: grid; gap: 28px; padding: 28px; }
+.is-thanks .mav-actions { justify-content: flex-start; margin: 24px 0; }
 .mav-rush { margin: 28px 0 24px; padding: 16px 18px; border-radius: 12px; background: #F5E3D0; }
 
 @media (max-width: 720px) {
