@@ -12,10 +12,11 @@ module Accounting
   # erreur, à la date où on la corrige ; l'extourne ne corrige rien, elle
   # referme une régularisation juste.
   class ExtourneManualEntry
-    def initialize(manual_entry:, user: nil)
+    def initialize(manual_entry:, user: nil, whodunnit: nil)
       @manual_entry = manual_entry
       @entry = manual_entry.journal_entry
       @user = user
+      @whodunnit = whodunnit
     end
 
     # Le premier jour de l'exercice qui suit celui de l'opération.
@@ -31,7 +32,7 @@ module Accounting
         legal_entity: @manual_entry.legal_entity, entry_date: date,
         label: "Extourne — #{@manual_entry.label}".first(250),
         reason: "Extourne de #{@entry.reference} (#{@manual_entry.reason})",
-        lines: mirrored_lines, user: @user, extourne_of: @entry
+        lines: mirrored_lines, user: @user, extourne_of: @entry, whodunnit: @whodunnit
       ).run!
     end
 

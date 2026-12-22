@@ -13,8 +13,6 @@ module Finance
 
     before_action :set_manual_entry, only: %i[show extourne reverse]
 
-    REGULARISATION_PREFIXES = %w[490 491 492 493].freeze
-
     def index
       entities = LegalEntity.actives.ordered.to_a
       entity = entities.find { |e| e.id == params[:legal_entity_id].to_i }
@@ -147,24 +145,12 @@ module Finance
 
     def blank_line = { account_id: "", debit_cents: nil, credit_cents: nil, third_party_id: "", team_id: "", label: "" }
 
-    # Les comptes de régularisation (490 à 493) de l'à-nouveau de l'exercice
-    # qui couvre `date`, en miroir : la première moitié de leur extourne. La
-    # contrepartie (le produit, la charge d'origine) n'est pas dans l'à-nouveau :
-    # c'est à la personne de la donner.
+    # La première moitié de l'extourne des 490-493 de l'à-nouveau, à compléter.
     def regularisation_lines(entity, date)
-      year = entity.fiscal_year_for(date)
-      return [] if year.blank? || year.closed?
-
-      lines = JournalLine.joins(:general_account)
-                         .where(journal_entry_id: Accounting::Balances.opening_entries(year).select(:id))
-                         .where("general_accounts.code LIKE ANY (ARRAY[?])", REGULARISATION_PREFIXES.map { |p| "#{p}%" })
-      lines.group(:general_account_id, :third_party_id).sum("journal_lines.debit_cents - journal_lines.credit_cents").filter_map do |(account_id, third_party_id), sum|
-        cents = sum.to_i
-        next if cents.zero?
-
-        { date: year.starts_on, account_id: account_id.to_s, third_party_id: third_party_id.to_s, team_id: "",
-          debit_cents: (cents.negative? ? -cents : nil), credit_cents: (cents.positive? ? cents : nil),
-          label: "Extourne de l'à-nouveau" }
+      regularisations = Accounting::OpeningRegularisations.new(entity: entity, date: date)
+      regularisations.lines.map do |line|
+        { date: regularisations.date, account_id: line.account_id.to_s, third_party_id: line.third_party_id.to_s, team_id: "",
+          debit_cents: line.debit_cents.nonzero?, credit_cents: line.credit_cents.nonzero?, label: "Extourne de l'à-nouveau" }
       end
     end
 
