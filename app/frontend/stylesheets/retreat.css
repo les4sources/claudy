@@ -57,6 +57,12 @@
 .mav-opt:has(input:disabled) { cursor: default; background: var(--mav-sand); }
 .mav-opt.is-col { flex-direction: column; gap: 4px; }
 div.mav-opt { cursor: default; }
+/* Photos : bandeau en tête de carte, vignette en tête d'option (sous le liseré, d'où les 2 px). */
+.mav-banner { display: block; width: calc(100% + 56px); max-width: none; height: 240px; margin: -28px -28px 24px; border-radius: 19px 19px 0 0; object-fit: cover; object-position: 50% 85%; }
+.mav-opt.has-photo { padding-top: 2px; }
+.mav-photo { display: flex; gap: 2px; align-self: stretch; height: 124px; margin: 0 -14px 8px; overflow: hidden; border-radius: 10px 10px 0 0; }
+.mav-photo img { flex: 1; min-width: 0; height: 100%; object-fit: cover; }
+.mav-opt:has(input:disabled) .mav-photo { opacity: .5; }
 .mav-opt-b { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
 .mav-opt-h { display: flex; justify-content: space-between; gap: 12px; }
 .mav-opt-h small { white-space: nowrap; }
@@ -218,6 +224,8 @@ div.mav-opt { cursor: default; }
   .mav { padding: 28px 16px 48px; }
   .mav-h1 { font-size: 32px; }
   .mav-card, .mav-form, .is-thanks > .mav-card { padding: 20px; }
+  .mav-banner { width: calc(100% + 40px); height: 170px; margin: -20px -20px 20px; }
+  .mav-photo { height: 160px; }
   .mav-step:not(.is-on) .mav-step-t { display: none; }
   .mav-two, .mav-three, .mav-months, .mav-sheet-b { grid-template-columns: minmax(0, 1fr); }
   .mav-months > :last-child { display: none; }

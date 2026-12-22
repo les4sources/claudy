@@ -1,5 +1,8 @@
 import type { ReactNode } from 'react'
 
+import entrance from '../../images/retreats/entree-des-gites.avif'
+import largeHall from '../../images/retreats/grande-salle.avif'
+import smallHall from '../../images/retreats/petite-salle.avif'
 import { formatCents } from '../../utils/money'
 import { findFormula, fits, hallFree, placeFree } from './choices'
 import { addDays, longDay } from './dates'
@@ -18,6 +21,13 @@ type Props = {
 }
 
 type Part = Pick<Props, 'catalog' | 'choices' | 'update'>
+
+// Les photos des salles ; « Les 2 salles » montre les deux.
+const HALL_PHOTOS: Record<string, string[]> = {
+  petite_salle: [smallHall],
+  grande_salle: [largeHall],
+  deux_salles: [smallHall, largeHall],
+}
 
 // Étape 2 : le gîte, la salle, les activités, et le récapitulatif chiffré.
 export function StepProgram({ catalog, choices, update, estimate, estimateState, onNext, onBack }: Props) {
@@ -76,6 +86,7 @@ function Sleep({ catalog, choices, update }: Part) {
 
   return (
     <section className="mav-card">
+      <img className="mav-banner" src={entrance} width={1300} height={560} alt="L'entrée des gîtes, dans la façade en pierre de l'ancienne ferme" />
       <SectionTitle icon="house">Où dormir</SectionTitle>
       <p className="mav-hint is-lead">Nous vous proposons le gîte adapté à votre groupe. Vous pouvez en choisir un autre.</p>
       <div className="mav-three">
@@ -134,12 +145,16 @@ function Work({ catalog, choices, update }: Part) {
         {catalog.halls.map((hall) => {
           const free = hallFree(catalog, hall.id, choices)
           return (
-            <label key={hall.id} className="mav-opt">
-              <input type="radio" name="hall" checked={choices.hall === hall.id} disabled={!free} onChange={() => update({ hall: hall.id })} />
-              <span className="mav-opt-b">
-                <b>{hall.name}</b>
-                <small>{free ? hall.detail : 'Occupée à vos dates'}</small>
+            <label key={hall.id} className="mav-opt is-col has-photo">
+              {/* Le nom de la salle suit : l'image n'a rien à ajouter au lecteur d'écran. */}
+              <span className="mav-photo">
+                {(HALL_PHOTOS[hall.id] ?? []).map((photo) => <img key={photo} src={photo} width={640} height={400} alt="" />)}
               </span>
+              <span className="mav-opt-r">
+                <input type="radio" name="hall" checked={choices.hall === hall.id} disabled={!free} onChange={() => update({ hall: hall.id })} />
+                <b>{hall.name}</b>
+              </span>
+              <small>{free ? hall.detail : 'Occupée à vos dates'}</small>
             </label>
           )
         })}
