@@ -8,7 +8,7 @@ import { findFormula, fits, hallFree, placeFree } from './choices'
 import { addDays, longDay } from './dates'
 import { Budget, Counter, Glyph, Pill, Programme, SectionTitle } from './parts'
 import { stayLine } from './program'
-import type { Catalog, Estimate, StayChoices } from './types'
+import type { Activity as ActivityOffer, Catalog, Estimate, StayChoices } from './types'
 
 type Props = {
   catalog: Catalog
@@ -182,7 +182,7 @@ function Activities({ catalog, choices, update }: Part) {
         {donkeys && (
           <Activity
             title={donkeys.name} detail="2h · uniquement le matin, de 10h à 12h · bottes ou bottines fermées"
-            price={donkeys.priceCents} minimum={donkeys.minimumCents} on={choices.donkeys} onToggle={(on) => update({ donkeys: on })}
+            price={rate(donkeys)} on={choices.donkeys} onToggle={(on) => update({ donkeys: on })}
           >
             <span className="mav-lab is-small">Quel matin ?</span>
             {formula.nights === 0 ? (
@@ -202,13 +202,13 @@ function Activities({ catalog, choices, update }: Part) {
         {tour && (
           <Activity
             title={tour.name} detail="2h · avec un membre du collectif"
-            price={tour.priceCents} minimum={tour.minimumCents} on={choices.tour} onToggle={(on) => update({ tour: on })}
+            price={rate(tour)} on={choices.tour} onToggle={(on) => update({ tour: on })}
           />
         )}
         {disc && (
           <Activity
             title={disc.name} detail="2h · initiation par un membre du collectif, suivie d'un parcours libre"
-            price={disc.priceCents} minimum={disc.minimumCents} on={choices.disc} onToggle={(on) => update({ disc: on })}
+            price={rate(disc)} on={choices.disc} onToggle={(on) => update({ disc: on })}
           >
             <Counter label="Pour combien de personnes ?" value={choices.discPeople} min={1} max={disc.max} onChange={(count) => update({ discPeople: count })} />
             <p className="mav-hint">
@@ -225,13 +225,19 @@ function Activities({ catalog, choices, update }: Part) {
   )
 }
 
+// « 120 € », « 10 € / pers. », ou les deux : une activité peut avoir un prix fixe (les ânes), un prix par personne, ou rien.
+function rate({ fixedCents, priceCents, minimumCents }: ActivityOffer): string | null {
+  const parts = [fixedCents > 0 && euros(fixedCents), priceCents > 0 && `${euros(priceCents)} / pers.`].filter(Boolean)
+  if (parts.length > 0) return parts.join(' + ')
+  return minimumCents > 0 ? euros(minimumCents) : null
+}
+
 function Activity({
-  title, detail, price, minimum, on, onToggle, children,
+  title, detail, price, on, onToggle, children,
 }: {
   title: string
   detail: string
-  price: number
-  minimum: number
+  price: string | null
   on: boolean
   onToggle: (on: boolean) => void
   children?: ReactNode
@@ -244,7 +250,7 @@ function Activity({
           <b>{title}</b>
           <small>{detail}</small>
         </span>
-        {(price > 0 || minimum > 0) && <b className="mav-price">{price > 0 ? `${euros(price)} / pers.` : euros(minimum)}</b>}
+        {price && <b className="mav-price">{price}</b>}
       </label>
       {on && children && <div className="mav-opt-x">{children}</div>}
     </div>

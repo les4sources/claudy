@@ -21,7 +21,7 @@ export type Lodging = Place & { beds: number; detail: string }
 export type Tiny = Place & { nightCents: number }
 export type Hall = { id: string; name: string; detail: string; busy: string[] }
 export type ActivityKey = 'donkeys' | 'tour' | 'disc'
-export type Activity = { name: string; max: number; priceCents: number; minimumCents: number; cautionCents: number | null }
+export type Activity = { name: string; max: number; fixedCents: number; priceCents: number; minimumCents: number; cautionCents: number | null }
 export type Choice = { id: string; label: string }
 
 export type Catalog = {
