@@ -138,6 +138,10 @@ module Finance
                "Relier une ligne de banque à ce qu'elle paie ou encaisse : une facture, une note de frais, un séjour, le " \
                "compte d'un habitant, un versement Stripe. Le compte se déduit de la pièce : c'est plus sûr que " \
                "d'affecter à la main, et la dette se solde du même geste."),
+      Term.new("rapprochement-bancaire", "Rapprochement bancaire",
+               "Vérifier, à une date, que le solde de la banque selon son relevé est celui du compte 55 au grand " \
+               "livre, et expliquer chaque euro d'écart : lignes pas encore passées, à-nouveau qui ne suit pas la " \
+               "banque, écritures sans ligne de banque. À faire au moins au 31 décembre."),
       Term.new("regle", "Règle d'affectation",
                "Une consigne du type « si la communication contient Voo, propose tel compte ». Elle propose, elle ne " \
                "décide jamais : c'est toi qui acceptes ou refuses."),
@@ -433,6 +437,15 @@ module Finance
          "Une régularisation du 31 décembre s'extourne au 1er janvier : bouton « Extourner » sur sa fiche.",
          "Une opération fausse ne se modifie pas : elle se contre-passe."],
         %w[operation-diverse regularisation extourne contre-passer]
+      ),
+      "finance/bank_reconciliations" => Page.new(
+        "Le rapprochement bancaire : à une date, le solde de chaque banque et de la caisse selon le relevé, contre le grand livre.",
+        ["Choisis la structure et la date : le 31 décembre pour clôturer.",
+         "Si le dernier relevé est plus ancien que la date, dépose d'abord le CODA (ou l'export Beobank, ou compte la caisse).",
+         "Passe les lignes pas encore au grand livre (À affecter) : c'est presque toujours tout l'écart.",
+         "Un écart d'ouverture veut dire que l'à-nouveau ne suit pas la banque : vois-le avec le comptable.",
+         "Rapproché = zéro écart. C'est ce que le comptable demande à la clôture."],
+        %w[rapprochement-bancaire coda a-nouveau grand-livre]
       ),
       "finance/trial_balance" => Page.new(
         "La balance : le total de chaque compte sur une période. Débits et crédits doivent être égaux.",

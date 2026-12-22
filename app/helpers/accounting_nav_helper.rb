@@ -34,6 +34,7 @@ module AccountingNavHelper
     [
       ["Banque & caisse", "banque", [
         ["CODA", finance_coda_imports_path, %w[finance/coda_imports]],
+        ["Rapprochement bancaire", finance_bank_reconciliation_path, %w[finance/bank_reconciliations]],
         ["Comptes de trésorerie", finance_cash_accounts_path, %w[finance/cash_accounts]],
         ["Règles d'affectation", finance_allocation_rules_path, %w[finance/allocation_rules]],
         ["Caisse", finance_cash_sheet_path, %w[finance/cash_sheet finance/cash_motifs finance/cash_counts]],
@@ -108,6 +109,7 @@ module AccountingNavHelper
       ["Banque", "v2-banque", [
         ["Journal de trésorerie", finance_cash_entries_path, %w[finance/cash_entries finance/cash_reallocations]],
         ["Relevés CODA", finance_coda_imports_path, %w[finance/coda_imports]],
+        ["Rapprochement bancaire", finance_bank_reconciliation_path, %w[finance/bank_reconciliations]],
         ["Caisse", finance_cash_sheet_path, %w[finance/cash_sheet finance/cash_counts]],
         ["Stripe", finance_stripe_path, %w[finance/stripe finance/stripe_category_mappings]],
         ["Coût d'encaissement", finance_collection_cost_path, %w[finance/collection_cost]],
@@ -217,6 +219,7 @@ module AccountingNavHelper
     "Guide" => "Le mode d'emploi et le lexique",
     "Journal de trésorerie" => "Tous les mouvements de banque, de caisse et de Stripe",
     "Relevés CODA" => "Déposer les relevés de la banque",
+    "Rapprochement bancaire" => "Le solde des relevés contre le grand livre, et de quoi l'écart est fait",
     "Solde et prévisions" => "Ce qu'il y a en banque, ce qui va rentrer et sortir",
     "Exercices" => "Ouvrir, clôturer, l'à-nouveau",
     "Plan comptable" => "Les comptes dans lesquels on range chaque montant",

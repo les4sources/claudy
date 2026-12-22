@@ -1783,6 +1783,8 @@ body.ui-v2 .ui-empty-full :focus-visible { outline-color: var(--ui-yellow); }
 .ui-phead-dense .ui-phead-t { gap: 4px; flex: 1 1 320px; }
 .ui-phead-dense .ui-h1 { font-size: var(--ui-t-phrase); line-height: 1.2; }
 .ui-phead-p { margin: 0; font: 500 var(--ui-t-body)/1.45 var(--ui-f-ui); color: var(--ui-ink2); }
+/* Rapprochement bancaire : ce dont l'écart est fait, en retrait sous lui. */
+.ui-rec-part td:first-child { padding-left: 28px; color: var(--ui-ink2); }
 /* L'aide d'un écran d'outil : une ligne repliée, plus un encadré. */
 .ui-guide-line { font-size: var(--ui-t-small); color: var(--ui-ink2); }
 .ui-guide-line > summary { display: inline-flex; align-items: center; gap: 8px; min-height: 32px; list-style: none; cursor: pointer; }
