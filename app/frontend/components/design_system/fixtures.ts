@@ -1,6 +1,6 @@
 // Données d'exemple du catalogue : inventées, fixes (les captures et les
 // tests restent stables). Aucune ne vient de la base.
-import type { AvatarPerson, Photo, SelectOption } from '../ui'
+import type { AvatarPerson, CalendarEvent, Photo, SelectOption } from '../ui'
 
 export type Person = AvatarPerson & { id: number }
 
@@ -115,3 +115,31 @@ export const PHOTOS: Photo[] = [
   const url = scene(sky, hill, ground, sun)
   return { id: index + 1, url, thumbUrl: url, alt, caption: alt }
 })
+
+// Le calendrier d'exemple est figé à cette date.
+export const CALENDAR_TODAY = '2027-01-14'
+
+const OK = { kind: 'ok', label: 'Confirmé' } as const
+const PRE = { kind: 'pre', label: 'Pré-confirmé' } as const
+const WAIT = { kind: 'wait', label: 'En attente' } as const
+const TODO = { kind: 'todo', label: 'À valider' } as const
+
+export const EVENTS: CalendarEvent[] = [
+  { id: 1, title: 'Résidence d’artistes', icon: 'bed', start: '2026-12-29', end: '2027-01-05', overnight: true, detail: '6 personnes', status: OK, href: '#' },
+  { id: 2, title: 'Famille Dupont', icon: 'bed', start: '2027-01-08', end: '2027-01-10', overnight: true, detail: '8 personnes', status: OK, href: '#' },
+  { id: 3, title: 'Scouts de Ciney', icon: 'tent', start: '2027-01-10', end: '2027-01-13', overnight: true, detail: '24 personnes', status: PRE, href: '#' },
+  { id: 4, title: 'Repas du samedi', icon: 'utensils', start: '2027-01-09', detail: '24 couverts', status: TODO, href: '#' },
+  { id: 5, title: 'Balade avec les ânes', icon: 'compass', start: '2027-01-10', detail: '10h', status: OK, href: '#' },
+  { id: 6, title: 'Rassemblement', icon: 'users', start: '2027-01-11', detail: '9h30' },
+  { id: 7, title: 'Stage d’herboristerie', icon: 'compass', start: '2027-01-15', end: '2027-01-17', detail: '12 personnes', status: OK, href: '#' },
+  { id: 8, title: 'Stage d’herboristerie : les chambres', icon: 'bed', start: '2027-01-15', end: '2027-01-17', overnight: true, detail: '12 personnes', status: OK, href: '#' },
+  { id: 9, title: 'Buffet du stage', icon: 'utensils', start: '2027-01-16', detail: 'midi', status: OK, href: '#' },
+  { id: 10, title: 'Atelier Terre & Feu', icon: 'room', start: '2027-01-16', detail: '14h', status: WAIT, href: '#' },
+  { id: 11, title: 'Balade avec les ânes', icon: 'compass', start: '2027-01-16', detail: '15h', status: TODO, href: '#' },
+  { id: 12, title: 'Retraite Yoga Namur', icon: 'bed', start: '2027-01-22', end: '2027-01-26', overnight: true, detail: '15 personnes', status: WAIT, href: '#' },
+  { id: 13, title: 'Repas de la retraite', icon: 'utensils', start: '2027-01-23', end: '2027-01-25', detail: '15 couverts', status: PRE, href: '#' },
+  { id: 14, title: 'Week-end Durand', icon: 'bed', start: '2027-01-29', end: '2027-02-02', overnight: true, detail: '10 personnes', status: OK, href: '#' },
+  { id: 15, title: 'Chorale Saint-Rémy', icon: 'room', start: '2027-02-13', detail: '19h', status: OK, href: '#' },
+  { id: 16, title: 'Classe verte Profondeville', icon: 'bed', start: '2027-03-15', end: '2027-03-19', overnight: true, detail: '32 personnes', status: PRE, href: '#' },
+  { id: 17, title: 'Stage de vannerie', icon: 'compass', start: '2027-04-10', end: '2027-04-11', detail: '9 personnes', status: OK, href: '#' },
+]

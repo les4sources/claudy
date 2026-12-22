@@ -65,7 +65,7 @@ describe('Reporting des porteurs', () => {
     renderPage(Show, props)
 
     expect(screen.getByRole('heading', { level: 1, name: /Porteurs d'activité · 2026/ })).toBeTruthy()
-    expect(screen.getByText(/encore dus/).textContent).toBe(`${euros(76000)} encore dus`)
+    expect(screen.getByText(/encore dus/).textContent).toContain(`${euros(76000)} encore dus.`)
     expect(screen.getByRole('button', { name: 'Olivier' })).toBeTruthy()
     expect(screen.getByRole('link', { name: '2025' }).getAttribute('href')).toBe('?year=2025')
   })

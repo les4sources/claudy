@@ -28,6 +28,14 @@ colors:
   blue-ink: "#3a63b8"
   orange-tint: "#ffe6db"
   orange-ink: "#a2431f"
+  blue-mid: "#9db3e6"
+  stay-tint: "#d6e4e2"
+  activity-tint: "#edf2cd"
+  activity-ink: "#5a6716"
+  table-tint: "#ffdcb5"
+  table-ink: "#8a4508"
+  money-tint: "#ece3d6"
+  money-ink: "#6b5437"
 typography:
   display:
     fontFamily: "Averia Serif Libre, Georgia, serif"
@@ -60,7 +68,7 @@ typography:
     fontWeight: 500
   action:
     fontFamily: "Be Vietnam Pro, system-ui, -apple-system, Segoe UI, sans-serif"
-    fontSize: "14.5px"
+    fontSize: "15px"
     fontWeight: 600
     lineHeight: 1
   small:
@@ -157,7 +165,7 @@ components:
 
 Un carnet partagé, soigné et lisible, que chacun ouvre pour sa journée. Le fond est un papier crème, l'encre est un vert profond, et un coup de feutre jaune marque ce qui compte. Une voix en serif douce s'adresse à la personne ; une linéale nette fait le travail. L'ensemble est calme : la couleur vive est rare, donc elle se voit.
 
-Ce fichier décrit la **nouvelle interface** seulement (`body.ui-v2`). L'ancienne interface, le tunnel public et les portails ont leur propre style et ne servent pas de modèle ici. La référence vivante est le catalogue `/design-system` : 33 entrées, avec leurs variantes et leurs états. Les valeurs vivent dans `app/frontend/stylesheets/ui_v2.css`, les composants dans `app/frontend/components/ui`.
+Ce fichier décrit la **nouvelle interface** seulement (`body.ui-v2`). L'ancienne interface, le tunnel public et les portails ont leur propre style et ne servent pas de modèle ici. La référence vivante est le catalogue `/design-system` : 34 entrées, avec leurs variantes et leurs états. Les valeurs vivent dans `app/frontend/stylesheets/ui_v2.css`, les composants dans `app/frontend/components/ui`.
 
 **Key Characteristics:**
 
@@ -178,7 +186,7 @@ Une encre verte sur du papier chaud, un seul accent vif, et des teintes de signa
 
 ### Secondary
 
-- **Jaune feutre** (`yellow`) : le surlignage d'un mot de la phrase d'en-tête, les compteurs, l'onglet actif, le soulignement au survol, le contour de focus sur fond sombre.
+- **Jaune feutre** (`yellow`) : la vitre et la carte allumées (écrans React), le surlignage d'un mot de la phrase d'en-tête (vues Slim seulement), les compteurs, l'onglet actif, le soulignement au survol, le contour de focus sur fond sombre.
 
 ### Tertiary
 
@@ -188,7 +196,15 @@ Les signaux vont par paire, une teinte de fond et son encre :
 - **Fait, confirmé** (`green-tint` / `green-ink`) ; le vert plein (`green`) ne sert qu'à une étape franchie.
 - **En cours, information** (`blue-tint` / `blue-ink`)
 - **Refusé, erreur, suppression** (`red-tint` / `red-ink`)
-- **Étiquette orange** (`orange-tint` / `orange-ink`) : une catégorie ou une origine, pas un état.
+
+Quatre familles disent de quoi on parle (écrans React), dans des teintes tirées de la marque :
+
+- **Séjour** (`stay-tint` / `teal`) : lits, tentes, salles, arrivées et départs.
+- **Table** (`table-tint` / `table-ink`) : repas, buffets, cuisine.
+- **Activité** (`activity-tint` / `activity-ink`) : balades, ateliers.
+- **Argent** (`money-tint` / `money-ink`) : factures, notes de frais, bons cadeaux.
+
+Le reste (agenda, personnes, messages) reste neutre.
 
 ### Neutral
 
@@ -204,6 +220,8 @@ Les signaux vont par paire, une teinte de fond et son encre :
 
 **The Shape and Word Rule.** Un état est une forme et un mot ; la couleur ne fait que confirmer. Test : l'écran reste compréhensible imprimé en noir.
 
+**The Family Is Not a State Rule.** Une famille teinte un pictogramme ou une étiquette, jamais un fond de carte ni un statut. Le pictogramme ou le mot dit la même chose sans la couleur.
+
 **The Single Teal Action Rule.** Une seule action principale teal par écran.
 
 ## Typography
@@ -212,16 +230,19 @@ Les signaux vont par paire, une teinte de fond et son encre :
 **Body Font:** Be Vietnam Pro (repli system-ui, sans-serif)
 **Label/Mono Font:** la mono du système (`ui-monospace`), pour les codes seulement
 
+Huit rôles, et pas d’autre taille dans un écran React (`--ui-t-*` dans `ui_v2.css`, en rem pour suivre la taille de texte du navigateur). Les écrans Slim pas encore portés gardent leurs tailles.
+
 Averia a des contours un peu usés, comme imprimés : elle donne la voix. Be Vietnam Pro est nette et tient en petit. Les deux sont hébergées avec l'app.
 
 ### Hierarchy
 
-- **Display** (`display`, `.ui-h1`) : le titre de l'écran. 27px sur téléphone.
-- **Phrase** (`phrase`, `.ui-phrase`) : une phrase sous le titre qui dit l'essentiel, 44 caractères de large au plus. 20px sur téléphone.
-- **Figure** (`figure`, `.ui-stat-v`) : les chiffres clés.
-- **Headline** (`headline`, `.ui-h2`) : le titre d'une partie. Les titres de fenêtre montent à 24px.
+- **Display** (`display`, `.ui-h1`) : le titre de l'écran. 28px sur téléphone.
+- **Phrase** (`phrase`, `.ui-phrase`) : une phrase sous le titre qui dit l'essentiel, 44 caractères de large au plus. 21px sur téléphone. Aussi les titres de fenêtre et d'état vide.
+- **Figure** (`figure`, `--ui-t-large`, `.ui-stat-v`) : les chiffres clés. 26px sur téléphone.
+- **Headline** (`headline`, `.ui-h2`) : le titre d'une carte ou d'une partie. 20px sur téléphone.
+- **Read** (`--ui-t-read`, 16px) : ce qui se lit en paragraphes, 62 caractères de large au plus.
 - **Title** (`title`, `.ui-h3`) : le titre d'une carte, en Be Vietnam Pro.
-- **Body** (`body`) : le texte courant et les champs. Tableaux et boutons à 14.5px.
+- **Body** (`body`) : tout ce qui se travaille : texte, champs, tableaux, boutons. Les champs passent à 16px sur téléphone, sinon l'iPhone zoome.
 - **Small** (`small`) : aides, erreurs, sous-lignes, dates.
 - **Label** (`label`, `.ui-over`) : surtitres et en-têtes de colonne, en petites capitales espacées.
 
@@ -256,6 +277,8 @@ Derrière une fenêtre, le voile est vert sombre (`rgba(24, 47, 50, .38)`).
 
 Le mouvement est court et utile : 0.12 à 0.25s pour un changement d'état, 0.22s pour l'entrée d'un panneau. Les animations d'entrée ne jouent que si la personne n'a pas demandé moins de mouvement.
 
+**The Last Light Rule.** Une seule exception, 0.9s : quand la dernière chose qui attendait est réglée sous les yeux de la personne, la lumière de la fenêtre baisse et l'écran dit « Plus rien n'attend ». Jamais à l'ouverture d'un écran, jamais pour une chose réglée parmi d'autres, et rien ne se bloque pendant ce temps. Pas de confettis ni de félicitations ailleurs.
+
 ## Shapes
 
 Des coins doux, dont le rayon suit la nature de l'objet : la pastille complète (`pill`) pour ce qui s'actionne ou dit un état, `input` pour ce qui se remplit, `card` pour ce qui contient (16px sur téléphone), `dialog` pour ce qui s'ouvre. Les étiquettes ont un coin plus serré (`badge`) pour ne pas se confondre avec un statut ou un bouton. Les avatars sont toujours ronds.
@@ -283,10 +306,17 @@ Pastilles blanches bordées de sable, 40px de haut ; choisies, elles passent en 
 - **Status** : six états, pas un de plus. `wait` (en attente, tirets), `pre` (en cours), `todo` (à faire), `ok` (fait), `no` (refusé), `off` (éteint). Chacun a sa forme.
 - **Badge** : une catégorie ou une origine. Coin serré, pas de forme.
 
+### La fenêtre allumée
+
+Le signe de la nouvelle interface (écrans React) : la fenêtre à quatre vitres du logo. Le soir, une fenêtre allumée dit que quelqu'un attend. Dans l'en-tête, une vitre jaune par chose qui attend une réponse, quatre au plus, toujours nommées en toutes lettres sous la phrase. Dans un état vide plein, elle est éteinte sur fond teal.
+
+**The Lit Window Rule.** Une vitre ou une carte s'allume seulement si quelque chose attend une réponse, jamais pour décorer ni mettre en valeur.
+
 ### Cards / Containers
 
 - **Style** : blanc, bord `line` de 1.5px, sans ombre, en-tête à 16px 20px 10px, corps à 2px 20px 16px.
-- **Contenu** : une carte répond à une question. Un compteur jaune dit ce qui attend, un lien de pied mène à la liste complète.
+- **Arche** (écrans React) : l'en-tête de la carte est l'arche de la fenêtre, titre centré en Averia, bord teal. Avec `waiting`, elle passe au jaune et dit « 3 attendent » ; `badge` n'est qu'un compte.
+- **Contenu** : une carte répond à une question. Un lien de pied mène à la liste complète.
 
 ### Inputs / Fields
 
@@ -298,6 +328,13 @@ Pastilles blanches bordées de sable, 40px de haut ; choisies, elles passent en 
 ### Tables
 
 En-têtes en petites capitales, lignes séparées par `line-soft`, survol `paper-2`, totaux en gras. La première colonne nomme la ligne.
+
+### Calendrier du mois
+
+- **Rubans** : du lundi au dimanche, chaque jour en deux moitiés ; une nuitée va du milieu de l'arrivée au milieu du départ, deux séjours qui se croisent tiennent sur la même rangée. La teinte et le pictogramme disent la famille, la forme dit l'état : plein (confirmé), rayé (pré-confirmé), pointillé (en attente), jaune plein (ça attend).
+- **Trois rangées au plus**, puis « + 2 autres », qui s'allume en jaune si ce qu'il cache attend une réponse.
+- **Aujourd'hui** : le numéro dans un rond teal. **Jour choisi** : cadre teal, sa liste sous la grille.
+- **À l'étroit** (bloc de moins de 560px) : les rubans deviennent des traits, la liste du jour dit les noms.
 
 ### Navigation
 
@@ -312,7 +349,7 @@ En-têtes en petites capitales, lignes séparées par `line-soft`, survol `paper
 
 ### Coup de feutre (signature)
 
-`.ui-hl` surligne un mot de la phrase d'en-tête d'un trait de feutre irrégulier. Un par écran, sur le fait qui compte.
+`.ui-hl` surligne un mot de la phrase d'en-tête d'un trait de feutre irrégulier. Un par écran, sur le fait qui compte. Vues Slim seulement : sur un écran React, la fenêtre allumée le remplace.
 
 ### Post-it (signature)
 
@@ -325,7 +362,7 @@ De petites notes de couleur, à peine penchées (moins d'un degré), pour ce que
 - **Do** partir du catalogue `/design-system` et de `app/frontend/components/ui` ; un nouveau bloc commun y entre avec sa page.
 - **Do** lire les couleurs dans les jetons `--ui-*`, jamais en dur.
 - **Do** tenir le contraste AA : 4.5:1 pour le texte, 3:1 pour les bords des contrôles.
-- **Do** garder 44px pour ce qui se touche.
+- **Do** garder 44px pour ce qui se touche. Une forme plus petite (petit bouton, pastille) garde sa taille à l'œil et étend sa zone de toucher.
 - **Do** nommer le bouton par son geste : « Confirmer le séjour », pas « OK ».
 - **Do** dire l'essentiel en une phrase sous le titre, et tutoyer.
 - **Do** écrire les titres avec une majuscule au premier mot seulement : « Notes de frais ».

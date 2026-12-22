@@ -63,8 +63,10 @@ self.addEventListener("fetch", (event) => {
 })
 
 // Une page entière : une navigation, ou une visite Turbo (fetch qui accepte du
-// HTML, sans cadre). Un cadre Turbo n'est jamais mis en copie.
+// HTML, sans cadre). Un cadre Turbo n'est jamais mis en copie. Une visite
+// Inertia attend du JSON : elle échoue pour de vrai, et l'écran React le dit.
 function isPageRequest(request) {
+  if (request.headers.get("X-Inertia")) return false
   if (request.mode === "navigate") return true
   return (request.headers.get("Accept") || "").includes("text/html") && !request.headers.get("Turbo-Frame")
 }

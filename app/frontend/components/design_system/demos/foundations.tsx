@@ -13,8 +13,8 @@ export function contrast(a: string, b: string) {
 }
 
 // `text` : une encre, montrée en texte sur le papier (son contraste est
-// celui du texte sur le fond des pages).
-type Swatch = { token: string; hex: string; role: string; on?: string; text?: boolean }
+// celui du texte sur le fond des pages). `edge` : un bord, montré en bord.
+type Swatch = { token: string; hex: string; role: string; on?: string; text?: boolean; edge?: boolean }
 
 const GROUPS: { title: string; note: string; swatches: Swatch[] }[] = [
   {
@@ -36,7 +36,7 @@ const GROUPS: { title: string; note: string; swatches: Swatch[] }[] = [
       { text: true, token: '--ui-ink', hex: '#224246', role: 'Texte principal' },
       { text: true, token: '--ui-ink2', hex: '#4b6265', role: 'Libellés, texte secondaire' },
       { text: true, token: '--ui-ink3', hex: '#5c6f72', role: 'Texte discret (dates, précisions)' },
-      { text: true, token: '--ui-control', hex: '#7a8d8f', role: 'Bord des champs et des boutons' },
+      { edge: true, token: '--ui-control', hex: '#7a8d8f', role: 'Bord des champs et des boutons' },
       { token: '--ui-line', hex: '#e7dfd2', role: 'Bord des cartes' },
       { token: '--ui-line-soft', hex: '#efe9df', role: 'Séparateurs de lignes' },
     ],
@@ -50,7 +50,16 @@ const GROUPS: { title: string; note: string; swatches: Swatch[] }[] = [
       { token: '--ui-green-tint', hex: '#dcf3ea', role: 'Fait, confirmé (fond)', on: '#00744b' },
       { token: '--ui-blue-tint', hex: '#e4ecff', role: 'En cours, information (fond)', on: '#3a63b8' },
       { token: '--ui-red-tint', hex: '#fbe6e2', role: 'Refusé, erreur (fond)', on: '#b83a2a' },
-      { token: '--ui-orange-tint', hex: '#ffe6db', role: 'Étiquette orange (fond)', on: '#a2431f' },
+    ],
+  },
+  {
+    title: 'Familles',
+    note: 'De quoi on parle, dans des teintes tirées de la marque. Jamais un état : ces quatre teintes ne sont pas celles des signaux, et le pictogramme dit la même chose sans elles.',
+    swatches: [
+      { token: '--ui-stay-tint', hex: '#d6e4e2', role: 'Séjour : lits, tentes, salles, arrivées', on: '#224246' },
+      { token: '--ui-table-tint', hex: '#ffdcb5', role: 'Table : repas, buffets, cuisine', on: '#8a4508' },
+      { token: '--ui-activity-tint', hex: '#edf2cd', role: 'Activité : balades, ateliers', on: '#5a6716' },
+      { token: '--ui-money-tint', hex: '#ece3d6', role: 'Argent : factures, frais, bons cadeaux', on: '#6b5437' },
     ],
   },
 ]
@@ -63,13 +72,13 @@ export function Colors() {
           <div className="ds-swatches">
             {group.swatches.map((swatch) => {
               const ink = swatch.text ? swatch.hex : swatch.on ?? '#224246'
-              const background = swatch.text ? '#faf6f0' : swatch.hex
-              const ratio = contrast(background, ink)
+              const background = swatch.text || swatch.edge ? '#faf6f0' : swatch.hex
+              const ratio = contrast(background, swatch.edge ? swatch.hex : ink)
               return (
                 <div className="ds-swatch" key={swatch.token}>
-                  <div className="ds-swatch-c" style={{ background, color: ink }}>
+                  <div className="ds-swatch-c" style={{ background, color: ink, ...(swatch.edge && { border: `3px solid ${swatch.hex}` }) }}>
                     Aa
-                    <span className="ds-swatch-r">{ratio.toFixed(1)} : 1</span>
+                    <span className="ds-swatch-r">{`${ratio.toFixed(1).replace('.', ',')}\u00a0:\u00a01`}</span>
                   </div>
                   <code>{swatch.token}</code>
                   <span className="ds-swatch-h">{swatch.hex}</span>
@@ -86,7 +95,7 @@ export function Colors() {
           'Un état = une forme + un mot ; la couleur ne fait que confirmer.',
           'Contraste AA partout : 4,5 : 1 pour le texte, 3 : 1 pour les bords des contrôles.',
         ]}
-        donts={['Écrire en jaune, en vert clair ou en gris plus pâle que --ui-ink3.', 'Reprendre l’indigo ou le bleu Tailwind de l’ancienne interface.']}
+        donts={['Prendre une teinte de famille pour dire un état, ou l’inverse.', 'Écrire en jaune, en vert clair ou en gris plus pâle que --ui-ink3.', 'Reprendre l’indigo ou le bleu Tailwind de l’ancienne interface.']}
       />
     </>
   )
@@ -98,34 +107,42 @@ export function Typography() {
       <Specimen title="Averia parle, Be Vietnam Pro travaille" note="Averia Serif Libre pour ce qui s’adresse à la personne (titres, phrases, chiffres clés) ; Be Vietnam Pro pour tout le reste." plain>
         <div className="ds-type">
           <div className="ds-type-r">
-            <span className="ds-type-l">Titre d’écran · .ui-h1 · Averia 36</span>
-            <h1 className="ui-h1">Les séjours de janvier</h1>
+            <span className="ds-type-l">Titre d’écran · .ui-h1 · --ui-t-display · 36, 28 sur téléphone</span>
+            <p className="ui-h1">Les séjours de janvier</p>
           </div>
           <div className="ds-type-r">
-            <span className="ds-type-l">Phrase d’en-tête · .ui-phrase · Averia 24</span>
+            <span className="ds-type-l">Phrase d’en-tête, titre de fenêtre · .ui-phrase · --ui-t-phrase · 24, 21 sur téléphone</span>
             <p className="ui-phrase">
               <span className="ui-hl">3 arrivées</span> aujourd’hui, dont une à préparer.
             </p>
           </div>
           <div className="ds-type-r">
-            <span className="ds-type-l">Titre de partie · .ui-h2 · Averia 21</span>
-            <h2 className="ui-h2">Ce qui attend une réponse</h2>
+            <span className="ds-type-l">Titre de partie, de carte · .ui-h2 · --ui-t-head · 21, 20 sur téléphone</span>
+            <p className="ui-h2">Ce qui attend une réponse</p>
           </div>
           <div className="ds-type-r">
-            <span className="ds-type-l">Titre de carte · .ui-h3 · Be Vietnam Pro 15 gras</span>
-            <h3 className="ui-h3">Arrivées du jour</h3>
+            <span className="ds-type-l">Titre dans une carte · .ui-h3 · --ui-t-body · 15 gras</span>
+            <p className="ui-h3">Arrivées du jour</p>
           </div>
           <div className="ds-type-r">
-            <span className="ds-type-l">Surtitre · .ui-over · 12 capitales</span>
+            <span className="ds-type-l">Surtitre, colonne, compteur · .ui-over · --ui-t-label · 12</span>
             <p className="ui-over">Comptabilité · Fondation</p>
           </div>
           <div className="ds-type-r">
-            <span className="ds-type-l">Texte courant · 15</span>
+            <span className="ds-type-l">Texte de travail · .ui-body · --ui-t-body · 15</span>
             <p className="ds-body">La fiche du séjour rassemble tout : la composition, les repas, les paiements et la discussion avec l’équipe.</p>
           </div>
           <div className="ds-type-r">
-            <span className="ds-type-l">Texte discret · .ui-muted .ui-small · 13</span>
+            <span className="ds-type-l">Précision, date, aide · .ui-small · --ui-t-small · 13</span>
             <p className="ui-muted ui-small">Modifié par Camille le 14 décembre à 9h12</p>
+          </div>
+          <div className="ds-type-r">
+            <span className="ds-type-l">Texte à lire en paragraphes · --ui-t-read · 16</span>
+            <p className="ui-phead-i">Le Guide et les introductions se lisent d’affilée : un peu plus grand, un peu plus d’air, jamais plus de 62 caractères par ligne.</p>
+          </div>
+          <div className="ds-type-r">
+            <span className="ds-type-l">Chiffre clé · .ui-stat-v · --ui-t-large · 30, 26 sur téléphone</span>
+            <p className="ui-stat-v">12 450 €</p>
           </div>
           <div className="ds-type-r">
             <span className="ds-type-l">Chiffres · tabulaires</span>
@@ -140,8 +157,8 @@ export function Typography() {
         </div>
       </Specimen>
       <Rules
-        dos={['Tutoyer, toujours.', 'Une phrase qui dit l’essentiel sous le titre, plutôt qu’un paragraphe d’aide.', 'Majuscule au premier mot seulement : « Notes de frais », pas « Notes De Frais ».', 'Le mois en entier : « 10 janvier 2027 », pas « 10 janv. ».', 'L’heure sans espaces : « 10h40 », « 17h ».']}
-        donts={['Des capitales pour insister.', 'Plus de deux tailles de titre dans une même carte.']}
+        dos={['Tutoyer, toujours.', 'Une phrase qui dit l’essentiel sous le titre, plutôt qu’un paragraphe d’aide.', 'Majuscule au premier mot seulement : « Notes de frais », pas « Notes De Frais ».', 'Le mois en entier : « 10 janvier 2027 », pas « 10 janv. ».', 'L’heure sans espaces : « 10h40 », « 17h ».']}
+        donts={['Une taille en pixels dans un écran : prendre un des huit rôles.', 'Des capitales pour insister.', 'Plus de deux tailles de titre dans une même carte.']}
       />
     </>
   )

@@ -5,16 +5,19 @@
 import { Head, Link } from '@inertiajs/react'
 
 import { CATALOG, GROUPS, findEntry } from '../../components/design_system/catalog'
+import { Prose } from '../../components/design_system/Specimen'
 import type { DsProps } from '../../components/design_system/types'
 import { Empty, PageHeader } from '../../components/ui'
+import { useCurrentInView } from '../../components/ui/useCurrentInView'
 
 export default function DesignSystem(props: DsProps) {
   const entry = findEntry(props.slug)
+  const nav = useCurrentInView(props.slug)
   return (
     <>
       <Head title={entry ? `${entry.title} · Design System` : 'Design System'} />
       <div className="ds">
-        <nav className="ds-nav" aria-label="Blocs du design system">
+        <nav className="ds-nav" aria-label="Blocs du design system" ref={nav}>
           <Link className="ds-nav-home" href="/design-system" aria-current={entry ? undefined : 'page'}>
             Vue d’ensemble
           </Link>
@@ -48,20 +51,24 @@ function EntryPage({ props }: { props: DsProps }) {
   const { Demo } = entry
   return (
     <>
-      <PageHeader crumbs={[{ label: 'Design System', href: '/design-system' }, { label: entry.group }, { label: entry.title }]} title={entry.title} phrase={entry.summary} />
+      <PageHeader crumbs={[{ label: 'Design System', href: '/design-system' }, { label: entry.group }, { label: entry.title }]} title={entry.title} phrase={<Prose text={entry.summary} />} />
       <div className="ds-meta">
         {entry.components.length > 0 && (
           <p>
             <span className="ds-meta-l">Composants</span>
-            {entry.components.map((name) => (
-              <code key={name}>{name}</code>
-            ))}
+            <span className="ds-meta-c">
+              {entry.components.map((name) => (
+                <code key={name}>{name}</code>
+              ))}
+            </span>
           </p>
         )}
         {entry.replaces && (
           <p>
             <span className="ds-meta-l">Remplace</span>
-            {entry.replaces}
+            <span>
+              <Prose text={entry.replaces} />
+            </span>
           </p>
         )}
       </div>
@@ -94,11 +101,7 @@ function Overview() {
       <PageHeader
         over="Nouvelle interface"
         title="Design System"
-        phrase={
-          <>
-            Les <span className="ui-hl">{CATALOG.length} blocs</span> avec lesquels chaque écran sera refait en React.
-          </>
-        }
+        phrase={`Les ${CATALOG.length} blocs avec lesquels chaque écran sera refait en React.`}
       />
       <div className="ds-principles">
         {[
@@ -120,8 +123,14 @@ function Overview() {
             {CATALOG.filter((item) => item.group === group).map((item) => (
               <Link key={item.slug} href={`/design-system/${item.slug}`} className="ds-ov-i">
                 <span className="ds-ov-t">{item.title}</span>
-                <span className="ds-ov-s">{item.summary}</span>
-                {item.replaces && <span className="ds-ov-r">Remplace {item.replaces}</span>}
+                <span className="ds-ov-s">
+                  <Prose text={item.summary} />
+                </span>
+                {item.replaces && (
+                  <span className="ds-ov-r">
+                    <Prose text={`Remplace ${item.replaces}`} />
+                  </span>
+                )}
               </Link>
             ))}
           </div>
@@ -133,7 +142,7 @@ function Overview() {
 
 function Unknown() {
   return (
-    <Empty title="Ce bloc n’existe pas" icon="search" action={<Link className="ui-btn" href="/design-system">Voir tous les blocs</Link>}>
+    <Empty title="Ce bloc n’existe pas" action={<Link className="ui-btn" href="/design-system">Voir tous les blocs</Link>}>
       Il a peut-être changé de nom.
     </Empty>
   )

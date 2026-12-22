@@ -5,7 +5,7 @@
 import { router } from '@inertiajs/react'
 import { useState, type FormEvent } from 'react'
 
-import { Button, RichTextView } from '../ui'
+import { Button, Card, RichTextView } from '../ui'
 import { AgendaPoint, type PointContext } from './AgendaPoint'
 import { reorderIds } from './progress'
 import type { AgendaList, PageProps } from './types'
@@ -139,19 +139,7 @@ export function Agenda({ props, context }: { props: PageProps; context: PointCon
           )
         }
         return (
-          <section key={list.key} className="ui-card gm-list" aria-labelledby={`gm-list-${list.key}`}>
-            <header className="gm-list-h">
-              <span className="gm-num">{number}</span>
-              <div className="gm-list-t">
-                <h2 className="ui-h2" id={`gm-list-${list.key}`}>
-                  {list.label} <span className="gm-count">{done} sur {list.items.length} traités</span>
-                </h2>
-                <span className="gm-muted">{list.hint}</span>
-              </div>
-              <Button small variant="ghost" onClick={() => setAdding(list.key)}>
-                + Ajouter un point
-              </Button>
-            </header>
+          <Card key={list.key} title={`${number}. ${list.label}`} badge={`${done} sur ${list.items.length}`} sub={list.hint}>
             <ul className="gm-points">
               {list.items.map((point, index) => (
                 <AgendaPoint
@@ -181,25 +169,21 @@ export function Agenda({ props, context }: { props: PageProps; context: PointCon
                 </li>
               )}
             </ul>
-            {adding === list.key && (
-              <div className="gm-list-add">
+            <div className="gm-list-add">
+              {adding === list.key ? (
                 <AddPointForm url={urls.createPoint} list={list} onDone={() => setAdding(null)} />
-              </div>
-            )}
-          </section>
+              ) : (
+                <Button small variant="ghost" onClick={() => setAdding(list.key)}>
+                  + Ajouter un point
+                </Button>
+              )}
+            </div>
+          </Card>
         )
       })}
 
       {postponedNotes.length > 0 && (
-        <section className="ui-card gm-list" aria-labelledby="gm-postponed">
-          <header className="gm-list-h">
-            <div className="gm-list-t">
-              <h2 className="ui-h2" id="gm-postponed">
-                Notes des points reportés
-              </h2>
-              <span className="gm-muted">Prises ici, avant que le point parte à un autre rassemblement.</span>
-            </div>
-          </header>
+        <Card title="Notes des points reportés" sub="Prises ici, avant que le point parte à un autre rassemblement.">
           <ul className="gm-points">
             {postponedNotes.map((note) => (
               <li key={note.id} className="gm-pt">
@@ -217,7 +201,7 @@ export function Agenda({ props, context }: { props: PageProps; context: PointCon
               </li>
             ))}
           </ul>
-        </section>
+        </Card>
       )}
     </div>
   )

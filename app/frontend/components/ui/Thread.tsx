@@ -27,13 +27,18 @@ export function Thread({
   const id = useId()
   const [body, setBody] = useState('')
   const [busy, setBusy] = useState(false)
+  const [failed, setFailed] = useState(false)
 
   const send = async () => {
     if (!onSend || !body.trim()) return
     setBusy(true)
+    setFailed(false)
     try {
       await onSend(textToHtml(body))
       setBody('')
+    } catch {
+      // Le message reste dans la zone : rien de tapé ne se perd.
+      setFailed(true)
     } finally {
       setBusy(false)
     }
@@ -80,11 +85,18 @@ export function Thread({
             rows={3}
             placeholder={placeholder}
             value={body}
+            aria-invalid={failed || undefined}
+            aria-describedby={failed ? `${id}-failed` : undefined}
             onChange={(event) => setBody(event.target.value)}
             onKeyDown={(event) => {
               if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) void send()
             }}
           />
+          {failed && (
+            <p id={`${id}-failed`} className="ui-error" role="alert">
+              Ton message n’est pas parti. Il est gardé ici : regarde le fil, puis réessaie.
+            </p>
+          )}
           <div className="ui-thr-act">
             <span className="ui-hint">⌘ + Entrée pour envoyer</span>
             <Button type="submit" small variant="primary" loading={busy} disabled={!busy && !body.trim()}>

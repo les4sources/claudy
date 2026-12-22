@@ -8,12 +8,16 @@ describe('toCents', () => {
     ['12.5', 1250],
     ['1 200', 120000],
     ['1.200,50', 120050],
+    ['1.200', 120000],
+    ['12.500 €', 1250000],
+    ['1.200.000,5', 120000050],
+    ['12.50', 1250],
     ['-3', -300],
     [' 7 € ', 700],
     [',5', 50],
   ])('lit « %s »', (text, cents) => expect(toCents(text)).toBe(cents))
 
-  it.each(['', 'abc', '12,555', '1,2,3'])('refuse « %s »', (text) => expect(toCents(text)).toBeNull())
+  it.each(['', 'abc', '12,555', '1,2,3', '1.2,5', '0.500', '12.5555'])('refuse « %s »', (text) => expect(toCents(text)).toBeNull())
 })
 
 describe('centsToInput', () => {

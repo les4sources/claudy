@@ -7,6 +7,7 @@ import { createInertiaApp } from '@inertiajs/react'
 import type { ComponentType } from 'react'
 
 import { PageFrame } from '../components/ui/PageFrame'
+import { installHistoryGuard } from '../utils/history_guard'
 import { guardTurboHistory } from '../utils/inertia_turbo'
 
 type PageModule = { default: ComponentType<any> }
@@ -24,6 +25,8 @@ export function resolvePage(name: string): PageModule {
   return page
 }
 
+// Avant Inertia, et dans cet ordre : une saisie en cours retient tout le reste.
+installHistoryGuard()
 guardTurboHistory()
 
 createInertiaApp({

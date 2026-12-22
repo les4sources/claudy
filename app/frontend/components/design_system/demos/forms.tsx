@@ -18,7 +18,7 @@ import {
   TextField,
   UnsavedGuard,
 } from '../../ui'
-import { toCents } from '../../../utils/money'
+import { isUnreadable, toCents, UNREADABLE_AMOUNT } from '../../../utils/money'
 import { ACCOUNTS, PEOPLE } from '../fixtures'
 import { Rules, Specimen } from '../Specimen'
 import type { DsProps } from '../types'
@@ -87,8 +87,9 @@ export function FormDemo({ props }: { props: DsProps }) {
 
   const submit = (event: FormEvent) => {
     event.preventDefault()
+    if (isUnreadable(form.data.amount)) return form.setError('essai.amountCents' as never, UNREADABLE_AMOUNT as never)
     form.transform((data) => ({
-      essai: { label: data.label, amount_cents: toCents(data.amount) ?? 0, account: data.account, date: data.date, note: data.note, paid: data.paid },
+      essai: { label: data.label, amount_cents: toCents(data.amount), account: data.account, date: data.date, note: data.note, paid: data.paid },
     }))
     form.post(props.urls.essai, { preserveScroll: true, onSuccess: () => form.reset() })
   }

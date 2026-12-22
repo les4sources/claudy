@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 
+import { familyOf } from './family'
 import { Icon } from './Icon'
 import type { IconName } from './glyphs'
 
@@ -23,6 +24,7 @@ export function Stat({
   value,
   sub,
   icon,
+  swatch,
   trend,
   href,
 }: {
@@ -30,13 +32,21 @@ export function Stat({
   value: ReactNode
   sub?: ReactNode
   icon?: IconName
+  // La couleur de ce chiffre dans le graphique du même écran.
+  swatch?: string
   trend?: Trend
   href?: string
 }) {
+  const family = icon && familyOf(icon)
   const body = (
     <>
       <span className="ui-stat-l">
-        {icon && <Icon name={icon} size={15} />}
+        {swatch && <span className="ui-swatch" style={{ background: swatch }} aria-hidden="true" />}
+        {icon && (
+          <span className={`ui-stat-i${family ? ` ui-fam-${family}` : ''}`}>
+            <Icon name={icon} size={15} />
+          </span>
+        )}
         {label}
       </span>
       <span className="ui-stat-v">{value}</span>

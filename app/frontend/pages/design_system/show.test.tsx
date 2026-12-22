@@ -8,7 +8,7 @@ import DesignSystem from './show'
 
 const props = (slug: string | null, query: Partial<DsProps['query']> = {}): DsProps => ({
   slug,
-  query: { q: '', statut: '', types: [], page: 1, tri: '', sens: 'asc', ...query },
+  query: { q: '', statut: '', types: [], page: 1, tri: '', sens: 'asc', mois: '', jour: '', ...query },
   urls: { essai: '/design-system/essai', geste: '/design-system/geste', directUpload: '/du', blobTemplate: '/b/:signed_id/:filename' },
 })
 

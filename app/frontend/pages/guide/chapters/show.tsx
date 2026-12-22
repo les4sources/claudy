@@ -11,7 +11,7 @@ import { ImportDialog } from '../../../components/guide_tables/ImportDialog'
 import { NewTableDialog } from '../../../components/guide_tables/NewTableDialog'
 import { TableBlock } from '../../../components/guide_tables/TableBlock'
 import type { GuidePageLink, Person, Table, TableContext } from '../../../components/guide_tables/types'
-import { Avatar, type AvatarPerson, Button, Toast } from '../../../components/ui'
+import { Avatar, type AvatarPerson, Button, Empty, PageHeader, Toast } from '../../../components/ui'
 
 type Chapter = {
   id: number
@@ -70,6 +70,9 @@ export default function Show({ section, chapters, otherSections, tables: initial
   const context: TableContext = { people, pages, canWrite, createPage }
   const sectionPages = pages.filter((page) => page.section === section.title && !chapters.some((chapter) => chapter.id === page.id))
 
+  // Seul qui écrit le Guide peut y répondre : la fenêtre ne s'allume que pour lui.
+  const toWrite = canWrite ? chapters.filter((chapter) => !chapter.html).length : 0
+
   const replaceTable = (table: Table) => {
     setTables((previous) => previous.map((item) => (item.id === table.id ? table : item)))
     setVersions((previous) => ({ ...previous, [table.id]: (previous[table.id] ?? 0) + 1 }))
@@ -79,40 +82,50 @@ export default function Show({ section, chapters, otherSections, tables: initial
   return (
     <>
       <Head title={section.title} />
-      <header className="ui-phead">
-        <div className="ui-phead-t">
-          <p className="ui-over">
-            <a href={urls.root} className="ui-gd-over">
-              Le Guide des 4 Sources
-            </a>
-          </p>
-          <h1 className="ui-h1 ui-h1-keep">{section.title}</h1>
-          {section.description && <p className="ui-gd-intro">{section.description}</p>}
-          {section.readers && <p className="ui-muted ui-small">{section.readers}</p>}
-        </div>
-        {canWrite && (
-          <div className="ui-actions">
-            <Button icon="pencil" href={urls.editSection}>
-              Modifier la section
-            </Button>
-            <Button icon="plus" href={urls.newPage}>
-              Ajouter un chapitre
-            </Button>
-            <Button variant="primary" icon={<Glyph d="M3 3h18v18H3zM3 9h18M3 15h18M9 3v18" size={18} />} onClick={() => setDialog({ kind: 'new' })}>
-              Ajouter un tableau
-            </Button>
-          </div>
-        )}
-      </header>
+      <PageHeader
+        crumbs={[{ label: 'Le Guide des 4 Sources', href: urls.root }]}
+        title={section.title}
+        intro={
+          (section.description || section.readers) && (
+            <>
+              {section.description && <p>{section.description}</p>}
+              {section.readers && <p className="ui-muted ui-small">{section.readers}</p>}
+            </>
+          )
+        }
+        waiting={toWrite > 0 ? [toWrite === 1 ? '1 chapitre à écrire' : `${toWrite} chapitres à écrire`] : undefined}
+        actions={
+          canWrite && (
+            <>
+              <Button icon="pencil" href={urls.editSection}>
+                Modifier la section
+              </Button>
+              <Button icon="plus" href={urls.newPage}>
+                Ajouter un chapitre
+              </Button>
+              <Button variant="primary" icon={<Glyph d="M3 3h18v18H3zM3 9h18M3 15h18M9 3v18" size={18} />} onClick={() => setDialog({ kind: 'new' })}>
+                Ajouter un tableau
+              </Button>
+            </>
+          )
+        }
+      />
 
       <div className={`ui-gd-layout${wide ? ' gt-wide' : ''}`} data-controller="guide-toc">
         <div className="ui-gd-read">
           {chapters.length === 0 && tables.length === 0 && (
-            <section className="ui-card">
-              <div className="ui-card-b">
-                <p className="ui-empty">Cette section n’a pas encore de chapitre ni de tableau.</p>
-              </div>
-            </section>
+            <Empty
+              title="Une section encore vide"
+              action={
+                canWrite && (
+                  <Button icon="plus" href={urls.newPage}>
+                    Ajouter un chapitre
+                  </Button>
+                )
+              }
+            >
+              Cette section n’a pas encore de chapitre ni de tableau.
+            </Empty>
           )}
           {chapters.map((chapter) => (
             <article

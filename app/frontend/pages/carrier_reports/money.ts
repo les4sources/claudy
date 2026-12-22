@@ -7,7 +7,7 @@ export type ItemState = 'paid' | 'issued' | 'draft' | 'pending' | 'to_confirm'
 export const STATE_META: Record<ItemState, { kind: StatusKind; label: string; color: string }> = {
   paid: { kind: 'ok', label: 'Payé', color: 'var(--ui-green)' },
   issued: { kind: 'pre', label: 'Émis, à payer', color: 'var(--ui-blue-ink)' },
-  draft: { kind: 'wait', label: 'Brouillon', color: '#9db3e6' },
+  draft: { kind: 'wait', label: 'Brouillon', color: 'var(--ui-blue-mid)' },
   pending: { kind: 'todo', label: 'Pas encore relevé', color: 'var(--ui-yellow)' },
   to_confirm: { kind: 'wait', label: 'Tenue à confirmer', color: 'var(--ui-line)' },
 }

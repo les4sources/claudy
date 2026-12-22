@@ -1,5 +1,5 @@
 // Calculs purs de la page d'un rassemblement (testés à part).
-import type { AgendaList, Point } from './types'
+import type { AgendaList, PageProps, Point } from './types'
 
 export type Progress = { done: number; total: number }
 
@@ -35,6 +35,21 @@ export function meetingLabel(lists: AgendaList[], statusKind: string): string {
   const { done, total } = progressOf(lists)
   if (statusKind === 'ok' || (total > 0 && done === total)) return 'Revoir en mode réunion'
   return done > 0 ? 'Reprendre la réunion' : 'Lancer la réunion'
+}
+
+// Ce qui attend encore quelqu'un, pour la fenêtre de l'en-tête : les actions à
+// faire et, une fois la réunion passée, les points restés sans suite. Avant la
+// fin, un point pas traité est normal : la phrase le dit, la fenêtre se tait.
+export function waitingOf({ gathering, options, lists, actions }: Pick<PageProps, 'gathering' | 'options' | 'lists' | 'actions'>): string[] | undefined {
+  const over = gathering.status.kind === 'ok'
+  const { done, total } = progressOf(lists)
+  const openActions = options.actions ? actions.filter((action) => !action.done).length : 0
+  const openPoints = over && options.agenda ? total - done : 0
+  const waiting: string[] = []
+  if (openActions > 0) waiting.push(openActions === 1 ? '1 action à faire' : `${openActions} actions à faire`)
+  if (openPoints > 0) waiting.push(openPoints === 1 ? '1 point pas traité' : `${openPoints} points pas traités`)
+  if (waiting.length > 0) return waiting
+  return over && (options.actions || options.agenda) ? [] : undefined
 }
 
 // Les points dans l'ordre de la réunion, à plat (mode réunion).

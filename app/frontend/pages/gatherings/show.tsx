@@ -11,11 +11,11 @@ import { useState } from 'react'
 
 import { Agenda, ProgressBar } from '../../components/gatherings/Agenda'
 import { MeetingMode } from '../../components/gatherings/MeetingMode'
-import { agendaPhrase, meetingLabel, resumeIndex } from '../../components/gatherings/progress'
+import { agendaPhrase, meetingLabel, resumeIndex, waitingOf } from '../../components/gatherings/progress'
 import { Rail } from '../../components/gatherings/Rail'
 import type { PageProps } from '../../components/gatherings/types'
 import { Discussion, Report, SharedNotes } from '../../components/gatherings/Writing'
-import { Button, Status } from '../../components/ui'
+import { Badge, Button, Empty, PageHeader, Status } from '../../components/ui'
 
 export type { PageProps as Props } from '../../components/gatherings/types'
 
@@ -39,54 +39,53 @@ export default function Show(props: PageProps) {
     <>
       <Head title={gathering.title} />
 
-      <nav className="gm-crumbs" aria-label="Fil d’Ariane">
-        <a href={urls.index}>Rassemblements</a>
-      </nav>
-
-      <header className="ui-phead gm-head">
-        <div className="ui-phead-t">
-          <div className="gm-head-tags">
-            {gathering.category && <span className="gm-tag">{gathering.category}</span>}
+      <PageHeader
+        crumbs={[{ label: 'Rassemblements', href: urls.index }]}
+        title={gathering.title}
+        tags={
+          <>
+            {gathering.category && <Badge>{gathering.category}</Badge>}
             <Status kind={gathering.status.kind} label={gathering.status.label} />
-            {gathering.teams.length === 0 && <span className="gm-muted gm-small">Transversal · tout le collectif</span>}
-          </div>
-          <h1 className="ui-h1 ui-h1-keep">{gathering.title}</h1>
-          <p className="ui-phrase gm-phrase">
-            {gathering.when}.{' '}
-            {options.agenda && <mark className="gm-mark">{agendaPhrase(lists, gathering.status.kind)}</mark>}
-          </p>
-        </div>
-        <div className="ui-actions gm-head-act">
-          <Button variant="ghost" icon="calendar" href={urls.agenda}>
-            Agenda
-          </Button>
-          <Button href={urls.edit}>Modifier</Button>
-          {options.agenda && pointCount > 0 && (
-            <Button
-              variant={gathering.status.kind === 'ok' ? 'secondary' : 'primary'}
-              icon={
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                  <path d="M7 4v16l13-8z" />
-                </svg>
-              }
-              onClick={() => setMeeting(true)}
-            >
-              {meetingLabel(lists, gathering.status.kind)}
+            {gathering.teams.length === 0 && <span>Transversal · tout le collectif</span>}
+          </>
+        }
+        phrase={
+          <>
+            {gathering.when}. {options.agenda && <span>{agendaPhrase(lists, gathering.status.kind)}</span>}
+          </>
+        }
+        waiting={waitingOf(props)}
+        actions={
+          <>
+            <Button variant="ghost" icon="calendar" href={urls.agenda}>
+              Agenda
             </Button>
-          )}
-        </div>
-      </header>
+            <Button href={urls.edit}>Modifier</Button>
+            {options.agenda && pointCount > 0 && (
+              <Button
+                variant={gathering.status.kind === 'ok' ? 'secondary' : 'primary'}
+                icon={
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                    <path d="M7 4v16l13-8z" />
+                  </svg>
+                }
+                onClick={() => setMeeting(true)}
+              >
+                {meetingLabel(lists, gathering.status.kind)}
+              </Button>
+            )}
+          </>
+        }
+      />
 
       {options.agenda && <ProgressBar lists={lists} />}
 
       <div className="gm-layout">
         <div className="gm-main">
           {nothingEnabled && (
-            <p className="ui-card gm-empty-options">
-              Aucune option n’est activée pour ce type de rassemblement : ni ordre du jour, ni actions, ni notes, ni
-              compte-rendu.{' '}
-              {urls.category && <a href={urls.category}>Choisir ses options</a>}
-            </p>
+            <Empty title="Aucune option activée" action={urls.category && <Button href={urls.category}>Choisir ses options</Button>}>
+              Ce type de rassemblement n’a ni ordre du jour, ni actions, ni notes, ni compte-rendu.
+            </Empty>
           )}
           <div role="tablist" aria-label="Sections du rassemblement" className="gm-tabs">
             {tabs.map((entry) => (

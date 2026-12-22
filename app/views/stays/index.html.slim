@@ -198,7 +198,9 @@
                  reprend son titre. Les comptes restent lisibles dans la fiche.
               td.px-3.py-2.text-sm.text-center = stay_composition_icon_row(stay)
               td.px-3.py-2.text-sm.text-right.whitespace-nowrap
-                .flex.items-center.justify-end.gap-1
+                /  `relative` : retient le libellé `sr-only` dans le tableau défilant,
+                   sinon il élargit toute la page sur téléphone.
+                .relative.flex.items-center.justify-end.gap-1
                   span.font-medium.text-gray-900 = humanized_money_with_symbol(stay.total_amount)
                   / Soldé = au moins un encaissement ET plus rien d'exigible. Le
                     check vert remplace la colonne « Encaissé » supprimée.

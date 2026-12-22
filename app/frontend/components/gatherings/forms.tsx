@@ -187,6 +187,7 @@ export function PointNoteEditor({
           after?.()
         },
         onError: () => setState('dirty'),
+        onNetworkError: () => setState('dirty'),
       },
     )
   }
