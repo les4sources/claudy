@@ -54,7 +54,8 @@ export async function checkVat(number: string, country: string): Promise<{ statu
 // La saisie survit à un rechargement et au bouton Précédent, dans cet onglet
 // seulement ; elle disparaît une fois la demande envoyée.
 const KEY = 'mise-au-vert'
-type Saved = { stay: StayChoices; contact: ContactFields }
+// `quote` : le devis d'où vient la saisie, s'il y en a un.
+type Saved = { stay: StayChoices; contact: ContactFields; quote: string | null }
 
 export function loadSaved(): Partial<Saved> {
   try {

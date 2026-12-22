@@ -170,6 +170,13 @@ end
 
 gem "pdf-reader", "~> 2.14"
 
+# Écriture d'un PDF (devis des mises au vert) : en Ruby pur, la prod n'a pas de
+# navigateur pour en imprimer un.
+# 2.4 et non 2.5 : celle-ci ferait redescendre bigdecimal de 4.1 à 3.3.
+gem "prawn", "~> 2.4.0"
+gem "matrix" # attendue par prawn 2.4, sortie de Ruby depuis la 3.1
+gem "prawn-table", "~> 0.2.2"
+
 # Lecture de l'export Excel de Beobank (`lib/xlsx/reader.rb`) : un .xlsx est
 # une archive zip. Déjà tirée en test par selenium-webdriver, il la faut aussi
 # en production.

@@ -1,7 +1,7 @@
 import { useEffect } from 'react'
 
 import { clearSaved } from '../../../components/retreats/api'
-import { findFormula, initialChoices, offeredSlots } from '../../../components/retreats/choices'
+import { findFormula, initialChoices } from '../../../components/retreats/choices'
 import { addDays, capitalize, hour, longDay } from '../../../components/retreats/dates'
 import { Budget, Glyph, Programme } from '../../../components/retreats/parts'
 import { monthsText } from '../../../components/retreats/program'
@@ -23,7 +23,7 @@ export default function RetreatThanks({ catalog, choices: sent, estimate, firstN
   const formula = findFormula(catalog, sent.formula ?? '')
   // Ce qui a été envoyé, tel quel : jamais recalé sur les disponibilités, où
   // ce séjour occupe maintenant ses propres dates.
-  const choices: StayChoices = { ...initialChoices(catalog), slots: offeredSlots(formula), ...sent }
+  const choices: StayChoices = { ...initialChoices(catalog), ...sent }
   const { arrival, people, sleepers, margin } = choices
   const overnight = formula.nights > 0
   const departure = arrival && addDays(arrival, formula.nights)
@@ -42,7 +42,7 @@ export default function RetreatThanks({ catalog, choices: sent, estimate, firstN
         <span className="mav-done"><Glyph name="check" size={28} /></span>
         <h1 className="mav-f mav-h1">Merci {firstName} !</h1>
         <p className="mav-intro">
-          Votre demande est bien envoyée. Malau vous confirme votre réservation sous 72h ouvrées. Vous recevez aussi un e-mail à {email} avec
+          Votre demande est bien envoyée. Nous vous confirmons votre réservation sous 72h ouvrées. Vous recevez aussi un e-mail à {email} avec
           le récapitulatif.
         </p>
         <section className="mav-sheet" aria-label="Récapitulatif de votre demande">

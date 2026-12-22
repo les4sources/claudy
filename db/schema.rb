@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_22_210000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_22_220000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "citext"
   enable_extension "pg_catalog.plpgsql"
@@ -2408,6 +2408,23 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_210000) do
     t.index ["room_id"], name: "index_reservations_on_room_id"
   end
 
+  create_table "retreat_quotes", force: :cascade do |t|
+    t.jsonb "choices", default: {}, null: false
+    t.datetime "created_at", null: false
+    t.jsonb "document", default: {}, null: false
+    t.string "email", null: false
+    t.date "issued_on", null: false
+    t.string "number", null: false
+    t.string "organization", null: false
+    t.bigint "stay_id"
+    t.string "token", null: false
+    t.datetime "updated_at", null: false
+    t.date "valid_until", null: false
+    t.index ["number"], name: "index_retreat_quotes_on_number", unique: true
+    t.index ["stay_id"], name: "index_retreat_quotes_on_stay_id"
+    t.index ["token"], name: "index_retreat_quotes_on_token", unique: true
+  end
+
   create_table "revenue_mappings", force: :cascade do |t|
     t.string "category", null: false
     t.datetime "created_at", null: false
@@ -3381,6 +3398,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_210000) do
   add_foreign_key "recurring_expenses", "third_parties"
   add_foreign_key "reservations", "bookings"
   add_foreign_key "reservations", "rooms"
+  add_foreign_key "retreat_quotes", "stays", on_delete: :nullify
   add_foreign_key "revenue_mappings", "general_accounts"
   add_foreign_key "revenue_mappings", "teams"
   add_foreign_key "revenue_share_agreements", "lodgings"

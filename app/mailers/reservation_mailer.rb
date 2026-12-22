@@ -44,6 +44,17 @@ class ReservationMailer < ApplicationMailer
     mail(to: stay.customer.email, subject: "Votre demande de mise au vert aux 4 Sources", tag: "retreat_request")
   end
 
+  # Le devis d'une mise au vert, PDF joint. En copie au Pôle Accueil : un groupe
+  # qui demande un prix va sans doute appeler.
+  def retreat_quote(quote)
+    @quote = quote
+    @document = quote.document.deep_symbolize_keys
+    @quote_url = public_retreat_quote_document_url(quote, host: application_host)
+    attachments[quote.filename] = { mime_type: "application/pdf", content: Retreats::QuotePdf.new(quote).render }
+
+    mail(to: quote.email, bcc: TEAM_EMAIL, subject: "Votre devis #{quote.number} pour une mise au vert aux 4 Sources", tag: "retreat_quote")
+  end
+
   # Email d'ÉQUIPE à CHAQUE nouvelle demande du funnel (décision Michael du
   # 2026-09-08). Jusqu'ici sejours@ ne recevait qu'une COPIE CACHÉE de l'accusé
   # de réception client : un email écrit POUR le client, sans la composition
