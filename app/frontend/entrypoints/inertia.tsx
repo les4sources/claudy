@@ -14,8 +14,9 @@ type PageModule = { default: ComponentType<any> }
 
 // Une page = un fichier de `app/frontend/pages/`, nommé comme la vue Rails
 // qu'elle remplace : `react_example/show` → pages/react_example/show.tsx.
-// Les tests (*.test.tsx) restent hors du bundle.
-const pages = import.meta.glob<PageModule>(['../pages/**/*.tsx', '!../pages/**/*.test.tsx'], { eager: true })
+// Les tests (*.test.tsx) et les écrans publics (entrypoints/retreat.tsx)
+// restent hors du bundle.
+const pages = import.meta.glob<PageModule>(['../pages/**/*.tsx', '!../pages/public/**', '!../pages/**/*.test.tsx'], { eager: true })
 
 export function resolvePage(name: string): PageModule {
   const page = pages[`../pages/${name}.tsx`]

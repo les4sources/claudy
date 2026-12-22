@@ -786,6 +786,7 @@ module Reservations
 
     def internal_notes
       lines = []
+      lines << draft.request_note if draft.respond_to?(:request_note) && draft.request_note.present?
       if draft.dogs_count.to_i > 1
         lines << "⚠️ Demande multi-chiens (#{draft.dogs_count}) — supplément chien plafonné à 1 " \
                  "dans le flow auto, à traiter manuellement avec le client."

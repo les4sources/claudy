@@ -10,6 +10,12 @@ sa vue Slim est supprimée quand l'écran React est en production.
 Hors périmètre : le tunnel public (réservation, bons cadeaux, page séjour du
 client), le portail des artisans, les pages Devise et les emails.
 
+Une exception (Michael, 2026-12-22) : le formulaire public des mises au vert,
+`/reservation/mise-au-vert`, écrit en React dès le départ. Il ne vit pas dans la
+coquille v2 : contrôleur `Public::RetreatsController`, layout `retreat`, point
+d'entrée `entrypoints/retreat.tsx` et charte du funnel (`retreat.css`, préfixe
+`mav-`). Les pages de `pages/public/` ne sont pas dans le bundle d'`inertia.tsx`.
+
 ## La stack
 
 | Côté | Outil | Rôle |
