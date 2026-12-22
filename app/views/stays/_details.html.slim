@@ -33,6 +33,8 @@
         /  Facture attendue : l'en-tête le dit, sinon l'info ne vit que dans le
            formulaire d'édition et dans la file de facturation.
         = @stay.invoice_badge
+        - if (deadline = Stays::ResponseDeadline.for(@stay))
+          span.rounded.px-2.text-xs.font-medium(class="py-0.5 #{deadline.near? ? 'bg-red-100 text-red-800' : 'bg-white text-gray-700'}") = deadline.label
       /  `grow` : passée sous le titre, la rangée prend toute la largeur, et le
          groupe Dupliquer · Modifier · croix se cale à droite (Michael, 2026-10-19).
       .flex.grow.flex-wrap.items-center.gap-2

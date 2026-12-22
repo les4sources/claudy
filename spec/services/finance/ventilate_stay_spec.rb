@@ -24,7 +24,7 @@ RSpec.describe Finance::VentilateStay do
   end
 
   def stub_quote(lodging:, spaces: 0, meals: 0, camping: 0, van: 0, terrace: 0, hamac: 0, experiences: 0)
-    quote = instance_double(PricingModel::Quote, lodging_only_cents: lodging, spaces_cents: spaces,
+    quote = instance_double(PricingModel::Quote, lodging_only_cents: lodging, extra_lodging_cents: 0, spaces_cents: spaces,
                                                  meals_cents: meals, camping_cents: camping, van_cents: van,
                                                  terrace_cents: terrace, hamac_cents: hamac,
                                                  experiences_cents: experiences)

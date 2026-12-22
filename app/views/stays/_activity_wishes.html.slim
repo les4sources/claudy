@@ -1,0 +1,53 @@
+/ Souhaits d'activités (Michael, 2026-12-22). Malau appelle le porteur, puis
+  « Placer » réserve et confirme d'un clic, le jour, l'heure et le nombre étant
+  déjà remplis. Tant qu'il n'est pas placé, un souhait n'est pas dans le total.
+- wishes = @stay.activity_wishes.to_place.includes(experience: :human).ordered.to_a
+- field = "rounded border-gray-300 text-sm py-1"
+- if wishes.any?
+  .mb-3.rounded-md.border.border-amber-200.bg-amber-50.p-3
+    .text-xs.font-semibold.text-amber-900 = "Souhaits à placer (#{wishes.size})"
+    ul.divide-y.divide-amber-200
+      - wishes.each do |wish|
+        li.py-2.text-sm
+          .flex.items-baseline.justify-between.gap-3
+            .min-w-0
+              span.font-medium.text-gray-900 = wish.name
+              - if wish.experience&.human
+                span.text-gray-600 = " · à voir avec #{wish.experience.human.name}"
+            - if wish.price
+              span.shrink-0.text-gray-700 title="Compté dans le total une fois l'activité placée" = humanized_money_with_symbol(wish.price)
+          - if wish.notes.present?
+            p.text-gray-600 = wish.notes
+          .mt-2.flex.flex-wrap.items-center.gap-2
+            = form_with url: place_stay_activity_wish_path(@stay, wish), method: :post, class: "flex flex-wrap items-center gap-2" do |f|
+              = date_field_tag "stay_activity_wish[wished_on]", (wish.wished_on || @stay.arrival_date)&.iso8601, id: nil, required: true, aria: { label: "Jour" }, class: field
+              = text_field_tag "stay_activity_wish[starts_at]", wish.starts_at, id: nil, required: true, placeholder: "10h", aria: { label: "Heure de début" }, class: "#{field} w-16"
+              = number_field_tag "stay_activity_wish[participants]", wish.participants, id: nil, min: 1, required: true, aria: { label: "Nombre de participants" }, class: "#{field} w-16"
+              span.text-xs.text-gray-600 pers.
+              = f.submit "Placer", title: "Réserver et confirmer l'activité", class: "cursor-pointer rounded bg-indigo-600 px-3 py-1 text-xs font-medium text-white hover:bg-indigo-700"
+            = button_to "Retirer", stay_activity_wish_path(@stay, wish), method: :delete, form: { data: { turbo_confirm: "Retirer le souhait « #{wish.name} » ?" } }, class: "text-xs text-red-600 hover:text-red-800"
+    p.mt-1.text-xs.text-amber-900
+      = @stay.status == "confirmed" ? "Le séjour est confirmé : placer une activité prévient le client par email." : "Le séjour n'est pas encore confirmé : placer une activité n'envoie aucun email."
+
+details.mb-3
+  summary class="inline-block cursor-pointer select-none rounded-md border border-indigo-200 bg-indigo-50 px-3 py-1.5 text-sm font-medium text-indigo-700 hover:bg-indigo-100"
+    | Noter un souhait
+  = form_with url: stay_activity_wishes_path(@stay), method: :post, class: "mt-2 space-y-2 rounded-md border border-gray-200 bg-white p-3" do |f|
+    .relative.text-xs.text-gray-600(data-controller="searchable-select" data-searchable-select-placeholder-value="Chercher une activité…")
+      span.block Activité
+      = select_tag "stay_activity_wish[experience_id]", options_from_collection_for_select(Experience.order(:name), :id, :name), id: nil, include_blank: "Choisir une activité", required: true, class: "mt-1 block w-full rounded border-gray-300 text-sm py-1", data: { searchable_select_target: "select" }
+      = render "shared/searchable_select_search", label: "Chercher une activité"
+    .grid.grid-cols-3.gap-2
+      label.block.text-xs.text-gray-600
+        | Jour
+        = date_field_tag "stay_activity_wish[wished_on]", nil, id: nil, class: "#{field} mt-1 block w-full"
+      label.block.text-xs.text-gray-600
+        | Heure
+        = text_field_tag "stay_activity_wish[starts_at]", nil, id: nil, placeholder: "10h", class: "#{field} mt-1 block w-full"
+      label.block.text-xs.text-gray-600
+        | Personnes
+        = number_field_tag "stay_activity_wish[participants]", nil, id: nil, min: 1, class: "#{field} mt-1 block w-full"
+    label.block.text-xs.text-gray-600
+      | Note <span class="text-gray-400">(facultatif)</span>
+      = text_field_tag "stay_activity_wish[notes]", nil, id: nil, class: "#{field} mt-1 block w-full"
+    = f.submit "Noter le souhait", class: "w-full cursor-pointer rounded-md bg-indigo-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-indigo-700"

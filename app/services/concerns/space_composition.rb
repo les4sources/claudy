@@ -153,6 +153,7 @@ module SpaceComposition
       email:          Customer.normalize_email(draft.email),
       phone:          draft.phone,
       group_name:     draft.group_name,
+      persons:        space_booking_persons(draft),
       from_date:      dates.min || draft.arrival_date,
       to_date:        dates.max || draft.departure_date,
       status:         status,
@@ -171,6 +172,12 @@ module SpaceComposition
       space_booking.space_reservations.build(space: spec[:space], date: spec[:date], duration: spec[:duration])
     end
     space_booking
+  end
+
+  # Combien la salle accueille (Michael, 2026-12-22), nil si on ne le sait pas.
+  def space_booking_persons(draft)
+    total = draft.adults.to_i + draft.children.to_i
+    total.to_s if total.positive?
   end
 
   # Réservable d'espace déjà rattaché au séjour (édition), ou nil.

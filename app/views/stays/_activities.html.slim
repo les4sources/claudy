@@ -23,6 +23,7 @@
     - if local_assigns[:alert].present?
       p.mb-2.rounded.bg-red-50.px-2.py-1.text-xs.font-medium.text-red-700(role="alert")
         = local_assigns[:alert]
+    = render "stays/activity_wishes"
     - active_bookings = @stay.experience_bookings.active.includes(:performed_by, experience_availability: { experience: :human }).to_a
     - if active_bookings.empty?
       p.text-sm.text-gray-500.mb-2 Aucune activité sur ce séjour.

@@ -12,6 +12,7 @@
 #  fixed_price_cents         :integer          default(0)
 #  max_participants          :integer
 #  min_participants          :integer
+#  minimum_price_cents       :integer
 #  name                      :string
 #  photo                     :string
 #  price_cents               :integer
@@ -61,12 +62,17 @@ class Experience < ApplicationRecord
 
   monetize :price_cents, allow_nil: true
   monetize :fixed_price_cents, allow_nil: true
+  # Tarif minimum de la prestation, quel que soit le nombre de participants
+  # (Michael, 2026-12-22) : vide = pas de minimum.
+  monetize :minimum_price_cents, allow_nil: true
 
   mount_uploader :photo, PhotoUploader
 
   validates :carrier_hourly_rate_cents,
             numericality: { only_integer: true, greater_than: 0 },
             allow_nil: true
+
+  validates :minimum_price_cents, numericality: { greater_than_or_equal_to: 0 }, allow_nil: true
 
   validates :name,
             presence: true,

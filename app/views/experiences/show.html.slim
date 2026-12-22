@@ -29,7 +29,7 @@
             dt.text-sm.font-medium.text-gray-500
               | Prix
             dd.mt-1.text-sm.text-gray-900.sm:col-span-2.sm:mt-0
-              | #{@experience.fixed_price} + #{@experience.price}/participant
+              = Pricing::ExperienceLine.rate_label(@experience)
 
             dt.text-sm.font-medium.text-gray-500
               | Participants

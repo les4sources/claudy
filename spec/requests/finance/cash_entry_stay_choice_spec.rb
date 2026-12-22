@@ -27,7 +27,7 @@ RSpec.describe "Comptabilité — rapprocher une ligne d'un séjour choisi", typ
   def stub_quote(lodging:)
     hebergement = build_general_account(code: "700000", name: "Hébergement", klass: 7, nature: "revenue")
     RevenueMapping.find_or_create_by!(category: "lodging") { |m| m.general_account = hebergement }
-    quote = instance_double(PricingModel::Quote, lodging_only_cents: lodging, spaces_cents: 0,
+    quote = instance_double(PricingModel::Quote, lodging_only_cents: lodging, extra_lodging_cents: 0, spaces_cents: 0,
                                                  meals_cents: 0, camping_cents: 0, van_cents: 0,
                                                  terrace_cents: 0, hamac_cents: 0, experiences_cents: 0)
     allow(Stays::DraftReconstructor).to receive(:priced).with(stay).and_return(:draft)

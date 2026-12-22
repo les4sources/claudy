@@ -98,7 +98,7 @@ RSpec.describe Finance::VentilateStripePayout do
     payment = Payment.create!(stay_id: stay.id, amount_cents: 130_000, status: "paid", payment_method: "card")
     allow(Stays::DraftReconstructor).to receive(:priced).with(stay).and_return(:draft)
     allow(PricingModel).to receive(:quote).with(:draft).and_return(
-      instance_double(PricingModel::Quote, lodging_only_cents: 130_000, spaces_cents: 0, meals_cents: 0,
+      instance_double(PricingModel::Quote, lodging_only_cents: 130_000, extra_lodging_cents: 0, spaces_cents: 0, meals_cents: 0,
                                            camping_cents: 0, van_cents: 0, terrace_cents: 0,
                                            hamac_cents: 0, experiences_cents: 0)
     )

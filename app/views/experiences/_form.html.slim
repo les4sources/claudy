@@ -22,6 +22,14 @@
                      class: "w-1/2 md:w-1/2 lg:w-1/4",
                      step: "0.01"
 
+    = f.number_field :minimum_price,
+                     label: "Montant minimum",
+                     hint: "Facturé au moins ce montant, même pour un petit groupe. Vide : pas de minimum.",
+                     value: (f.object.minimum_price_cents.present? ? f.object.minimum_price_cents / 100.0 : nil),
+                     min: "0",
+                     class: "w-1/2 md:w-1/2 lg:w-1/4",
+                     step: "0.01"
+
     = f.number_field :min_participants,
                      label: "Nombre de participants minimum *",
                      required: true,

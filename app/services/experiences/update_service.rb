@@ -39,6 +39,7 @@ module Experiences
           :photo,
           :photo_cache,
           :fixed_price,
+          :minimum_price,
           :min_participants,
           :max_participants,
           :duration,

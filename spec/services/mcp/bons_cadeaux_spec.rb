@@ -26,7 +26,7 @@ RSpec.describe Mcp::Server, "bons cadeaux" do
     RevenueMapping.create!(category: "meals", general_account: repas)
     stay.update_columns(total_amount_cents: 300_00)
     allow_any_instance_of(Stay).to receive(:gift_voucher_eligible_cents).and_return(200_00)
-    quote = instance_double(PricingModel::Quote, lodging_only_cents: 200_00, spaces_cents: 0, meals_cents: 100_00,
+    quote = instance_double(PricingModel::Quote, lodging_only_cents: 200_00, extra_lodging_cents: 0, spaces_cents: 0, meals_cents: 100_00,
                                                  camping_cents: 0, van_cents: 0, terrace_cents: 0, hamac_cents: 0,
                                                  experiences_cents: 0)
     allow(Stays::DraftReconstructor).to receive(:priced).and_return(:draft)

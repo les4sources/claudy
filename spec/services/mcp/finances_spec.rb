@@ -122,7 +122,7 @@ RSpec.describe Mcp::Server, "finances" do
     StayItem.create!(stay: stay, bookable: chambre)
     allow(Stays::DraftReconstructor).to receive(:priced).and_return(:draft)
     allow(PricingModel).to receive(:quote).and_return(
-      instance_double(PricingModel::Quote, lodging_only_cents: 0, spaces_cents: 0, meals_cents: 0, camping_cents: 0,
+      instance_double(PricingModel::Quote, lodging_only_cents: 0, extra_lodging_cents: 0, spaces_cents: 0, meals_cents: 0, camping_cents: 0,
                                            van_cents: 0, terrace_cents: 0, hamac_cents: 0, experiences_cents: 0)
     )
     entry = ligne(7_400, label: "Bar cafe et nuit 2 personnes")

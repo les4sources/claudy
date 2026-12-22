@@ -5,10 +5,12 @@
 #  id                         :bigint           not null, primary key
 #  activity_email_sent_at     :datetime
 #  activity_selection_token   :string
+#  adults                     :integer
 #  arrival_date               :date
 #  arrival_time               :string
 #  balance_reminder_sent_at   :datetime
 #  category                   :string
+#  children                   :integer
 #  confirmation_email_sent_at :datetime
 #  deleted_at                 :datetime
 #  departure_date             :date
@@ -16,6 +18,7 @@
 #  dogs_count                 :integer          default(0), not null
 #  invoice_status             :string
 #  legacy_origin              :string
+#  linen_included             :boolean          default(FALSE), not null
 #  payment_status             :string           default("pending"), not null
 #  price_override_cents       :integer
 #  referral                   :string
@@ -225,6 +228,11 @@ class Stay < ApplicationRecord
   # Services annexes (Michael, 2026-10-23) : prêt d'un set de disc-golf…, un
   # libellé et un montant par ligne, ajoutés au total comme le bar.
   has_many :service_lines, class_name: "StayServiceLine", dependent: :destroy
+
+  # Souhaits d'activités à placer, et cautions (Michael, 2026-12-22) : ni les
+  # uns ni les autres ne comptent dans le total.
+  has_many :activity_wishes, class_name: "StayActivityWish", dependent: :destroy
+  has_many :cautions, class_name: "StayCaution", dependent: :destroy
   # Photos de la feuille de bar rendue par le groupe : la pièce justificative
   # des lignes ci-dessus, consultable pendant l'encodage.
   has_many_attached :bar_sheet_photos

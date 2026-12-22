@@ -8,6 +8,7 @@ module Mcp
 
         CHAMPS = {
           "nom" => :name, "resume" => :summary, "prix_par_personne" => :price, "prix_fixe" => :fixed_price,
+          "prix_minimum" => :minimum_price,
           "participants_min" => :min_participants, "participants_max" => :max_participants, "duree" => :duration,
           "duree_heures" => :duration_hours, "tarif_porteur_horaire" => :carrier_hourly_rate
         }.freeze
@@ -15,7 +16,7 @@ module Mcp
         tool "enregistrer_activite",
              title: "Créer ou modifier une activité",
              description: "Crée une activité (sans `activite`) ou modifie la fiche d'une activité existante : nom, " \
-                          "porteur, résumé, description, prix par personne et prix fixe (euros TTC), participants, " \
+                          "porteur, résumé, description, prix par personne, prix fixe et prix minimum (euros TTC), participants, " \
                           "durée affichée, durée en heures (base de la rémunération), tarif horaire propre du porteur. " \
                           "Aucun email ; une activité publiée met le site à jour.",
              schema: {
@@ -24,6 +25,7 @@ module Mcp
                  nom: { type: "string" }, porteur: { type: "string", description: "Nom du membre qui porte l'activité." },
                  resume: { type: "string" }, description: { type: "string", description: "Texte de présentation (remplace l'actuel)." },
                  prix_par_personne: { type: %w[number string] }, prix_fixe: { type: %w[number string] },
+                 prix_minimum: { type: %w[number string], description: "Montant facturé au minimum, quel que soit le nombre de participants ; vide = aucun." },
                  participants_min: { type: "integer" }, participants_max: { type: "integer" },
                  duree: { type: "string", description: "Durée affichée, « 2 h »." },
                  duree_heures: { type: %w[number string], description: "Heures payées au porteur." },
