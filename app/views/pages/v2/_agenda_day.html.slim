@@ -4,6 +4,7 @@
   ouvre le tiroir (`agenda_drawer_controller.js`).
 - date = day.date
 - arrivals = day.entries.select { |entry| %i[arrival day].include?(entry.kind) }
+- internals = day.entries.select { |entry| entry.kind == :internal }
 - activities = day.entries.select { |entry| entry.kind == :activity }
 - departures = day.entries.select { |entry| entry.kind == :departure }
 - events = day.entries.select { |entry| entry.kind == :event }
@@ -48,7 +49,7 @@ section.ui-ag-panel(aria-labelledby="ag-day-title")
         - if day.empty? && day.notes.empty?
           p.ui-empty Rien de prévu ce jour-là.
 
-        - [["Arrivées", arrivals], ["Départs", departures], ["Activités", activities], ["Événements", events]].each do |title, entries|
+        - [["Arrivées", arrivals], ["Départs", departures], ["Sur place", internals], ["Activités", activities], ["Événements", events]].each do |title, entries|
           - next if entries.empty?
           .ui-ag-grp
             h3.ui-over.ui-ag-sub = title
@@ -56,7 +57,7 @@ section.ui-ag-panel(aria-labelledby="ag-day-title")
 
         - if day.spaces.any?
           .ui-ag-grp
-            h3.ui-over.ui-ag-sub Salles
+            h3.ui-over.ui-ag-sub Espaces
             ul.ui-ag-kv
               - day.spaces.each do |row|
                 li

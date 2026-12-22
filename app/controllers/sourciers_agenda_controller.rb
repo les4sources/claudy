@@ -8,14 +8,17 @@ class SourciersAgendaController < BaseController
 
   def show
     @date = params[:date] ? Date.parse(params[:date]) : Date.current
-    @first = @date.beginning_of_month.beginning_of_day - 7.days
-    @last = @date.end_of_month.end_of_day + 7.days
+    # Nouvelle interface : trois mois à partir de celui-ci ; ancienne : le mois.
+    range = current_user.new_interface? ? Agenda::GatheringQuarter.range(@date) : @date.all_month
+    @first = range.first.beginning_of_day - 7.days
+    @last = range.last.end_of_day + 7.days
     @calendar_view = :organisation
     @cycles = Cycle.overlapping(@first.to_date, @last.to_date)
     @gatherings = GatheringDecorator.decorate_collection(
       Gathering.includes(:gathering_category).between_times(@first, @last)
     )
     @gathering_categories = GatheringCategory.ordered
+    @quarter = Agenda::GatheringQuarter.new(first: @date, gatherings: @gatherings, cycles: @cycles) if current_user.new_interface?
   rescue Date::Error
     redirect_to sourciers_agenda_path
   end

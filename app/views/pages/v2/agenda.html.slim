@@ -7,74 +7,30 @@
   2026-11-29) et l'ancienne interface garde `pages/calendar`.
 - agenda = @agenda
 - month = agenda.month
-- previous_month = month.prev_month
-- next_month = month.next_month
-div(data-controller="stay-details stay-merge agenda-filter" data-stay-merge-setup-url-value=merge_setup_stays_path data-stay-merge-preview-url-value=merge_preview_stays_path data-stay-merge-reset-value=params[:stay_merge_done].present?)
+div(data-controller="stay-details stay-merge" data-stay-merge-setup-url-value=merge_setup_stays_path data-stay-merge-preview-url-value=merge_preview_stays_path data-stay-merge-reset-value=params[:stay_merge_done].present?)
   header.ui-phead
     .ui-phead-t
       .ui-title-row
-        h1.ui-h1 Agenda
-        = render "guide/screen_links/header", title: "Agenda"
+        h1.ui-h1 = l(month, format: "%B %Y").capitalize
     .ui-actions
-      - if section_writable?(:full)
-        = link_to new_stay_path, class: "ui-btn ui-btn-p ui-hide-m" do
-          = ui_icon(:plus, size: 16)
-          | Nouveau séjour
+      = render "pages/v2/month_jump", month: month, css: "ui-hide-m", path: ->(target) { root_path(date: target.iso8601) }
 
   / ---- Ordinateur et tablette ------------------------------------------------
   .ui-ag-desk
-    .ui-ag-bar
-      .ui-ag-month
-        = link_to root_path(date: previous_month.iso8601), class: "ui-ibtn ui-ibtn-o", aria: { label: "Mois précédent, #{l(previous_month, format: '%B %Y')}" } do
-          = ui_icon(:left, size: 18)
-        h2.ui-ag-title = l(month, format: "%B %Y").capitalize
-        = link_to root_path(date: next_month.iso8601), class: "ui-ibtn ui-ibtn-o", aria: { label: "Mois suivant, #{l(next_month, format: '%B %Y')}" } do
-          = ui_icon(:right, size: 18)
-        = link_to "Aujourd’hui", root_path, class: "ui-btn ui-btn-s"
-      /  Saut direct à trois mois de part et d'autre (Malau, qui gère les
-         séjours, s'en sert sans cesse dans l'ancien agenda). L'année n'est
-         écrite que quand elle change.
-      nav.ui-seg.ui-ag-jump(aria-label="Aller au mois")
-        - (-3..3).each do |offset|
-          - target = month >> offset
-          - label = l(target, format: "%b").capitalize
-          - label = "#{label} #{target.strftime('%y')}" if target.year != month.year
-          = link_to label, root_path(date: target.iso8601), class: "ui-seg-i", title: l(target, format: "%B %Y").capitalize, aria: { current: (offset.zero? ? "page" : nil) }
-
-    .ui-ag-bar
-      .ui-ag-filters(role="group" aria-label="Montrer")
-        - [["all", "Tout", nil], ["lodging", "Hébergements", :bed], ["room", "Salles", :room], ["activity", "Activités", :compass], ["meal", "Repas", :utensils]].each do |kind, label, icon|
-          button.ui-chip(type="button" data-kind=kind data-agenda-filter-target="button" data-action="agenda-filter#pick" aria-pressed=(kind == "all").to_s)
-            - if icon
-              = ui_icon(icon, size: 16)
-            = label
-      ul.ui-ag-legend(aria-label="Légende")
-        li
-          i.ui-rib-swatch.ui-rib-ok(aria-hidden="true")
-          | Confirmé
-        li
-          i.ui-rib-swatch.ui-rib-pre(aria-hidden="true")
-          | Pré-confirmé
-        li
-          i.ui-rib-swatch.ui-rib-wait(aria-hidden="true")
-          | En attente
-
     /  Sur le mois en cours, les semaines déjà passées sont repliées (Michael
        2026-11-29, comme l'ancien agenda) ; un bouton les déplie. Pas de repli
        quand l'adresse nomme un jour de ces semaines-là.
     - this_week = Date.current.beginning_of_week
     - fold = month == Date.current.beginning_of_month && !(@agenda_date && @agenda_date < this_week)
     - past_weeks = fold ? agenda.weeks.count { |week| week.days.last < this_week } : 0
-    .ui-ag-grid(data-controller="past-weeks" data-agenda-filter-target="grid" data-agenda-filter="all")
+    .ui-ag-grid(data-controller="past-weeks")
       - if past_weeks.positive?
         .ui-ag-past(data-past-weeks-target="toggler")
           button.ui-btn.ui-btn-s(type="button" data-action="past-weeks#show")
             = ui_icon(:up, size: 16)
-            = past_weeks == 1 ? "Afficher la semaine précédente" : "Afficher les #{past_weeks} semaines précédentes"
+            = past_weeks == 1 ? "Afficher la semaine précédente" : "Afficher les semaines précédentes"
       - agenda.weeks.each_with_index do |week, index|
         = render "pages/v2/agenda_week", week: week, month: month, agenda: agenda, folded: index < past_weeks
-    p.ui-ag-note
-      | Une bande commence l’après-midi de l’arrivée et finit le matin du départ : deux séjours qui se suivent partagent la même journée.
     - if section_writable?(:full)
       .ui-ag-merge
         = render "pages/calendar/merge_toolbar"

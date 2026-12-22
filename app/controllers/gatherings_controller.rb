@@ -106,13 +106,16 @@ class GatheringsController < InertiaController
     if category.variable_time?
       redirect_to edit_gathering_path(gathering),
                   notice: "Précisez les horaires de ce rassemblement."
+    elsif current_user&.new_interface?
+      # Le planning se relit en entier, sur le trimestre d'où l'on vient.
+      redirect_to sourciers_agenda_path(date: params[:from].presence || date.iso8601, anchor: "jour-#{date.iso8601}"), notice: "« #{category.name} » ajouté le #{I18n.l(date, format: '%-d %B')}."
     else
       respond_to do |format|
         format.turbo_stream do
           @gathering = GatheringDecorator.new(gathering)
           @date = date
         end
-        format.html { redirect_to sourciers_agenda_path(start_date: date.iso8601) }
+        format.html { redirect_to sourciers_agenda_path(date: date.iso8601) }
       end
     end
   end

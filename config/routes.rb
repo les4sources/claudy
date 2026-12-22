@@ -400,6 +400,17 @@ Rails.application.routes.draw do
         post :reverse, path: "contre-passer"
       end
     end
+    # La TVA des structures assujetties (Michael, 2026-12-22) : une déclaration
+    # par trimestre (`key` = « 2026-T4 ») et le listing annuel des clients,
+    # nommé avant pour ne pas passer pour un trimestre.
+    get "tva/listing-clients", to: "vat_listings#show", as: :vat_listing
+    patch "tva/listing-clients", to: "vat_listings#update"
+    resources :vat_returns, path: "tva", param: :key, only: %i[index show destroy] do
+      member do
+        post "", action: :create
+        patch :treat, path: "regime"
+      end
+    end
     # Les comptes annuels au schéma BNB (2026-10-20) : bilan, compte de
     # résultats et affectation d'un exercice, en regard du précédent.
     get "annual_accounts", to: "annual_accounts#show", as: :annual_accounts
@@ -954,6 +965,8 @@ Rails.application.routes.draw do
       # sans ouvrir le form d'édition. C'est l'écriture la plus fréquente du
       # quotidien : elle mérite d'être à un clic.
       patch :update_notes
+      # Note pour le client, affichée sur sa page web (Michael, 2026-12-22).
+      patch :update_public_notes
       # Note COMPTABLE, même mécanique que la note interne (Michael, 2026-10-19).
       patch :update_accounting_notes
       # Demande de modification client (issue #133) : approbation / refus par

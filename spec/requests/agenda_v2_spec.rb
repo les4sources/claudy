@@ -55,11 +55,59 @@ RSpec.describe "Agenda en rubans", type: :request do
     expect(ribbons.first["data-action"]).to eq("stay-details#open")
   end
 
+  it "pose un badge sur les réservations venues d'Airbnb, pas sur les autres" do
+    dates = { arrival: Date.new(2026, 10, 21), departure: Date.new(2026, 10, 23) }
+    airbnb = stay_in(name: "Venu d'ailleurs", **dates)
+    airbnb.stay_items.first.bookable.update!(platform: "airbnb")
+    direct = stay_in(name: "Venu de chez nous", rooms: [balsamine], **dates)
+
+    get "/", params: { date: month.iso8601 }
+
+    expect(ribbon_for(airbnb).css(".ui-rib-ota.is-airbnb svg").size).to eq(1)
+    expect(ribbon_for(airbnb).first["aria-label"]).to include("via Airbnb")
+    expect(ribbon_for(direct).css(".ui-rib-ota")).to be_empty
+  end
+
+  describe "couleur du lieu" do
+    def family_of(ribbons) = ribbons.first["class"][/ui-rib-k-(\w+)/, 1]
+
+    def space_ribbon(title, *space_names)
+      date = Date.new(2026, 10, 21)
+      booking = SpaceBooking.create!(firstname: title, group_name: title, from_date: date, to_date: date, status: "confirmed")
+      space_names.each do |name|
+        SpaceReservation.create!(space_booking: booking, space: Space.find_or_create_by!(name: name), date: date)
+      end
+      -> { Nokogiri::HTML(response.body).css(".ui-ag-desk .ui-rib").select { |node| node.text.include?(title) } }
+    end
+
+    it "distingue la Tiny house, les hébergements, la cuisine et les salles" do
+      tiny = Room.create!(name: "Tiny", code: "TNY", level: 0)
+      dates = { arrival: Date.new(2026, 10, 21), departure: Date.new(2026, 10, 23) }
+      gite = stay_in(name: "Gîte seul", **dates)
+      cabane = stay_in(name: "Cabane seule", rooms: [tiny], **dates)
+      les_deux = stay_in(name: "Gîte et cabane", rooms: [balsamine, tiny], **dates)
+      cuisine = space_ribbon("Tranches", "Cuisine professionnelle")
+      salle = space_ribbon("Conférence", "Grande Salle")
+      salle_et_cuisine = space_ribbon("Banquet", "Cuisine professionnelle", "Petite Salle")
+
+      get "/", params: { date: month.iso8601 }
+
+      expect(family_of(ribbon_for(gite))).to eq("lodging")
+      expect(family_of(ribbon_for(cabane))).to eq("tiny")
+      expect(family_of(ribbon_for(les_deux))).to eq("lodging")
+      expect(family_of(cuisine.call)).to eq("kitchen")
+      expect(cuisine.call.first.at_css("small").text).to eq("Cuisine")
+      expect(family_of(salle.call)).to eq("room")
+      expect(family_of(salle_et_cuisine.call)).to eq("room")
+    end
+  end
+
   it "saute d'un clic jusqu'à trois mois avant ou après le mois affiché" do
     get "/", params: { date: Date.new(2026, 11, 1).iso8601 }
 
+    expect(Nokogiri::HTML(response.body).at_css("h1").text).to eq("Novembre 2026")
     jump = Nokogiri::HTML(response.body).css(".ui-ag-jump a")
-    expect(jump.map(&:text)).to eq(["Août", "Sept.", "Oct.", "Nov.", "Déc.", "Jan. 27", "Fév. 27"])
+    expect(jump.map(&:text)).to eq(["Août", "Sept.", "Oct.", "Nov.", "Déc.", "Jan.", "Fév."])
     expect(jump.first["href"]).to include("date=2026-08-01")
     expect(jump.last["href"]).to include("date=2027-02-01")
     expect(jump[3]["aria-current"]).to eq("page")
@@ -168,7 +216,7 @@ RSpec.describe "Agenda en rubans", type: :request do
     expect(Nokogiri::HTML(response.body).css("a[href='/stays/new?date=2026-10-21']").map(&:text)).to include("+")
   end
 
-  it "montre les événements et les repas sans séjour, filtrables par sorte" do
+  it "montre les événements et les repas sans séjour" do
     category = EventCategory.create!(name: "Convivialité")
     Event.create!(name: "Pizza Party", starts_at: Time.zone.local(2026, 10, 24, 19), ends_at: Time.zone.local(2026, 10, 24, 23),
                   event_category: category)
@@ -178,9 +226,8 @@ RSpec.describe "Agenda en rubans", type: :request do
     get "/", params: { date: month.iso8601 }
 
     doc = Nokogiri::HTML(response.body)
-    expect(doc.at_css(".ui-rib-event[data-kind='activity']").text).to include("Pizza Party", "19:00")
-    expect(doc.at_css(".ui-rib-meal[data-kind='meal']").text).to include("B. Lambert", "midi, 12")
-    expect(doc.css("button.ui-chip").map { |b| b["data-kind"] }).to eq(%w[all lodging room activity meal])
+    expect(doc.at_css(".ui-rib-event").text).to include("Pizza Party", "19:00")
+    expect(doc.at_css(".ui-rib-meal").text).to include("B. Lambert", "midi, 12")
   end
 
   it "liste sur téléphone les sept jours à partir du jour choisi" do
@@ -218,7 +265,7 @@ RSpec.describe "Agenda en rubans", type: :request do
 
       expect(folded(".ui-ag-desk .ui-ag-week")).to eq(4)
       button = Nokogiri::HTML(response.body).at_css("[data-past-weeks-target='toggler'] button")
-      expect(button.text).to include("Afficher les 4 semaines précédentes")
+      expect(button.text).to include("Afficher les semaines précédentes")
       expect(button["type"]).to eq("button")
     end
 
@@ -229,16 +276,6 @@ RSpec.describe "Agenda en rubans", type: :request do
       travel_to(Date.new(2026, 11, 29)) { get "/", params: { jour: "2026-11-10" } }
       expect(folded(".ui-ag-desk .ui-ag-week")).to eq(0)
     end
-
-    it "sont repliées aussi sur l'agenda des Sourciers, bandeaux de cycles compris" do
-      travel_to(Date.new(2026, 11, 29)) { get "/sourciers/agenda" }
-
-      expect(folded("#organisation-calendar .week")).to eq(4)
-      expect(response.body).to include("Afficher les 4 semaines précédentes")
-
-      travel_to(Date.new(2026, 11, 29)) { get "/sourciers/agenda", params: { date: "2026-10-01" } }
-      expect(folded("#organisation-calendar .week")).to eq(0)
-    end
   end
 
   describe "agenda des Sourciers" do
@@ -246,8 +283,61 @@ RSpec.describe "Agenda en rubans", type: :request do
       get "/sourciers/agenda", params: { date: "2026-10-12" }
 
       expect(response).to have_http_status(:ok)
-      expect(response.body).to include("Agenda du collectif")
-      expect(response.body).not_to include("ui-ag-desk")
+      page = Nokogiri::HTML(response.body)
+      expect(page.at_css("h1").text).to eq("Octobre – décembre 2026")
+      expect(page.css(".ui-qm h2").map(&:text)).to eq(%w[Octobre Novembre Décembre])
+      expect(page.css(".ui-ag-jump a").map { |link| [link.text, link["href"]] }).to eq(
+        [["Juil. – Sept.", "/sourciers/agenda?date=2026-07-01"],
+         ["Oct. – Déc.", "/sourciers/agenda?date=2026-10-01"],
+         ["Jan. – Mar.", "/sourciers/agenda?date=2027-01-01"]]
+      )
+      expect(page.css(".ui-phead a[href='/gathering_categories']")).to be_empty
+      expect(response.body).not_to include("Agenda du collectif")
+      expect(page.css("[data-stay-id]")).to be_empty
+    end
+
+    it "sépare le décor, les périodes et les moments" do
+      conges = GatheringCategory.create!(name: "Congés scolaires", color: "bleu ciel", kind: "holiday")
+      vacances = GatheringCategory.create!(name: "Vacances", color: "red", kind: "absence")
+      chantier = GatheringCategory.create!(name: "Chantier", color: "amber")
+      [19, 20, 21].each { |day| Gathering.create!(gathering_category: conges, starts_at: Time.zone.local(2026, 10, day, 8), ends_at: Time.zone.local(2026, 10, day, 16)) }
+      Gathering.create!(gathering_category: vacances, name: "Les Dupont", starts_at: Time.zone.local(2026, 10, 30, 12), ends_at: Time.zone.local(2026, 11, 2, 20))
+      Gathering.create!(gathering_category: chantier, starts_at: Time.zone.local(2026, 12, 5, 9), ends_at: Time.zone.local(2026, 12, 5, 17))
+
+      get "/sourciers/agenda", params: { date: "2026-10-12" }
+
+      page = Nokogiri::HTML(response.body)
+      labels = page.css(".ui-ql").map { |node| [node.ancestors("li").first["id"], node["class"].split("-").last, node.css("small, b").map(&:text).join(" ")] }
+      expect(labels).to eq(
+        [["jour-2026-10-19", "backdrop", "Congés scolaires → 21"],
+         ["jour-2026-10-30", "presence", "Les Dupont → 2 nov."],
+         ["jour-2026-11-01", "presence", "Les Dupont → 2"],
+         ["jour-2026-12-05", "moment", "09h Chantier"]]
+      )
+      expect(page.css(".ui-qd.is-off").map { |node| node["id"] }).to eq(%w[jour-2026-10-19 jour-2026-10-20 jour-2026-10-21])
+      barred = page.css(".ui-qd").select { |node| node.css(".ui-qd-bars i:not(.is-none)").any? }.map { |node| node["id"] }
+      expect(barred).to eq(%w[jour-2026-10-30 jour-2026-10-31 jour-2026-11-01 jour-2026-11-02])
+    end
+
+    it "longe le mois d'un trait pendant le cycle, et seulement pendant" do
+      Cycle.create!(name: "Cycle d'automne", start_date: Date.new(2026, 10, 28), end_date: Date.new(2026, 11, 3))
+
+      get "/sourciers/agenda", params: { date: "2026-10-12" }
+
+      days = Nokogiri::HTML(response.body).css(".ui-qd").select { |node| node.at_css(".ui-qd-cycle") }
+      expect(days.map { |node| node["id"].delete_prefix("jour-") }).to eq((Date.new(2026, 10, 28)..Date.new(2026, 11, 3)).map(&:iso8601))
+      expect(days.first.at_css(".ui-qd-cycle .ui-tip").text).to eq("Cycle d'automne · 28 oct. → 3 nov.")
+      expect(days.first.at_css(".ui-qd-cycle")["class"]).to include("is-first")
+      expect(days.last.at_css(".ui-qd-cycle")["class"]).to include("is-last")
+    end
+
+    it "ajoute un rassemblement depuis un jour et revient sur le trimestre affiché" do
+      reunion = GatheringCategory.create!(name: "Réunion", color: "lime", default_start_time: "09:00", default_duration_minutes: 60)
+
+      post "/gatherings/quick_create", params: { category_id: reunion.id, date: "2026-10-14", from: "2026-09-01" }, headers: { "Accept" => "text/vnd.turbo-stream.html, text/html" }
+
+      expect(response).to redirect_to("/sourciers/agenda?date=2026-09-01#jour-2026-10-14")
+      expect(Gathering.last.starts_at.to_date).to eq(Date.new(2026, 10, 14))
     end
 
     it "redirige l'ancienne adresse vers la nouvelle" do

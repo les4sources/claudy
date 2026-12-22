@@ -29,6 +29,21 @@ RSpec.describe "Organisation — rassemblement précédent", type: :request do
     expect(response.body).not_to include(%(href="#{gathering_path(older)}"))
   end
 
+  # L'agenda porte aussi les vacances et les congés scolaires (2026-12-22).
+  it "ne prend ni une absence ni un congé scolaire pour un rassemblement" do
+    upcoming = gathering("Réunion à venir", 7)
+    others = %w[absence holiday].map do |kind|
+      other = GatheringCategory.create!(name: "Autre #{kind}", color: "red", kind: kind)
+      starts = Time.zone.parse("#{Date.current + 2} 08:00")
+      Gathering.create!(gathering_category: other, name: kind, starts_at: starts, ends_at: starts + 8.hours)
+    end
+
+    get organisation_path
+
+    expect(response.body).to include(%(href="#{gathering_path(upcoming)}"))
+    others.each { |other| expect(response.body).not_to include(%(href="#{gathering_path(other)}")) }
+  end
+
   it "garde l'accès au précédent quand rien n'est prévu" do
     previous = gathering("Réunion passée", -7)
 

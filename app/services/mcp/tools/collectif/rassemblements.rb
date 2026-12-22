@@ -51,7 +51,7 @@ module Mcp
         def categories
           lignes = GatheringCategory.order(:name).map do |c|
             horaire = c.default_start_time ? "#{c.default_start_time.strftime('%H:%M')}, #{c.default_duration_minutes || 60} min" : "horaire variable"
-            "- #{c.name} (#{horaire})"
+            "- #{c.name} (#{c.kind_label.downcase}, #{horaire})"
           end
           "Catégories :\n#{lignes.join("\n")}"
         end

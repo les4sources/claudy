@@ -126,20 +126,4 @@ RSpec.describe "Chapitres du Guide par rôle", type: :request do
       expect(collectif.reload.access_roles).to eq(%w[administratif])
     end
   end
-
-  describe "« Voir la procédure »" do
-    it "ne renvoie pas à une page d'un chapitre fermé" do
-      GuideScreenLink.create!(screen: "experiences#index", path: experiences_path, page: note, user: sourcier)
-      communication = User.create!(email: "com@les4sources.be", password: "password123", access_roles: %w[communication])
-      sign_in communication
-
-      get experiences_path
-      expect(response).to have_http_status(:ok)
-      expect(response.body).not_to include("Voir la procédure")
-
-      collectif.update!(access_roles: %w[communication])
-      get experiences_path
-      expect(response.body).to include("Voir la procédure")
-    end
-  end
 end

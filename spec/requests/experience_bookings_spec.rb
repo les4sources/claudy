@@ -55,6 +55,62 @@ RSpec.describe "ExperienceBookings — canal admin", type: :request, queue_adapt
     end
   end
 
+  # Michael 2026-12-22 : grouper par activité, distinguer l'à venir du passé.
+  describe "GET /experience_bookings (nouvelle interface)" do
+    let(:admin) { User.create!(email: "staff@les4sources.be", password: "password123", new_interface: true) }
+
+    def book(experience, date, name, **attrs)
+      slot = ExperienceAvailability.create!(experience: experience, available_on: date, starts_at: "10:00")
+      client = Customer.create!(first_name: name, email: "#{name.downcase}@example.com", customer_type: "individual")
+      sejour = Stay.create!(customer: client, arrival_date: date, departure_date: date + 1)
+      ExperienceBooking.create!(experience_availability: slot, stay: sejour, participants: 2, **attrs)
+    end
+
+    def cards = Nokogiri::HTML(response.body).css(".ui-xb .ui-card").map { |card| card.text.squish }
+    def counts = Nokogiri::HTML(response.body).css(".ui-seg-n").map(&:text)
+
+    before do
+      book(exp_a, Date.current + 9, "Zoe", status: "confirmed")
+      book(exp_b, Date.current + 5, "Ines")
+      book(exp_a, Date.current, "Ada", status: "confirmed")
+      book(exp_a, Date.current + 3, "Lea", status: "cancelled")
+      book(exp_a, Date.current - 8, "Tom", status: "confirmed", outcome: "held")
+      book(exp_a, Date.current - 2, "Max", status: "confirmed", outcome: "held")
+    end
+
+    it "range l'à venir par activité, la prochaine date d'abord" do
+      sign_in admin
+      get experience_bookings_path
+
+      expect(cards.size).to eq(2)
+      expect(cards.first).to match(/Balade ânes.*Ada.*Lea.*Annulée.*Zoe/)
+      expect(cards.last).to match(/Poterie.*Ines.*À valider.*Valider.*Refuser/)
+      expect(cards.join).not_to match(/Tom|Max/)
+      expect(counts).to eq(%w[3 2])
+    end
+
+    it "range le passé à part, la plus récente d'abord" do
+      sign_in admin
+      get experience_bookings_path(vue: "passees")
+
+      expect(cards.size).to eq(1)
+      expect(cards.first).to match(/Max.*A eu lieu.*Tom/)
+      expect(cards.first).not_to include("Ada")
+    end
+
+    it "reste cloisonné pour un porteur" do
+      user_a.update!(new_interface: true, access_roles: %w[porteur])
+      book(exp_a, Date.current + 12, "Eva")
+      sign_in user_a
+      get experience_bookings_path
+
+      expect(cards.join).to include("Balade ânes")
+      expect(cards.join).not_to include("Poterie")
+      expect(cards.join).to match(/Eva.*Valider.*Refuser/)
+      expect(counts).to eq(%w[3 2])
+    end
+  end
+
   describe "PATCH /experience_bookings/:id/confirm" do
     it "le porteur valide SA réservation et le client est notifié" do
       sign_in user_a

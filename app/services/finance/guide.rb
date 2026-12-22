@@ -168,6 +168,12 @@ module Finance
       Term.new("tiers", "Tiers",
                "Toute personne ou organisation avec qui la maison échange de l'argent : fournisseur, client, prêteur. " \
                "Son IBAN sert à la payer."),
+      Term.new("tva", "TVA",
+               "La taxe comptée sur nos ventes (nous la devons à l'État), moins celle payée sur nos achats (nous la " \
+               "récupérons). Seule une structure assujettie la déclare ; les autres la paient comme le reste du prix."),
+      Term.new("grilles-tva", "Grille",
+               "Une case numérotée de la déclaration TVA. Exemple : 03 pour les ventes à 21 %, 54 pour la TVA due, 59 pour " \
+               "la TVA déductible, 71 pour ce qui reste à payer."),
       Term.new("tresorerie", "Ligne de trésorerie",
                "Un mouvement réel d'argent : une ligne du relevé bancaire, une entrée de caisse, une opération Stripe. " \
                "Toute la comptabilité part de là."),
@@ -497,6 +503,19 @@ module Finance
         "Ce que chaque pôle rapporte et coûte, sur une période.",
         ["Regarde la part « non affecté » : plus elle est grande, moins les chiffres des pôles sont fiables."],
         %w[analytique]
+      ),
+      "finance/vat_returns" => Page.new(
+        "La TVA d'une structure assujettie : les grilles de chaque trimestre, calculées depuis le grand livre.",
+        ["Ouvre le trimestre et précise le régime des pièces en attente : elles ne comptent dans aucune grille.",
+         "Recopie les grilles dans Intervat, au plus tard le 25 du mois qui suit.",
+         "Reviens noter le dépôt : les grilles se figent, et une pièce arrivée ensuite ira dans le trimestre suivant."],
+        %w[tva grilles-tva grand-livre]
+      ),
+      "finance/vat_listings" => Page.new(
+        "Le listing annuel : ce que chaque client assujetti nous a acheté dans l'année, à déposer pour le 31 mars.",
+        ["Complète le numéro de TVA des clients qui n'en ont pas, s'ils sont assujettis.",
+         "Écarte un client qui ne fait que des opérations exemptées (article 44) : il ne se déclare pas."],
+        %w[tva tiers]
       ),
       "finance/annual_accounts" => Page.new(
         "Le bilan et le compte de résultats d'un exercice, rangés comme la Banque nationale les demande, à côté de l'année d'avant.",

@@ -17,11 +17,16 @@ class ExperienceBookingsController < BaseController
                 only: [:show, :update, :destroy, :restore, :confirm, :new_refusal, :refuse, :record_outcome, :payout]
 
   def index
+    @awaiting_outcome_count = awaiting_outcome_scope.count
+    if current_user&.new_interface?
+      board = ExperienceBookings::Board.new(scope: ExperienceBooking.for_user(current_user), view: params[:vue])
+      return render "experience_bookings/v2/index", locals: { board: board }
+    end
+
     @experience_bookings = ExperienceBooking.for_user(current_user)
                                             .includes(:performed_by, experience_availability: { experience: :human }, stay: :customer)
                                             .order(created_at: :desc)
                                             .limit(100)
-    @awaiting_outcome_count = awaiting_outcome_scope.count
   end
 
   # La fiche admin d'UNE réservation (epic #242, phase 4). Elle n'existait pas :

@@ -796,6 +796,14 @@ class StayDecorator < ApplicationDecorator
     { at: version.created_at, by: note_editor_name(version.whodunnit) }
   end
 
+  # Dernière édition de la note POUR LE CLIENT (Michael, 2026-12-22).
+  def public_note_last_edit
+    version = rich_note_last_version("public_notes")
+    return nil if version.nil?
+
+    { at: version.created_at, by: note_editor_name(version.whodunnit) }
+  end
+
   # Versions du texte riche `name` (la note interne par défaut) porté par CE séjour.
   def rich_note_last_version(name = "internal_notes")
     rich_text_id = ActionText::RichText

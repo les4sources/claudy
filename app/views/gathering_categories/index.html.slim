@@ -1,6 +1,6 @@
 - content_for :page_header do
   = render "layouts/components/page_header",
-           title: "Catégories de rassemblements",
+           title: "Catégories de l'agenda",
            links: [ \
              link_to("➕ Nouvelle catégorie", new_gathering_category_path, class: "inline-flex items-center rounded-md border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 shadow-sm hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:ring-offset-2") \
            ]
@@ -12,6 +12,8 @@
         th.py-3.px-6[scope="col"]
         th.py-3.px-6[scope="col"]
           | Nom
+        th.py-3.px-6[scope="col"]
+          | Nature
         th.py-3.px-6[scope="col"]
           | Horaire par défaut
         th.py-3.px-6[scope="col"]
@@ -27,6 +29,7 @@
             = link_to category.name,
                       gathering_category_path(category),
                       class: "text-emerald-700 border-b-2 border-emerald-200 hover:text-emerald-900 focus:text-emerald-900"
+          td.py-4.px-6 = category.kind_label
           td.py-4.px-6
             - if category.default_start_time.present?
               = category.default_start_time.strftime("%H:%M")

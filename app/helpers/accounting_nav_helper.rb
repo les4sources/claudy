@@ -70,6 +70,7 @@ module AccountingNavHelper
         ["Balance tiers", finance_third_party_balance_path, %w[finance/third_party_balance]],
         ["Lettrage", finance_letterings_path, %w[finance/letterings]],
         ["Analytique", finance_analytic_balance_path, %w[finance/analytic_balance]],
+        ["TVA", finance_vat_returns_path, %w[finance/vat_returns finance/vat_listings]],
         ["Comptes annuels", finance_annual_accounts_path, %w[finance/annual_accounts]],
         ["Immobilisations", finance_fixed_assets_path, %w[finance/fixed_assets]],
         ["Export comptable", finance_accountant_export_path, %w[finance/accountant_exports]],
@@ -133,6 +134,7 @@ module AccountingNavHelper
         ["Arrêté du mois", finance_monthly_close_path, %w[finance/monthly_close]],
         ["Échéancier", finance_compliance_deadlines_path, %w[finance/compliance_deadlines finance/compliance_obligations]],
         ["Exercices", finance_fiscal_years_path, %w[finance/fiscal_years]],
+        ["TVA", finance_vat_returns_path, %w[finance/vat_returns finance/vat_listings]],
         ["Comptes annuels", finance_annual_accounts_path, %w[finance/annual_accounts]],
         ["Export comptable", finance_accountant_export_path, %w[finance/accountant_exports]],
         ["Contrôle croisé", finance_cross_check_path, %w[finance/cross_check]]
@@ -217,6 +219,7 @@ module AccountingNavHelper
     "Lettrage" => "Pointer chaque facture avec ce qui la paie, tiers par tiers",
     "Balance tiers" => "Ce qu'on doit à chaque fournisseur, ce que chaque client doit",
     "Analytique" => "Ce que chaque pôle rapporte et coûte",
+    "TVA" => "Les grilles de chaque trimestre et le listing clients",
     "Comptes annuels" => "Bilan et compte de résultats, au format BNB",
     "Immobilisations" => "Les biens durables et leurs amortissements",
     "Export comptable" => "Tout un exercice, en fichiers pour le comptable",

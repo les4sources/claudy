@@ -27,7 +27,7 @@ module GatheringCategories
       params
         .require(:gathering_category)
         .permit(
-          :name,
+          :name, :kind,
           :color,
           :default_start_time,
           :default_duration_minutes,

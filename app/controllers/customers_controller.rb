@@ -200,7 +200,7 @@ class CustomersController < BaseController
     params.require(:customer).permit(
       :first_name, :last_name, :email, :phone, :customer_type, :organization_name,
       :vat_number, :peppol_id, :address_line, :address_zip, :address_city,
-      :address_country, :language, :marketing_consent, :nps_eligible, :notes
+      :address_country, :language, :marketing_consent, :nps_eligible, :internal, :notes
     )
   end
 

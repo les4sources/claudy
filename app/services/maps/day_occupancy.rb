@@ -14,6 +14,8 @@
 #   turnover — une arrivée ou un départ ce jour (le ménage et l'accueil
 #              comptent autant que la nuit) ;
 #   free     — ni l'un ni l'autre.
+#
+# Un client interne (`Customer#internal`) n'arrive ni ne part : il occupe.
 module Maps
   class DayOccupancy
     STATES = %w[occupied turnover free].freeze
@@ -79,7 +81,8 @@ module Maps
     def lodging_groups(lodging)
       bookings = confirmed_bookings_for(lodging.rooms.pluck(:id), [date - 1, date])
       bookings.map do |booking|
-        Group.new(booking: booking, arriving: booking.from_date == date, departing: booking.to_date == date)
+        internal = booking.stay&.customer&.internal? || false
+        Group.new(booking: booking, arriving: !internal && booking.from_date == date, departing: !internal && booking.to_date == date)
       end.select { |group| group.departing || booking_sleeps_tonight?(group.booking) }
              .sort_by { |group| [group.departing ? 0 : 1, group.booking.from_date, group.booking.id] }
     end
@@ -114,13 +117,18 @@ module Maps
     private
 
     # [[room_id, date, from_date, to_date], …] des nuits de la veille et du jour.
+    # Dates vides pour un client interne : ni arrivée ni départ à lire.
     def room_nights(room_ids)
       return [] if room_ids.empty?
 
-      Reservation.joins(:booking)
-                 .where(room_id: room_ids, date: [date - 1, date])
-                 .merge(confirmed_bookings)
-                 .pluck(:room_id, :date, "bookings.from_date", "bookings.to_date")
+      rows = Reservation.joins(:booking)
+                        .where(room_id: room_ids, date: [date - 1, date])
+                        .merge(confirmed_bookings)
+                        .pluck(:room_id, :date, "bookings.from_date", "bookings.to_date", :booking_id)
+      internal_ids = StayItem.joins(stay: :customer)
+                             .where(bookable_type: "Booking", bookable_id: rows.map(&:last).uniq, customers: { internal: true })
+                             .pluck(:bookable_id)
+      rows.map { |room_id, night, from, to, id| internal_ids.include?(id) ? [room_id, night, nil, nil] : [room_id, night, from, to] }
     end
 
     def lodging_state(nights, room_ids)
