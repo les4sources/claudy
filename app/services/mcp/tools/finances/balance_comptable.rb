@@ -9,8 +9,8 @@ module Mcp
 
         tool "balance_comptable",
              title: "Balance générale ou analytique",
-             description: "`generale` (défaut) : chaque compte mouvementé sur la période, total débit, total crédit et " \
-                          "solde, et si la balance est équilibrée. `analytique` : par pôle, charges (classe 6), " \
+             description: "`generale` (défaut) : chaque compte : report avant la période, débit, crédit et " \
+                          "solde au dernier jour, et si la balance est équilibrée. `analytique` : par pôle, charges (classe 6), " \
                           "produits (classe 7) et résultat, plus ce qui n'est ventilé sur aucun pôle. `tiers` : au soir de " \
                           "`au` (défaut aujourd'hui), le solde de chaque fournisseur (comptes 44, `cote` " \
                           "fournisseurs) ou client (comptes 40, `cote` clients), plus gros d'abord. Défaut : " \
@@ -31,28 +31,31 @@ module Mcp
 
           du, au = periode!(arguments)
           titre = "du #{du} au #{au}#{" · #{entite.name}" if entite}"
+          unless arguments["vue"] == "analytique"
+            balance = Accounting::TrialBalance.new(entities: entite || LegalEntity.all.to_a, from: du, to: au)
+            return generale(balance, titre, arguments["classe"])
+          end
+
           scope = JournalLine.joins(:journal_entry).where(journal_entries: { entry_date: du..au })
           scope = scope.where(journal_entries: { legal_entity_id: entite.id }) if entite
-          arguments["vue"] == "analytique" ? analytique(scope, titre) : generale(scope, titre, arguments["classe"])
+          analytique(scope, titre)
         end
 
         private
 
-        def generale(scope, titre, classe)
-          totaux = scope.group(:general_account_id).pluck(Arel.sql("general_account_id, SUM(debit_cents), SUM(credit_cents)"))
-          comptes = GeneralAccount.where(id: totaux.map(&:first)).index_by(&:id)
-          lignes = totaux.filter_map do |id, debit, credit|
-            compte = comptes[id]
-            next if compte.nil? || (classe.present? && compte.klass != classe.to_i)
-
-            [compte, debit.to_i, credit.to_i]
-          end.sort_by { |compte, _, _| compte.code }
+        def generale(balance, titre, classe)
+          lignes = balance.rows
+          lignes = lignes.select { |row| row.account.klass == classe.to_i } if classe.present?
           return "Balance #{titre} : aucune écriture." if lignes.empty?
 
-          debit = lignes.sum { |l| l[1] }
-          credit = lignes.sum { |l| l[2] }
+          debit = lignes.sum(&:debit_cents)
+          credit = lignes.sum(&:credit_cents)
           ["Balance générale #{titre}#{" · classe #{classe}" if classe.present?}",
-           *lignes.map { |c, d, cr| "#{c} · débit #{euros(d)} · crédit #{euros(cr)} · solde #{solde_lisible(d - cr)}" },
+           *lignes.map do |row|
+             report = " · report #{solde_lisible(row.opening_cents)}" unless row.opening_cents.zero?
+             "#{row.account}#{report} · débit #{euros(row.debit_cents)} · crédit #{euros(row.credit_cents)} · " \
+               "solde #{solde_lisible(row.closing_cents)}"
+           end,
            "Total · débit #{euros(debit)} · crédit #{euros(credit)} · " \
            "#{debit == credit ? 'équilibrée' : "ÉCART #{euros(debit - credit)}"}#{' (une classe seulement)' if classe.present?}"].join("\n")
         end

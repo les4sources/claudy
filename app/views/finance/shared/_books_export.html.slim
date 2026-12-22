@@ -1,0 +1,14 @@
+/ L'export Excel du grand livre et de la balance (Michael, 2026-12-22). Local
+  `exports` : des paires [libellé, adresse]. Sans structure, ou à cheval sur deux
+  exercices, le fichier additionnerait ce qui ne s'additionne pas : on dit
+  quoi changer au lieu de proposer le bouton.
+.mb-6.flex.flex-wrap.items-center.gap-3.text-sm
+  - if books_exportable?
+    - exports.each do |label, path|
+      = link_to "⬇ #{label}", path, data: { turbo: false }, class: "inline-flex items-center rounded-md border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 shadow-sm hover:bg-gray-50"
+    span.text-gray-500 Excel, #{@entity.name}, du #{l(@from)} au #{l(@to)}
+  - elsif books_straddle?
+    p.rounded-md.border.border-amber-200.bg-amber-50.px-4.py-2.text-amber-900
+      | Cette période touche deux exercices : l'à-nouveau du second s'ajoute aux soldes du premier. Resserre-la sur un seul exercice pour des soldes justes et pour exporter.
+  - else
+    p.text-gray-500 Choisis une structure pour exporter en Excel.
