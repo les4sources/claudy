@@ -55,10 +55,8 @@ export type StayChoices = {
   tiny: boolean
   hall: string
   // Rang du jour (0 = arrivée) → moments de salle.
-  slots: Record<string, Slot[]>
   donkeys: boolean
   donkeysDay: number
-  donkeysPeople: number
   tour: boolean
   disc: boolean
   discPeople: number

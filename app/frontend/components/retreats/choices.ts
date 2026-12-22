@@ -13,8 +13,8 @@ export const EMPTY_CONTACT: ContactFields = {
 export const findFormula = (catalog: Catalog, id: string): Formula =>
   catalog.formulas.find((formula) => formula.id === id) ?? catalog.formulas[0]
 
-// Tous les moments de salle que la formule permet : c'est aussi le préremplissage.
-export function offeredSlots(formula: Formula): Record<string, Slot[]> {
+// La salle est louée d'office du début à la fin du séjour (Michael, 2026-12-22).
+export function hallSlots(formula: Formula): Record<string, Slot[]> {
   if (formula.nights === 0) return { 0: ['jour'] }
   const slots: Record<string, Slot[]> = {}
   for (let day = 0; day <= formula.nights; day++) slots[day] = day === formula.nights ? ['jour'] : ['jour', 'soir']
@@ -27,8 +27,8 @@ export function initialChoices(catalog: Catalog): StayChoices {
     {
       formula: formula.id, mode: 'exact', arrival: null, margin: 0, months: [], moment: 'semaine',
       people: 12, sleepers: 12, lodgingId: null, facilitator: false, tiny: false,
-      hall: catalog.halls[0].id, slots: offeredSlots(formula),
-      donkeys: false, donkeysDay: 1, donkeysPeople: 12, tour: false, disc: false, discPeople: 12, meals: [],
+      hall: catalog.halls[0].id,
+      donkeys: false, donkeysDay: 1, tour: false, disc: false, discPeople: 12, meals: [],
     },
     catalog,
   )
@@ -45,7 +45,8 @@ export function placeFree(place: Place, arrival: string, nights: number): boolea
 export function hallFree(catalog: Catalog, hallId: string, choices: StayChoices, arrival = choices.arrival): boolean {
   const hall = catalog.halls.find((candidate) => candidate.id === hallId)
   if (!hall || !arrival) return true
-  return Object.entries(choices.slots).every(([day, parts]) => parts.length === 0 || !hall.busy.includes(addDays(arrival, Number(day))))
+  const { nights } = findFormula(catalog, choices.formula)
+  return Array.from({ length: nights + 1 }, (_, day) => addDays(arrival, day)).every((day) => !hall.busy.includes(day))
 }
 
 export const fits = (lodging: Lodging, sleepers: number) => lodging.beds >= sleepers
@@ -96,23 +97,18 @@ export function settle(choices: StayChoices, catalog: Catalog): StayChoices {
     next.hall = catalog.halls.find((hall) => hallFree(catalog, hall.id, next))?.id ?? next.hall
   }
   next.donkeysDay = formula.nights === 0 ? 0 : between(next.donkeysDay, 1, formula.nights)
-  next.donkeysPeople = between(next.donkeysPeople, 1, catalog.experiences.donkeys?.max ?? 12)
   next.discPeople = between(next.discPeople, 1, catalog.experiences.disc?.max ?? formula.max)
   return next
 }
 
-// Changer de formule remplit à nouveau la salle ; changer le groupe emmène avec
-// lui les nombres qui le suivaient.
+// Changer le groupe emmène avec lui les nombres qui le suivaient.
 export function change(choices: StayChoices, patch: Partial<StayChoices>, catalog: Catalog): StayChoices {
   const next = { ...choices, ...patch }
-  if (patch.formula && patch.formula !== choices.formula) next.slots = offeredSlots(findFormula(catalog, patch.formula))
   // Le gîte proposé suit le groupe et les dates ; un autre choix est gardé.
   if (patch.lodgingId === undefined && choices.lodgingId === proposedLodging(catalog, choices)?.id) next.lodgingId = null
   const people = settle(next, catalog).people
   if (people !== choices.people) {
     if (choices.sleepers === choices.people && patch.sleepers === undefined) next.sleepers = people
-    const donkeysMax = catalog.experiences.donkeys?.max ?? 12
-    if (choices.donkeysPeople === Math.min(choices.people, donkeysMax)) next.donkeysPeople = people
     if (choices.discPeople === choices.people) next.discPeople = people
   }
   return settle(next, catalog)

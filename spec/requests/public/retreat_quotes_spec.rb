@@ -20,7 +20,7 @@ RSpec.describe "Devis des mises au vert", type: :request do
   let(:choices) do
     {
       formula: "r24", mode: "exact", arrival: "2027-03-10", people: 14, sleepers: 13, lodgingId: hulotte.id, hall: "petite_salle",
-      slots: { "0" => %w[soir jour], "1" => %w[jour] }, donkeys: true, donkeysDay: 1, donkeysPeople: 12, disc: true, discPeople: 14,
+      donkeys: true, donkeysDay: 1, disc: true, discPeople: 14,
       organization: "Pépinière & <Co>", firstName: "Camille", lastName: "Dubois", email: "camille@example.com",
       phone: "+32 470 12 34 56", project: "Préparer l'AG"
     }
@@ -60,7 +60,7 @@ RSpec.describe "Devis des mises au vert", type: :request do
     expect(text).to include(
       "MV-2026-001", "Les 4 Sources, fondation privée", "BE 0508.977.707", "Fonds d'Ahinvaux 1", "Pépinière & <Co>", "Camille Dubois",
       "22 décembre 2026", "21 janvier 2027", "Du mercredi 10 mars 2027 au jeudi 11 mars 2027", "La Hulotte", "14 personnes", "TVA 0 %",
-      "fin d'après-midi et soirée", "tisanes en libre-service", "Acompte", "Annulation", "Bon pour accord"
+      "Du début à la fin de votre séjour", "tisanes en libre-service", "Acompte", "Annulation", "Bon pour accord"
     )
     expect(text).not_to match(/\b(tu|ton|ta|tes)\b/i)
   end

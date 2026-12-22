@@ -28,6 +28,10 @@ export function StepStay({ catalog, choices, update, onNext, ready }: Props) {
       <p className="mav-intro">
         Trois questions pour commencer. Vous voyez le prix au fil de vos choix, et rien n'est payé avant que nous ne confirmions.
       </p>
+      <p className="mav-callout">
+        <Glyph name="info" />
+        Ce formulaire vous permet d’effectuer une demande de réservation ou de générer un devis.
+      </p>
       <form
         className="mav-card mav-form"
         noValidate
@@ -135,6 +139,8 @@ function Calendar({ catalog, choices, update }: Pick<Props, 'catalog' | 'choices
   })
   const { arrival, margin } = choices
   const end = arrival && addDays(arrival, formula.nights)
+  // On n'explique les dates barrées que si on en voit une.
+  const someFull = [month, addMonths(month, 1)].some((shown) => monthDays(shown).some((day) => day && dayState(catalog, choices, day) === 'full'))
 
   return (
     <>
@@ -178,14 +184,15 @@ function Calendar({ catalog, choices, update }: Pick<Props, 'catalog' | 'choices
           ))}
         </div>
         <p className="mav-hint">
-          <s>12</s> complet · touchez votre jour d’arrivée, le départ suit votre formule.
-          {formula.nights > 0 && ' Les séjours avec nuit ont lieu du lundi au jeudi.'}
+          Touchez votre jour d’arrivée, le départ suit votre formule.
+          {formula.nights > 0 && ' Les séjours avec nuit ont lieu entre le lundi et le jeudi.'}
+          {someFull && ` Date barrée : nous sommes complets ce jour-là${formula.nights > 0 ? ' pour un groupe comme le vôtre' : ''}.`}
         </p>
       </div>
       <div className="mav-margin">
         <div>
           <b>Quelques jours plus tôt ou plus tard ?</b>
-          <small>La durée reste la même{formula.nights > 0 && ', toujours du lundi au jeudi'}.</small>
+          <small>La durée reste la même{formula.nights > 0 && ', toujours entre un lundi et un jeudi'}.</small>
         </div>
         <Counter
           label="Marge en jours" hideLabel unit="Un jour" value={margin} min={0} max={7}
@@ -221,7 +228,7 @@ function Months({ catalog, choices, update }: Pick<Props, 'catalog' | 'choices' 
           </div>
         </>
       ) : (
-        <p className="mav-hint">Les séjours avec nuit ont lieu du lundi au jeudi.</p>
+        <p className="mav-hint">Les séjours avec nuit ont lieu entre le lundi et le jeudi.</p>
       )}
       <p className="mav-hint">Nous vous proposons des dates libres. Le prix affiché ensuite sera une estimation.</p>
     </div>

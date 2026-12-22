@@ -21,7 +21,6 @@
 .mav-ok { margin: 6px 0 0; font-size: 14px; color: var(--mav-forest); }
 .mav-lab { display: block; margin: 0 0 6px; font-size: 15px; font-weight: 600; }
 .mav-lab.is-small { font-size: 14px; }
-.mav-lab.is-spaced { margin: 20px 0 8px; }
 .mav-questions { margin: 22px 0 0; text-align: center; font-size: 14px; color: var(--mav-soft); }
 .mav :is(button, a, input, textarea):focus-visible { outline: 3px solid var(--mav-ember); outline-offset: 2px; }
 
@@ -43,7 +42,6 @@
 .mav-fields .mav-sec { margin-bottom: 0; }
 .mav-sec { display: flex; align-items: center; gap: 10px; margin: 0 0 14px; font-size: 22px; line-height: 1.25; }
 .mav-sec-i { flex: none; color: var(--mav-ember); }
-.mav-sec-a { margin-left: auto; font-size: 14px; font-weight: 600; white-space: nowrap; }
 .mav-stack { display: flex; flex-direction: column; gap: 10px; }
 .mav-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 16px; }
 .mav-three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
@@ -59,6 +57,12 @@
 .mav-opt:has(input:disabled) { cursor: default; background: var(--mav-sand); }
 .mav-opt.is-col { flex-direction: column; gap: 4px; }
 div.mav-opt { cursor: default; }
+/* Photos : bandeau en tête de carte, vignette en tête d'option (sous le liseré, d'où les 2 px). */
+.mav-banner { display: block; width: calc(100% + 56px); max-width: none; height: 240px; margin: -28px -28px 24px; border-radius: 19px 19px 0 0; object-fit: cover; object-position: 50% 85%; }
+.mav-opt.has-photo { padding-top: 2px; }
+.mav-photo { display: flex; gap: 2px; align-self: stretch; height: 124px; margin: 0 -14px 8px; overflow: hidden; border-radius: 10px 10px 0 0; }
+.mav-photo img { flex: 1; min-width: 0; height: 100%; object-fit: cover; }
+.mav-opt:has(input:disabled) .mav-photo { opacity: .5; }
 .mav-opt-b { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
 .mav-opt-h { display: flex; justify-content: space-between; gap: 12px; }
 .mav-opt-h small { white-space: nowrap; }
@@ -75,6 +79,8 @@ div.mav-opt { cursor: default; }
 .mav .mav-pill { min-height: 40px; padding: 7px 16px; border-radius: 99px; background: #fff; box-shadow: inset 0 0 0 1px var(--mav-line); font-size: 14px; font-weight: 500; }
 .mav .mav-pill.is-on { background: var(--mav-tint); box-shadow: inset 0 0 0 2px var(--mav-forest); }
 .mav-only { min-height: 46px; margin: 0; display: flex; align-items: center; }
+.mav-callout { display: flex; gap: 12px; align-items: center; margin: 0 0 20px; padding: 14px 18px; border-radius: 14px; background: var(--mav-tint); font-weight: 600; line-height: 1.45; color: var(--mav-forest); }
+.mav-callout svg { flex: none; }
 .mav-notes { list-style: none; display: grid; gap: 8px; margin: 16px 0 0; padding: 14px 16px; border-radius: 14px; background: var(--mav-sand); }
 .mav-notes li { display: flex; gap: 10px; align-items: center; }
 .mav-notes svg { flex: none; color: var(--mav-forest); }
@@ -218,6 +224,8 @@ div.mav-opt { cursor: default; }
   .mav { padding: 28px 16px 48px; }
   .mav-h1 { font-size: 32px; }
   .mav-card, .mav-form, .is-thanks > .mav-card { padding: 20px; }
+  .mav-banner { width: calc(100% + 40px); height: 170px; margin: -20px -20px 20px; }
+  .mav-photo { height: 160px; }
   .mav-step:not(.is-on) .mav-step-t { display: none; }
   .mav-two, .mav-three, .mav-months, .mav-sheet-b { grid-template-columns: minmax(0, 1fr); }
   .mav-months > :last-child { display: none; }

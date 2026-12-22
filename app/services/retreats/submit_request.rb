@@ -98,10 +98,10 @@ module Retreats
       "Un·e facilitateur·rice dort sur place, #{@selection.tiny_house ? 'dans la tiny house' : 'au gîte avec le groupe'}"
     end
 
-    # Une fin d'après-midi bloque la salle toute la journée : on garde la trace
-    # de ce que le groupe a vraiment demandé.
+    # La salle est réservée toute la journée d'arrivée, mais le groupe n'arrive
+    # qu'à 16h : l'équipe peut le savoir.
     def hall_note
-      return unless @selection.overnight? && @selection.slots[0].include?("jour")
+      return unless @selection.overnight?
 
       "Salle le jour d'arrivée : à partir de la fin d'après-midi"
     end
