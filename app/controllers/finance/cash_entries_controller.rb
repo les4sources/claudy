@@ -205,6 +205,7 @@ module Finance
                         notice: "Virement à #{compte.name} enregistré — son compte est soldé.")
     rescue Finance::RecordMemberPayout::NotCreditor, Finance::RecordMemberPayout::TooMuch,
            Finance::RecordMemberPayout::MissingAccount, Finance::RecordMemberPayout::WrongDirection,
+           Accounting::PostDocument::MissingFiscalYear,
            ActiveRecord::RecordInvalid => e
       apres_affectation(@entry, finance_cash_entry_path(@entry), alert: e.message)
     end
@@ -245,6 +246,7 @@ module Finance
     rescue Finance::RecordMemberSettlement::TooMuch,
            Finance::RecordMemberSettlement::MissingAccount, Finance::RecordMemberSettlement::WrongDirection,
            Accounting::PostCashEntry::NotFullyAllocated,
+           Accounting::PostDocument::MissingFiscalYear,
            ActiveRecord::RecordInvalid => e
       apres_affectation(@entry, finance_cash_entry_path(@entry), alert: e.message)
     end
@@ -265,6 +267,7 @@ module Finance
     rescue Finance::RecordInvoicePayment::NotPayable, Finance::RecordInvoicePayment::TooMuch,
            Finance::RecordInvoicePayment::WrongDirection, Finance::RecordInvoicePayment::MissingAccount,
            Accounting::PostCashEntry::NotFullyAllocated,
+           Accounting::PostDocument::MissingFiscalYear,
            ActiveRecord::RecordInvalid => e
       apres_affectation(@entry, finance_cash_entry_path(@entry), alert: e.message)
     end
@@ -287,6 +290,7 @@ module Finance
            Finance::RecordExpenseReportPayment::WrongDirection,
            Finance::RecordExpenseReportPayment::MissingAccount,
            Accounting::PostCashEntry::NotFullyAllocated,
+           Accounting::PostDocument::MissingFiscalYear,
            ActiveRecord::RecordInvalid => e
       apres_affectation(@entry, finance_cash_entry_path(@entry), alert: e.message)
     end
@@ -310,6 +314,7 @@ module Finance
            Finance::RecordCarrierStatementPayment::WrongDirection,
            Finance::RecordCarrierStatementPayment::MissingAccount,
            Accounting::PostCashEntry::NotFullyAllocated,
+           Accounting::PostDocument::MissingFiscalYear,
            ActiveRecord::RecordInvalid => e
       apres_affectation(@entry, finance_cash_entry_path(@entry), alert: e.message)
     end
@@ -332,6 +337,7 @@ module Finance
            Finance::RecordConsignmentReportPayment::WrongDirection,
            Finance::RecordConsignmentReportPayment::MissingAccount,
            Accounting::PostCashEntry::NotFullyAllocated,
+           Accounting::PostDocument::MissingFiscalYear,
            ActiveRecord::RecordInvalid => e
       apres_affectation(@entry, finance_cash_entry_path(@entry), alert: e.message)
     end
@@ -354,6 +360,7 @@ module Finance
            Finance::VentilateStripePayout::Unbalanced,
            Finance::VentilateStripePayout::MissingMapping,
            Accounting::PostCashEntry::NotFullyAllocated,
+           Accounting::PostDocument::MissingFiscalYear,
            ActiveRecord::RecordNotFound, ActiveRecord::RecordInvalid => e
       apres_affectation(@entry, finance_cash_entry_path(@entry), alert: e.message)
     end
