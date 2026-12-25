@@ -33,6 +33,12 @@ module Finance
       end
     rescue Finance::AcceptSuggestion::AlreadyDecided, Finance::AcceptSuggestion::EntryPosted => e
       apres_decision(suggestion, alert: e.message)
+    # Comme une affectation à la main (`CashAllocationsController#maybe_post`) :
+    # un exercice manquant n'annule pas l'affectation, il laisse la ligne en
+    # attente de comptabilisation, et le dit.
+    rescue Accounting::PostDocument::MissingFiscalYear => e
+      apres_decision(suggestion,
+                     alert: "Affectation enregistrée, mais la ligne n'a pas pu être comptabilisée : #{e.message}")
     end
 
     # Acceptation en masse, bornée par règle et par seuil — ou, depuis la revue
