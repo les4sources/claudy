@@ -225,7 +225,7 @@
                le titre que porte déjà la page.
             = link_to "Comptes courants",
                       finance_accounts_path,
-                      class: "px-3 py-1.5 rounded-md transition-colors #{controller_path == 'finance/accounts' ? 'text-4s-main bg-teal-100 font-medium' : 'text-gray-500 hover:text-4s-main hover:bg-teal-50/60'}"
+                      class: "px-3 py-1.5 rounded-md transition-colors #{controller_path.in?(%w[finance/accounts finance/households]) ? 'text-4s-main bg-teal-100 font-medium' : 'text-gray-500 hover:text-4s-main hover:bg-teal-50/60'}"
           li
             = link_to "Catalogue",
                       finance_catalog_index_path,

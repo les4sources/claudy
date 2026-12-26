@@ -99,6 +99,10 @@ RSpec.describe "Appartenance des contrôleurs Finance::", type: :model do
   # socle `InertiaController` (la page est rendue par React).
   COMPTABILITE_REACT = %w[bank_reconciliations journal_entries journals letterings manual_entries vat_listings vat_returns].freeze
 
+  # Les écrans React des Comptes des habitants (2026-12-26) : même accès que le
+  # socle Finances, sur `InertiaController`.
+  COMPTES_REACT = %w[accounts households].freeze
+
   # Troisième camp, et il faut le nommer pour qu'il reste un choix : les canaux
   # à JETON. Ils ne demandent pas de connexion — c'est le lien signé de l'email
   # qui fait foi — donc ils n'héritent d'aucun des deux socles (patron :
@@ -151,13 +155,19 @@ RSpec.describe "Appartenance des contrôleurs Finance::", type: :model do
     classes.each { |klass| expect(klass.access_sections["*"]).to eq(:accounting) }
   end
 
+  it "range les écrans React des Comptes sous l'accès des Comptes" do
+    classes = COMPTES_REACT.map { |n| "Finance::#{n.camelize}Controller".constantize }
+
+    expect(classes).to all(be < ::InertiaController)
+    classes.each { |klass| expect(klass.access_sections["*"]).to eq(:accounts) }
+  end
+
   it "laisse tous les autres écrans aux sourciers" do
-    a_part = (PARAMETRES + SITUATION + COMPTABILITE_REACT).map { |n| "Finance::#{n.camelize}Controller" }
+    a_part = (PARAMETRES + SITUATION + COMPTABILITE_REACT + COMPTES_REACT).map { |n| "Finance::#{n.camelize}Controller" }
     autres = controleurs.reject { |k| k < Finance::AccountingBaseController || a_part.include?(k.name) }
 
     expect(autres).to all(be < Finance::BaseController)
-    expect(autres.map(&:name)).to include("Finance::AccountsController",
-                                          "Finance::StatementsController",
+    expect(autres.map(&:name)).to include("Finance::StatementsController",
                                           "Finance::PaperSheetsController")
   end
 

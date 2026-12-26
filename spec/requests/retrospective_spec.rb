@@ -20,12 +20,13 @@ RSpec.describe "Lecture d'un compte", type: :request do
   it "montre la répartition et se laisse atteindre depuis la fiche" do
     get retrospective_finance_account_path(account)
     expect(response).to have_http_status(:ok)
-    expect(response.body).to include("Lecture du compte")
-    expect(response.body).to include("Le rythme des mois")
-    expect(response.body).to include("Charges").and include("Bar")
+    expect_inertia.to render_component("finance/accounts/retrospective")
+    expect(inertia.props[:any]).to be(true)
+    expect(inertia.props[:channels].map { |channel| channel.values_at("label", "amountCents") })
+      .to eq([["Charges", 17_000], ["Bar", 1_200]])
 
     get finance_account_path(account)
-    expect(response.body).to include(retrospective_finance_account_path(account))
+    expect(inertia.props[:urls]["reading"]).to eq(retrospective_finance_account_path(account))
   end
 
   it "exige d'être connecté" do
@@ -40,8 +41,9 @@ RSpec.describe "Lecture d'un compte", type: :request do
     it "propose la fenêtre glissante et les années où le compte a bougé" do
       get retrospective_finance_account_path(account)
 
-      expect(response.body).to include("12 derniers mois")
-      expect(response.body).to include(retrospective_finance_account_path(account, periode: Date.current.year.to_s))
+      periods = inertia.props[:periods]
+      expect(periods.first).to include("label" => "12 derniers mois", "current" => true)
+      expect(periods.pluck("href")).to include(retrospective_finance_account_path(account, periode: Date.current.year.to_s))
     end
 
     it "cadre sur l'année civile demandée" do
@@ -51,9 +53,8 @@ RSpec.describe "Lecture d'un compte", type: :request do
       get retrospective_finance_account_path(account, periode: (Date.current.year - 1).to_s)
 
       expect(response).to have_http_status(:ok)
-      expect(response.body).to include("janvier #{Date.current.year - 1}")
-      expect(response.body).to include("50,00")
-      expect(response.body).not_to include("Charges habitants")
+      expect(inertia.props[:span]).to eq("janvier #{Date.current.year - 1} à décembre #{Date.current.year - 1}")
+      expect(inertia.props[:spentCents]).to eq(5_000)
     end
 
     # Le paramètre vient de l'URL : une valeur bricolée ne doit pas rendre 500.
@@ -61,19 +62,18 @@ RSpec.describe "Lecture d'un compte", type: :request do
       get retrospective_finance_account_path(account, periode: "1789")
 
       expect(response).to have_http_status(:ok)
-      expect(response.body).to include("12 derniers mois")
+      expect(inertia.props[:periods].find { |period| period["current"] }["label"]).to eq("12 derniers mois")
     end
   end
 
   # Une page de graphiques vides serait pire qu'une phrase : elle laisserait
   # croire à une panne.
-  it "dit en une phrase qu'un compte n'a pas bougé" do
+  it "signale qu'un compte n'a pas bougé" do
     vide = MemberAccount.create!(kind: "entity", name: "Low tech")
 
     get retrospective_finance_account_path(vide)
 
-    expect(response.body).to include("Aucun mouvement")
-    expect(response.body).not_to include("Le rythme des mois")
+    expect(inertia.props[:any]).to be(false)
   end
 
   # L'accès public par jeton a été retiré : le décompte reste un mois, et rien

@@ -13,6 +13,10 @@ RSpec.describe "Finances > Comptes", type: :request do
     MemberAccount.create!({ kind: "entity", name: "Semisto" }.merge(attrs))
   end
 
+  # Les montants partent en centimes : c'est React qui les met en forme.
+  def props = inertia.props
+  def account_names = props[:accounts].pluck("name")
+
   describe "GET /finance/accounts" do
     it "liste les comptes avec leur solde, du plus débiteur au moins" do
       poor = create_account(name: "Low tech")
@@ -23,9 +27,9 @@ RSpec.describe "Finances > Comptes", type: :request do
       get finance_accounts_path
 
       expect(response).to have_http_status(:ok)
-      expect(response.body).to include("Comptes courants")
-      expect(response.body).to include("Semisto", "Low tech")
-      expect(response.body.index("Semisto")).to be < response.body.rindex("Low tech")
+      expect_inertia.to render_component("finance/accounts/index")
+      expect(account_names).to eq(["Semisto", "Low tech"])
+      expect(props[:accounts].pluck("balanceCents")).to eq([12_000, -500])
     end
 
     it "affiche l'entrée primaire Comptes et sa sous-navigation" do
@@ -40,14 +44,13 @@ RSpec.describe "Finances > Comptes", type: :request do
       create_account(name: "Ancien compte", active: false)
 
       get finance_accounts_path
-      expect(response.body).not_to include("Ancien compte")
+      expect(account_names).to eq(["Semisto"])
 
       get finance_accounts_path(filter: "inactive")
-      expect(response.body).to include("Ancien compte")
-      expect(response.body).not_to include(">Semisto<")
+      expect(account_names).to eq(["Ancien compte"])
 
       get finance_accounts_path(filter: "all")
-      expect(response.body).to include("Ancien compte", "Semisto")
+      expect(account_names).to contain_exactly("Ancien compte", "Semisto")
     end
 
     it "reste lisible quand le compte est ancré sur une personne désactivée" do
@@ -59,8 +62,7 @@ RSpec.describe "Finances > Comptes", type: :request do
       get finance_accounts_path
 
       expect(response).to have_http_status(:ok)
-      expect(response.body).to include("Ada Lovelace")
-      expect(response.body).to include("24,00")
+      expect(props[:accounts].first).to include("name" => "Ada Lovelace", "balanceCents" => 2_400)
     end
   end
 
@@ -73,13 +75,13 @@ RSpec.describe "Finances > Comptes", type: :request do
       get finance_account_path(account)
 
       expect(response).to have_http_status(:ok)
-      expect(response.body).to include("Bières", "Règlement")
-      expect(response.body).to include("32,50")            # solde : 50 + 12,50 − 30
-      # L'apostrophe est échappée en HTML.
-      expect(response.body).to include("Solde d&#39;ouverture au 1 janvier 2024 : 50,00")
+      expect_inertia.to render_component("finance/accounts/show")
+      expect(props[:ledger].pluck("label")).to contain_exactly("Bières", "Règlement")
+      expect(props[:account]).to include("balanceCents" => 3_250, # 50 + 12,50 − 30
+                                         "openingBalanceCents" => 5_000, "openingBalanceOn" => "1 janvier 2024")
     end
 
-    it "marque les écritures verrouillées et n'offre pas de suppression" do
+    it "signale les écritures verrouillées" do
       account = create_account
       # Un VRAI décompte : depuis #160, la colonne porte une clé étrangère.
       statement = AccountStatement.create!(member_account: account, period_month: Date.current)
@@ -88,8 +90,7 @@ RSpec.describe "Finances > Comptes", type: :request do
 
       get finance_account_path(account)
 
-      expect(response.body).to include("verrouillée")
-      expect(response.body).to include("🔒")
+      expect(props[:ledger].first["entries"].first).to include("label" => "Verrouillée", "locked" => true)
     end
 
     it "reste lisible pour un compte ancré sur une personne désactivée" do
@@ -100,7 +101,7 @@ RSpec.describe "Finances > Comptes", type: :request do
       get finance_account_path(account)
 
       expect(response).to have_http_status(:ok)
-      expect(response.body).to include("Ada Lovelace")
+      expect(props[:account]["name"]).to eq("Ada Lovelace")
     end
   end
 
@@ -136,7 +137,9 @@ RSpec.describe "Finances > Comptes", type: :request do
         post finance_accounts_path, params: { member_account: { kind: "household", name: "Bancal" } }
       }.not_to change(MemberAccount, :count)
 
-      expect(response).to have_http_status(:unprocessable_entity)
+      expect(response).to redirect_to(new_finance_account_path)
+      follow_redirect!
+      expect(props[:errors]).to be_present
     end
 
     it "met à jour un compte" do
@@ -154,7 +157,8 @@ RSpec.describe "Finances > Comptes", type: :request do
       account = create_account
 
       get edit_finance_account_path(account)
-      expect(response.body).to include("Colonne sur la fiche du bar")
+      expect_inertia.to render_component("finance/accounts/edit")
+      expect(props[:account]["onBarSheet"]).to be(true)
 
       patch finance_account_path(account), params: {
         member_account: { kind: "entity", name: "Semisto", active: "1", on_bar_sheet: "0" }
@@ -172,9 +176,8 @@ RSpec.describe "Finances > Comptes", type: :request do
 
       get edit_finance_account_path(account)
 
-      expect(response.body).to include("Manon (inactif·ve)")
-      expect(response.body).to include(">Ada Lovelace<")
-      expect(response.body).not_to include("Fiche effacée")
+      expect(props[:people].map { |person| person.values_at("name", "inactive") })
+        .to eq([["Ada Lovelace", false], ["Manon", true]])
     end
 
     it "rattache un compte à une personne inactive et la relit ensuite" do
@@ -240,7 +243,11 @@ RSpec.describe "Finances > Comptes", type: :request do
   # La frise de l'année (Michael, 2026-12-06) : une case par poste et par mois.
   describe "la frise de l'année" do
     include ActiveSupport::Testing::TimeHelpers
-    def frise = Nokogiri::HTML(response.body).at_css("#frise")
+
+    def frise = props[:strip]
+
+    # La case d'un poste pour un mois (1 = janvier).
+    def kase(poste, mois) = frise["rows"].find { |row| row["label"] == poste }["cells"][mois - 1]
 
     it "montre chaque poste mois par mois, chaque case menant au détail du mois" do
       account = create_account(name: "Béné", kind: "household", household: household)
@@ -251,9 +258,10 @@ RSpec.describe "Finances > Comptes", type: :request do
         get finance_account_path(account)
       end
 
-      expect(frise.text).to include("L'année 2026, mois par mois").and include("Bar")
-      lien = frise.at_css("a[href='#{mois_finance_account_path(account, flow: "bar", mois: "2026-07")}']")
-      expect(lien["aria-label"]).to eq("Bar, juillet 2026 : En attente, reste 88,42 €")
+      expect(frise["year"]).to eq(2026)
+      expect(kase("Bar", 7)).to include("month" => "juillet 2026", "label" => "En attente", "remainingCents" => 8_842,
+                                        "url" => mois_finance_account_path(account, flow: "bar", mois: "2026-07"))
+      expect(kase("Bar", 8)["url"]).to be_nil
     end
 
     it "reste affichée sur un compte à jour" do
@@ -266,7 +274,7 @@ RSpec.describe "Finances > Comptes", type: :request do
         get finance_account_path(account)
       end
 
-      expect(frise.at_css("a[aria-label^='Bar, mars 2026 : Réglé']")).to be_present
+      expect(kase("Bar", 3)).to include("label" => "Réglé", "amountCents" => 5_000, "remainingCents" => nil, "settledShare" => 100)
     end
 
     it "feuillette l'année précédente" do
@@ -277,8 +285,8 @@ RSpec.describe "Finances > Comptes", type: :request do
         get finance_account_path(account, annee: 2025)
       end
 
-      expect(frise.text).to include("L'année 2025")
-      expect(frise.at_css("a[href*='annee=2026']")).to be_present
+      expect(frise["year"]).to eq(2025)
+      expect(frise["next"]).to eq("year" => 2026, "url" => finance_account_path(account, annee: 2026))
     end
 
     it "ouvre le détail d'un mois avec ce qu'il reste de chaque ligne" do
@@ -291,9 +299,12 @@ RSpec.describe "Finances > Comptes", type: :request do
       get mois_finance_account_path(account, flow: "bar", mois: "2026-06")
 
       expect(response).to have_http_status(:ok)
-      lignes = Nokogiri::HTML(response.body).css("tbody tr").map { |tr| tr.css("td").map { |td| td.text.squish } }
-      expect(lignes).to eq([["10/06/2026", "Moinette", "30,00 €", "✓ réglé"], ["30/06/2026", "Chips", "50,00 €", "40,00 €"]])
-      expect(response.body).to include("Réglé en partie")
+      expect_inertia.to render_component("finance/accounts/show")
+      expect(props[:detail]).to include("kind" => "month", "title" => "Bar, juin 2026", "billedCents" => 8_000,
+                                        "settledCents" => 4_000, "remainingCents" => 4_000)
+      expect(props[:detail]["status"]["label"]).to eq("Réglé en partie")
+      lignes = props[:detail]["lines"].map { |line| line.values_at("date", "label", "amountCents", "remainingCents") }
+      expect(lignes).to eq([["10 juin 2026", "Moinette", 3_000, 0], ["30 juin 2026", "Chips", 5_000, 4_000]])
     end
 
     it "renvoie sur la fiche pour un mois sans facturation" do
@@ -305,10 +316,9 @@ RSpec.describe "Finances > Comptes", type: :request do
     end
   end
 
-  describe "le callout des paiements dûs" do
-    # La table des écritures, en bas de page, porte les mêmes libellés :
-    # une assertion sur la page entière passerait sans que le callout existe.
-    def callout = Nokogiri::HTML(response.body).at_css("#outstanding")&.text.to_s
+  describe "ce qui reste à régler" do
+    def postes = props[:outstanding]["postes"].map { |poste| poste.values_at("label", "amountCents") }
+
     # Par POSTE, plus par mois : c'est la maille dans laquelle un foyer pense sa
     # dette et fait ses virements (Michael, 2026-09-20).
     it "décompose le solde poste par poste au lieu de l'afficher nu" do
@@ -320,13 +330,13 @@ RSpec.describe "Finances > Comptes", type: :request do
 
       get finance_account_path(account)
 
-      expect(callout).to include("À régler")
-      expect(callout).to include("Charges").and include("Repas")
-      # Le total du callout est le solde : les deux nombres de la page doivent
-      # tomber pareil, sinon la décomposition dit le contraire du solde.
-      expect(callout).to include("195,00")
+      expect(postes).to contain_exactly(["Charges", 17_000], ["Repas", 2_500])
+      # Le total est le solde : les deux nombres de la page doivent tomber
+      # pareil, sinon la décomposition dit le contraire du solde.
+      expect(props[:outstanding]["totalCents"]).to eq(props[:account]["balanceCents"]).and eq(19_500)
       # Le détail d'un poste s'ouvre en fenêtre — il n'est pas déroulé ici.
-      expect(response.body).to include(poste_finance_account_path(account, flow: "charges"))
+      expect(props[:outstanding]["postes"].pluck("url")).to include(poste_finance_account_path(account, flow: "charges"))
+      expect(props[:detail]).to be_nil
     end
 
     it "ne montre que ce qui reste après imputation des règlements" do
@@ -340,8 +350,7 @@ RSpec.describe "Finances > Comptes", type: :request do
 
       get finance_account_path(account)
 
-      expect(callout).to include("Bar").and include("50,00")
-      expect(callout).not_to include("Charges")
+      expect(postes).to eq([["Bar", 5_000]])
     end
 
     # Le règlement d'un poste ne touche pas aux autres : c'est toute la raison
@@ -357,8 +366,7 @@ RSpec.describe "Finances > Comptes", type: :request do
 
       get finance_account_path(account)
 
-      expect(callout).to include("Bar").and include("50,00")
-      expect(callout).not_to include("Charges")
+      expect(postes).to eq([["Bar", 5_000]])
     end
 
     it "ouvre le détail d'un poste en fenêtre" do
@@ -369,7 +377,9 @@ RSpec.describe "Finances > Comptes", type: :request do
       get poste_finance_account_path(account, flow: "bar")
 
       expect(response).to have_http_status(:ok)
-      expect(response.body).to include("Conso bar").and include("Bar — 50,00")
+      expect(props[:detail]).to include("kind" => "poste", "title" => "Bar", "count" => 1, "totalCents" => 5_000,
+                                        "since" => "31 mars 2026")
+      expect(props[:detail]["months"].first["lines"].first["label"]).to eq("Conso bar")
     end
 
     it "range les lignes du poste par mois, chacun avec son sous-total" do
@@ -383,8 +393,8 @@ RSpec.describe "Finances > Comptes", type: :request do
 
       get poste_finance_account_path(account, flow: "bar")
 
-      mois = Nokogiri::HTML(response.body).css("th[scope=rowgroup]").map { |th| th.parent.css("th, td").map { |cell| cell.text.squish } }
-      expect(mois).to eq([["Avril 2026", "8,00 €"], ["Mai 2026", "4,32 €"]])
+      mois = props[:detail]["months"].map { |month| month.values_at("label", "totalCents") }
+      expect(mois).to eq([["Avril 2026", 800], ["Mai 2026", 432]])
     end
 
     it "renvoie sur la fiche quand le poste demandé n'a plus rien à régler" do
@@ -400,7 +410,7 @@ RSpec.describe "Finances > Comptes", type: :request do
 
       get finance_account_path(account)
 
-      expect(callout).not_to include("À régler")
+      expect(props[:outstanding]).to include("totalCents" => 0, "postes" => [])
     end
 
     it "annonce une avance plutôt qu'une dette quand le compte est créditeur" do
@@ -409,13 +419,12 @@ RSpec.describe "Finances > Comptes", type: :request do
 
       get finance_account_path(account)
 
-      expect(callout).to include("Rien à régler")
-      expect(callout).to include("en avance sur ses consommations")
+      expect(props[:outstanding]).to include("totalCents" => 0, "advanceCents" => 4_000)
     end
   end
 
     describe "le grand livre replié" do
-      def livre = Nokogiri::HTML(response.body).css("table").last&.text.to_s
+      def livre = props[:ledger].map { |group| group.values_at("label", "period", "amountCents") }
 
       it "montre une ligne par canal et par mois plutôt qu'une par bière" do
         account = create_account(name: "Béné", kind: "household", household: household)
@@ -424,9 +433,8 @@ RSpec.describe "Finances > Comptes", type: :request do
 
         get finance_account_path(account)
 
-        expect(livre).to include("Juillet 2026")
-        expect(livre).to include("12,00")   # le total du bar, pas 3 × 4,00
-        expect(livre).to include("Loyer")   # seule sur son canal : affichée telle quelle
+        # Le total du bar, pas 3 × 4,00 ; le loyer, seul sur son canal, tel quel.
+        expect(livre).to contain_exactly(["Bar", "Juillet 2026", 1_200], ["Loyer", "31 juillet 2026", 35_000])
       end
 
       # Un virement fondu dans un total mensuel devient introuvable.
@@ -437,8 +445,8 @@ RSpec.describe "Finances > Comptes", type: :request do
 
         get finance_account_path(account)
 
-        expect(response.body.scan("Règlement — Virement").size).to eq(2)
-        expect(livre).to include("350,00").and include("59,72")
+        expect(livre).to contain_exactly(["Règlement — Virement", "31 juillet 2026", -35_000],
+                                         ["Règlement — Virement", "31 juillet 2026", -5_972])
       end
 
       # Le détail reste atteignable : c'est là que vit la suppression d'une
@@ -449,12 +457,11 @@ RSpec.describe "Finances > Comptes", type: :request do
         account.account_entries.create!(entry_date: Date.new(2026, 7, 4), amount_cents: 250, flow: "bar", label: "Chips")
 
         get finance_account_path(account)
-        page = Nokogiri::HTML(response.body)
-        detail = page.css("tbody.hidden").first
 
-        expect(detail).to be_present
-        expect(detail.text).to include("Moinette").and include("Chips")
-        expect(detail.css("a").map { |a| a.text }).to all(eq("Supprimer"))
+        expect(props[:ledger].size).to eq(1)
+        entries = props[:ledger].first["entries"]
+        expect(entries.pluck("label")).to contain_exactly("Moinette", "Chips")
+        expect(entries.pluck("url")).to match_array(account.account_entries.map { |entry| finance_account_entry_path(account, entry) })
       end
     end
 

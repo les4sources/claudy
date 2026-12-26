@@ -6,9 +6,8 @@ import { Controller } from '@hotwired/stimulus';
 // dépenses devant elle et la recopie d'une traite. Trois choses lui font gagner
 // la passe :
 //
-//   1. « Ajouter une ligne » n'attend pas le serveur (même patron que
-//      `nested_form` : un <template> avec l'index NEW_RECORD réindexé à chaque
-//      insertion) ;
+//   1. « Ajouter une ligne » n'attend pas le serveur (un
+//      <template> avec l'index NEW_RECORD réindexé à chaque insertion) ;
 //   2. la ligne ajoutée HÉRITE du pôle, du compte et de la date de la
 //      précédente — sur une feuille, six dépenses tombent presque toujours dans
 //      le même pôle et le même compte ;
