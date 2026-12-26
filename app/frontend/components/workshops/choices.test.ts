@@ -117,5 +117,6 @@ describe('le déroulé', () => {
     const week = pick({ formula: 'semaine', arrival: '2027-04-19' })
     expect(buildProgram(week, catalog).map(({ rank, lastRank }) => [rank, lastRank])).toEqual([[0, undefined], [1, 3], [4, undefined]])
     expect(endsAt(catalog, week)).toBe('17:00')
+    expect(buildProgram(week, catalog)[0].items.map((item) => item.time)).toEqual(['8h', '16h'])
   })
 })

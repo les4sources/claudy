@@ -68,7 +68,7 @@ module Workshops
     def pricing_arrival = arrival || months_days.first || (availability.from..availability.to).find { |day| allowed?(day) }
 
     def departure = arrival && arrival + nights
-    def starts = overnight? && pricing_arrival&.friday? ? Catalog::FRIDAY_START : formula.starts
+    def starts = formula.starts
 
     def ends(departure = self.departure || pricing_arrival + nights)
       return evenings? ? "23:00" : "18:00" unless overnight?

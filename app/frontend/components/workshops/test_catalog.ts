@@ -4,7 +4,7 @@ import type { Catalog } from './types'
 // Un catalogue neuf par appel, pour les tests : chacun peut y poser ses occupations.
 export function testCatalog(): Catalog {
   const { experiences, moments, countries, halls } = retreats()
-  const formula = { group: '', detail: '', hours: '', starts: '13:00', min: 8, max: 50, capacity: '' }
+  const formula = { group: '', detail: '', hours: '', starts: '16:00', min: 8, max: 50, capacity: '' }
   return {
     types: ['Yoga ou méditation', 'Autre'],
     formulas: [

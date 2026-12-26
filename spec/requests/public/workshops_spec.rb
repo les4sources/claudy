@@ -156,6 +156,11 @@ RSpec.describe "Formulaire public des stages", type: :request do
       expect(stay.total_amount_cents).to eq(price(people: 18, campers: 3)["totalCents"])
     end
 
+    it "accueille au gîte dès 16h aussi en semaine" do
+      submit(formula: "semaine", arrival: "2027-04-12")
+      expect(last_stay.internal_notes.to_plain_text).to include("La semaine, 16h → 17h")
+    end
+
     it "réserve les 2 salles et la cuisine avec La totale" do
       submit(lodgingId: grand_duc.id, hall: "deux_salles")
       expect(SpaceReservation.distinct.pluck(:space_id)).to contain_exactly(petite_salle.id, grande_salle.id, cuisine.id)

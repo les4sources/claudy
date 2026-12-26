@@ -20,15 +20,12 @@ export const findFormula = (catalog: Catalog, id: string): Formula =>
 
 export const nightsOf = (catalog: Catalog, choices: StayChoices): number => findFormula(catalog, choices.formula).nights ?? choices.nights
 
-// Un groupe qui arrive un vendredi : gîte dès 16h, salle dès 18h, soirées comprises.
+// Un groupe qui arrive un vendredi : salle dès 18h, soirées comprises.
 export function fridayArrival(catalog: Catalog, choices: StayChoices): boolean {
   if (nightsOf(catalog, choices) === 0) return false
   if (choices.arrival) return weekday(choices.arrival) === FRIDAY
   return findFormula(catalog, choices.formula).arrivals?.[0] === FRIDAY
 }
-
-export const startsAt = (catalog: Catalog, choices: StayChoices): string =>
-  fridayArrival(catalog, choices) ? '16:00' : findFormula(catalog, choices.formula).starts
 
 // Tout est à libérer à 17h, à 18h le dimanche.
 export function endsAt(catalog: Catalog, choices: StayChoices): string {

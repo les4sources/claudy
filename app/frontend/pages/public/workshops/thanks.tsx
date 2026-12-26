@@ -5,7 +5,7 @@ import { Budget, Glyph, Timeline } from '../../../components/retreats/parts'
 import { monthsText } from '../../../components/retreats/program'
 import type { Estimate } from '../../../components/retreats/types'
 import { storage } from '../../../components/workshops/api'
-import { endsAt, initialChoices, lodgingGuests, nightsOf, startsAt, tinyGuests } from '../../../components/workshops/choices'
+import { endsAt, findFormula, initialChoices, lodgingGuests, nightsOf, tinyGuests } from '../../../components/workshops/choices'
 import { buildProgram, durationText, persons } from '../../../components/workshops/program'
 import type { Catalog, StayChoices } from '../../../components/workshops/types'
 import { formatCents } from '../../../utils/money'
@@ -50,7 +50,7 @@ export default function WorkshopThanks({ catalog, choices: sent, estimate, first
           <header>
             <h2>{durationText(catalog, choices)}</h2>
             <div className="mav-three">
-              <div><small>Arrivée</small><b>{day(arrival)}</b><small>à {hour(startsAt(catalog, choices))}</small></div>
+              <div><small>Arrivée</small><b>{day(arrival)}</b><small>à {hour(findFormula(catalog, choices.formula).starts)}</small></div>
               <div><small>Départ</small><b>{day(departure)}</b><small>à {hour(endsAt(catalog, choices))}</small></div>
               <div><small>Groupe</small><b>{persons(people)}</b><small>{sleeping}</small></div>
             </div>
