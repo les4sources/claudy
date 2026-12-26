@@ -116,19 +116,19 @@ function Sleep({ catalog, choices, update }: Part) {
         })}
       </div>
       <Notes>
-        <li><Glyph name="bag" /><span><b>À apporter :</b> draps de lit, essuies de bain et de vaisselle, savon biodégradable</span></li>
+        <li><Glyph name="bag" /><span><b>À apporter :</b> {choices.linen ? '' : 'draps de lit, '}essuies de bain et de vaisselle, savon biodégradable</span></li>
         {choices.campers > 0 && (
           <li><Glyph name="check" /><span><b>Tentes :</b> {euros(campingCents)} par personne et par nuit, sanitaires compris</span></li>
         )}
       </Notes>
       <label className="mav-check">
         <input type="checkbox" checked={choices.linen} onChange={(event) => update({ linen: event.target.checked })} />
-        Nous louons des draps sur place : {euros(linenSingleCents)} par lit simple, {euros(linenDoubleCents)} par lit double
+        Je souhaite des draps sur place ({euros(linenSingleCents)} par lit simple)
       </label>
       {choices.linen && (
         <div className="mav-two">
           <Counter label="Lits simples" unit="Un lit" value={choices.linenSingle} min={0} max={choices.sleepers} onChange={(linenSingle) => update({ linenSingle })} />
-          <Counter label="Lits doubles" unit="Un lit" value={choices.linenDouble} min={0} max={choices.sleepers} onChange={(linenDouble) => update({ linenDouble })} />
+          <Counter label={`Lits doubles (${euros(linenDoubleCents)} par lit)`} unit="Un lit" value={choices.linenDouble} min={0} max={choices.sleepers} onChange={(linenDouble) => update({ linenDouble })} />
         </div>
       )}
     </section>
