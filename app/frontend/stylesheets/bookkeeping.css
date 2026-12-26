@@ -175,3 +175,9 @@ p.ui-bk-gestures { margin: 12px 0 0; }
   .ui-bk-encode { grid-template-columns: minmax(0, 1fr); }
   .ui-bk-piece { position: static; }
 }
+
+/* Rattacher une écriture à sa facture : le numéro et le client dans la ligne. */
+.ui-bk-attach { align-items: flex-end; }
+.ui-bk-attach > .ui-bk-entry-m { align-self: center; }
+.ui-bk-attach > .ui-money-v { align-self: center; }
+.ui-bk-attach > .ui-field { flex: 0 1 220px; }

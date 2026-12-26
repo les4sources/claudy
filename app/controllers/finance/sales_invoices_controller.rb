@@ -10,36 +10,36 @@ module Finance
   # Depuis le 2026-10-30, toute facture de vente y a sa place : sans
   # réservation, on l'enregistre ici avec son tiers et ses lignes, et son
   # écriture part au journal Ventes (`SalesInvoices::Record`).
-  class SalesInvoicesController < Finance::AccountingBaseController
+  #
+  # Écrans React : `Bookkeeping::SalesInvoiceProps`.
+  class SalesInvoicesController < ::InertiaController
+    include AccountingReactScreen
+
     before_action :get_invoice, only: %i[show edit update destroy]
 
-    breadcrumb "Ventes", :finance_sales_invoices_path, match: :exact
-
     def index
-      @entities = LegalEntity.actives.ordered
+      load_entity_filter
       @status = params[:status].presence_in(SalesInvoice::STATUSES)
-      @entity = LegalEntity.find_by(id: params[:legal_entity_id])
       @from = parsed_date(params[:from])
       @to = parsed_date(params[:to])
       @query = params[:q].presence
       @kind = params[:type].presence_in(SalesInvoice::KINDS)
       @third_party = ThirdParty.find_by(id: params[:third_party_id])
-      @third_parties = ThirdParty.where(id: SalesInvoice.select(:third_party_id)).ordered
 
-      @invoices = filtered.ordered.includes(:customer, :third_party, :legal_entity, :sales_invoice_sources)
+      invoices = filtered.ordered.includes(:customer, :third_party, :legal_entity, sales_invoice_sources: :source)
       # Les totaux portent sur le FILTRE, contrairement à ceux de la file des
       # achats : ici on vient chercher « combien ai-je facturé en juin », pas une
       # boussole globale. Une note de crédit se déduit du facturé.
-      @total_cents = filtered.invoices.sum(:total_cents) - filtered.credit_notes.sum(:total_cents)
-      @unpaid_cents = filtered.invoices.issued.includes(:credit_notes).sum(&:remaining_cents)
+      totals = {
+        count: invoices.size,
+        invoiced_cents: filtered.invoices.sum(:total_cents) - filtered.credit_notes.sum(:total_cents),
+        unpaid_cents: filtered.invoices.issued.includes(:credit_notes).sum(&:remaining_cents)
+      }
+      render inertia: props.index(invoices, params: params).merge(totals: totals, entities: entity_segments, guide: guide_props)
     end
 
     def show
-      breadcrumb @invoice.label, finance_sales_invoice_path(@invoice), match: :exact
-      @sources = @invoice.sales_invoice_sources.includes(:source)
-      @allocations = @invoice.cash_allocations.includes(:cash_entry, :general_account, :team).ordered
-      @lines = @invoice.sales_invoice_lines.includes(:general_account, :team)
-      @credit_notes = @invoice.credit_note? ? [] : @invoice.credit_notes.ordered
+      render inertia: props.sheet(@invoice).merge(guide: guide_props)
     end
 
     # Depuis la file Facturation, `kind` + `id` désignent ce qu'on facture,
@@ -49,15 +49,12 @@ module Finance
     def new
       return new_open if params[:kind].blank?
 
-      @source = find_source
-      @invoice = SalesInvoice.new(
-        legal_entity: default_entity,
-        customer: @source.try(:customer),
-        issued_on: Date.current,
-        total_cents: source_total_cents(@source)
+      source = find_source
+      invoice = SalesInvoice.new(legal_entity: default_entity, issued_on: Date.current, total_cents: source_total_cents(source))
+      render inertia: "finance/sales_invoices/new_booked", props: props.booked_form(invoice).merge(
+        source: props.source(source), url: finance_sales_invoices_path(kind: params[:kind], source_id: source.id),
+        cancel_url: invoicing_path, guide: guide_props
       )
-      @entities = LegalEntity.actives.ordered
-      @already_invoiced = SalesInvoiceSource.find_by(source_type: @source.class.name, source_id: @source.id)
     rescue KeyError, ActiveRecord::RecordNotFound
       redirect_to invoicing_path, alert: "Réservation introuvable."
     end
@@ -65,9 +62,9 @@ module Finance
     def create
       return create_open if params[:kind].blank?
 
-      @source = find_source
+      source = find_source
       service = SalesInvoices::Register.new(
-        source: @source,
+        source: source,
         legal_entity: LegalEntity.find(params[:sales_invoice][:legal_entity_id]),
         number: params[:sales_invoice][:number],
         issued_on: params[:sales_invoice][:issued_on],
@@ -78,20 +75,10 @@ module Finance
       )
       service.run!
 
-      redirect_to invoicing_path,
-                  notice: "Facture #{service.invoice.number} enregistrée — la ligne sort de la file."
+      redirect_out invoicing_path, notice: "Facture #{service.invoice.number} enregistrée : la ligne sort de la file."
     rescue SalesInvoices::Register::AlreadyInvoiced, SalesInvoices::Register::UnknownSource,
            ActiveRecord::RecordInvalid => e
-      @invoice = SalesInvoice.new(
-        legal_entity_id: params[:sales_invoice][:legal_entity_id],
-        number: params[:sales_invoice][:number],
-        issued_on: params[:sales_invoice][:issued_on],
-        total_cents: cents_from(params[:sales_invoice][:total])
-      )
-      @entities = LegalEntity.actives.ordered
-      @already_invoiced = SalesInvoiceSource.find_by(source_type: @source.class.name, source_id: @source.id)
-      flash.now[:alert] = e.message
-      render :new, status: :unprocessable_entity
+      refuse_form e, new_finance_sales_invoice_path(kind: params[:kind], source_id: source.id)
     rescue KeyError, ActiveRecord::RecordNotFound
       redirect_to invoicing_path, alert: "Réservation introuvable."
     end
@@ -100,13 +87,10 @@ module Finance
     # pas — c'est lui qui empêche la double facturation. Un nouveau PDF remplace
     # l'ancien ; sans fichier, l'ancien reste.
     def edit
-      breadcrumb @invoice.label, finance_sales_invoice_path(@invoice)
-      breadcrumb "Modifier", edit_finance_sales_invoice_path(@invoice), match: :exact
-      @entities = LegalEntity.actives.ordered
-      return unless @invoice.on_issue?
-
-      load_open_form
-      render :edit_open
+      form = @invoice.on_issue? ? props.open_form(@invoice) : props.booked_form(@invoice)
+      path = finance_sales_invoice_path(@invoice)
+      render inertia: "finance/sales_invoices/#{@invoice.on_issue? ? 'edit' : 'edit_booked'}",
+             props: form.merge(url: path, cancel_url: path, guide: guide_props)
     end
 
     # Une facture comptabilisée dont l'écriture change est contre-passée puis
@@ -122,14 +106,7 @@ module Finance
     rescue ActiveRecord::RecordInvalid, SalesInvoices::Correct::Refused, SalesInvoices::Unpost::Refused,
            Accounting::PostSalesInvoice::NotPostable, Accounting::PostSalesInvoice::MissingAccount,
            Accounting::PostDocument::MissingFiscalYear => e
-      @entities = LegalEntity.actives.ordered
-      flash.now[:alert] = e.respond_to?(:record) ? e.record.errors.full_messages.to_sentence : e.message
-      if @invoice.on_issue?
-        load_open_form
-        render :edit_open, status: :unprocessable_entity
-      else
-        render :edit, status: :unprocessable_entity
-      end
+      refuse_form e, edit_finance_sales_invoice_path(@invoice)
     end
 
     # Une facture retirée du registre a existé, et son numéro OkiOki aussi :
@@ -146,8 +123,8 @@ module Finance
     # facture au registre. Le rattachement n'écrit rien au grand livre
     # (`SalesInvoices::AttachEntry`).
     def attachable
-      breadcrumb "Rattacher des écritures", attachable_finance_sales_invoices_path, match: :exact
       load_attachable
+      render inertia: props.attachable(@previews, entity: @entity, year: @year).merge(entities: entity_segments(all: false), guide: guide_props)
     end
 
     def attach
@@ -189,14 +166,22 @@ module Finance
 
     private
 
+    def props = Bookkeeping::SalesInvoiceProps.new(view: helpers)
+
+    # Un enregistrement refusé : chaque erreur revient sur son champ, la saisie
+    # reste à l'écran.
+    def refuse_form(error, url)
+      errors = error.respond_to?(:record) ? form_errors(error.record) : { base: error.message }
+      redirect_to url, inertia: { errors: errors }
+    end
+
     def load_attachable
-      @entities = LegalEntity.actives.ordered
-      @entity = @entities.find_by(id: params[:legal_entity_id]) || @entities.first
+      load_entity_filter
+      @entity ||= @entities.first
       @year = params[:year].to_i.between?(2000, 2100) ? params[:year].to_i : Date.current.year
       entries = SalesInvoices::AttachEntry.attachable(legal_entity: @entity, from: Date.new(@year, 1, 1), to: Date.new(@year, 12, 31))
                                           .includes(:fiscal_year, journal_lines: %i[general_account third_party])
       @previews = entries.map { |entry| SalesInvoices::AttachEntry.new(journal_entry: entry).preview }
-      @third_parties = ThirdParty.actives.ordered
     end
 
     def attachable_query(entry)
@@ -206,7 +191,7 @@ module Finance
     def attach_notice(service)
       invoice = service.invoice
       texte = "#{invoice.label} rattachée à #{invoice.journal_entry.reference}"
-      texte += " — #{service.linked_allocations.size} encaissement(s) relié(s)" if service.linked_allocations.any?
+      texte += ", #{service.linked_allocations.size} encaissement(s) relié(s)" if service.linked_allocations.any?
       texte += ". #{service.warnings.join(' ')}" if service.warnings.any?
       texte
     end
@@ -214,7 +199,7 @@ module Finance
     def get_invoice = @invoice = SalesInvoice.find(params[:id])
 
     def new_open
-      @invoice = SalesInvoice.new(
+      invoice = SalesInvoice.new(
         legal_entity: LegalEntity.find_by(id: params[:legal_entity_id]) || default_entity,
         kind: params[:type].presence_in(SalesInvoice::KINDS) || "invoice",
         credited_invoice_id: params[:credited_invoice_id],
@@ -222,12 +207,13 @@ module Finance
         issued_on: Date.current,
         posting_mode: "on_issue"
       )
-      if (corrigee = @invoice.credited_invoice)
-        @invoice.assign_attributes(legal_entity: corrigee.legal_entity, third_party: corrigee.third_party)
+      if (corrected = invoice.credited_invoice)
+        invoice.assign_attributes(legal_entity: corrected.legal_entity, third_party: corrected.third_party)
       end
-      @invoice.sales_invoice_lines.build(vat_rate: @invoice.vat_subject? ? 21 : 0)
-      load_open_form
-      render :new_open
+      invoice.sales_invoice_lines.build(vat_rate: invoice.vat_subject? ? 21 : 0)
+      render inertia: "finance/sales_invoices/new", props: props.open_form(invoice).merge(
+        url: finance_sales_invoices_path, cancel_url: finance_sales_invoices_path, guide: guide_props
+      )
     end
 
     def create_open
@@ -240,20 +226,7 @@ module Finance
                   notice: "#{service.invoice.label} enregistrée et passée au journal Ventes."
     rescue ActiveRecord::RecordInvalid, Accounting::PostSalesInvoice::NotPostable,
            Accounting::PostSalesInvoice::MissingAccount, Accounting::PostDocument::MissingFiscalYear => e
-      @invoice = e.respond_to?(:record) && e.record.is_a?(SalesInvoice) ? e.record : SalesInvoice.new(open_invoice_params)
-      @invoice.posting_mode = "on_issue"
-      load_open_form
-      flash.now[:alert] = e.respond_to?(:record) ? e.record.errors.full_messages.to_sentence : e.message
-      render :new_open, status: :unprocessable_entity
-    end
-
-    def load_open_form
-      @entities = LegalEntity.actives.ordered
-      @third_parties = ThirdParty.actives.ordered.to_a
-      @third_parties |= [@invoice.third_party] if @invoice.third_party
-      @revenue_accounts = GeneralAccount.actives.in_class(7).ordered
-      @teams = Team.order(:name)
-      @creditable = SalesInvoice.invoices.where.not(id: @invoice.id).ordered.includes(:third_party, :customer).limit(300)
+      refuse_form e, new_finance_sales_invoice_path(type: params.dig(:sales_invoice, :kind))
     end
 
     def open_invoice_params

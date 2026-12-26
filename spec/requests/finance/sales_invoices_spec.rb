@@ -115,8 +115,8 @@ RSpec.describe "Comptabilité — factures de vente (epic #240, phase 6)", type:
     it "pré-remplit le montant depuis le séjour" do
       get new_finance_sales_invoice_path(kind: "stay", source_id: stay.id)
 
-      expect(response).to have_http_status(:ok)
-      expect(response.body).to include("1300,00")
+      expect_inertia.to render_component("finance/sales_invoices/new_booked")
+      expect(inertia.props[:invoice]).to include("totalCents" => 130_000)
     end
 
     it "signale une réservation déjà facturée" do
@@ -125,8 +125,7 @@ RSpec.describe "Comptabilité — factures de vente (epic #240, phase 6)", type:
 
       get new_finance_sales_invoice_path(kind: "stay", source_id: stay.id)
 
-      expect(response.body).to include("Déjà facturé")
-      expect(response.body).to include("2026-010")
+      expect(inertia.props[:source]["invoiced"]).to include("number" => "2026-010")
     end
 
     it "enregistre la facture et renvoie sur la file" do
@@ -146,25 +145,25 @@ RSpec.describe "Comptabilité — factures de vente (epic #240, phase 6)", type:
            params: { sales_invoice: { legal_entity_id: entity.id, number: "2026-012",
                                       issued_on: "2026-06-10", total: "1300,00" } }
 
-      expect(response).to have_http_status(:unprocessable_entity)
-      expect(flash.now[:alert]).to be_present
+      expect(response).to redirect_to(new_finance_sales_invoice_path(kind: "stay", source_id: stay.id))
+      follow_redirect!
+      expect(inertia.props[:errors]["number"]).to include("existe déjà pour cette entité")
       expect(stay.reload.invoice_status).to eq("requested")
     end
   end
 
   describe "l'écran Ventes" do
+    def numeros = inertia.props[:invoices].pluck("number")
+
     it "liste les factures avec leurs totaux" do
       build_invoice(number: "2026-020")
       build_invoice(number: "2026-021", total_cents: 50_000, status: "paid", paid_on: Date.new(2026, 7, 1))
 
       get finance_sales_invoices_path
 
-      expect(response).to have_http_status(:ok)
-      expect(response.body).to include("2026-020")
-      expect(response.body).to include("2026-021")
-      # Le séparateur de milliers du formateur monétaire n'est pas un espace
-      # ordinaire : on le laisse libre plutôt que de le deviner.
-      expect(response.body).to match(/1.800\s*€/)
+      expect_inertia.to render_component("finance/sales_invoices/index")
+      expect(numeros).to contain_exactly("2026-020", "2026-021")
+      expect(inertia.props[:totals]).to eq("count" => 2, "invoicedCents" => 180_000, "unpaidCents" => 130_000)
     end
 
     it "filtre par statut" do
@@ -173,8 +172,7 @@ RSpec.describe "Comptabilité — factures de vente (epic #240, phase 6)", type:
 
       get finance_sales_invoices_path(status: "paid")
 
-      expect(response.body).to include("2026-021")
-      expect(response.body).not_to include("2026-020")
+      expect(numeros).to eq(["2026-021"])
     end
 
     it "filtre par période et par numéro" do
@@ -182,18 +180,10 @@ RSpec.describe "Comptabilité — factures de vente (epic #240, phase 6)", type:
       build_invoice(number: "2026-031", issued_on: Date.new(2026, 8, 15))
 
       get finance_sales_invoices_path(from: "2026-06-01")
-      expect(response.body).to include("2026-031")
-      expect(response.body).not_to include("2026-030")
+      expect(numeros).to eq(["2026-031"])
 
       get finance_sales_invoices_path(q: "030")
-      expect(response.body).to include("2026-030")
-      expect(response.body).not_to include("2026-031")
-    end
-
-    it "explique l'écran vide plutôt que de le laisser blanc" do
-      get finance_sales_invoices_path
-
-      expect(response.body).to include("Aucune facture de vente pour ce filtre")
+      expect(numeros).to eq(["2026-030"])
     end
 
     it "montre la fiche avec le séjour facturé" do
@@ -202,10 +192,10 @@ RSpec.describe "Comptabilité — factures de vente (epic #240, phase 6)", type:
 
       get finance_sales_invoice_path(facture)
 
-      expect(response).to have_http_status(:ok)
-      expect(response.body).to include("2026-040")
-      expect(response.body).to include("Ce qu'elle facture")
-      expect(response.body).to include(stay_path(stay))
+      expect_inertia.to render_component("finance/sales_invoices/show")
+      expect(inertia.props[:invoice]).to include("label" => "Facture 2026-040", "remainingCents" => 130_000)
+      expect(inertia.props[:posting]["mode"]).to eq("on_payment")
+      expect(inertia.props[:sources].sole).to include("url" => stay_path(stay))
     end
 
     it "pose l'entrée « Ventes » dans la sous-navigation Comptabilité" do
@@ -220,12 +210,11 @@ RSpec.describe "Comptabilité — factures de vente (epic #240, phase 6)", type:
       facture = build_invoice(number: "2026-050")
 
       get finance_sales_invoice_path(facture)
-      expect(response.body).to include(edit_finance_sales_invoice_path(facture))
+      expect(inertia.props[:urls]["edit"]).to eq(edit_finance_sales_invoice_path(facture))
 
       get edit_finance_sales_invoice_path(facture)
-      expect(response).to have_http_status(:ok)
-      expect(response.body).to include("2026-050")
-      expect(response.body).to include("1300,00")
+      expect_inertia.to render_component("finance/sales_invoices/edit_booked")
+      expect(inertia.props[:invoice]).to include("number" => "2026-050", "totalCents" => 130_000)
     end
 
     it "corrige numéro, date, montant et notes sans toucher au lien facturé" do
@@ -269,8 +258,9 @@ RSpec.describe "Comptabilité — factures de vente (epic #240, phase 6)", type:
             params: { sales_invoice: { legal_entity_id: entity.id, number: "2026-054", issued_on: "2026-06-10",
                                        total: "1300,00" } }
 
-      expect(response).to have_http_status(:unprocessable_entity)
-      expect(flash.now[:alert]).to include("existe déjà pour cette entité")
+      expect(response).to redirect_to(edit_finance_sales_invoice_path(facture))
+      follow_redirect!
+      expect(inertia.props[:errors]["number"]).to include("existe déjà pour cette entité")
       expect(facture.reload.number).to eq("2026-055")
     end
 
@@ -314,8 +304,12 @@ RSpec.describe "Comptabilité — factures de vente (epic #240, phase 6)", type:
     it "affiche le formulaire libre" do
       get new_finance_sales_invoice_path
 
-      expect(response).to have_http_status(:ok)
-      expect(response.body).to include("Client (tiers)", "Compte de produit", "Croix-Rouge", "Enregistrer et comptabiliser")
+      expect_inertia.to render_component("finance/sales_invoices/new")
+      expect(inertia.props[:choices]["thirdParties"]).to include("value" => croix_rouge.id.to_s, "label" => "Croix-Rouge")
+      expect(inertia.props[:choices]["accounts"].pluck("label")).to eq([salles.to_s])
+      # La fondation est exemptée : ses lignes partent à 0 %.
+      expect(inertia.props[:choices]["entities"].sole).to include("vatSubject" => false)
+      expect(inertia.props[:invoice]["lines"].sole).to include("vatRate" => "0", "amountCents" => nil)
     end
 
     it "enregistre la facture et passe son écriture" do
@@ -326,17 +320,21 @@ RSpec.describe "Comptabilité — factures de vente (epic #240, phase 6)", type:
       expect(facture).to have_attributes(third_party: croix_rouge, total_cents: 29_000, posting_mode: "on_issue")
 
       get finance_sales_invoice_path(facture)
-      expect(response.body).to include("Croix-Rouge", "Salle", "Ventes 2026/1", "Émettre une note de crédit")
+      expect(inertia.props[:invoice]).to include("thirdParty" => "Croix-Rouge")
+      expect(inertia.props[:lines].sole).to include("label" => "Salle", "totalCents" => 29_000)
+      expect(inertia.props[:posting]).to include("mode" => "posted", "entry" => include("reference" => "Ventes 2026/1"))
+      expect(inertia.props[:urls]["creditNote"]).to eq(new_finance_sales_invoice_path(type: "credit_note", credited_invoice_id: facture.id))
 
       get finance_sales_invoices_path(third_party_id: croix_rouge.id)
-      expect(response.body).to include("2026-112", "Croix-Rouge")
+      expect(inertia.props[:invoices].sole).to include("number" => "2026-112", "customer" => "Croix-Rouge")
     end
 
     it "refuse des lignes qui ne font pas le total, sans rien écrire" do
       expect { poster(ligne: "200") }.not_to change(JournalEntry, :count)
 
-      expect(response).to have_http_status(:unprocessable_entity)
-      expect(response.body).to include("Les lignes font")
+      expect(response).to redirect_to(new_finance_sales_invoice_path(type: "invoice"))
+      follow_redirect!
+      expect(inertia.props[:errors]["base"]).to include("Les lignes font")
     end
 
     it "corrige la facture par contre-passation" do
@@ -345,7 +343,7 @@ RSpec.describe "Comptabilité — factures de vente (epic #240, phase 6)", type:
       ancienne = facture.journal_entry
 
       get edit_finance_sales_invoice_path(facture)
-      expect(response.body).to include("est au journal Ventes")
+      expect(inertia.props[:invoice]).to include("posted" => true)
 
       patch finance_sales_invoice_path(facture), params: { sales_invoice: {
         kind: "invoice", third_party_id: croix_rouge.id, legal_entity_id: entity.id, number: "2026-112",
@@ -389,9 +387,12 @@ RSpec.describe "Comptabilité — factures de vente (epic #240, phase 6)", type:
       sans_tiers = vente("Location salle", 20_000, tiers: nil)
 
       get attachable_finance_sales_invoices_path(legal_entity_id: entity.id, year: 2026)
-      expect(response).to have_http_status(:ok)
-      expect(response.body).to include(lisible.reference, "2026-094", "CIEP Namur", sans_tiers.reference,
-                                       "Choisis le client", "Rattacher les 1 écriture(s) lisibles")
+      expect_inertia.to render_component("finance/sales_invoices/attachable")
+      expect(inertia.props[:ready]).to eq(1)
+      expect(inertia.props[:entries]).to contain_exactly(
+        include("reference" => lisible.reference, "number" => "2026-094", "thirdParty" => "CIEP Namur"),
+        include("reference" => sans_tiers.reference, "thirdParty" => nil)
+      )
 
       expect { post attach_all_finance_sales_invoices_path(legal_entity_id: entity.id, year: 2026) }
         .to change(SalesInvoice, :count).by(1)
@@ -402,10 +403,10 @@ RSpec.describe "Comptabilité — factures de vente (epic #240, phase 6)", type:
       expect(flash[:notice]).to include("Facture 2026-095 rattachée à #{sans_tiers.reference}")
 
       get attachable_finance_sales_invoices_path(legal_entity_id: entity.id, year: 2026)
-      expect(response.body).to include("Toutes les écritures de vente de cette année ont leur facture au registre.")
+      expect(inertia.props[:entries]).to be_empty
 
       get finance_sales_invoice_path(SalesInvoice.last)
-      expect(response.body).to include("Écriture reprise")
+      expect(inertia.props[:posting]["mode"]).to eq("attached")
     end
   end
 end

@@ -184,17 +184,21 @@ function facts({ invoice }: InvoiceSheet): Fact[] {
           },
         ]
       : []),
-    ...creditNotes.map((note) => ({
-      label: 'Note de crédit',
-      value: (
-        <>
-          <Link className="ui-card-link" href={note.url}>
-            {note.name}
-          </Link>{' '}
-          · {formatCents(note.cents)} · {note.status}
-        </>
-      ),
-    })),
+    ...(creditNotes.length > 0
+      ? [
+          {
+            label: creditNotes.length > 1 ? 'Notes de crédit' : 'Note de crédit',
+            value: creditNotes.map((note) => (
+              <div key={note.url}>
+                <Link className="ui-card-link" href={note.url}>
+                  {note.name}
+                </Link>{' '}
+                · {formatCents(note.cents)} · {note.status}
+              </div>
+            )),
+          },
+        ]
+      : []),
     ...(invoice.notes ? [{ label: 'Notes', value: <span className="ui-bk-pre">{invoice.notes}</span> }] : []),
   ]
 }
