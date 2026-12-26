@@ -1,5 +1,6 @@
 require "rails_helper"
 require Rails.root.join("spec/support/finance_builders")
+require Rails.root.join("spec/support/queue_helpers")
 
 # Rapprocher une ligne entrante d'un séjour choisi à la main, depuis sa fiche
 # (Michael, 2026-10-19). La file « À affecter » ne propose un séjour que si la
@@ -9,6 +10,7 @@ require Rails.root.join("spec/support/finance_builders")
 RSpec.describe "Comptabilité — rapprocher une ligne d'un séjour choisi", type: :request do
   include Devise::Test::IntegrationHelpers
   include FinanceBuilders
+  include QueueHelpers
 
   let(:user) { User.create!(email: "compta-sejour@les4sources.be", password: "password123") }
   let!(:entity) { build_legal_entity(name: "Fondation Les 4 Sources") }
@@ -43,10 +45,9 @@ RSpec.describe "Comptabilité — rapprocher une ligne d'un séjour choisi", typ
 
       get finance_cash_entry_path(entry)
 
-      expect(response.body).to include("Rapprocher d&#39;un séjour")
-      expect(response.body).to include("##{stay.id} · Camille Renard · 01/06 → 04/06/2026")
-      expect(response.body).to include("soldé")
-      expect(response.body).not_to include("##{annule.id} ·")
+      choix = inertia.props[:stays]["options"].sole
+      expect(choix["value"]).to eq(stay.id.to_s)
+      expect(choix["label"]).to include("##{stay.id} · Camille Renard · 01/06 → 04/06/2026", "soldé")
     end
 
     it "dit ce qu'une autre ligne a déjà ventilé sur le séjour" do
@@ -57,7 +58,7 @@ RSpec.describe "Comptabilité — rapprocher une ligne d'un séjour choisi", typ
 
       get finance_cash_entry_path(entry)
 
-      expect(response.body).to include("déjà rapproché 300,00")
+      expect(inertia.props[:stays]["options"].sole["label"]).to include("déjà rapproché 300,00")
     end
 
     it "présélectionne le séjour que la cascade aurait proposé" do
@@ -65,7 +66,7 @@ RSpec.describe "Comptabilité — rapprocher une ligne d'un séjour choisi", typ
 
       get finance_cash_entry_path(entry)
 
-      expect(response.body).to match(/<option [^>]*selected="selected" value="#{stay.id}">/)
+      expect(inertia.props[:stays]["proposedId"]).to eq(stay.id.to_s)
     end
 
     it "ne propose rien sur une ligne sortante" do
@@ -73,7 +74,7 @@ RSpec.describe "Comptabilité — rapprocher une ligne d'un séjour choisi", typ
 
       get finance_cash_entry_path(sortie)
 
-      expect(response.body).not_to include("name=\"stay_id\"")
+      expect(inertia.props[:stays]).to be_nil
     end
 
     # Le bar peut être affecté avant la nuitée (Michael, 2026-10-30) : une
@@ -84,8 +85,8 @@ RSpec.describe "Comptabilité — rapprocher une ligne d'un séjour choisi", typ
 
       get finance_cash_entry_path(entry)
 
-      expect(response.body).to include("name=\"stay_id\"")
-      expect(response.body).to include("value=\"1200,00\"")
+      expect(inertia.props[:stays]["remainingCents"]).to eq(120_000)
+      expect(inertia.props[:stays]["options"].sole["amountCents"]).to eq(120_000)
     end
 
     it "ne propose rien sur une ligne entièrement affectée" do
@@ -94,7 +95,7 @@ RSpec.describe "Comptabilité — rapprocher une ligne d'un séjour choisi", typ
 
       get finance_cash_entry_path(entry)
 
-      expect(response.body).not_to include("name=\"stay_id\"")
+      expect(inertia.props[:stays]).to be_nil
     end
 
     # 74 € reçus pour un séjour au prix imposé de 70 € (Michael, 2026-10-30) :
@@ -104,9 +105,8 @@ RSpec.describe "Comptabilité — rapprocher une ligne d'un séjour choisi", typ
 
       get finance_cash_entry_path(entry)
 
-      expect(response.body).to include("data-amount=\"1300,00\"")
-      expect(response.body).to include("id=\"stay_amount_#{entry.id}\"")
-      expect(response.body).to match(/value="1300,00"[^>]*id="stay_amount_#{entry.id}"|id="stay_amount_#{entry.id}"[^>]*value="1300,00"/)
+      expect(inertia.props[:stays]).to include("proposedId" => stay.id.to_s, "remainingCents" => 134_000)
+      expect(inertia.props[:stays]["options"].sole["amountCents"]).to eq(130_000)
     end
   end
 
@@ -118,24 +118,23 @@ RSpec.describe "Comptabilité — rapprocher une ligne d'un séjour choisi", typ
 
       get finance_unallocated_cash_entries_path
 
-      expect(response.body).to include(stays_finance_cash_entry_path(entry))
-      expect(response.body).to include("Confirmer l'affectation")
-      expect(response.body).to include(">Annuler</button>")
+      expect(ligne_de_file(entry)["staysUrl"]).to eq(stays_finance_cash_entry_path(entry))
     end
 
-    it "rend la liste des séjours dans son cadre" do
+    it "rend la liste des séjours" do
       get stays_finance_cash_entry_path(entry)
 
-      expect(response.body).to include("turbo-frame id=\"#{ActionView::RecordIdentifier.dom_id(entry, :stays)}\"")
-      expect(response.body).to include("##{stay.id} · Camille Renard")
+      choix = response.parsed_body["stays"]
+      expect(choix["url"]).to eq(ventilate_finance_cash_entry_path(entry))
+      expect(choix["options"].sole["label"]).to include("##{stay.id} · Camille Renard")
     end
 
-    it "rend un cadre vide pour une ligne sortante" do
+    it "ne rend rien pour une ligne sortante" do
       sortie = build_cash_entry(compte_bancaire, amount_cents: -130_000)
 
       get stays_finance_cash_entry_path(sortie)
 
-      expect(response.body).not_to include("name=\"stay_id\"")
+      expect(response.parsed_body).to eq("stays" => nil)
     end
   end
 

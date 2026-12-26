@@ -5,15 +5,19 @@ module Finance
   # tomber à zéro à la fin d'un mois. C'est le seul indicateur qui dit, en un
   # coup d'œil, si la comptabilité est à jour — et il remplace des heures de
   # rapprochement annuel par un geste mensuel.
-  class CashEntriesController < Finance::AccountingBaseController
+  #
+  # Écrans React ; les données viennent de `Bookkeeping::JournalProps` (le
+  # journal), `QueueProps` (la file, la revue) et `CashEntrySheetProps` (la
+  # fiche).
+  class CashEntriesController < ::InertiaController
+    include AccountingReactScreen
     include Finance::UnallocatedQueue
 
     before_action :get_entry,
                   only: [:show, :edit, :update, :post_entry, :unpost, :exclude, :ventilate, :payout,
                          :pay_invoice, :pay_expense_report, :pay_carrier_statement, :pay_consignment_report,
                          :reconcile_payout, :collect_sales_invoice,
-                         :settle, :suggestion, :stays, :detail]
-    breadcrumb "Trésorerie", :finance_cash_entries_path, match: :exact
+                         :settle, :suggestion, :stays]
 
     # Le journal se lit, il ne se travaille pas ligne à ligne. Ses pages étaient
     # deux fois plus longues que celles de la file « À affecter » ; la file est
@@ -21,36 +25,8 @@ module Finance
     JOURNAL_PAR_PAGE = 50
 
     def index
-      @accounts = CashAccount.ordered
-      @account = CashAccount.find_by(id: params[:cash_account_id])
-      @status = params[:status].presence
-      @from = parsed_date(params[:from]) || Date.current.beginning_of_year
-      @to = parsed_date(params[:to]) || Date.current.end_of_year
-
-      @query = params[:q].to_s.strip
-      # La recherche par montant (Michael, 2026-10-19) : on retrouve souvent
-      # une ligne par la somme qu'on a sous les yeux — un relevé, une facture.
-      # Elle se lit en valeur absolue, comme la fourchette de la file : 45,90
-      # trouve l'entrée comme la sortie.
-      @amount = params[:amount].to_s.strip
-      @amount_cents = CashEntry.searched_amount_cents(@amount)
-
-      scope = CashEntry.ordered.in_period(@from, @to).includes(:cash_account, :cash_allocations)
-      scope = scope.where(cash_account_id: @account.id) if @account
-      scope = scope.where(status: @status) if @status
-      scope = scope.matching(@query) if @query.present?
-      scope = scope.amount_between(@amount_cents, @amount_cents) if @amount_cents
-
-      # Le journal se PAGINE (Michael, 2026-09-20). Il rendait l'année entière
-      # d'un coup : 2 445 lignes et 2,7 Mo de HTML sur 2026, et ça grossit de
-      # mois en mois. Le compteur « à affecter » reste global — c'est le
-      # chiffre qui doit tomber à zéro, pas celui de la page qu'on regarde.
-      @total = scope.count
-      @entries = scope.paginate(page: params[:page], per_page: JOURNAL_PAR_PAGE)
-      @comment_counts = comment_counts(@entries)
-
-      @pending_count = CashEntry.pending.count
-      @pending_cents = CashEntry.pending.sum(:amount_cents)
+      journal = Bookkeeping::JournalProps.new(params: params, view: helpers, per_page: JOURNAL_PAR_PAGE)
+      render inertia: { guide: guide_props, **journal.to_h(comment_counts: comment_counts(journal.entries)) }
     end
 
     # L'écran de travail : ce qui reste à affecter, et rien d'autre.
@@ -60,24 +36,29 @@ module Finance
     # poignée de lignes, personne ne l'a vu ; à 10 133 lignes reprises, l'écran
     # demandait plus de trois heures et tombait en timeout.
     #
-    # Tout le travail est donc borné à la PAGE affichée (`charger_pistes`). Le
+    # Tout le travail est donc borné à la PAGE affichée (`queue_props`). Le
     # compteur, lui, reste global : savoir combien de lignes attendent est
     # l'information la plus utile de cet écran, et elle ne coûte qu'un COUNT.
+    #
+    # La file se FILTRE (epic #288, phase 4) : recherche, compte ou famille
+    # de comptes, période, sens, montant. L'arrêté du mois y renvoie filtré
+    # sur Stripe quand une recette attend sa correspondance (epic #250).
+    #
+    # Après un geste, la page ne redemande que `touched` et ses compteurs
+    # (`Finance::UnallocatedQueue`) : la liste, elle, n'est pas recalculée.
     def unallocated
-      @pending_total = CashEntry.pending.count
-
-      # La file se FILTRE (epic #288, phase 4) : recherche, compte ou famille
-      # de comptes, période, sens, montant. L'arrêté du mois y renvoie filtré
-      # sur Stripe quand une recette attend sa correspondance (epic #250).
-      # Sans filtre, on retombe sur la file entière. Le calcul des pistes reste
-      # borné à la page affichée : filtrer ne le fait jamais porter sur tout.
-      @filter = Finance::QueueFilter.new(queue_filter_params)
-      @accounts = CashAccount.ordered
-      scope = @filter.scope
-      @filtered_total = scope.count
-
-      @entries = page_de_la_file(scope)
-      charger_pistes(@entries)
+      filter = queue_filter
+      render inertia: {
+        guide: -> { guide_props },
+        counts: -> { { pending: CashEntry.pending.count, filtered: filter.scope.count } },
+        filter: -> { filter_props(filter) },
+        page: -> { page_props(page_de_la_file(filter.scope), finance_unallocated_cash_entries_path, filter) },
+        # `key` change à chaque lecture de la liste : la page oublie alors les
+        # lignes déjà traitées sous nos yeux.
+        list: -> { queue_props(page_de_la_file(filter.scope)).list.merge(key: SecureRandom.hex(4)) },
+        touched: -> { touched_props },
+        urls: -> { queue_urls(filter) }
+      }
     end
 
     # « Proposer pour toutes les lignes affichées » (Michael, 2026-11-26).
@@ -86,12 +67,12 @@ module Finance
     # Rien n'est affecté : on n'écrit que des propositions, qui se revoient
     # ensuite dans `propositions`.
     def propose
-      @filter = Finance::QueueFilter.new(queue_filter_params)
+      filter = queue_filter
       jev = Jev::Client.new
-      Finance::SuggestAllocations.new(cash_entries: page_de_la_file(@filter.scope), whodunnit: current_user&.email,
+      Finance::SuggestAllocations.new(cash_entries: page_de_la_file(filter.scope), whodunnit: current_user&.email,
                                       jev: jev).run!
 
-      redirect_to finance_unallocated_propositions_path(revue_params),
+      redirect_to finance_unallocated_propositions_path(revue_params(filter)),
                   alert: (jev.configured? ? nil : "Jev n'est pas configuré : seules les règles ont pu proposer.")
     end
 
@@ -100,90 +81,55 @@ module Finance
     # à accepter d'un coup, case par case. Cet écran ne demande RIEN à Jev :
     # il lit ce que `propose` a posé.
     def propositions
-      @filter = Finance::QueueFilter.new(queue_filter_params)
-      @pending_total = CashEntry.pending.count
-      @entries = page_de_la_file(@filter.scope)
-      charger_pistes(@entries)
-      @revue = Finance::ProposalReview.new(@entries, pistes: pistes_par_ligne(@entries))
-      @revue_params = revue_params
+      filter = queue_filter
+      render inertia: {
+        guide: -> { guide_props },
+        filters: -> { filter.chips.pluck(:label) },
+        page: -> { page_props(page_de_la_file(filter.scope), finance_unallocated_propositions_path, filter) },
+        review: -> { queue_props(page_de_la_file(filter.scope)).review.merge(key: SecureRandom.hex(4)) },
+        # La proposition qu'on vient d'accepter ou de refuser seule.
+        decided: flash[:decided_suggestion],
+        # Ce qui ramène à la même revue après un lot : ses filtres et sa page.
+        scope: -> { query_pairs(revue_params(filter)) },
+        urls: -> { { queue: finance_unallocated_cash_entries_path(revue_params(filter)), propose: finance_unallocated_propositions_path(revue_params(filter)),
+                     bulk: bulk_finance_allocation_suggestions_path } }
+      }
     end
 
-    # Le cadre de la proposition d'une ligne de la file « À affecter ». Jev
-    # répond en environ 300 ms : demandé ligne par ligne, à la volée, il ne
-    # retient jamais l'écran, et une page de 50 lignes se complète en quelques
-    # secondes. La ligne n'est demandée qu'une fois (`jev_checked_at`).
+    # La proposition de Jev pour une ligne de la file. Il répond en environ
+    # 300 ms : demandé ligne par ligne, à l'ouverture, il ne retient jamais
+    # l'écran. La ligne n'est demandée qu'une fois (`jev_checked_at`).
     def suggestion
       Finance::SuggestAllocations.new(cash_entries: [@entry], whodunnit: current_user&.email,
                                       jev: Jev::Client.new).run!
-      charger_artisans
-      render partial: "suggestion", locals: { entry: @entry, suggestion: @entry.allocation_suggestions.pending.ordered.first }
+      suggestion = @entry.allocation_suggestions.pending.ordered.first
+      render json: camelized(suggestion: suggestion && Bookkeeping::QueueProps.suggestion(suggestion, view: helpers))
     end
 
     # Le choix d'un séjour à la main, chargé à l'ouverture d'une ligne de la
     # file « À affecter » (Michael, 2026-10-19) : la liste des séjours pèse,
     # elle ne se calcule que pour la ligne qu'on ouvre.
-    def stays
-      charger_sejours
-      render partial: "stay_frame", locals: { entry: @entry, stay_choices: @stay_choices,
-                                              proposed_stay_id: @proposed_stay_id }
-    end
+    def stays = render(json: camelized(stays: Bookkeeping::CashEntrySheetProps.stays(@entry, view: helpers)))
 
     def show
-      breadcrumb @entry.label, finance_cash_entry_path(@entry), match: :exact
-
-      @allocations = @entry.cash_allocations.includes(:general_account, :team, :legal_entity, :document).ordered
-      @allocation = CashAllocation.new(amount_cents: @entry.remaining_cents)
-      @general_accounts = GeneralAccount.actives.ordered
-      @teams = Team.ordered
-      @entities = LegalEntity.actives.ordered
-      @events = recent_events
-      charger_artisans
-      charger_sejours
-      charger_factures_vente
+      render inertia: { guide: guide_props, **Bookkeeping::CashEntrySheetProps.new(@entry, view: helpers).to_h,
+                        thread: Comments::ThreadProps.new(commentable: @entry, current_user: current_user, view: helpers).to_h }
     end
 
-    # Le détail d'une ligne, ouvert en modale depuis la file « À affecter »
-    # (epic #288, phase 5). Quand les quatre colonnes ne suffisent pas, c'est
-    # ici qu'on lit la date de valeur, le code opération, l'IBAN et la
-    # référence du relevé — sans quitter sa page de la file. La modale montre,
-    # elle ne classe pas : on affecte dans la file. La page pleine (`show`)
-    # reste l'URL qu'on partage.
-    def detail
-      @allocations = @entry.cash_allocations.includes(:general_account, :team, :legal_entity).ordered
-      # Même raison que `Finance::AccountsController#poste` : le layout de
-      # l'application porte déjà un cadre « modal » vide, que Turbo prendrait.
-      render layout: "modal"
-    end
-
-    def new
-      @entry = CashEntry.new(entry_date: Date.current)
-      @accounts = CashAccount.actives.ordered
-    end
+    def new = render(inertia: form_props(CashEntry.new(entry_date: Date.current)))
+    def edit = render(inertia: form_props(@entry))
 
     def create
-      @entry = CashEntry.new(entry_params)
+      entry = CashEntry.new(entry_params)
+      return redirect_to(finance_cash_entry_path(entry), notice: "Ligne de trésorerie créée.") if entry.save
 
-      if @entry.save
-        redirect_to finance_cash_entry_path(@entry), notice: "Ligne de trésorerie créée."
-      else
-        @accounts = CashAccount.actives.ordered
-        flash.now[:alert] = @entry.errors.full_messages.to_sentence
-        render :new, status: :unprocessable_entity
-      end
-    end
-
-    def edit
-      @accounts = CashAccount.actives.ordered
+      redirect_to new_finance_cash_entry_path, inertia: { errors: form_errors(entry) }
     end
 
     def update
-      if @entry.update(entry_params)
-        redirect_to finance_cash_entry_path(@entry), notice: "Ligne mise à jour."
-      else
-        @accounts = CashAccount.actives.ordered
-        flash.now[:alert] = @entry.errors.full_messages.to_sentence
-        render :edit, status: :unprocessable_entity
-      end
+      return redirect_to(finance_cash_entry_path(@entry), notice: "Ligne mise à jour.") if @entry.update(entry_params)
+
+      redirect_to edit_finance_cash_entry_path(@entry), inertia: { errors: form_errors(@entry) }
     end
 
     # Le virement qui solde le compte d'un membre (epic #246, phase 2). Un geste,
@@ -459,29 +405,12 @@ module Finance
 
     def get_entry = @entry = CashEntry.find(params[:id])
 
-    # Le choix d'un séjour à la main (Michael, 2026-10-19), sur une ligne
-    # entrante qui porte encore quelque chose : « Ventiler ce séjour » répartit
-    # le montant choisi, ce qui reste par défaut (Michael, 2026-10-30 : le bar
-    # peut être affecté avant ou après la nuitée).
-    # Les factures de vente qui attendent encore quelque chose, pour les
-    # rapprocher à la main depuis la fiche : une ligne entrante encaisse une
-    # facture, une ligne sortante rembourse une note de crédit.
-    def charger_factures_vente
-      return if @entry.posted? || @entry.status == "excluded" || @entry.remaining_cents.zero?
-
-      scope = SalesInvoice.issued.includes(:third_party, :customer, :legal_entity).ordered
-      scope = @entry.amount_cents.positive? ? scope.invoices : scope.credit_notes.where(credited_invoice_id: nil, posting_mode: "on_issue")
-      @sales_invoice_choices = scope.limit(300).to_a
-      @proposed_sales_invoice_id = Finance::MatchSalesInvoices.new(invoices: @sales_invoice_choices).for_entry(@entry).first&.invoice&.id
+    def form_props(entry)
+      { guide: guide_props, **Bookkeeping::CashEntryFormProps.new(entry, view: helpers).to_h }
     end
 
-    def charger_sejours
-      return unless @entry.incoming? && @entry.status == "pending" && @entry.remaining_cents.positive?
-
-      choix = Finance::StayChoices.new(cash_entry: @entry)
-      @stay_choices = choix.choices
-      @proposed_stay_id = choix.proposed_stay_id
-    end
+    # Les réponses JSON portent les mêmes clés qu'une page Inertia.
+    def camelized(props) = InertiaRails.configuration.prop_transformer(props: props)
 
     def entry_params
       permitted = params.require(:cash_entry).permit(:cash_account_id, :entry_date, :value_date, :label,
@@ -495,21 +424,54 @@ module Finance
     # La page de la file telle qu'elle s'affiche : la revue des propositions
     # porte sur EXACTEMENT les lignes que l'on avait sous les yeux.
     def page_de_la_file(scope)
-      scope.includes(:cash_account, allocation_suggestions: [:general_account, :allocation_rule, :team],
-                     cash_allocations: [:general_account, :team, :legal_entity])
-           .paginate(page: params[:page], per_page: PAR_PAGE)
+      scope.includes(*LIGNE_DE_FILE).paginate(page: params[:page], per_page: PAR_PAGE)
     end
 
-    def revue_params = @filter.to_params.merge(page: params[:page].presence).compact
+    LIGNE_DE_FILE = [:cash_account, { allocation_suggestions: [:general_account, :allocation_rule, :team],
+                                      cash_allocations: [:general_account, :team, :legal_entity] }].freeze
+    private_constant :LIGNE_DE_FILE
+
+    # La ligne qu'un geste vient de toucher : partie de la file (`line` nil), ou
+    # encore incomplète, à redessiner avec l'éventuel refus.
+    def touched_props
+      geste = flash[:queue_entry] or return
+      entry = CashEntry.includes(*LIGNE_DE_FILE).find_by(id: geste["id"])
+      en_attente = entry&.status == "pending"
+      { id: geste["id"], error: geste["error"], line: (queue_props([entry]).line(entry) if en_attente) }
+    end
+
+    def queue_filter = Finance::QueueFilter.new(queue_filter_params)
+    def revue_params(filter) = filter.to_params.merge(page: params[:page].presence).compact
+
+    # Des paires, pas un hash : les clés sont des noms de paramètres, que la
+    # conversion en camelCase des props déformerait.
+    def query_pairs(query) = query.map { |name, value| { name: name.to_s, value: value.to_s } }
+
+    # Le filtre se VOIT, et chaque pastille se retire seule : arriver ici depuis
+    # l'arrêté du mois sur une file réduite à Stripe, sans rien qui le dise,
+    # c'est croire que la file est vide.
+    def filter_props(filter)
+      values = filter.to_params
+      { q: values[:q].to_s, cash_account_id: values[:cash_account_id].to_s, sens: values[:sens].to_s, from: values[:from].to_s,
+        to: values[:to].to_s, min: values[:min].to_s, max: values[:max].to_s,
+        accounts: select_options(CashAccount.ordered, label: :name),
+        directions: Finance::QueueFilter::SENS.map { |value, label| { value: value, label: label } },
+        chips: filter.chips.map { |chip| { label: chip[:label], remove_href: finance_unallocated_cash_entries_path(filter.to_params(except: chip[:key])) } } }
+    end
+
+    def page_props(entries, path, filter)
+      query = filter.to_params.to_query
+      { number: entries.current_page, count: entries.total_pages, total: entries.total_entries, per_page: PAR_PAGE,
+        base_url: "#{path}?#{"#{query}&" if query.present?}page=" }
+    end
+
+    def queue_urls(filter)
+      { queue: finance_unallocated_cash_entries_path, rules: finance_allocation_rules_path, journal: finance_cash_entries_path,
+        propose: finance_unallocated_propositions_path(revue_params(filter)) }
+    end
 
     def queue_filter_params
       params.slice(*Finance::QueueFilter::KEYS).permit(*Finance::QueueFilter::KEYS)
-    end
-
-    def parsed_date(raw)
-      raw.present? ? Date.parse(raw) : nil
-    rescue Date::Error
-      nil
     end
   end
 end

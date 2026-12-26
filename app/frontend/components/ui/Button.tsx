@@ -1,4 +1,4 @@
-import type { Method, RequestPayload } from '@inertiajs/core'
+import type { Method, RequestPayload, VisitOptions } from '@inertiajs/core'
 import { router } from '@inertiajs/react'
 import { useState, type AnchorHTMLAttributes, type ComponentPropsWithRef, type MouseEvent, type ReactElement, type ReactNode } from 'react'
 
@@ -119,6 +119,7 @@ export function ActionButton({
   iconOnly = false,
   children,
   onDone,
+  visit = {},
 }: {
   href: string
   method?: Method
@@ -128,6 +129,8 @@ export function ActionButton({
   small?: boolean
   children: ReactNode
   onDone?: () => void
+  // Une visite particulière (`only` : ne redemander que ce qui bouge).
+  visit?: Omit<VisitOptions, 'method' | 'data'>
 } & ({ icon: IconName; iconOnly: true; children: string } | { icon?: IconName; iconOnly?: false })) {
   const [asking, setAsking] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -139,9 +142,11 @@ export function ActionButton({
       method,
       data,
       ...keep,
-      onSuccess: () => {
+      ...visit,
+      onSuccess: (page) => {
         setAsking(false)
         onDone?.()
+        return visit.onSuccess?.(page)
       },
       onError: () => setAsking(false),
       onFinish: () => setBusy(false),

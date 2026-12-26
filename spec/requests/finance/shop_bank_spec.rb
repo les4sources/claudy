@@ -1,10 +1,12 @@
 require "rails_helper"
 require Rails.root.join("spec/support/finance_builders")
+require Rails.root.join("spec/support/queue_helpers")
 
 # Epic #359, phase 4 — un virement à mot-clé se range tout seul (proposition),
 # et l'humain qui l'affecte au compte artisanat dit à quel artisan il revient.
 RSpec.describe "Carnets de l'épicerie — banque (epic #359, phase 4)", type: :request do
   include FinanceBuilders
+  include QueueHelpers
 
   let(:user) { User.create!(email: "compta-carnets@les4sources.be", password: "password123") }
   let(:entity) { build_legal_entity(name: "Fondation Les 4 Sources") }
@@ -29,10 +31,9 @@ RSpec.describe "Carnets de l'épicerie — banque (epic #359, phase 4)", type: :
     it "propose l'artisanat et demande l'artisan, pré-rempli par le mot-clé" do
       get finance_unallocated_cash_entries_path
 
-      expect(response.body).to include("Règle « Artisanat — Émilie (ARTISANAT EMILIE) »")
-      select = html.at_css("select#consignor_allocation_suggestion_#{entry.allocation_suggestions.first.id}")
-      expect(select).to be_present
-      expect(select.at_css("option[selected]")["value"]).to eq(emilie.id.to_s)
+      suggestion = ligne_de_file(entry)["suggestion"]
+      expect(suggestion["rationale"]).to include("Règle « Artisanat — Émilie (ARTISANAT EMILIE) »")
+      expect(suggestion["consignorId"]).to eq(emilie.id.to_s)
     end
 
     it "accepter la suggestion rattache l'artisan choisi" do
@@ -76,14 +77,12 @@ RSpec.describe "Carnets de l'épicerie — banque (epic #359, phase 4)", type: :
       expect(entry.reload.consignor).to be_nil
     end
 
-    it "la fiche de la ligne propose le champ artisan, masqué tant que le compte n'est pas l'artisanat" do
+    it "la fiche de la ligne propose l'artisan, demandé quand le compte est l'artisanat" do
       get finance_cash_entry_path(entry)
 
-      form = html.at_css("form[data-controller='consignor-allocation']")
-      expect(form["data-consignor-allocation-craft-account-id-value"]).to eq(artisanat.id.to_s)
-      field = form.at_css("[data-consignor-allocation-target='field']")
-      expect(field["class"]).to include("hidden")
-      expect(field.at_css("option[selected]")["value"]).to eq(emilie.id.to_s)
+      form = inertia.props[:form]
+      expect(form["choices"]["craftAccountId"]).to eq(artisanat.id.to_s)
+      expect(form["line"]).to include("craft" => true, "consignorId" => emilie.id.to_s)
     end
   end
 

@@ -1,11 +1,13 @@
 require "rails_helper"
 require Rails.root.join("spec/support/finance_builders")
+require Rails.root.join("spec/support/queue_helpers")
 
 # Sentry CLAUDY-8C (2026-12-25) : affecter depuis la file une ligne d'une année
 # sans exercice (la SRL en 2025) répondait en 500. L'écran dit maintenant quel
 # exercice manque.
 RSpec.describe "À affecter > aucun exercice ne couvre la ligne", type: :request do
   include FinanceBuilders
+  include QueueHelpers
 
   let(:user) { User.create!(email: "compta-exercice@les4sources.be", password: "password123") }
   let!(:entity) { build_legal_entity }
@@ -13,10 +15,7 @@ RSpec.describe "À affecter > aucun exercice ne couvre la ligne", type: :request
   let!(:banque) { build_cash_account(entity, build_general_account(code: "550000", name: "Banque")) }
   let!(:frais) { build_general_account(code: "618000", name: "Frais bancaires", klass: 6, nature: "expense") }
   let!(:entry) { build_cash_entry(banque, amount_cents: -150, entry_date: Date.new(2025, 12, 2), label: "Frais carte") }
-  let(:depuis_la_file) do
-    { "Accept" => "text/vnd.turbo-stream.html",
-      "Referer" => "http://www.example.com#{finance_unallocated_cash_entries_path}" }
-  end
+  let(:depuis_la_file) { venant_de(finance_unallocated_cash_entries_path) }
 
   before { sign_in user }
 
@@ -26,8 +25,9 @@ RSpec.describe "À affecter > aucun exercice ne couvre la ligne", type: :request
 
     patch finance_allocation_suggestion_path(suggestion, decision: "accept"), headers: depuis_la_file
 
-    expect(response).to have_http_status(:ok)
-    expect(response.body).to include(%(target="file-ligne-#{entry.id}"), "Affectation enregistrée, mais", "Aucun exercice ouvert")
+    touchee = ligne_touchee
+    expect(touchee["line"]["id"]).to eq(entry.id)
+    expect(touchee["error"]).to include("Affectation enregistrée, mais", "Aucun exercice ouvert")
     expect(suggestion.reload.status).to eq("accepted")
     expect(entry.reload).to be_fully_allocated
     expect(entry).not_to be_posted
@@ -44,8 +44,7 @@ RSpec.describe "À affecter > aucun exercice ne couvre la ligne", type: :request
     expect { post pay_invoice_finance_cash_entry_path(entry, purchase_invoice_id: facture.id), headers: depuis_la_file }
       .not_to change(CashAllocation, :count)
 
-    expect(response).to have_http_status(:ok)
-    expect(response.body).to include("Aucun exercice ouvert")
+    expect(ligne_touchee["error"]).to include("Aucun exercice ouvert")
     expect(facture.reload).to be_to_pay
   end
 end

@@ -77,16 +77,14 @@ module Finance
       Consignor.find_by(id: params[:consignor_id].presence)
     end
 
-    # Depuis la file, la ligne répond en place ; d'ailleurs (fiche d'une
-    # ligne), retour à la page d'où l'on vient, comme avant.
+    # Depuis la file ou la revue, on y reste : la page ne redemande que ce qui
+    # a bougé. D'ailleurs (fiche d'une ligne), retour à la page d'où l'on vient.
     def apres_decision(suggestion, notice: nil, alert: nil)
       if depuis_la_revue?
-        flash.now[:notice] = notice if notice
-        flash.now[:alert] = alert if alert
-        render turbo_stream: [turbo_stream.replace("messages", partial: "layouts/components/messages"),
-                              turbo_stream.remove("proposition-#{suggestion.id}")]
+        flash[:decided_suggestion] = suggestion.id
+        redirect_to retour_a_la_page, notice: notice, alert: alert
       elsif depuis_la_file?
-        repondre_dans_la_file(suggestion.cash_entry, notice: notice, alert: alert)
+        apres_affectation(suggestion.cash_entry, nil, notice: notice, alert: alert)
       else
         redirect_back fallback_location: finance_unallocated_cash_entries_path, notice: notice, alert: alert
       end

@@ -5,6 +5,8 @@ import { sendVisit } from '../../utils/visits'
 import { Thread, type Comment, type EditorUrls } from '../ui'
 
 export type ThreadProps = {
+  // L’ancre du fil : une liste y mène depuis son compteur de commentaires.
+  domId: string
   comments: (Comment & { url: string })[]
   createUrl: string
   commentableType: string
@@ -15,18 +17,20 @@ export type ThreadProps = {
 export function CommentThread({ thread, title, placeholder }: { thread: ThreadProps; title?: string; placeholder?: string }) {
   const urlOf = (comment: Comment) => thread.comments.find(({ id }) => id === comment.id)!.url
   return (
-    <Thread
-      title={title}
-      placeholder={placeholder}
-      comments={thread.comments}
-      editor={thread.editor}
-      onSend={(body) =>
-        sendVisit('post', thread.createUrl, {
-          comment: { commentable_type: thread.commentableType, commentable_id: thread.commentableId, body },
-        })
-      }
-      onEdit={(comment, body) => sendVisit('patch', urlOf(comment), { comment: { body } })}
-      onDelete={(comment) => sendVisit('delete', urlOf(comment))}
-    />
+    <div id={thread.domId}>
+      <Thread
+        title={title}
+        placeholder={placeholder}
+        comments={thread.comments}
+        editor={thread.editor}
+        onSend={(body) =>
+          sendVisit('post', thread.createUrl, {
+            comment: { commentable_type: thread.commentableType, commentable_id: thread.commentableId, body },
+          })
+        }
+        onEdit={(comment, body) => sendVisit('patch', urlOf(comment), { comment: { body } })}
+        onDelete={(comment) => sendVisit('delete', urlOf(comment))}
+      />
+    </div>
   )
 }

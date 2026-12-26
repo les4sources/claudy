@@ -25,18 +25,18 @@ RSpec.describe "Comptabilité — modifier la ventilation d'une ligne", type: :r
   it "propose le geste sur la fiche de la ligne" do
     get finance_cash_entry_path(entry)
 
-    expect(response.body).to include("Modifier la ventilation", edit_finance_cash_entry_reallocation_path(entry))
+    expect(inertia.props[:entry]["reallocatable"]).to be(true)
+    expect(inertia.props[:urls]["reallocate"]).to eq(edit_finance_cash_entry_reallocation_path(entry))
   end
 
   it "montre les parts de la ligne, prêtes à corriger, avec l'aide de l'écran" do
     get edit_finance_cash_entry_reallocation_path(entry)
 
-    expect(response).to have_http_status(:ok)
-    html = Nokogiri::HTML(response.body)
-    expect(html.at_css("input[name='parts[#{part_existante.id}][id]']")["value"]).to eq(part_existante.id.to_s)
-    expect(html.at_css("input[name='parts[#{part_existante.id}][amount]']")["value"]).to eq("300,00")
-    expect(html.at_css("[data-page-guide]").text).to include("Corriger la ventilation")
-    expect(CGI.unescapeHTML(response.body)).to include("son écriture sera contre-passée")
+    expect_inertia.to render_component("finance/cash_reallocations/edit")
+    expect(inertia.props[:parts].sole).to include("id" => part_existante.id, "accountId" => hebergement.id.to_s, "amountCents" => 30_000)
+    expect(inertia.props[:guide]["purpose"]).to include("Corriger la ventilation")
+    # Comptabilisée : l'écran prévient que son écriture sera contre-passée.
+    expect(inertia.props[:entry]["reference"]).to eq(entry.reload.journal_entry.reference)
   end
 
   it "enregistre la nouvelle ventilation et recomptabilise la ligne" do
@@ -55,7 +55,7 @@ RSpec.describe "Comptabilité — modifier la ventilation d'une ligne", type: :r
       .to contain_exactly([hebergement, nil, 20_000], [bar, cuisine, 10_000])
   end
 
-  it "réaffiche la saisie refusée avec sa raison, sans rien toucher" do
+  it "dit pourquoi la saisie est refusée, sans rien toucher" do
     patch finance_cash_entry_reallocation_path(entry), params: {
       parts: {
         part_existante.id.to_s => { id: part_existante.id, general_account_id: hebergement.id,
@@ -64,11 +64,9 @@ RSpec.describe "Comptabilité — modifier la ventilation d'une ligne", type: :r
       }
     }
 
-    expect(response).to have_http_status(:unprocessable_content)
-    expect(CGI.unescapeHTML(response.body)).to include("Les 2 parts font 350 €, la ligne fait 300 €. Rien n'a été modifié.")
-    html = Nokogiri::HTML(response.body)
-    expect(html.at_css("input[name='parts[#{part_existante.id}][amount]']")["value"]).to eq("250,00")
-    expect(html.css("[data-allocation-parts-target='list'] input[value='100,00']")).to be_present
+    expect(response).to redirect_to(edit_finance_cash_entry_reallocation_path(entry))
+    follow_redirect!
+    expect(inertia.props[:errors]["base"]).to include("Les 2 parts font 350 €, la ligne fait 300 €. Rien n'a été modifié.")
     expect(entry.reload).to be_posted
     expect(part_existante.reload.amount_cents).to eq(30_000)
   end

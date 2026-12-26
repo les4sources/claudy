@@ -1,11 +1,13 @@
 require "rails_helper"
 require Rails.root.join("spec/support/finance_builders")
+require Rails.root.join("spec/support/queue_helpers")
 
-# Epic #288, phase 5 — le détail d'une ligne s'ouvre en modale depuis la file
-# « À affecter », sans la quitter. La page pleine reste l'URL qu'on partage.
-RSpec.describe "Comptabilité — détail d'une ligne en modale", type: :request do
+# Epic #288, phase 5 — le détail d'une ligne s'ouvre en fenêtre depuis la file
+# « À affecter », sans la quitter : la file porte déjà tout ce qu'elle montre. La page pleine reste l'URL qu'on partage.
+RSpec.describe "Comptabilité — détail d'une ligne en fenêtre", type: :request do
   include Devise::Test::IntegrationHelpers
   include FinanceBuilders
+  include QueueHelpers
 
   let(:user) { User.create!(email: "compta@les4sources.be", password: "password123") }
   let(:entity) { build_legal_entity }
@@ -23,62 +25,37 @@ RSpec.describe "Comptabilité — détail d'une ligne en modale", type: :request
 
   before { sign_in user }
 
-  def get_detail(e = entry)
-    get detail_finance_cash_entry_path(e), headers: { "Turbo-Frame" => "modal" }
+  def detail
+    get finance_unallocated_cash_entries_path
+    ligne_de_file(entry)["detail"]
   end
 
   it "montre les champs que la file tait : date de valeur, code opération, IBAN, relevé" do
-    get_detail
-
-    expect(response).to have_http_status(:ok)
-    expect(response.body).to include(%(<turbo-frame id="modal">))
-    expect(response.body).to include("16/06/2026")
-    expect(response.body).to include("00150000")
-    expect(response.body).to include("BE68539007547034")
-    expect(response.body).to include("2026/117")
-    expect(response.body).to include("Banque Triodos")
-    expect(response.body).to include("Hélène Dupont")
-    expect(response.body).to include("solde à l&#39;arrivée")
+    expect(detail).to include("valueDate" => "16 juin 2026", "transactionCode" => "00150000", "iban" => "BE68539007547034",
+                              "statementRef" => "2026/117", "account" => "Banque Triodos", "counterparty" => "Hélène Dupont")
+    expect(detail["communication"]).to include("solde à l'arrivée")
   end
 
   it "liste les affectations posées et le reste, sur une ligne à moitié affectée" do
     allocate(entry, account: revenue, amount_cents: 12_000, entity: entity, team: team)
 
-    get_detail
-
-    expect(response.body).to include("700000")
-    expect(response.body).to include("Pôle Accueil")
-    expect(response.body).to include(entity.name)
-    expect(response.body).to include("120,00 €")
-    expect(response.body).to match(/Reste à affecter :.*180,00 €/m)
-  end
-
-  it "ne propose aucun geste : elle montre, elle ne classe pas" do
-    get_detail
-
-    expect(response.body).not_to include("<form")
-    expect(response.body).not_to include("Retirer")
+    expect(detail["allocations"].sole).to include("account" => "700000 Hébergement", "team" => "Pôle Accueil",
+                                                  "entity" => entity.name, "amountCents" => 12_000)
+    expect(ligne_de_file(entry)["remainingCents"]).to eq(18_000)
   end
 
   it "porte un lien vers la page pleine de la ligne" do
-    get_detail
-
-    expect(response.body).to include(%(href="#{finance_cash_entry_path(entry)}"))
-    expect(response.body).to include("Ouvrir la page de la ligne")
-  end
-
-  it "laisse la page pleine répondre comme avant" do
-    get finance_cash_entry_path(entry)
-
-    expect(response).to have_http_status(:ok)
-    expect(response.body).to include("Affecter le reste")
-    expect(response.body).to include("Exclure cette ligne")
-  end
-
-  it "ouvre le détail depuis la file, dans le cadre de la modale" do
     get finance_unallocated_cash_entries_path
 
-    expect(response.body).to include(%(href="#{detail_finance_cash_entry_path(entry)}"))
-    expect(response.body).to include(%(data-turbo-frame="modal"))
+    expect(ligne_de_file(entry)["url"]).to eq(finance_cash_entry_path(entry))
+  end
+
+  it "ouvre la page pleine avec de quoi affecter le reste ou exclure la ligne" do
+    get finance_cash_entry_path(entry)
+
+    expect_inertia.to render_component("finance/cash_entries/show")
+    expect(inertia.props[:entry]).to include("open" => true, "remainingCents" => 30_000)
+    expect(inertia.props[:form]).to be_present
+    expect(inertia.props[:urls]["exclude"]).to eq(exclude_finance_cash_entry_path(entry))
   end
 end

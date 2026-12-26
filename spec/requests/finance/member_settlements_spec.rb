@@ -1,10 +1,12 @@
 require "rails_helper"
 require Rails.root.join("spec/support/finance_builders")
+require Rails.root.join("spec/support/queue_helpers")
 
 # Issue #349 — encaisser le règlement d'un habitant depuis « À affecter ».
 RSpec.describe "Finances — rapprocher un virement entrant", type: :request do
   include Devise::Test::IntegrationHelpers
   include FinanceBuilders
+  include QueueHelpers
 
   let(:user) { User.create!(email: "compta@les4sources.be", password: "password123") }
   let!(:entity) { build_legal_entity(name: "Fondation Les 4 Sources") }
@@ -34,12 +36,12 @@ RSpec.describe "Finances — rapprocher un virement entrant", type: :request do
 
       get finance_unallocated_cash_entries_path
 
-      expect(response).to have_http_status(:ok)
-      expect(response.body).to include("Règlement de #{compte.name}")
-      expect(response.body).to include("Enregistrer le règlement")
-      expect(response.body).to include("95 % de confiance")
+      piste = ligne_de_file(entry)["leads"].sole
+      expect(piste["title"]).to eq("Règlement de #{compte.name}")
+      expect(piste["action"]["label"]).to eq("Enregistrer le règlement")
+      expect(piste["reason"]).to include("95 % de confiance")
       # Le poste se choisit avant d'enregistrer, et il est présélectionné.
-      expect(response.body).to include("Poste réglé")
+      expect(piste["settle"]["flow"]).to eq("charges")
     end
 
     # Tout le virement par défaut, modifiable pour couper un virement en deux
@@ -49,8 +51,7 @@ RSpec.describe "Finances — rapprocher un virement entrant", type: :request do
 
       get finance_unallocated_cash_entries_path
 
-      expect(response.body).to include("Montant imputé")
-      expect(response.body).to include('value="75.00"')
+      expect(ligne_de_file(entry)["leads"].sole["settle"]["amountCents"]).to eq(7_500)
     end
 
     it "ne propose rien quand plus personne ne doit rien, sauf un compte désigné par son code" do
@@ -59,13 +60,14 @@ RSpec.describe "Finances — rapprocher un virement entrant", type: :request do
 
       get finance_unallocated_cash_entries_path
 
-      expect(response.body).not_to include("Enregistrer le règlement")
+      expect(ligne_de_file(entry)["leads"]).to be_empty
 
       entry.update!(communication: "#{compte.code} frais du mois à venir")
       get finance_unallocated_cash_entries_path
 
-      expect(response.body).to include("Enregistrer le règlement")
-      expect(response.body).to include("rien de dû, versé d&#39;avance")
+      piste = ligne_de_file(entry)["leads"].sole
+      expect(piste["action"]["label"]).to eq("Enregistrer le règlement")
+      expect(piste["text"]).to eq("rien de dû, versé d’avance")
     end
   end
 
@@ -127,9 +129,10 @@ RSpec.describe "Finances — rapprocher un virement entrant", type: :request do
     it "propose de relier la ligne, plus d'encaisser" do
       get finance_unallocated_cash_entries_path
 
-      expect(response.body).to include("Relier la ligne à ce règlement")
-      expect(response.body).to include("déjà encodés (Charges)")
-      expect(response.body).not_to include("Enregistrer le règlement")
+      piste = ligne_de_file(entry)["leads"].sole
+      expect(piste["action"]["label"]).to eq("Relier la ligne à ce règlement")
+      expect(piste["text"]).to include("déjà encodés (Charges)")
+      expect(piste["settle"]).to be_nil
     end
 
     it "relie la ligne et la sort de la file" do

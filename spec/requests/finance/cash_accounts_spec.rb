@@ -70,8 +70,7 @@ RSpec.describe "Comptabilité > Comptes de trésorerie", type: :request do
     it "nomme le compte en banque sans IBAN et mène à sa saisie" do
       get finance_coda_imports_path
 
-      expect(CGI.unescapeHTML(response.body)).to include("n'ont pas d'IBAN", "Fondation — Compte épargne")
-      expect(response.body).to include(edit_finance_cash_account_path(epargne))
+      expect(inertia.props[:accountsWithoutIban]).to eq([{ "id" => epargne.id, "name" => "Fondation — Compte épargne", "url" => edit_finance_cash_account_path(epargne) }])
     end
 
     # Une caisse ou un compte Stripe n'a pas d'IBAN, et c'est normal.
@@ -81,7 +80,7 @@ RSpec.describe "Comptabilité > Comptes de trésorerie", type: :request do
 
       get finance_coda_imports_path
 
-      expect(CGI.unescapeHTML(response.body)).not_to include("n'ont pas d'IBAN")
+      expect(inertia.props[:accountsWithoutIban]).to be_empty
     end
   end
 end
