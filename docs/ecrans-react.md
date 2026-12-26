@@ -230,3 +230,15 @@ si la page la demande (`<Link except={['weeks']}>`). Inertia évalue ce bloc DAN
 contrôleur (`instance_exec`) : depuis un présentateur, les méthodes appelées sans
 objet n'existent plus. Donner une méthode à la place, `weeks: method(:weeks).to_proc`
 (exemple : `Agenda::PageProps#lazy`).
+
+## La fiche séjour, en page et en panneau
+
+Une seule fiche (`components/stays/StaySheet`) sert `/stays/:id` et le panneau
+latéral, ouvert depuis n'importe quel écran, React ou Slim, par le contrôleur
+Stimulus `stay-details` (`components/stays/mount.tsx`, chargé à la demande).
+
+- `Stays::SheetProps` calcule toute la fiche ; `GET /stays/:id.json` la donne au panneau.
+- Un geste est un `fetch` JSON (`components/stays/sheet.ts`). Le contrôleur inclut
+  `StaySheetResponse` et répond `respond_with_sheet(stay, notice:, alert:)` : la fiche
+  entière à jour, 422 en cas de refus. Pas de Turbo Stream, pas de rechargement.
+- En spec : `spec/support/stay_sheet_helpers.rb` (`sheet_of(stay)`, `sheet_notice`…).

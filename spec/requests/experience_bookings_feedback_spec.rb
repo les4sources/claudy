@@ -1,17 +1,14 @@
 require "rails_helper"
+require Rails.root.join("spec/support/stay_sheet_helpers")
 
 # Bug du 2026-09-08 : « je clique sur OK sur l'activité d'un séjour, dans la
 # modale séjour, et il ne se passe rien ».
 #
-# Le formulaire vit dans le turbo-frame des activités et le contrôleur répond en
-# Turbo Stream. Un succès remplaçait la frame par un contenu identique (aucun
-# retour), et les échecs — validation, activité d'un autre porteur, créneau
-# introuvable — répondaient `head 422/404` SANS corps : Turbo n'affichait rien.
-# Toute réponse Turbo Stream porte désormais son message dans la frame.
+# Les échecs (validation, activité d'un autre porteur, créneau introuvable)
+# répondaient `head 422/404` sans corps. Tout geste fait depuis la fiche renvoie
+# désormais son message, et la fiche à jour à qui peut la lire.
 RSpec.describe "ExperienceBookings — retour visible dans la modale séjour", type: :request do
   include Devise::Test::IntegrationHelpers
-
-  TURBO = { "Accept" => "text/vnd.turbo-stream.html" }.freeze
 
   let(:customer) { Customer.create!(email: "retour@example.com", customer_type: "individual") }
   let(:stay)     { Stay.create!(customer: customer, arrival_date: Date.today + 20, departure_date: Date.today + 22) }
@@ -29,30 +26,25 @@ RSpec.describe "ExperienceBookings — retour visible dans la modale séjour", t
   # Compte accueil (sans `human`) = admin global.
   let(:admin) { User.create!(email: "staff@les4sources.be", password: "password123") }
 
-  let(:frame) { "stay_#{stay.id}_activities" }
 
   describe "PATCH (bouton OK)" do
     let!(:booking) { ExperienceBooking.create!(experience_availability: avail_a, stay: stay, participants: 2, status: "pending") }
 
-    it "confirme l'enregistrement dans la frame, même quand rien ne change à l'écran" do
+    it "confirme l'enregistrement dans la fiche, même quand rien ne change à l'écran" do
       sign_in admin
-      patch experience_booking_path(booking), params: { experience_booking: { participants: 2 } }, headers: TURBO
+      patch experience_booking_path(booking), params: { experience_booking: { participants: 2 } }, as: :json
 
       expect(response).to have_http_status(:ok)
-      expect(response.media_type).to eq("text/vnd.turbo-stream.html")
-      expect(response.body).to include(frame)
       expect(response.body).to include("Activité enregistrée : 2 participant(s)")
-      expect(response.body).to include('role="status"')
+      expect(sheet_alert).to be_nil
     end
 
-    it "affiche l'erreur de validation dans la frame au lieu d'un 422 muet" do
+    it "affiche l'erreur de validation dans la fiche au lieu d'un 422 muet" do
       sign_in admin
-      patch experience_booking_path(booking), params: { experience_booking: { participants: "" } }, headers: TURBO
+      patch experience_booking_path(booking), params: { experience_booking: { participants: "" } }, as: :json
 
       expect(response).to have_http_status(:unprocessable_entity)
-      expect(response.media_type).to eq("text/vnd.turbo-stream.html")
-      expect(response.body).to include(frame)
-      expect(response.body).to include('role="alert"')
+      expect(sheet_alert).to be_present
       expect(booking.reload.participants).to eq(2)
     end
 
@@ -70,7 +62,7 @@ RSpec.describe "ExperienceBookings — retour visible dans la modale séjour", t
                                human: porteur_a, restricted_to_experiences: true)
       target = ExperienceBooking.create!(experience_availability: avail_b, stay: stay, participants: 1, status: "pending")
       sign_in restreint
-      patch experience_booking_path(target), params: { experience_booking: { participants: 9 } }, headers: TURBO
+      patch experience_booking_path(target), params: { experience_booking: { participants: 9 } }, as: :json
 
       expect(response).to have_http_status(:not_found)
       expect(response.body).to be_blank
@@ -79,7 +71,7 @@ RSpec.describe "ExperienceBookings — retour visible dans la modale séjour", t
 
     it "reste un 404 nu pour un id inexistant" do
       sign_in admin
-      patch experience_booking_path(id: 999_999), params: { experience_booking: { participants: 3 } }, headers: TURBO
+      patch experience_booking_path(id: 999_999), params: { experience_booking: { participants: 3 } }, as: :json
 
       expect(response).to have_http_status(:not_found)
       expect(response.body).to be_blank
@@ -97,42 +89,40 @@ RSpec.describe "ExperienceBookings — retour visible dans la modale séjour", t
   describe "POST (Ajouter l'activité)" do
     before { sign_in admin }
 
-    it "confirme l'ajout dans la frame" do
+    it "confirme l'ajout dans la fiche" do
       post stay_experience_bookings_path(stay),
            params: { experience_booking: { experience_availability_id: avail_a.id, participants: 2, status: "pending" } },
-           headers: TURBO
+           as: :json
 
       expect(response).to have_http_status(:ok)
       expect(response.body).to include("ajoutée au séjour")
     end
 
-    it "affiche l'erreur dans la frame quand l'ajout est invalide" do
+    it "affiche l'erreur dans la fiche quand l'ajout est invalide" do
       post stay_experience_bookings_path(stay),
            params: { experience_booking: { experience_availability_id: avail_a.id, participants: 0, status: "pending" } },
-           headers: TURBO
+           as: :json
 
       expect(response).to have_http_status(:unprocessable_entity)
-      expect(response.body).to include(frame)
-      expect(response.body).to include('role="alert"')
+      expect(sheet_alert).to be_present
       expect(stay.experience_bookings.count).to eq(0)
     end
 
     it "dit que le créneau est introuvable au lieu d'un 404 muet" do
       post stay_experience_bookings_path(stay),
            params: { experience_booking: { experience_availability_id: 999_999, participants: 1, status: "pending" } },
-           headers: TURBO
+           as: :json
 
       expect(response).to have_http_status(:not_found)
-      expect(response.body).to include(frame)
       expect(response.body).to include("Créneau introuvable.")
     end
   end
 
   describe "DELETE (Retirer)" do
-    it "confirme le retrait dans la frame" do
+    it "confirme le retrait dans la fiche" do
       booking = ExperienceBooking.create!(experience_availability: avail_a, stay: stay, participants: 2, status: "confirmed")
       sign_in admin
-      delete experience_booking_path(booking), headers: TURBO
+      delete experience_booking_path(booking), as: :json
 
       expect(response).to have_http_status(:ok)
       expect(response.body).to include("retirée du séjour")

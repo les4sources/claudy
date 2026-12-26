@@ -3,6 +3,8 @@
 # `GiftVouchers::Redeem` et `GiftVouchers::CancelRedemption` ; ce contrôleur
 # retrouve le bon par son code et revient là d'où l'on vient.
 class GiftVoucherRedemptionsController < BaseController
+  include StaySheetResponse
+
   before_action :set_target
 
   def create
@@ -55,6 +57,6 @@ class GiftVoucherRedemptionsController < BaseController
   end
 
   def back_with(**flash)
-    redirect_to(@stay ? stay_path(@stay) : coworking_pack_path(@pack), **flash)
+    @stay ? respond_with_sheet(@stay, **flash) : redirect_to(coworking_pack_path(@pack), **flash)
   end
 end

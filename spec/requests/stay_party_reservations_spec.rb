@@ -1,4 +1,5 @@
 require "rails_helper"
+require Rails.root.join("spec/support/stay_sheet_helpers")
 
 # Issue #339 — le parcours de la fiche séjour : rattacher, détacher, actualiser.
 RSpec.describe "Fiche séjour — Pizza Party de Tranches de Vie", type: :request do
@@ -28,48 +29,45 @@ RSpec.describe "Fiche séjour — Pizza Party de Tranches de Vie", type: :reques
   end
 
   describe "la liste des candidates" do
+    def candidates = response.parsed_body["candidates"]
+
     it "interroge Tranches de Vie sur la fenêtre des dates du séjour" do
       stub_tdv_index([tdv_order])
-      get stay_party_reservations_path(stay)
+      get stay_party_reservations_path(stay), as: :json
 
       expect(response).to have_http_status(:ok)
       expect(
         a_request(:get, "#{TranchesDeVieHelpers::BASE_URL}/api/v1/orders")
           .with(query: hash_including({ "held_on_from" => "2026-10-07", "held_on_to" => "2026-10-12" }))
       ).to have_been_made
-      expect(response.body).to include("Scouts de Namur")
-      expect(response.body).to include("Rattacher")
+      expect(candidates.sole).to include("title" => include("Scouts de Namur"), "attached" => nil)
     end
 
     it "propose aussi une party pas encore payée (réglée sur place), et la signale" do
       stub_tdv_index([tdv_unpaid_order(id: 77)])
-      get stay_party_reservations_path(stay)
+      get stay_party_reservations_path(stay), as: :json
 
       expect(
         a_request(:get, "#{TranchesDeVieHelpers::BASE_URL}/api/v1/orders")
           .with(query: hash_excluding("paid"))
       ).to have_been_made
-      expect(response.body).to include("Scouts de Namur")
-      expect(response.body).to include("Pas encore payée")
-      expect(response.body).to include("Rattacher")
+      expect(candidates.sole).to include("title" => include("Scouts de Namur"), "paid" => false, "attached" => nil)
     end
 
     it "écarte les parties annulées ou remboursées" do
       stub_tdv_index([tdv_order(id: 1, cancelled: true, party: tdv_order["party"].merge("group_name" => "Groupe annulé")),
                       tdv_order(id: 2, refunded: true, party: tdv_order["party"].merge("group_name" => "Groupe remboursé"))])
-      get stay_party_reservations_path(stay)
+      get stay_party_reservations_path(stay), as: :json
 
-      expect(response.body).not_to include("Groupe annulé")
-      expect(response.body).not_to include("Groupe remboursé")
-      expect(response.body).to include("Aucune Pizza Party sur cette période.")
+      expect(candidates).to be_empty
     end
 
     it "remonte les parties du MÊME client en tête" do
       autre = tdv_order(id: 1, customer: { "id" => 9, "full_name" => "Autre", "email" => "autre@example.com", "phone_e164" => "+32499000000" })
       stub_tdv_index([autre, tdv_order(id: 2)])
 
-      get stay_party_reservations_path(stay)
-      expect(response.body.index("alix@example.com")).to be < response.body.index("autre@example.com")
+      get stay_party_reservations_path(stay), as: :json
+      expect(candidates.map { |one| one["customer"] }).to match([include("alix@example.com"), include("autre@example.com")])
     end
 
     it "signale une party déjà rattachée et n'offre pas de la rattacher deux fois" do
@@ -77,23 +75,23 @@ RSpec.describe "Fiche séjour — Pizza Party de Tranches de Vie", type: :reques
       TranchesDeVie::AttachPartyReservation.new(stay: stay).run(1234)
 
       stub_tdv_index([tdv_order(id: 1234)])
-      get stay_party_reservations_path(stay)
-      expect(response.body).to include("Déjà rattachée à ce séjour")
+      get stay_party_reservations_path(stay), as: :json
+      expect(candidates.sole["attached"]).to eq("Déjà rattachée à ce séjour")
     end
 
     it "affiche une erreur lisible quand Tranches de Vie ne répond pas" do
       stub_request(:get, %r{#{TranchesDeVieHelpers::BASE_URL}/api/v1/orders}).to_timeout
 
-      get stay_party_reservations_path(stay)
+      get stay_party_reservations_path(stay), as: :json
       expect(response).to have_http_status(:ok)
-      expect(response.body).to include("n&#39;a pas répondu à temps")
+      expect(response.parsed_body["error"]).to include("n'a pas répondu à temps")
     end
 
     it "sans clé d'API : aucun appel sortant et l'explication à l'écran" do
       tdv_env_off!
-      get stay_party_reservations_path(stay)
+      get stay_party_reservations_path(stay), as: :json
 
-      expect(response.body).to include("Connexion à Tranches de Vie non configurée")
+      expect(response.parsed_body["error"]).to include("Connexion à Tranches de Vie non configurée")
       expect(a_request(:any, //)).not_to have_been_made
     end
   end
@@ -108,10 +106,8 @@ RSpec.describe "Fiche séjour — Pizza Party de Tranches de Vie", type: :reques
       expect(response).to redirect_to(stay_path(stay))
       expect(stay.amount_paid_cents).to eq(27_000)
 
-      get stay_path(stay)
-      expect(response.body).to include("Pizza Party")
-      expect(response.body).to include("Scouts de Namur")
-      expect(response.body).to include(ApplicationController.helpers.humanized_money_with_symbol(Money.new(77_000)))
+      expect(sheet_of(stay)["parties"]["items"].sole["label"]).to include("Scouts de Namur")
+      expect(sheet["money"]["total"]).to eq(ApplicationController.helpers.humanized_money_with_symbol(Money.new(77_000)))
     end
 
     it "refuse en clair une party déjà rattachée" do
@@ -123,17 +119,15 @@ RSpec.describe "Fiche séjour — Pizza Party de Tranches de Vie", type: :reques
       expect(response.body).to include("déjà rattachée")
     end
 
-    # Le bloc Pizza Party est à droite, les montants à gauche (Michael,
-    # 2026-10-13) : depuis la modale, la réponse remplace les deux frames.
-    it "rafraîchit en Turbo Stream le bloc de droite ET les paiements" do
+    # Rattacher bouge aussi le total et l'encaissé : la fiche entière revient.
+    it "renvoie la fiche à jour, montants compris" do
       stub_tdv_order(tdv_order(id: 1234))
 
-      post stay_party_reservations_path(stay), params: { external_id: 1234 }, as: :turbo_stream
+      post stay_party_reservations_path(stay), params: { external_id: 1234 }, as: :json
 
-      expect(response.media_type).to eq("text/vnd.turbo-stream.html")
-      expect(response.body).to include(%(target="stay_#{stay.id}_extras"), %(target="stay_#{stay.id}_payments"))
-      expect(response.body).to include("Pizza Party rattachée au séjour.")
-      expect(response.body).to include(ApplicationController.helpers.humanized_money_with_symbol(Money.new(77_000)))
+      expect(sheet_notice).to include("Pizza Party rattachée au séjour.")
+      expect(sheet["parties"]["items"].size).to eq(1)
+      expect(sheet["money"]["total"]).to eq(ApplicationController.helpers.humanized_money_with_symbol(Money.new(77_000)))
     end
   end
 
@@ -147,9 +141,8 @@ RSpec.describe "Fiche séjour — Pizza Party de Tranches de Vie", type: :reques
       expect(stay.amount_paid_cents).to eq(0)
       expect(stay.party_reservations.first.paid_with_stay).to be(true)
 
-      get stay_path(stay)
-      expect(response.body).to include("Réglée avec le séjour")
-      expect(response.body).not_to include("Pizza Party · Tranches de Vie")
+      expect(sheet_of(stay)["parties"]["items"].sole).to include("paidWithStay" => true, "status" => hash_including("label" => "Réglée avec le séjour"))
+      expect(sheet["money"]["payments"]).to be_empty
     end
 
     it "se règle après coup : le paiement Tranches de Vie sort de l'encaissé, puis revient" do
@@ -173,13 +166,6 @@ RSpec.describe "Fiche séjour — Pizza Party de Tranches de Vie", type: :reques
       expect(reservation.payment.amount_cents).to eq(27_000)
       expect(stay.reload.amount_paid_cents).to eq(27_000)
       expect(Payment.where(payment_method: Payment::TRANCHESDEVIE_METHOD).count).to eq(1)
-    end
-
-    it "se propose sur chaque candidate" do
-      stub_tdv_index([tdv_order])
-      get stay_party_reservations_path(stay)
-
-      expect(response.body).to include("Réglée avec le séjour (déjà dans un paiement)")
     end
   end
 
@@ -208,8 +194,7 @@ RSpec.describe "Fiche séjour — Pizza Party de Tranches de Vie", type: :reques
       expect(reservation.status).to eq("refunded")
       expect(stay.total_amount_cents).to eq(50_000)
 
-      get stay_path(stay)
-      expect(response.body).to include("Remboursée le")
+      expect(sheet_of(stay)["parties"]["items"].sole["status"]["label"]).to start_with("Remboursée le")
     end
   end
 
@@ -218,12 +203,9 @@ RSpec.describe "Fiche séjour — Pizza Party de Tranches de Vie", type: :reques
       stub_tdv_order(tdv_order(id: 1234))
       TranchesDeVie::AttachPartyReservation.new(stay: stay).run(1234)
 
-      get stay_path(stay)
-      ligne = Nokogiri::HTML(response.body).css("li.ui-pay").find { |li| li.text.include?("Pizza Party") }
-      expect(ligne.text).to include("Tranches de Vie (Pizza Party)")
-      expect(ligne.at_css("details")).to be_nil
-      payment = stay.reload.party_reservations.first.payment
-      expect(response.body).not_to include(stay_payment_path(stay, payment))
+      payment = sheet_of(stay)["money"]["payments"].sole
+      expect(payment).to include("method" => "Tranches de Vie (Pizza Party)", "edit" => nil)
+      expect(payment["source"]["text"]).to eq("Pizza Party")
     end
   end
 end

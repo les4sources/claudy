@@ -1,4 +1,5 @@
 require "rails_helper"
+require Rails.root.join("spec/support/stay_sheet_helpers")
 
 # Epic #55 — Phase 6 : CRUD admin d'une activité SUR un séjour.
 #   - ajout (choix explicite du statut initial pending vs confirmed),
@@ -30,26 +31,22 @@ RSpec.describe "ExperienceBookings — CRUD admin sur un séjour", type: :reques
   describe "GET /stays/:id (section activités de la modale)" do
     it "affiche le formulaire d'ajout et liste les activités actives" do
       ExperienceBooking.create!(experience_availability: avail_a, stay: stay, participants: 2, status: "confirmed")
-      avail_a # s'assure qu'un créneau proposable existe
       sign_in admin
-      get stay_path(stay)
-      expect(response).to have_http_status(:ok)
-      expect(response.body).to include("Ajouter une activité")
-      expect(response.body).to include("Balade ânes")
-      expect(response.body).to include("stay_#{stay.id}_activities") # turbo-frame d'ancrage
+
+      activities = sheet_of(stay)["activities"]
+      expect(activities["bookings"].map { |booking| booking["name"] }).to eq(["Balade ânes"])
+      expect(activities["slots"].map { |slot| slot["value"] }).to include(avail_a.id)
     end
 
     it "montre l'avatar de qui tient l'activité, son prénom en bulle" do
       ExperienceBooking.create!(experience_availability: avail_a, stay: stay, participants: 2, status: "confirmed")
       sign_in admin
-      get stay_path(stay)
-      expect(response.body).to include('data-tooltip-text-value="Porteuse A"')
+      carrier = -> { sheet_of(stay)["activities"]["bookings"].sole["carrier"]["name"] }
+      expect(carrier.call).to eq("Porteuse A")
 
       remplacant = Human.create!(name: "Remplaçant", email: "r@example.com")
       ExperienceBooking.last.update!(performed_by: remplacant)
-      get stay_path(stay)
-      expect(response.body).to include('data-tooltip-text-value="Remplaçant"')
-      expect(response.body).not_to include('data-tooltip-text-value="Porteuse A"')
+      expect(carrier.call).to eq("Remplaçant")
     end
   end
 
@@ -150,15 +147,14 @@ RSpec.describe "ExperienceBookings — CRUD admin sur un séjour", type: :reques
       expect(booking.carrier_fee_cents).to eq(6_000)
       sign_in admin
 
-      get stay_path(stay)
-      expect(response.body).to include('name="experience_booking[effective_duration]"', 'value="2h"')
+      expect(sheet_of(stay)["activities"]["bookings"].sole["duration"]).to eq("2h")
 
       patch experience_booking_path(booking),
-            params: { experience_booking: { participants: 10, effective_duration: "1h30" } }, as: :turbo_stream
+            params: { experience_booking: { participants: 10, effective_duration: "1h30" } }, as: :json
 
       expect(booking.reload).to have_attributes(duration_minutes: 90, carrier_fee_cents: 4_500)
-      expect(response.body).to include("1h30 (durée standard 2h)", "porteur : 45 €")
-      expect(response.body).to include("1h30 prestées")
+      expect(sheet_notice).to include("1h30 (durée standard 2h)", "porteur : 45 €")
+      expect(sheet["activities"]["bookings"].sole).to include("adjusted" => "1h30 prestées", "standard" => "2h")
     end
 
     it "un porteur restreint ne change pas la durée (elle fait sa rémunération)" do
@@ -218,15 +214,15 @@ RSpec.describe "ExperienceBookings — CRUD admin sur un séjour", type: :reques
       stay.recompute_aggregates!
       sign_in admin
 
-      get stay_path(stay)
-      expect(response.body).to include("Retirées", restore_experience_booking_path(booking))
+      expect(sheet_of(stay)["activities"]["removed"].sole["restoreUrl"]).to eq(restore_experience_booking_path(booking))
 
       ActionMailer::Base.deliveries.clear
-      patch restore_experience_booking_path(booking), as: :turbo_stream
+      patch restore_experience_booking_path(booking), as: :json
 
       expect(booking.reload).to be_confirmed
       expect(stay.reload.total_amount_cents).to eq(7000)
-      expect(response.body).to include("rétablie")
+      expect(sheet_notice).to include("rétablie")
+      expect(sheet["activities"]).to include("removed" => [])
       expect(ActionMailer::Base.deliveries).to be_empty
     end
 

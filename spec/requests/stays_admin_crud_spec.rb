@@ -1,4 +1,5 @@
 require "rails_helper"
+require Rails.root.join("spec/support/stay_sheet_helpers")
 
 # CRUD Séjour admin (epic #66, Phase 1) — le séjour devient le point d'entrée de
 # création composable côté admin (hébergement + activités), en réutilisant
@@ -255,17 +256,13 @@ RSpec.describe "Stays — CRUD admin (epic #66)", type: :request do
       post stays_path, params: sans_email_params
       stay = Stay.order(:created_at).last
 
-      get stay_path(stay)
-
-      expect(response.body).to include("Pas d’adresse email")
+      expect(sheet_of(stay)["contact"]).to include("email" => nil, "noEmail" => true)
     end
 
     it "n'affiche pas la mention pour un client qui a une adresse" do
       post stays_path, params: base_params
 
-      get stay_path(Stay.order(:created_at).last)
-
-      expect(response.body).not_to include("Pas d’adresse email")
+      expect(sheet_of(Stay.order(:created_at).last)["contact"]["noEmail"]).to be(false)
     end
 
     # Un séjour fourre-tout est un cas DISTINCT : son client porte bien une
@@ -276,9 +273,7 @@ RSpec.describe "Stays — CRUD admin (epic #66)", type: :request do
       stay = Stay.create!(customer: fourre_tout, source: "manual", status: "pending",
                           arrival_date: arrival, departure_date: departure)
 
-      get stay_path(stay)
-
-      expect(response.body).not_to include("Pas d’adresse email")
+      expect(sheet_of(stay)["contact"]["noEmail"]).to be(false)
     end
   end
 

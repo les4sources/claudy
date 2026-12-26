@@ -1,4 +1,5 @@
 require "rails_helper"
+require Rails.root.join("spec/support/stay_sheet_helpers")
 
 # Écran de refus d'une demande (décision Michael du 2026-09-08). Le service est
 # couvert par `spec/services/stays/refuser_spec.rb` ; ici on verrouille le
@@ -38,35 +39,26 @@ RSpec.describe "Séjours — refus d'une demande", type: :request do
     it "s'affiche sur une demande EN ATTENTE" do
       stay = demande(status: "pending")
 
-      get stay_path(stay)
-
-      expect(response.body).to include(refuse_stay_path(stay))
-      expect(response.body).to include("Refuser la demande")
+      expect(sheet_of(stay)["actions"]["refuseUrl"]).to eq(refuse_stay_path(stay))
     end
 
     # C'est là qu'il est le plus utile : le séjour bloque des dates à rendre.
     it "s'affiche aussi sur une demande PRÉ-CONFIRMÉE" do
       stay = demande(status: "pre_confirmed")
 
-      get stay_path(stay)
-
-      expect(response.body).to include(refuse_stay_path(stay))
+      expect(sheet_of(stay)["actions"]["refuseUrl"]).to eq(refuse_stay_path(stay))
     end
 
     it "disparaît sur un séjour CONFIRMÉ (celui-là s'annule, il ne se refuse pas)" do
       stay = demande(status: "confirmed")
 
-      get stay_path(stay)
-
-      expect(response.body).not_to include(refuse_stay_path(stay))
+      expect(sheet_of(stay)["actions"]["refuseUrl"]).to be_nil
     end
 
     it "disparaît sur un séjour déjà annulé" do
       stay = demande(status: "canceled")
 
-      get stay_path(stay)
-
-      expect(response.body).not_to include(refuse_stay_path(stay))
+      expect(sheet_of(stay)["actions"]["refuseUrl"]).to be_nil
     end
   end
 

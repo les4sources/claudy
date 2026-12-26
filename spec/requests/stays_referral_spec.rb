@@ -1,4 +1,5 @@
 require "rails_helper"
+require Rails.root.join("spec/support/stay_sheet_helpers")
 
 # Apporteur visible pour l'équipe (Michael, 2026-10-18) : pastille « Via
 # Semisto » sur la fiche et dans l'index, filtre de l'index.
@@ -45,11 +46,8 @@ RSpec.describe "Séjours — apporteur", type: :request do
   end
 
   it "montre l'apporteur sur la fiche du séjour" do
-    get stay_path(apporte)
-    expect(response.body).to include("Via Semisto")
-
-    get stay_path(direct)
-    expect(response.body).not_to include("Via Semisto")
+    expect(sheet_of(apporte)["tags"].map { |tag| tag["label"] }).to include("Via Semisto")
+    expect(sheet_of(direct)["tags"]).to be_empty
   end
 
   describe "commission" do
@@ -73,8 +71,7 @@ RSpec.describe "Séjours — apporteur", type: :request do
     end
 
     it "montre la commission due sur la fiche d'un séjour confirmé et payé" do
-      get stay_path(due_1)
-      expect(response.body).to include("Commission 10 % : 40 € — due")
+      expect(sheet_of(due_1)["tags"].map { |tag| tag["label"] }).to include("Commission 10 % : 40 €, due")
     end
 
     it "dit pourquoi elle n'est pas encore due" do
@@ -86,8 +83,7 @@ RSpec.describe "Séjours — apporteur", type: :request do
     end
 
     it "n'affiche rien sur un séjour sans apporteur" do
-      get stay_path(direct_paye)
-      expect(response.body).not_to include("Commission 10 %")
+      expect(sheet_of(direct_paye)["tags"]).to be_empty
     end
   end
 end

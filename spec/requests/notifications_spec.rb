@@ -30,11 +30,14 @@ RSpec.describe "Notifications", type: :request do
 
     it "annonce le nombre de non-lues" do
       notify(title: "Une")
-      notify(title: "Deux")
+      notify(title: "Deux").mark_read!
 
       get notifications_path
 
-      expect(response.body).to include("2 notifications non lues")
+      expect_inertia.to render_component("notifications/index")
+      expect(inertia.props[:unread]).to eq(1)
+      expect(inertia.props[:notifications].map { |one| one.slice("title", "read") })
+        .to eq([{ "title" => "Deux", "read" => true }, { "title" => "Une", "read" => false }])
     end
   end
 

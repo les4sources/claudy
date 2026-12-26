@@ -1,4 +1,5 @@
 require "rails_helper"
+require Rails.root.join("spec/support/stay_sheet_helpers")
 
 # Issue #215 — la pré-confirmation par le Pôle Accueil, côté admin : le bouton
 # sur la fiche séjour, l'écran de saisie du montant, l'envoi, et le garde-fou du
@@ -26,35 +27,26 @@ RSpec.describe "Stays — pré-confirmation (issue #215)", type: :request do
     it "s'affiche sur une demande en attente d'un client joignable" do
       stay = build_stay
 
-      get stay_path(stay)
-
-      expect(response.body).to include("Pré-confirmer et demander l’acompte")
-      expect(response.body).to include(pre_confirm_stay_path(stay))
+      expect(sheet_of(stay)["actions"]["preConfirmUrl"]).to eq(pre_confirm_stay_path(stay))
     end
 
     it "disparaît une fois le séjour pré-confirmé (pas de second acompte)" do
       stay = build_stay(status: "pre_confirmed")
 
-      get stay_path(stay)
-
-      expect(response.body).not_to include("Pré-confirmer et demander l’acompte")
+      expect(sheet_of(stay)["actions"]["preConfirmUrl"]).to be_nil
     end
 
     it "ne s'affiche pas sur un séjour confirmé" do
       stay = build_stay(status: "confirmed")
 
-      get stay_path(stay)
-
-      expect(response.body).not_to include("Pré-confirmer et demander l’acompte")
+      expect(sheet_of(stay)["actions"]["preConfirmUrl"]).to be_nil
     end
 
     it "ne s'affiche pas pour un client fourre-tout" do
       catch_all = Customer.create!(email: Customer::CATCH_ALL_EMAILS.first, customer_type: "individual")
       stay = build_stay(customer: catch_all)
 
-      get stay_path(stay)
-
-      expect(response.body).not_to include("Pré-confirmer et demander l’acompte")
+      expect(sheet_of(stay)["actions"]["preConfirmUrl"]).to be_nil
     end
   end
 
@@ -180,9 +172,7 @@ RSpec.describe "Stays — pré-confirmation (issue #215)", type: :request do
     it "affiche « Pré-confirmé » sur la fiche séjour, comme étape en cours" do
       stay = build_stay(status: "pre_confirmed")
 
-      get stay_path(stay)
-
-      expect(Nokogiri::HTML(response.body).at_css(".ui-sd-steps li[aria-current='step']").text).to include("Pré-confirmé")
+      expect(sheet_of(stay)["step"]).to eq(1)
     end
 
     it "affiche « Pré-confirmé » sur /stays/recents" do

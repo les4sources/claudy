@@ -1,4 +1,5 @@
 require "rails_helper"
+require Rails.root.join("spec/support/stay_sheet_helpers")
 
 # Issue #238 — la grille jours × services, le goûter facturable et la section
 # « À couvrir ».
@@ -346,10 +347,7 @@ RSpec.describe "Cuisine — grille jours × services", type: :request do
                                 people: 4, status: "requested", skip_notifications: true)
       order.refuse!("Steph absente")
 
-      get stay_path(stay)
-
-      expect(response.body).to include("1 service à couvrir")
-      expect(response.body).to include("Steph absente")
+      expect(sheet_of(stay)["kitchen"]["uncovered"].sole).to include("reason" => include("Steph absente"))
     end
   end
 end

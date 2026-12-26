@@ -35,9 +35,8 @@ describe("Aujourd'hui", () => {
     const stay = screen.getByRole('link', { name: 'Les Scouts' })
     expect(stay.getAttribute('href')).toBe('/stays/12')
     expect(stay.dataset.action).toBe('stay-details#open')
-    // La fiche est en Slim : elle a besoin de Turbo, que la page coupe.
     const host = stay.closest('[data-controller="stay-details"]')!
-    expect(host.querySelector('dialog[data-stay-details-target="dialog"][data-turbo="true"]')).toBeTruthy()
+    expect(host.querySelector('dialog[data-stay-details-target="dialog"]')).toBeTruthy()
     expect(screen.queryByRole('link', { name: 'Fête du four' })).toBeNull()
   })
 

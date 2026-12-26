@@ -1,9 +1,9 @@
 import { Controller } from "@hotwired/stimulus"
 
-// Modale de détails d'un séjour. Le lien "Détails" porte l'URL du séjour ;
-// au clic on récupère le fragment HTML (rendu sans layout) et on l'injecte
-// dans la modale, puis on l'ouvre. Approche fetch+inject, robuste y compris
-// pour un <dialog> en top-layer (où le rendu auto Turbo Frame est capricieux).
+// Panneau d'un séjour. Le lien « Détails » porte l'URL du séjour ; au clic, le
+// <dialog> s'ouvre et la fiche React s'y pose (`components/stays/mount.tsx`),
+// qu'on soit sur un écran React ou Slim. La fiche n'est chargée qu'ici, à la
+// première ouverture : aucune page ne porte React pour elle.
 //
 // Usage:
 //   div(data-controller="stay-details")
@@ -18,7 +18,10 @@ export default class extends Controller {
     // snapshot mis en cache ne doit jamais contenir un <dialog> ouvert —
     // sinon la page restaurée porte un dialog dans un état incohérent et
     // `showModal()` lève une InvalidStateError au clic suivant.
-    this.beforeCache = () => { if (this.dialogTarget.open) this.dialogTarget.close() }
+    this.beforeCache = () => {
+      if (this.dialogTarget.open) this.dialogTarget.close()
+      this.unmount()
+    }
     document.addEventListener("turbo:before-cache", this.beforeCache)
     this.reopenFromUrl()
   }
@@ -56,6 +59,12 @@ export default class extends Controller {
 
   disconnect() {
     document.removeEventListener("turbo:before-cache", this.beforeCache)
+    this.unmount()
+  }
+
+  unmount() {
+    this.removeSheet?.()
+    this.removeSheet = null
   }
 
   async open(event) {
@@ -86,38 +95,15 @@ export default class extends Controller {
   }
 
   async openUrl(base) {
-    // `modal=1` : demande le FRAGMENT sans layout — la navigation directe vers
-    // la même URL rend désormais la fiche séjour pleine page.
-    const url = base + (base.includes("?") ? "&" : "?") + "modal=1"
-    this.contentTarget.innerHTML = '<div class="px-6 py-8 text-center text-sm text-gray-500">Chargement…</div>'
     // Défensif : sur une page restaurée du cache, le dialog peut déjà être
     // marqué ouvert — on le referme avant de le rouvrir proprement.
     if (this.dialogTarget.open) this.dialogTarget.close()
+    this.unmount()
     this.dialogTarget.showModal()
-    try {
-      const response = await fetch(url, { headers: { Accept: "text/html" } })
-      this.contentTarget.innerHTML = await response.text()
-      this.addReturnToEditLinks()
-    } catch (_e) {
-      this.contentTarget.innerHTML = '<div class="px-6 py-8 text-center text-sm text-red-600">Erreur de chargement.</div>'
-    }
-  }
-
-  // Les liens vers le formulaire d'édition de la fiche emportent l'adresse de
-  // la page SOUS la modale (le fragment ne la connaît pas), avec `open_stay` :
-  // enregistrer ou annuler ramène ici, modale rouverte
-  // (cf. StaysController#stay_return_path).
-  addReturnToEditLinks() {
-    this.contentTarget.querySelectorAll("a[href]").forEach((link) => {
-      const href = new URL(link.href, window.location.origin)
-      const match = href.pathname.match(/^\/stays\/(\d+)\/edit$/)
-      if (!match) return
-
-      const back = new URL(window.location.href)
-      back.searchParams.set("open_stay", match[1])
-      href.searchParams.set("return_to", back.pathname + back.search)
-      link.setAttribute("href", href.pathname + href.search)
-    })
+    const { mountStaySheet } = await import("../components/stays/mount")
+    // Refermé, ou un autre séjour ouvert, pendant le chargement.
+    if (!this.dialogTarget.open || this.removeSheet) return
+    this.removeSheet = mountStaySheet(this.contentTarget, new URL(base, window.location.origin).pathname, () => this.close())
   }
 
   close(event) {

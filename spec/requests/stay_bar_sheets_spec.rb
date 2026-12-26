@@ -1,4 +1,5 @@
 require "rails_helper"
+require Rails.root.join("spec/support/stay_sheet_helpers")
 
 # Feuille de bar d'un groupe (Michael, 2026-10-13) : l'écran d'encodage, la
 # photo jointe et le bloc « Bar » de la fiche séjour.
@@ -60,9 +61,6 @@ RSpec.describe "Fiche séjour — feuille de bar", type: :request do
   it "montre les consommations dans le bloc « Bar » de la fiche séjour" do
     Stays::EncodeBarSheet.new(stay: stay, quantities: { biere.id => 4 }).run!
 
-    get stay_path(stay)
-
-    expect(response.body).to include("4 × Moinette")
-    expect(response.body).to include("Modifier la feuille de bar")
+    expect(sheet_of(stay)["bar"]["lines"].sole["label"]).to include("4 × Moinette")
   end
 end

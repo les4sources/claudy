@@ -3,16 +3,16 @@
 #
 # Le rattachement est MANUEL et à sens unique : on lit l'API de Tranches de Vie,
 # on n'y écrit jamais. Chaque mutation rejoue `recompute_aggregates!` puis
-# `set_payment_status`. Le bloc Pizza Party vit dans la colonne de droite
-# (frame `stay_<id>_extras`), les montants à gauche (frame `stay_<id>_payments`) :
-# la réponse Turbo Stream remplace les deux, comme pour les activités. Hors
-# Turbo, on redirige vers `stay_path`.
+# `set_payment_status` ; la fiche entière revient à jour (`StaySheetResponse`).
 class StayPartyReservationsController < BaseController
+  include StaySheetResponse
+
   before_action :set_stay
 
   # Les candidates : les parties privées tenues autour des dates du séjour,
   # payées ou non (une party saisie en admin se règle sur place), hors annulées
-  # et remboursées. Rendu dans un turbo-frame, pas de page pleine.
+  # et remboursées. En JSON : la fiche ne les demande qu'au clic, pour ne pas
+  # appeler Tranches de Vie à chaque ouverture.
   def index
     @client = TranchesDeVie::Client.new
     @candidates = []
@@ -28,18 +28,16 @@ class StayPartyReservationsController < BaseController
       @error = NOT_CONFIGURED
     end
 
-    render partial: "stays/party_candidates",
-           locals: { stay: @stay, candidates: @candidates, error: @error },
-           layout: false
+    render json: camelize_props({ error: @error, candidates: @candidates.map { |candidate| candidate_props(candidate) } })
   end
 
   def create
     service = TranchesDeVie::AttachPartyReservation.new(stay: @stay)
 
     if service.run(params.require(:external_id), paid_with_stay: paid_with_stay_param)
-      respond_with_panels(notice: "Pizza Party rattachée au séjour.")
+      respond_with_sheet(@stay, notice: "Pizza Party rattachée au séjour.")
     else
-      respond_with_panels(alert: service.error_message(default: "Rattachement impossible."))
+      respond_with_sheet(@stay, alert: service.error_message(default: "Rattachement impossible."))
     end
   end
 
@@ -50,9 +48,9 @@ class StayPartyReservationsController < BaseController
 
     if service.run(paid_with_stay_param)
       notice = paid_with_stay_param ? "Pizza Party réglée avec le séjour : son paiement Tranches de Vie sort de l'encaissé." : "Pizza Party réglée à part, sur Tranches de Vie."
-      respond_with_panels(notice: notice)
+      respond_with_sheet(@stay, notice: notice)
     else
-      respond_with_panels(alert: service.error_message(default: "Modification impossible."))
+      respond_with_sheet(@stay, alert: service.error_message(default: "Modification impossible."))
     end
   end
 
@@ -61,9 +59,9 @@ class StayPartyReservationsController < BaseController
     service = TranchesDeVie::DetachPartyReservation.new(party_reservation: reservation)
 
     if service.run
-      respond_with_panels(notice: "Pizza Party détachée du séjour.")
+      respond_with_sheet(@stay, notice: "Pizza Party détachée du séjour.")
     else
-      respond_with_panels(alert: service.error_message(default: "Détachement impossible."))
+      respond_with_sheet(@stay, alert: service.error_message(default: "Détachement impossible."))
     end
   end
 
@@ -73,9 +71,9 @@ class StayPartyReservationsController < BaseController
     service = TranchesDeVie::SyncPartyReservations.for_stay(@stay)
 
     if service.run
-      respond_with_panels(notice: sync_notice(service))
+      respond_with_sheet(@stay, notice: sync_notice(service))
     else
-      respond_with_panels(alert: service.error_message(default: "Synchronisation impossible."))
+      respond_with_sheet(@stay, alert: service.error_message(default: "Synchronisation impossible."))
     end
   end
 
@@ -83,29 +81,27 @@ class StayPartyReservationsController < BaseController
 
   NOT_CONFIGURED = "Connexion à Tranches de Vie non configurée".freeze
 
+  def candidate_props(candidate)
+    attrs = candidate.attributes
+    attached = PartyReservation.find_by(source: "tranchesdevie", external_id: candidate.external_id)
+    held_on = l(attrs[:held_on].to_date, format: "%A %-d %B") if attrs[:held_on].present?
+    {
+      external_id: candidate.external_id,
+      title: [held_on&.upcase_first, attrs[:slot].presence, attrs[:group_name].presence,
+              ("#{attrs[:persons]} personnes" if attrs[:persons].to_i.positive?)].compact.join(" · "),
+      customer: [candidate.customer_name, candidate.customer_email].compact_blank.join(" · ").presence,
+      paid: candidate.paid?,
+      amount: helpers.humanized_money_with_symbol(candidate.total_euros),
+      attached: (attached.stay_id == @stay.id ? "Déjà rattachée à ce séjour" : "Déjà rattachée au séjour ##{attached.stay_id}" if attached)
+    }
+  end
+
   def paid_with_stay_param
     ActiveModel::Type::Boolean.new.cast(params[:paid_with_stay]).present?
   end
 
   def set_stay
     @stay = Stay.find(params[:stay_id])
-  end
-
-  def respond_with_panels(notice: nil, alert: nil)
-    respond_to do |format|
-      format.turbo_stream do
-        @stay = Stay.find(@stay.id).decorate
-        render turbo_stream: [
-          turbo_stream.replace("stay_#{@stay.id}_extras") do
-            render_to_string(partial: "stays/extras_panel", formats: [:html], locals: { notice: notice, alert: alert })
-          end,
-          turbo_stream.replace("stay_#{@stay.id}_payments") do
-            render_to_string(partial: "stays/payments_panel", formats: [:html])
-          end
-        ]
-      end
-      format.html { redirect_to stay_path(@stay), notice: notice, alert: alert }
-    end
   end
 
   # Fenêtre de recherche : les dates du séjour à un jour près (une party se tient

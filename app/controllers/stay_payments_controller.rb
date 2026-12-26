@@ -9,16 +9,16 @@
 #
 # Après CHAQUE mutation, on recalcule le statut de paiement du séjour
 # (`Stay#set_payment_status`, adossé à l'EXIGIBLE) : dès que l'encaissé couvre le
-# solde, le séjour bascule en « paid ». La réponse redirige vers `stay_path`, ce
-# qui recharge le turbo-frame `stay_<id>_payments` de la modale en place (même
-# pattern que le CRUD des activités) — badge de statut et liste rafraîchis sans
-# recharger toute la page.
+# solde, le séjour bascule en « paid ». La fiche entière revient à jour
+# (`StaySheetResponse`).
 #
 # Sécurité : le paiement est TOUJOURS chargé via `Payment.where(stay_id: @stay.id)`
 # — seuls les paiements DIRECTEMENT rattachés au séjour sont éditables ici. Les
 # paiements du canal booking historique (sans `stay_id`) restent gérés par leur
 # propre écran ; on ne les mute jamais depuis la modale séjour.
 class StayPaymentsController < BaseController
+  include StaySheetResponse
+
   before_action :set_stay
 
   def create
@@ -26,10 +26,9 @@ class StayPaymentsController < BaseController
 
     if @payment.save
       @stay.set_payment_status
-      redirect_to stay_path(@stay), notice: "Paiement ajouté au séjour."
+      respond_with_sheet @stay, notice: "Paiement ajouté au séjour."
     else
-      redirect_to stay_path(@stay),
-                  alert: @payment.errors.full_messages.to_sentence.presence || "Ajout du paiement impossible."
+      respond_with_sheet @stay, alert: @payment.errors.full_messages.to_sentence.presence || "Ajout du paiement impossible."
     end
   end
 
@@ -39,10 +38,9 @@ class StayPaymentsController < BaseController
 
     if @payment.update(update_params)
       @stay.set_payment_status
-      redirect_to stay_path(@stay), notice: "Paiement mis à jour."
+      respond_with_sheet @stay, notice: "Paiement mis à jour."
     else
-      redirect_to stay_path(@stay),
-                  alert: @payment.errors.full_messages.to_sentence.presence || "Mise à jour du paiement impossible."
+      respond_with_sheet @stay, alert: @payment.errors.full_messages.to_sentence.presence || "Mise à jour du paiement impossible."
     end
   end
 
@@ -52,13 +50,12 @@ class StayPaymentsController < BaseController
     return refuser_paiement_bancaire if @payment.bank_linked?
 
     unless @payment.deletable_from_stay?
-      return redirect_to stay_path(@stay),
-                         alert: "Ce paiement ne se supprime pas d'ici (Pizza Party ou paiement Stripe)."
+      return respond_with_sheet @stay, alert: "Ce paiement ne se supprime pas d'ici (Pizza Party ou paiement Stripe)."
     end
 
     @payment.soft_delete!(validate: false)
     @stay.set_payment_status
-    redirect_to stay_path(@stay), notice: "Paiement supprimé."
+    respond_with_sheet @stay, notice: "Paiement supprimé."
   end
 
   private
@@ -67,9 +64,8 @@ class StayPaymentsController < BaseController
   # 2026-10-22) : le modifier ici le ferait diverger de l'argent reçu, et la
   # prochaine affectation le remettrait d'aplomb sans prévenir.
   def refuser_paiement_bancaire
-    redirect_to stay_path(@stay),
-                alert: "Ce paiement vient de la ligne de banque ##{@payment.cash_entry_id} : " \
-                       "retire ou corrige l'affectation de la ligne, le paiement suivra."
+    respond_with_sheet @stay, alert: "Ce paiement vient de la ligne de banque ##{@payment.cash_entry_id} : " \
+                                     "retire ou corrige l'affectation de la ligne, le paiement suivra."
   end
 
   def set_stay

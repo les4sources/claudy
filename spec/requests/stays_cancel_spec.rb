@@ -1,4 +1,5 @@
 require "rails_helper"
+require Rails.root.join("spec/support/stay_sheet_helpers")
 
 # Annulation d'un séjour depuis sa fiche (Michael 2026-09-05). « Annulé » est un
 # STATUT (badge rouge, séjour toujours listé), pas une suppression. Il doit :
@@ -34,8 +35,8 @@ RSpec.describe "Stays — annulation d'un séjour", type: :request do
     stay.stay_items.where(bookable_type: "Booking").first.bookable
   end
 
-  def cancel!(stay, headers: {})
-    patch update_status_stay_path(stay), params: { status: "canceled" }, headers: headers
+  def cancel!(stay, **options)
+    patch update_status_stay_path(stay), params: { status: "canceled" }, **options
   end
 
   it "annule le séjour, propage au Booking, libère les dates et sort de l'agenda" do
@@ -47,10 +48,9 @@ RSpec.describe "Stays — annulation d'un séjour", type: :request do
     expect(agenda_ribbons_of(stay)).to be_present
 
     ActionMailer::Base.deliveries.clear
-    cancel!(stay, headers: { "Accept" => "text/vnd.turbo-stream.html" })
+    cancel!(stay, as: :json)
 
     expect(response).to have_http_status(:ok)
-    expect(response.media_type).to eq("text/vnd.turbo-stream.html")
     expect(stay.reload.status).to eq("canceled")
     expect(stay).to be_canceled
     expect(booking.reload.status).to eq("canceled")
@@ -59,11 +59,8 @@ RSpec.describe "Stays — annulation d'un séjour", type: :request do
     # Aucun email — ni Booking, ni séjour.
     expect(ActionMailer::Base.deliveries).to be_empty
 
-    # La modale rafraîchie : badge rouge, réactivation proposée, plus d'annulation.
-    expect(response.body).to include("Annulé")
-    expect(response.body).to include("Réactiver le séjour")
-    expect(response.body).not_to include("Annuler le séjour")
-    expect(response.body).not_to include("Confirmer le séjour")
+    # La fiche rafraîchie : `StaySheet` propose alors de réactiver, plus d'annuler.
+    expect(sheet).to include("canceled" => true)
 
     # Le bloc a disparu de l'agenda.
     get "/", params: { date: arrival.iso8601 }
@@ -112,20 +109,7 @@ RSpec.describe "Stays — annulation d'un séjour", type: :request do
     expect(ActionMailer::Base.deliveries).to be_empty
     # En attente : les dates restent libres, et la confirmation redevient possible.
     expect(hulotte.available_between?(arrival, departure)).to be(true)
-    get stay_path(stay)
-    expect(response.body).to include("Confirmer le séjour")
-    expect(response.body).to include("Annuler le séjour")
-  end
-
-  it "arme « Annuler le séjour » en deux clics sur un séjour vivant" do
-    stay = create_stay(status: "pending")
-
-    get stay_path(stay)
-
-    expect(response).to have_http_status(:ok)
-    expect(response.body).to include("Annuler le séjour")
-    expect(response.body).to include('data-confirm-click-label-value="Vraiment annuler ?"')
-    expect(response.body).not_to include("Réactiver le séjour")
+    expect(sheet_of(stay)).to include("canceled" => false, "actions" => hash_including("status" => "pending"))
   end
 
   it "n'expose pas le toggle en attente/confirmé sur un séjour annulé et conserve le statut à l'enregistrement" do

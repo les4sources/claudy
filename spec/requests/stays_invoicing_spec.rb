@@ -1,4 +1,5 @@
 require "rails_helper"
+require Rails.root.join("spec/support/stay_sheet_helpers")
 
 # Demande de FACTURE portée par le séjour (Michael 2026-09-02).
 #
@@ -206,15 +207,11 @@ RSpec.describe "Séjours — demande de facture", type: :request do
 
   describe "fiche séjour" do
     it "affiche le badge de facture quand une facture est attendue" do
-      get stay_path(stay(invoice_status: "requested"))
-
-      expect(response.body).to include(">Facture à fournir</span>")
+      expect(sheet_of(stay(invoice_status: "requested"))["tags"].map { |tag| tag["label"] }).to include("Facture à fournir")
     end
 
     it "n'affiche aucun badge sur un séjour sans facture" do
-      get stay_path(stay)
-
-      expect(response.body).not_to include("Facture à fournir")
+      expect(sheet_of(stay)["tags"]).to be_empty
     end
   end
 end

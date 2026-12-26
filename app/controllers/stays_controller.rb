@@ -1,4 +1,7 @@
 class StaysController < BaseController
+  include InertiaShared
+  include StaySheetResponse
+
   # Section « Accueil » (Michael 2026-07-26) : ses pages affichent la
   # sous-navigation Séjours · Coworking · Reporting · Comptabilité, qui remplace
   # l'ancien dropdown de la barre principale.
@@ -82,14 +85,23 @@ class StaysController < BaseController
     @stays   = StayDecorator.decorate_collection(@stays)
   end
 
-  # Deux rendus : `?modal=1` (fetch du contrôleur Stimulus stay-details) →
-  # fragment sans layout injecté dans la modale [tranche 1] ; navigation
-  # directe → fiche séjour pleine page (cible du « Annuler » de l'édition et
-  # des liens de la table /stays).
+  # La fiche d'un séjour (React) : la page pleine, ou ses données en JSON pour
+  # le panneau ouvert depuis l'agenda, la liste, un client… (contrôleur
+  # Stimulus `stay-details`, composant `StaySheet`).
   def show
-    @stay = Stay.includes(stay_items: :bookable, customer: []).find(params[:id]).decorate
-    @assignable_availabilities = assignable_availabilities_for(@stay)
-    render layout: false if params[:modal].present?
+    stay = Stay.find(params[:id])
+
+    respond_to do |format|
+      format.html do
+        render inertia: {
+          sheet: stay_sheet(stay),
+          # Le fil de commentaires, sur la page seulement : le panneau reste un
+          # aperçu, pas un lieu d'échange.
+          thread: Comments::ThreadProps.new(commentable: stay, current_user: current_user, view: helpers).to_h
+        }
+      end
+      format.json { render_sheet(stay) }
+    end
   end
 
   # Vue admin Pôle Accueil — Stays récents filtrables par canal d'attribution
@@ -380,23 +392,16 @@ class StaysController < BaseController
   # Action rapide depuis la modale du calendrier (issue #76) : bascule pending ↔
   # confirmed sans ouvrir le form d'édition. Propage le statut aux réservables
   # pour garder le veto de dispo cohérent (cf. `Stays::QuickStatusUpdater`).
-  # Réponse Turbo Stream : rafraîchit le contenu de la modale sur place.
+  # La fiche se met à jour sur place (`StaySheetResponse`).
   def update_status
     # `notify_customer` n'arrive que de la modale « séjour passé » ; absent, le
     # notifier garde la main (cf. `Stays::QuickStatusUpdater`).
     notify = params.key?(:notify_customer) ? ActiveModel::Type::Boolean.new.cast(params[:notify_customer]) : nil
     updater = Stays::QuickStatusUpdater.new(stay: @stay, status: params[:status], notify_customer: notify)
     ok = updater.run
-    @stay = Stay.includes(stay_items: :bookable, customer: []).find(@stay.id).decorate
-    @assignable_availabilities = assignable_availabilities_for(@stay)
+    message = ok ? "Statut mis à jour." : updater.error_message
 
-    respond_to do |format|
-      format.turbo_stream do
-        flash.now[:alert] = updater.error_message unless ok
-        render turbo_stream: turbo_stream.replace("stay-details-#{@stay.id}", partial: "stays/details")
-      end
-      format.html { redirect_to recent_stays_path, notice: (ok ? "Statut mis à jour." : updater.error_message) }
-    end
+    respond_with_sheet(@stay, **(ok ? { notice: message } : { alert: message }), fallback: recent_stays_path)
   end
 
   # Renvoi MANUEL de l'email « votre séjour est confirmé » (Malau, 2026-08-20).
@@ -404,27 +409,14 @@ class StaysController < BaseController
   # `force: true` passe outre `confirmation_email_sent_at` ET la borne « séjour
   # déjà terminé ». Les garde-fous qui restent sont ceux qui protègent d'un
   # envoi ABSURDE : séjour non confirmé, sans email, ou rattaché à un
-  # fourre-tout. Même réponse Turbo Stream que `#update_status` — la modale se
-  # rafraîchit sur place, et l'horodatage d'envoi s'y met à jour.
+  # fourre-tout. Même réponse que `#update_status` : la fiche se rafraîchit sur
+  # place, et l'horodatage d'envoi s'y met à jour.
   def send_confirmation_email
     notifier = Stays::ConfirmationNotifier.new(stay: @stay, force: true)
     sent = notifier.run
     message = sent ? "Email de confirmation envoyé à #{@stay.customer.email}." : notifier.skip_reason
 
-    @stay = Stay.includes(stay_items: :bookable, customer: []).find(@stay.id).decorate
-    @assignable_availabilities = assignable_availabilities_for(@stay)
-
-    respond_to do |format|
-      format.turbo_stream do
-        sent ? flash.now[:notice] = message : flash.now[:alert] = message
-        render turbo_stream: turbo_stream.replace("stay-details-#{@stay.id}", partial: "stays/details")
-      end
-      format.html do
-        # `stay_path` rend un fragment de modale sans layout : le repli sans JS
-        # retourne à l'index des séjours, comme `#update_status`.
-        redirect_to recent_stays_path, (sent ? { notice: message } : { alert: message })
-      end
-    end
+    respond_with_sheet(@stay, **(sent ? { notice: message } : { alert: message }), fallback: recent_stays_path)
   end
 
   # --- Pré-confirmation par le Pôle Accueil (issue #215) --------------------
@@ -487,14 +479,11 @@ class StaysController < BaseController
   end
 
   # Changement rapide de catégorie depuis la modale séjour (Michael 2026-07-21),
-  # sans ouvrir le form d'édition. Le `<select>` + bouton vivent dans un
-  # turbo-frame de la modale ; on redirige vers `stay_path` et Turbo remplace le
-  # fragment en place (même pattern que les paiements). Une valeur vide retire la
+  # sans ouvrir le form d'édition. Une valeur vide retire la
   # catégorie ; une valeur hors liste est refusée par la validation du modèle.
   #
   # DEUX APPELANTS, deux réponses (discriminées par `from`) :
-  #   - modale séjour (défaut) : redirection vers `stay_path`, Turbo remplace le
-  #     fragment de la modale — comportement historique, inchangé ;
+  #   - fiche séjour (défaut) : la fiche entière à jour ;
   #   - index Séjours (`from=index`, dropdown en ligne) : Turbo Stream qui
   #     remplace la SEULE cellule concernée. On ne recharge pas les 30 lignes de
   #     la page pour un changement de catégorie.
@@ -505,35 +494,21 @@ class StaysController < BaseController
 
     return update_category_from_index(ok, error) if params[:from] == "index"
 
-    if ok
-      redirect_to stay_path(@stay), notice: "Catégorie mise à jour."
-    else
-      redirect_to stay_path(@stay), alert: error
-    end
+    respond_with_sheet(@stay, **(ok ? { notice: "Catégorie mise à jour." } : { alert: error }))
   end
 
   # Statut de facturation changé depuis la section « Comptabilité » de la modale
   # (Michael, 2026-10-19). Mêmes valeurs que le formulaire d'édition : vide =
   # « Non requise », qui arrive aussi en `none` (la liste cherchable de la modale
-  # ne montre pas d'option vide). Réponse Turbo Stream qui remplace toute la
-  # modale, pour que le badge de facture de l'en-tête suive le choix.
+  # ne montre pas d'option vide). La fiche entière revient, l'étiquette
+  # de facture de l'en-tête suit donc le choix.
   def update_invoice_status
     submitted = params.dig(:stay, :invoice_status).to_s
     submitted = "" if submitted == "none"
     ok = submitted.blank? || Stay::INVOICE_STATUSES.key?(submitted)
     ok &&= @stay.update(invoice_status: submitted.presence)
 
-    @stay = Stay.includes(stay_items: :bookable, customer: []).find(@stay.id).decorate
-    @assignable_availabilities = assignable_availabilities_for(@stay)
-
-    respond_to do |format|
-      format.turbo_stream do
-        render turbo_stream: turbo_stream.replace("stay-details-#{@stay.id}", partial: "stays/details")
-      end
-      format.html do
-        redirect_to stay_path(@stay), (ok ? { notice: "Statut de facturation mis à jour." } : { alert: "Statut de facturation invalide." })
-      end
-    end
+    respond_with_sheet(@stay, **(ok ? { notice: "Statut de facturation mis à jour." } : { alert: "Statut de facturation invalide." }))
   end
 
   # Note INTERNE éditée depuis la modale séjour (Michael 2026-07-26). N'écrit QUE
@@ -550,24 +525,24 @@ class StaysController < BaseController
   def update_notes
     submitted = params.dig(:stay, :internal_notes).to_s
     @stay.update(internal_notes: Stays::InternalNote.present?(submitted) ? submitted : nil)
-    redirect_to stay_path(@stay), notice: "Note enregistrée."
+    respond_with_sheet @stay, notice: "Note enregistrée."
   end
 
   # Note POUR LE CLIENT, affichée sur sa page web (Michael, 2026-12-22) : même
-  # mécanique, sa propre frame. N'écrit QUE `public_notes`, n'envoie rien.
+  # mécanique. N'écrit QUE `public_notes`, n'envoie rien.
   def update_public_notes
     submitted = params.dig(:stay, :public_notes).to_s
     @stay.update(public_notes: Stays::InternalNote.present?(submitted) ? submitted : nil)
-    redirect_to stay_path(@stay), notice: "Note pour le client enregistrée."
+    respond_with_sheet @stay, notice: "Note pour le client enregistrée."
   end
 
   # Note COMPTABLE de la section « Comptabilité » de la modale (Michael,
-  # 2026-10-19) : même mécanique que la note interne, frame comprise. N'écrit
+  # 2026-10-19) : même mécanique que la note interne. N'écrit
   # QUE `accounting_notes`.
   def update_accounting_notes
     submitted = params.dig(:stay, :accounting_notes).to_s
     @stay.update(accounting_notes: Stays::InternalNote.present?(submitted) ? submitted : nil)
-    redirect_to stay_path(@stay), notice: "Note comptable enregistrée."
+    respond_with_sheet @stay, notice: "Note comptable enregistrée."
   end
 
   # Suppression = soft-delete (soft_deletion + PaperTrail), jamais de hard destroy.
@@ -656,10 +631,6 @@ class StaysController < BaseController
   # ET aux dates du séjour — proposer un créneau du 7/08 sur un séjour du
   # 18-19/07 n'a aucun sens (retour Michael 2026-07-21). Un séjour sans dates
   # retombe sur tous les créneaux à venir.
-  def assignable_availabilities_for(stay)
-    ExperienceAvailability.assignable_for(current_user, stay)
-  end
-
   # Créneaux proposables DANS LE FORM. Deux différences avec la version fiche :
   #
   #   1. la fenêtre vient du DRAFT, pas du séjour persisté — l'équipe compose et

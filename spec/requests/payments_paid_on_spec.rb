@@ -19,12 +19,6 @@ RSpec.describe "Paiements — date d'encaissement", type: :request do
                  total_amount_cents: 20_000)
   end
 
-  it "propose le champ date dans le formulaire d'ajout de la modale séjour" do
-    get stay_path(stay), params: { modal: 1 }
-
-    expect(response.body).to include('name="payment[paid_on]"')
-  end
-
   it "enregistre la date saisie" do
     post stay_payments_path(stay), params: {
       payment: { amount: "120", payment_method: "bank_transfer", status: "paid",

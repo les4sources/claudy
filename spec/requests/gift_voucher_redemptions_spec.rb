@@ -1,4 +1,5 @@
 require "rails_helper"
+require Rails.root.join("spec/support/stay_sheet_helpers")
 require Rails.root.join("spec/support/finance_builders")
 
 # « Payer avec un bon cadeau » depuis la fiche séjour (Michael, 2026-11-29, lot 2).
@@ -49,9 +50,9 @@ RSpec.describe "Utiliser un bon cadeau", type: :request do
   it "montre la ligne « Bon » dans les paiements du séjour, sans « Supprimer »" do
     GiftVouchers::Redeem.new(voucher: voucher, stay: stay, amount_cents: 30_00).run!
 
-    get stay_path(stay)
-
-    expect(response.body).to include("Bon #{voucher.code}", "Annuler l&#39;utilisation")
-    expect(response.body).not_to include("ui-pay-del\" data-turbo-confirm=\"Supprimer ce paiement")
+    payment = sheet_of(stay)["money"]["payments"].sole
+    expect(payment["edit"]).to be_nil
+    expect(payment["source"]["link"]["label"]).to eq("Bon #{voucher.code}")
+    expect(payment["source"]["cancel"]["url"]).to eq(stay_gift_voucher_redemption_path(stay, GiftVoucherRedemption.sole))
   end
 end

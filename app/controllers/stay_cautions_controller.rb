@@ -1,7 +1,8 @@
 # Cautions d'un séjour (Michael, 2026-12-22), depuis la fiche : noter une
-# caution, dire quand elle est reçue, puis rendue. Hors total du séjour : seul
-# le bloc de droite (frame `stay_<id>_extras`) change.
+# caution, dire quand elle est reçue, puis rendue. Hors total du séjour.
 class StayCautionsController < BaseController
+  include StaySheetResponse
+
   before_action :set_stay
   before_action :set_caution, only: %i[update destroy]
 
@@ -22,12 +23,12 @@ class StayCautionsController < BaseController
   # `step` : cash, bank_transfer (reçue), returned (rendue), back (une étape
   # en arrière).
   def update
-    case params[:step]
-    when *StayCaution::RECEIVED_METHODS.keys then @caution.receive!(params[:step])
-    when "returned" then @caution.return!
-    when "back" then @caution.step_back!
-    end
-    respond
+    done = case params[:step]
+           when *StayCaution::RECEIVED_METHODS.keys then @caution.receive!(params[:step]) && "reçue"
+           when "returned" then @caution.return! && "rendue"
+           when "back" then @caution.step_back! && "revenue à l'étape précédente"
+           end
+    respond(notice: ("Caution « #{@caution.label} » #{done}." if done))
   rescue ActiveRecord::RecordInvalid => e
     respond(alert: e.record.errors.full_messages.to_sentence)
   end
@@ -47,18 +48,5 @@ class StayCautionsController < BaseController
     @caution = @stay.cautions.find(params[:id])
   end
 
-  def respond(notice: nil, alert: nil)
-    respond_to do |format|
-      format.turbo_stream do
-        @stay = Stay.find(@stay.id).decorate
-        render turbo_stream: turbo_stream.replace("stay_#{@stay.id}_extras") {
-          render_to_string(partial: "stays/extras_panel", formats: [:html], locals: { notice: notice, alert: alert })
-        }
-      end
-      format.html { redirect_to stay_path(@stay), notice: notice, alert: alert }
-    end
-  end
-
-  # Même menu que la fiche séjour.
-  def set_presenters; end
+  def respond(...) = respond_with_sheet(@stay, ...)
 end

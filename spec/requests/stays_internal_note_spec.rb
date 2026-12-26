@@ -1,4 +1,5 @@
 require "rails_helper"
+require Rails.root.join("spec/support/stay_sheet_helpers")
 
 # Issue #313 — la note interne d'un séjour devient du texte riche.
 #
@@ -44,16 +45,11 @@ RSpec.describe "Séjours — note interne en texte riche", type: :request do
     it "rend la note en texte riche" do
       stay.update!(internal_notes: "<p>Le mot laissé sur le comptoir.</p>")
 
-      get stay_path(stay)
-
-      expect(response.body).to include("Le mot laissé sur le comptoir.")
-      expect(response.body).to match(/<lexxy-editor[^>]*name="stay\[internal_notes\]"/)
+      expect(sheet_of(stay)["notes"]["internal"]["html"]).to include("<p>Le mot laissé sur le comptoir.</p>")
     end
 
     it "invite à en ajouter une quand il n'y en a pas" do
-      get stay_path(stay)
-
-      expect(response.body).to include("Aucune note. Cliquer pour en ajouter une.")
+      expect(sheet_of(stay)["notes"]["internal"]["html"]).to be_nil
     end
   end
 
