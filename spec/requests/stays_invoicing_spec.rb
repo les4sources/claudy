@@ -9,6 +9,7 @@ require Rails.root.join("spec/support/stay_sheet_helpers")
 # dire « ce client veut une facture ». Le séjour porte donc la colonne, le
 # formulaire la saisit, et la file Accueil > Facturation la traite.
 RSpec.describe "Séjours — demande de facture", type: :request do
+  include StaySheetHelpers
   include Devise::Test::IntegrationHelpers
 
   let(:user) { User.create!(email: "factu-sejour@les4sources.be", password: "password123") }

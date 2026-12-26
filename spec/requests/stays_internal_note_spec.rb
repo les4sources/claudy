@@ -8,6 +8,7 @@ require Rails.root.join("spec/support/stay_sheet_helpers")
 # `PATCH update_notes` doit savoir faire la différence entre une note vidée et un
 # éditeur qui renvoie du HTML creux.
 RSpec.describe "Séjours — note interne en texte riche", type: :request do
+  include StaySheetHelpers
   include Devise::Test::IntegrationHelpers
 
   let(:user) { User.create!(email: "admin-note@les4sources.be", password: "password123") }

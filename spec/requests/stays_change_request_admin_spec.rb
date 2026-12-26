@@ -3,6 +3,7 @@ require Rails.root.join("spec/support/stay_sheet_helpers")
 
 # Issue #133 — validation par l'équipe : approbation / refus d'une demande.
 RSpec.describe "Demande de modification de séjour (admin)", type: :request do
+  include StaySheetHelpers
   include ActiveJob::TestHelper
 
   let(:user) { User.create!(email: "agent@les4sources.be", password: "password123") }

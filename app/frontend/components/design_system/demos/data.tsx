@@ -139,7 +139,7 @@ export function RowsDemo() {
 const OLD_HELPERS: [string, string][] = [
   ['stay_status_badge, preconfirmed_badge', 'Status : wait · pre · ok · no'],
   ['invoice_status_badge, purchase_invoice_badge', 'Status : todo (à valider) · ok (payée) · no (refusée)'],
-  ['kitchen_board_pill, prestation_badge', 'Status : wait · todo · ok · no'],
+  ['prestation_badge', 'Status : wait · todo · ok · no'],
   ['booking_source_badge (Airbnb, Booking)', 'Badge neutre ou bleu'],
   ['team_badge, lodging_badge, category_badge', 'Badge neutre ou teal'],
 ]

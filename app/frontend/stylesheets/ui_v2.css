@@ -673,7 +673,12 @@ body.ui-v2 .ui-seg-i[aria-current="page"]:focus-visible { outline-color: var(--u
   border: 1.5px solid var(--ui-line); background: #fff; color: var(--ui-ink); font: 600 var(--ui-t-body)/1 var(--ui-f-ui); cursor: pointer;
 }
 .ui-chip:hover { background: var(--ui-surface); }
-.ui-chip[aria-pressed="true"] { background: var(--ui-teal); border-color: var(--ui-teal); color: #fff; }
+.ui-chip:is([aria-pressed="true"], [data-chosen]) { background: var(--ui-teal); border-color: var(--ui-teal); color: #fff; }
+/* Un choix en pastilles (`ChoiceField`) : le bouton radio est dessous, invisible. */
+.ui-choice { min-width: 0; margin: 0; padding: 0; border: 0; }
+.ui-choice .ui-label { padding: 0; margin-bottom: 6px; }
+.ui-choice .ui-chip { position: relative; font-weight: 500; }
+.ui-choice .ui-chip:focus-within { outline: 3px solid var(--ui-yellow); outline-offset: 2px; }
 
 .ui-ag-grid { display: flex; flex-direction: column; gap: 14px; }
 .ui-ag-week { position: relative; background: #fff; border: 1.5px solid var(--ui-line); border-radius: 16px; overflow: hidden; }
@@ -1227,13 +1232,13 @@ summary.ui-pay-row:hover { background: var(--ui-paper-2); }
 .ui-kt-day + tr td { border-top: 0; }
 .ui-kt-who { font-weight: 700; color: var(--ui-ink); text-decoration: none; }
 a.ui-kt-who:hover { text-decoration: underline; text-decoration-color: var(--ui-yellow); text-decoration-thickness: 2px; text-underline-offset: 3px; }
-.ui-kt-table .is-people { white-space: nowrap; color: var(--ui-ink3); font-size: 13px; }
-.ui-kt-table .is-people b { font-size: 15px; color: var(--ui-ink); }
+.ui-kt-table td.is-people { white-space: nowrap; color: var(--ui-ink3); font-size: 13px; }
+.ui-kt-table td.is-people b { font-size: 15px; color: var(--ui-ink); }
 .ui-kt-table .is-date { white-space: nowrap; }
 .ui-kt-table td.is-reason { color: var(--ui-red-ink); }
 .ui-kt-table thead th.is-price { text-align: right; }
 .ui-kt-table .is-price { white-space: nowrap; text-align: right; font-variant-numeric: tabular-nums; }
-.ui-kt-warn { display: inline-flex; vertical-align: -2px; margin-left: 4px; color: var(--ui-warn-ink); }
+.ui-kt-warn { display: inline-flex; vertical-align: -2px; margin-left: 4px; padding: 0; border: 0; background: none; color: var(--ui-warn-ink); }
 .ui-kt-notes { max-width: 32ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ui-kt-none { font-weight: 600; color: var(--ui-red-ink); }
 .ui-kt-stale { font-weight: 700; color: var(--ui-warn-ink); }
@@ -1247,7 +1252,7 @@ a.ui-kt-who:hover { text-decoration: underline; text-decoration-color: var(--ui-
 .ui-kt-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 24px; }
 .ui-kt-cards { display: flex; flex-direction: column; gap: 10px; margin: 0; padding: 0; list-style: none; }
 .ui-kt-card { display: flex; align-items: flex-start; gap: 16px; padding: 16px 18px; background: #fff; border: 1.5px solid var(--ui-line); border-radius: 18px; }
-.ui-kt-card-d { width: 64px; flex: none; display: flex; flex-direction: column; gap: 2px; }
+.ui-kt-card-d { width: 84px; flex: none; display: flex; flex-direction: column; gap: 2px; }
 .ui-kt-card-d b { font-weight: 700; font-size: 15px; }
 .ui-kt-card-d small { font-size: 13px; color: var(--ui-ink3); }
 .ui-kt-card-m { flex: 1; min-width: 0; }
@@ -1256,6 +1261,33 @@ a.ui-kt-who:hover { text-decoration: underline; text-decoration-color: var(--ui-
 .ui-kt-arch { display: flex; flex-wrap: wrap; gap: 10px; padding-top: 6px; }
 .ui-kt-arch .ui-chip { text-decoration: none; }
 .ui-kt-arch .ui-chip[aria-current="page"] { border-color: var(--ui-teal); }
+
+/* Saisie d'une demande : le séjour choisi, la grille jours × services. */
+.ui-kt-found { display: flex; flex-direction: column; margin: 6px 0 0; padding: 0; list-style: none; border: 1.5px solid var(--ui-line); border-radius: 12px; overflow: hidden; }
+.ui-kt-found li + li { border-top: 1.5px solid var(--ui-line-soft); }
+.ui-kt-found button { display: block; width: 100%; padding: 9px 14px; border: 0; background: #fff; text-align: left; font: inherit; color: var(--ui-ink); cursor: pointer; }
+.ui-kt-found button:is(:hover, :focus-visible) { background: var(--ui-surface); }
+.ui-kt-found small, .ui-kt-stay small { display: block; font-size: 13px; color: var(--ui-ink3); }
+.ui-kt-stay { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 14px; border: 1.5px solid var(--ui-line); border-radius: 12px; background: var(--ui-paper-2); }
+.ui-kt-stay b { font-weight: 700; }
+.ui-kt-grid { overflow-x: auto; border: 1.5px solid var(--ui-line); border-radius: 12px; }
+.ui-kt-grid table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.ui-kt-grid :is(th, td) { padding: 8px 6px; text-align: center; font-weight: 500; }
+.ui-kt-grid thead th { background: var(--ui-paper-2); vertical-align: top; }
+.ui-kt-grid thead th b { display: block; font-weight: 700; text-transform: capitalize; }
+.ui-kt-grid thead small { display: block; font-size: 12px; color: var(--ui-ink3); }
+.ui-kt-grid tbody tr { border-top: 1.5px solid var(--ui-line-soft); }
+.ui-kt-grid tbody th { position: sticky; left: 0; padding-left: 14px; text-align: left; background: #fff; }
+.ui-kt-grid label { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; cursor: pointer; }
+.ui-kt-grid input { width: 20px; height: 20px; border-radius: 6px; border: 1.5px solid var(--ui-control); color: var(--ui-teal); cursor: pointer; }
+.ui-kt-grid + .ui-hint { margin-top: 8px; }
+.ui-kt-gridh { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+.ui-kt-gridh > div { display: flex; flex-wrap: wrap; gap: 6px; }
+.ui-kt-period { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.ui-form + .ui-card { margin-top: 28px; }
+.ui-kt-hist { display: flex; flex-direction: column; gap: 14px; margin: 0; padding: 0; list-style: none; font-size: 14.5px; }
+.ui-kt-hist li { padding-left: 14px; border-left: 2px solid var(--ui-line); }
+.ui-kt-hist small { display: block; font-size: 13px; color: var(--ui-ink3); }
 
 @media (max-width: 1100px) {
   .ui-kt-pair { grid-template-columns: minmax(0, 1fr); }

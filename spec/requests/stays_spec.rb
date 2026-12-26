@@ -2,6 +2,7 @@ require "rails_helper"
 require Rails.root.join("spec/support/stay_sheet_helpers")
 
 RSpec.describe "Stays (détails admin)", type: :request do
+  include StaySheetHelpers
   include Devise::Test::IntegrationHelpers
 
   let(:user) { User.create!(email: "agent-stays@les4sources.be", password: "password123") }

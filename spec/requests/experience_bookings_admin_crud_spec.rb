@@ -8,6 +8,7 @@ require Rails.root.join("spec/support/stay_sheet_helpers")
 #   - impact immédiat sur le total du séjour et sur l'exigible,
 #   - respect du cloisonnement porteur (mêmes portées que Phase 2).
 RSpec.describe "ExperienceBookings — CRUD admin sur un séjour", type: :request do
+  include StaySheetHelpers
   include Devise::Test::IntegrationHelpers
 
   let(:customer) { Customer.create!(email: "client@example.com", customer_type: "individual") }

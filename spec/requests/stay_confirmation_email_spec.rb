@@ -7,6 +7,7 @@ require Rails.root.join("spec/support/stay_sheet_helpers")
 # Ce spec verrouille les DEUX chemins de confirmation de l'admin, plus le renvoi
 # manuel — c'est le contrat de non-régression du bug.
 RSpec.describe "Confirmation d'un séjour — email client", type: :request do
+  include StaySheetHelpers
   include Devise::Test::IntegrationHelpers
 
   let(:user)     { User.create!(email: "accueil@les4sources.be", password: "password123") }

@@ -31,12 +31,6 @@ class MealOrderDecorator < ApplicationDecorator
     [h.l(object.date, format: :long), object.moment_label].compact_blank.join(" · ")
   end
 
-  def short_date_label
-    return "—" if object.date.blank?
-
-    [h.l(object.date, format: "%-d/%m"), object.moment_label].compact_blank.join(" · ")
-  end
-
   def people_label = "#{object.people} pers."
 
   # « Demandée le » (epic #321, phase 1) : la date de saisie, en format court.
@@ -69,12 +63,10 @@ class MealOrderDecorator < ApplicationDecorator
     kind    = object.label.sub(/ \(.*\)\z/, "") # « Repas (midi ou soir) » → « Repas »
     service = "#{[kind, object.moment_label&.downcase].compact_blank.join(' ')}, #{day_label}"
     "Supprimer la demande « #{service} » pour #{client_label} ? " \
-      "La cuisine n'est pas prévenue : si le client renonce, annulez-la plutôt."
+      "La cuisine n'est pas prévenue : si le client renonce, annule-la plutôt."
   end
 
   def price = h.humanized_money_with_symbol(Money.new(object.price_cents.to_i))
-
-  def unit_price = h.humanized_money_with_symbol(Money.new(object.unit_price_effective_cents))
 
   def status_badge = badge(STATUS_STYLES, object.status)
 
@@ -107,22 +99,6 @@ class MealOrderDecorator < ApplicationDecorator
     return nil unless object.orphan?
 
     h.content_tag(:span, "sans séjour", class: "#{BADGE_BASE} bg-gray-100 text-gray-600")
-  end
-
-  # D'OÙ VIENT LA DEMANDE (epic #321, phase 2). Une pastille compacte à côté du
-  # client, pas une colonne de plus : la table est déjà large. Le `title` porte
-  # la phrase entière — c'est elle qui dit à Malau qui relancer trois semaines
-  # plus tard.
-  ORIGIN_STYLES = {
-    "client"    => "bg-indigo-50 text-indigo-700",
-    "reception" => "bg-amber-50 text-amber-800"
-  }.freeze
-
-  def origin_badge
-    style = ORIGIN_STYLES[object.origin.to_s] || "bg-gray-100 text-gray-600"
-
-    h.content_tag(:span, object.origin_short_label,
-                  class: "#{BADGE_BASE} #{style}", title: object.origin_label)
   end
 
   # On lit l'ASSOCIATION, pas la colonne : `Human` porte un `default_scope` sur

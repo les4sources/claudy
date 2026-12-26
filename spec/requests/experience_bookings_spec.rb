@@ -4,6 +4,7 @@ require Rails.root.join("spec/support/stay_sheet_helpers")
 # Epic #55 — Phase 2 : canal ADMIN de validation/refus des activités, avec
 # scoping d'autorisation par porteur.
 RSpec.describe "ExperienceBookings — canal admin", type: :request, queue_adapter: :test do
+  include StaySheetHelpers
   include Devise::Test::IntegrationHelpers
 
   let(:customer) { Customer.create!(email: "client@example.com", customer_type: "individual") }

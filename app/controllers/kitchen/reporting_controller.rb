@@ -9,19 +9,21 @@ module Kitchen
   # La période par défaut est l'ANNÉE en cours : la rentabilité de la cuisine se
   # lit sur la durée, jamais sur un mois isolé où un lot de courses tombe d'un
   # côté et les repas qu'il a servis de l'autre.
-  class ReportingController < BaseController
-    breadcrumb "Cuisine", :kitchen_orders_path, match: :exact
-    breadcrumb "Reporting", :kitchen_reporting_path, match: :exact
-
+  # Écran React (`kitchen/reporting/show`) ; les données viennent de
+  # `Kitchen::ReportingProps`.
+  class ReportingController < InertiaController
     def show
       set_period
-      @revenue = Reports::KitchenRevenue.new(from: @from, to: @to)
-      @accounting = Kitchen::AccountingReport.new(from: @from, to: @to)
+      revenue = Reports::KitchenRevenue.new(from: @from, to: @to)
 
       respond_to do |format|
-        format.html
+        format.html do
+          accounting = Kitchen::AccountingReport.new(from: @from, to: @to)
+          render inertia: ReportingProps.new(revenue: revenue, accounting: accounting,
+                                             from: @from, to: @to, helpers: helpers).to_h
+        end
         format.csv do
-          send_data Reports::KitchenCsv.new(@revenue).to_csv,
+          send_data Reports::KitchenCsv.new(revenue).to_csv,
                     filename: "cuisine-#{@from.iso8601}-#{@to.iso8601}.csv",
                     type: "text/csv; charset=utf-8"
         end
@@ -53,10 +55,6 @@ module Kitchen
       Date.parse(value.to_s)
     rescue ArgumentError, TypeError
       fallback
-    end
-
-    def set_presenters
-      @home_view = true
     end
   end
 end

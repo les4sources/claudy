@@ -5,6 +5,7 @@ require Rails.root.join("spec/support/stay_sheet_helpers")
 # porte via le Draft (comme `group_name`), la modale l'affiche, et un
 # `PATCH /stays/:id/update_category` la change sans ouvrir le form d'édition.
 RSpec.describe "Stays — catégorie (admin)", type: :request do
+  include StaySheetHelpers
   include Devise::Test::IntegrationHelpers
 
   let(:user) { User.create!(email: "admin-cat@les4sources.be", password: "password123") }

@@ -4,6 +4,7 @@ import { useState, type FormEvent } from 'react'
 import {
   Button,
   CheckboxField,
+  ChoiceField,
   DateField,
   FileField,
   FormActions,
@@ -23,11 +24,18 @@ import { ACCOUNTS, PEOPLE } from '../fixtures'
 import { Rules, Specimen } from '../Specimen'
 import type { DsProps } from '../types'
 
+const SERVICES = [
+  { value: 'midi', label: 'Midi' },
+  { value: 'gouter', label: 'Goûter' },
+  { value: 'soir', label: 'Soir' },
+]
+
 export function FieldsDemo() {
   const [text, setText] = useState('Buffet du samedi')
   const [money, setMoney] = useState('125,50')
   const [checked, setChecked] = useState(true)
   const [files, setFiles] = useState<File[]>([])
+  const [service, setService] = useState('midi')
   return (
     <>
       <Specimen title="Texte, montant, date" note="Toujours un libellé au-dessus. L’aide et l’erreur se placent au même endroit, sous le champ." code={'<TextField label="Libellé" hint="…" error={errors.label} />'}>
@@ -42,6 +50,12 @@ export function FieldsDemo() {
           <TextField label="Libellé" defaultValue="" error="Donne un libellé." />
           <TextField label="Numéro de facture" defaultValue="F-2027-014" disabled hint="Donné à l’émission, ne change plus." />
           <TextField label="Email du client" type="email" required placeholder="prenom@exemple.be" />
+        </div>
+      </Specimen>
+      <Specimen title="Un choix parmi quelques-uns" note="Moins de sept choix, courts : tous visibles, un clic suffit. Au-delà, la liste cherchable." code={'<ChoiceField label="Service" options={options} value={value} onChange={setValue} />'}>
+        <div className="ui-form-row">
+          <ChoiceField label="Service" options={SERVICES} value={service} onChange={setService} />
+          <ChoiceField label="Service" options={SERVICES} value="" onChange={() => {}} error="Choisis un service." />
         </div>
       </Specimen>
       <Specimen title="Texte long, case, fichier">

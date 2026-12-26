@@ -7,6 +7,7 @@ require Rails.root.join("spec/support/stay_sheet_helpers")
 # `payment_status` (adossé à l'EXIGIBLE) : dès que l'encaissé couvre le total, il
 # passe à « paid ». Toutes les routes exigent une session Devise.
 RSpec.describe "Stay payments (modale séjour)", type: :request do
+  include StaySheetHelpers
   include Devise::Test::IntegrationHelpers
 
   let(:admin)    { User.create!(email: "staff-stay-pay@les4sources.be", password: "password123") }

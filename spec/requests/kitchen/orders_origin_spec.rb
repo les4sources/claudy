@@ -1,4 +1,5 @@
 require "rails_helper"
+require Rails.root.join("spec/support/kitchen_board_helpers")
 
 # Epic #321, phase 2, décision 3 — d'où vient la demande.
 #
@@ -6,6 +7,7 @@ require "rails_helper"
 # client ait rien demandé. Trois semaines plus tard, devant la ligne, elle ne
 # sait plus qui relancer. L'origine répond à cette question, et à elle seule.
 RSpec.describe "Cuisine — origine de la demande (epic #321, phase 2)", type: :request do
+  include KitchenBoardHelpers
   include Devise::Test::IntegrationHelpers
 
   let(:user) { User.create!(email: "admin-kitchen-origin@les4sources.be", password: "password123") }
@@ -58,9 +60,7 @@ RSpec.describe "Cuisine — origine de la demande (epic #321, phase 2)", type: :
       get new_kitchen_order_path
 
       expect(response).to have_http_status(:ok)
-      doc = Nokogiri::HTML(response.body)
-      checked = doc.css("input[name='meal_order[origin]'][checked]").map { |i| i["value"] }
-      expect(checked).to eq(["reception"])
+      expect(inertia.props[:origin]).to eq("reception")
     end
 
     it "enregistre l'origine choisie à la création d'une ligne unique" do
@@ -115,7 +115,7 @@ RSpec.describe "Cuisine — origine de la demande (epic #321, phase 2)", type: :
     def ids_on(**params)
       get kitchen_orders_path(**params)
       expect(response).to have_http_status(:ok)
-      Nokogiri::HTML(response.body).css("tr[id^=order-]").map { |tr| tr["id"].delete_prefix("order-").to_i }
+      board_orders.pluck("id")
     end
 
     it "ne montre que l'origine demandée dans la vue Accueil" do
@@ -128,7 +128,7 @@ RSpec.describe "Cuisine — origine de la demande (epic #321, phase 2)", type: :
     end
 
     def origin_filter_links
-      Nokogiri::HTML(response.body).css("a[href*='origin=']").map { |a| a.text.strip }
+      (board["filters"]&.fetch("items") || []).select { |item| item["href"].include?("origin=") }.pluck("label")
     end
 
     # Qui relancer : c'est la question de l'accueil. La vue Cuisine filtre,
@@ -155,8 +155,7 @@ RSpec.describe "Cuisine — origine de la demande (epic #321, phase 2)", type: :
 
       get kitchen_orders_path(view: :past, origin: "reception")
 
-      ids = Nokogiri::HTML(response.body).css("tr[id^=order-]").map { |tr| tr["id"].delete_prefix("order-").to_i }
-      expect(ids).to include(from_client.id)
+      expect(board_orders.pluck("id")).to include(from_client.id)
     end
   end
 end

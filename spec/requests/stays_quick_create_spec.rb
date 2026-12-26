@@ -9,6 +9,7 @@ require Rails.root.join("spec/support/stay_sheet_helpers")
 #    - `duplicate_from`     → client + composition du séjour source, dates VIDES.
 # B. La modale du calendrier expose un bouton « Dupliquer » vers ce form.
 RSpec.describe "Stays — saisie rapide datée & duplication (epic #81, Phase 7)", type: :request do
+  include StaySheetHelpers
   include Devise::Test::IntegrationHelpers
 
   let(:user) { User.create!(email: "admin-quick-create@les4sources.be", password: "password123") }

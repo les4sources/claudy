@@ -11,6 +11,7 @@ require Rails.root.join("spec/support/stay_sheet_helpers")
 # la base jusqu'au rechargement suivant. Chaque geste renvoie désormais la fiche
 # entière, montants compris.
 RSpec.describe "ExperienceBookings — rafraîchissement des montants", type: :request do
+  include StaySheetHelpers
   include Devise::Test::IntegrationHelpers
 
   let(:customer) { Customer.create!(email: "refresh@example.com", customer_type: "individual") }

@@ -6,6 +6,7 @@ require Rails.root.join("spec/support/stay_sheet_helpers")
 # CÂBLAGE admin : le bouton n'apparaît que là où il a un sens, l'écran s'ouvre,
 # un motif vide ne passe pas, et un refus valide redirige avec le bon message.
 RSpec.describe "Séjours — refus d'une demande", type: :request do
+  include StaySheetHelpers
   include Devise::Test::IntegrationHelpers
 
   let(:user) { User.create!(email: "refus-admin@les4sources.be", password: "password123") }

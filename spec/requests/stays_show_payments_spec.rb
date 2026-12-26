@@ -6,6 +6,7 @@ require Rails.root.join("spec/support/stay_sheet_helpers")
 # (`pending`), avec montant, moyen, statut (badge) et date. Alimentée par
 # `Stay#payments` (union du lien direct `stay_id` et du canal booking).
 RSpec.describe "Stays#show — section Paiements (epic #26 / #55)", type: :request do
+  include StaySheetHelpers
   include Devise::Test::IntegrationHelpers
 
   let(:admin)    { User.create!(email: "staff-pay@les4sources.be", password: "password123") }

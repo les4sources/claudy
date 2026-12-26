@@ -7,6 +7,7 @@ require Rails.root.join("spec/support/stay_sheet_helpers")
 # réservables), rester silencieux (aucun email, quel que soit le réservable),
 # éteindre les activités encore actives, et se réactiver en attente.
 RSpec.describe "Stays — annulation d'un séjour", type: :request do
+  include StaySheetHelpers
   include Devise::Test::IntegrationHelpers
 
   let(:user) { User.create!(email: "admin-cancel@les4sources.be", password: "password123") }

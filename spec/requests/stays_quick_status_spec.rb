@@ -12,6 +12,7 @@ require Rails.root.join("spec/support/stay_sheet_helpers")
 # jamais que son séjour était confirmé (signalé par Malau). Le contrat est
 # désormais : AUCUN email de réservable, et EXACTEMENT UN email de séjour.
 RSpec.describe "Stays — action rapide de statut (issue #76)", type: :request do
+  include StaySheetHelpers
   include Devise::Test::IntegrationHelpers
 
   let(:user) { User.create!(email: "admin-quickstatus@les4sources.be", password: "password123") }

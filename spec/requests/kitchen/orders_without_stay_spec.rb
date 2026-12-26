@@ -1,9 +1,11 @@
 require "rails_helper"
+require Rails.root.join("spec/support/kitchen_board_helpers")
 
 # Issue #315 — le cycle complet d'une demande née avant son séjour :
 # création sans séjour → visible dans la liste avec son texte libre →
 # validation par la cuisine → rattachement → facturable et présente sur le séjour.
 RSpec.describe "Cuisine — une demande sans séjour", type: :request do
+  include KitchenBoardHelpers
   include Devise::Test::IntegrationHelpers
 
   let(:user) { User.create!(email: "admin-kitchen-orphan@les4sources.be", password: "password123") }
@@ -45,7 +47,8 @@ RSpec.describe "Cuisine — une demande sans séjour", type: :request do
         }
       }.not_to change(MealOrder, :count)
 
-      expect(response).to have_http_status(:unprocessable_entity)
+      follow_redirect!
+      expect(inertia.props[:errors]).to be_present
     end
 
     it "crée une saisie multi-prestations sans séjour" do
@@ -64,35 +67,15 @@ RSpec.describe "Cuisine — une demande sans séjour", type: :request do
   end
 
   describe "affichage" do
-    it "montre le texte libre et la pastille « sans séjour » dans la liste" do
-      orphan
-
-      get kitchen_orders_path(view: :kitchen)
-
-      body = CGI.unescapeHTML(response.body)
-      expect(response).to have_http_status(:ok)
-      expect(body).to include("École de Godinne")
-      expect(body).to include("sans séjour")
-    end
-
-    it "ne propose pas « Ouvrir le séjour » sur une demande orpheline" do
+    it "montre le texte libre et propose le rattachement, pas le séjour" do
       order = orphan
-
-      get kitchen_orders_path(view: :kitchen)
-
-      row = Nokogiri::HTML(response.body).css("tr#order-#{order.id}").to_html
-      expect(row).not_to include("Ouvrir le séjour")
-      expect(row).to include("Rattacher à un séjour")
-    end
-
-    it "groupe chaque texte libre à part" do
-      orphan(contact_label: "École de Godinne")
       orphan(contact_label: "Anniversaire Dupont")
 
-      get kitchen_orders_path(view: :kitchen)
+      open_board(view: :kitchen)
 
-      body = CGI.unescapeHTML(response.body)
-      expect(body).to include("École de Godinne", "Anniversaire Dupont")
+      expect(board_order(order)).to include("client" => "École de Godinne", "origin" => include("sans séjour"),
+                                            "stay" => nil, "menu" => include("attach" => true))
+      expect(board_orders.pluck("client")).to contain_exactly("École de Godinne", "Anniversaire Dupont")
     end
   end
 
@@ -180,7 +163,7 @@ RSpec.describe "Cuisine — une demande sans séjour", type: :request do
 
       get new_refusal_kitchen_order_path(order)
       expect(response).to have_http_status(:ok)
-      expect(CGI.unescapeHTML(response.body)).to include("École de Godinne")
+      expect(inertia.props[:order]).to include("client" => "École de Godinne")
     end
   end
 end

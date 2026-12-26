@@ -6,6 +6,7 @@ require Rails.root.join("spec/support/stay_sheet_helpers")
 # client ; le choix voyage dans `notify_customer`. Un séjour à venir garde son
 # bouton habituel (et son email automatique).
 RSpec.describe "Stays — confirmer un séjour passé", type: :request do
+  include StaySheetHelpers
   include Devise::Test::IntegrationHelpers
 
   let(:user) { User.create!(email: "admin-past-confirm@les4sources.be", password: "password123") }

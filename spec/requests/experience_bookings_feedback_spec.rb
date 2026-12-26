@@ -8,6 +8,7 @@ require Rails.root.join("spec/support/stay_sheet_helpers")
 # répondaient `head 422/404` sans corps. Tout geste fait depuis la fiche renvoie
 # désormais son message, et la fiche à jour à qui peut la lire.
 RSpec.describe "ExperienceBookings — retour visible dans la modale séjour", type: :request do
+  include StaySheetHelpers
   include Devise::Test::IntegrationHelpers
 
   let(:customer) { Customer.create!(email: "retour@example.com", customer_type: "individual") }

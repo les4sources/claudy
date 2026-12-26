@@ -4,9 +4,11 @@ module Kitchen
   # L'onglet « Repas de Steph » qu'elle tenait à la main groupait les lignes par
   # client, avec un total, en sections « Demandes / Confirmé à venir / Archives /
   # Annulés ». On reprend cette forme, rattachée aux séjours et à l'historique.
-  class OrdersController < BaseController
-    breadcrumb "Cuisine", :kitchen_orders_path, match: :exact
-
+  #
+  # Écrans React (pages `kitchen/orders/*`) ; les données viennent de
+  # `Kitchen::BoardProps` et `Kitchen::OrderFormProps`. Seule la liste de courses,
+  # qui s'imprime, reste en Slim.
+  class OrdersController < InertiaController
     before_action :set_order,
                   only: [:edit, :update, :destroy, :status, :assign, :accept, :new_refusal, :refuse,
                          :shopping_list, :attach]
@@ -46,48 +48,35 @@ module Kitchen
     RECENT_ARCHIVE_MONTHS = 12
 
     def index
-      @view         = view_param
+      @view = view_param
       remember_view
       @origin       = origin_filter
       @family       = family_filter
       @responsible  = responsible_filter
       @old_archives = params[:old_archives] == "1"
-      @humans       = Human.where(status: "active").order(:name)
-      # Le menu d'une demande orpheline propose de la rattacher (issue #315) :
-      # il lui faut la même liste de séjours que le formulaire de création.
-      @stays        = assignable_stays
-      @counts       = view_counts
-      # Les montants n'intéressent que le Pôle Accueil : ils ne s'affichent que
-      # dans sa vue.
-      @show_money   = @view == :reception
 
-      if working_view?
-        grouped   = decorated_live_rows.group_by(&:board_status)
-        @sections = SECTIONS[@view].map { |status| [status, grouped[status] || []] }
-        @total_cents = (grouped["planned"] || []).select(&:billable?).sum { |o| o.price_cents.to_i }
-      else
-        @rows = MealOrderDecorator.decorate_collection(rows_for(@view))
-      end
-      render_v2_index if current_user&.new_interface?
+      render inertia: BoardProps.new(
+        view: @view, helpers: helpers, user: current_user, humans: active_humans,
+        counts: view_counts, family_counts: family_counts,
+        filters: { origin: @origin, family: @family, responsible_human_id: @responsible },
+        old_archives: @old_archives, **board_rows
+      ).to_h
     end
 
     def new
-      @order = MealOrder.new(new_order_defaults)
-      prepare_form
+      render_form(MealOrder.new(stay_id: params[:stay_id].presence, origin: "reception"))
     end
 
     def create
       return create_prestations if params[:prestations].present?
 
-      @order = MealOrder.new(order_params.merge(stay_id: params.dig(:meal_order, :stay_id).presence))
-      accept_when_someone_takes_it(@order)
+      order = MealOrder.new(order_params.merge(stay_id: params.dig(:meal_order, :stay_id).presence))
+      accept_when_someone_takes_it(order)
 
-      if @order.save
+      if order.save
         redirect_to kitchen_orders_path, notice: "Demande enregistrée."
       else
-        prepare_form
-        flash.now[:alert] = @order.errors.full_messages.to_sentence
-        render :new, status: :unprocessable_entity
+        redirect_to new_kitchen_order_path, inertia: { errors: field_errors(order) }
       end
     end
 
@@ -99,11 +88,11 @@ module Kitchen
       stays = Stays::Search.new(assignable_stays, params[:q]).call
       stays = stays.none if params[:q].to_s.strip.length < Stays::Search::MIN_LENGTH
 
-      render json: stays.limit(10).map { |stay| stay_search_result(stay) }
+      render json: stays.limit(10).map { |stay| StayChoice.new(stay, helpers: helpers).to_h }
     end
 
     def edit
-      prepare_form
+      render_form(@order)
     end
 
     # Rattacher une demande orpheline à un séjour, une fois celui-ci créé
@@ -116,7 +105,7 @@ module Kitchen
       stay = Stay.find_by(id: params[:stay_id].presence)
 
       if stay.nil?
-        redirect_back fallback_location: kitchen_orders_path, alert: "Choisissez un séjour."
+        redirect_back fallback_location: kitchen_orders_path, alert: "Choisis un séjour."
       elsif @order.stay_id.present?
         redirect_back fallback_location: kitchen_orders_path,
                       alert: "Cette demande est déjà rattachée à un séjour."
@@ -138,9 +127,7 @@ module Kitchen
       if @order.update(order_params)
         redirect_to kitchen_orders_path, notice: update_notice(was_accepted)
       else
-        prepare_form
-        flash.now[:alert] = @order.errors.full_messages.to_sentence
-        render :edit, status: :unprocessable_entity
+        redirect_to edit_kitchen_order_path(@order), inertia: { errors: field_errors(@order) }
       end
     end
 
@@ -159,11 +146,11 @@ module Kitchen
       attrs[:cancellation_reason] = params[:cancellation_reason] if params[:status] == "cancelled"
 
       if params[:status] == "cancelled" && params[:cancellation_reason].blank?
-        redirect_to kitchen_orders_path, alert: "Un motif est nécessaire pour annuler une demande."
+        redirect_back_or_to kitchen_orders_path, alert: "Un motif est nécessaire pour annuler une demande."
       elsif @order.update(attrs)
-        redirect_to kitchen_orders_path, notice: "Statut mis à jour."
+        redirect_back_or_to kitchen_orders_path, notice: "Statut mis à jour."
       else
-        redirect_to kitchen_orders_path, alert: @order.errors.full_messages.to_sentence
+        redirect_back_or_to kitchen_orders_path, alert: @order.errors.full_messages.to_sentence
       end
     end
 
@@ -177,7 +164,7 @@ module Kitchen
       human = Human.find_by(id: params[:human_id])
 
       if human.nil?
-        redirect_to kitchen_orders_path, alert: "Choisissez qui s'en charge."
+        redirect_back_or_to kitchen_orders_path, alert: "Choisis qui s'en charge."
         return
       end
 
@@ -192,9 +179,9 @@ module Kitchen
       accept_when_someone_takes_it(@order)
 
       if @order.save
-        redirect_to kitchen_orders_path, notice: "#{human.name} s'en charge."
+        redirect_back_or_to kitchen_orders_path, notice: "#{human.name} s'en charge."
       else
-        redirect_to kitchen_orders_path, alert: @order.errors.full_messages.to_sentence
+        redirect_back_or_to kitchen_orders_path, alert: @order.errors.full_messages.to_sentence
       end
     end
 
@@ -207,16 +194,20 @@ module Kitchen
     end
 
     def new_refusal
-      prepare_form
+      order = @order.decorate
+      render inertia: {
+        order: { label: order.label, client: order.client_label, people: order.people_label,
+                 date: order.date_label },
+        urls: { submit: refuse_kitchen_order_path(@order), board: kitchen_orders_path }
+      }
     end
 
     def refuse
       @order.refuse!(params.dig(:meal_order, :refusal_reason))
       redirect_to kitchen_orders_path, notice: "Refus enregistré. L'accueil est prévenu."
     rescue ActiveRecord::RecordInvalid
-      flash.now[:alert] = "Un motif est nécessaire pour refuser."
-      prepare_form
-      render :new_refusal, status: :unprocessable_entity
+      redirect_to new_refusal_kitchen_order_path(@order),
+                  inertia: { errors: { refusal_reason: "Un motif est nécessaire pour refuser." } }
     end
 
     # Liste de courses imprimable (epic #219, phase 6). Le gabarit `print`
@@ -253,21 +244,6 @@ module Kitchen
       (raw.to_s.tr(",", ".").to_f * 100).round
     end
 
-    # Ni type ni responsable préremplis. Le type l'était par le premier type
-    # activé, et le responsable par le défaut de CE type : basculer le type sans
-    # toucher au responsable laissait un buffet au nom de Stéphanie — et, comme
-    # `accept_when_someone_takes_it` voit un responsable nommé, ACCEPTÉ par la
-    # cuisine sans que personne ne l'ait accepté. Le type se coche donc
-    # explicitement, et `MealOrder#assign_default_responsible` affecte le
-    # responsable à partir de la famille réellement choisie.
-    # `origin: "reception"` par défaut (epic #321, phase 2) : on est sur le
-    # formulaire de SAISIE MANUELLE, donc par définition celui de Malau au
-    # téléphone. Les demandes venues du client arrivent par le funnel, jamais ici.
-    def new_order_defaults
-      { stay_id: params[:stay_id].presence, people: 1, status: "requested",
-        origin: "reception" }
-    end
-
     # Le texte libre « Pour qui ? » d'une saisie sans séjour. Vide dès qu'un
     # séjour est choisi : le nom du client fait alors foi.
     def submitted_contact_label
@@ -296,24 +272,17 @@ module Kitchen
     # ensemble, chacun avec son type et son statut, et la transaction est unique
     # — si une ligne est invalide, aucune n'est créée.
     def create_prestations
-      blocks = submitted_blocks
-      stay   = submitted_stay
-      label  = submitted_contact_label
-      result = Kitchen::GridSubmission.new(stay: stay, contact_label: label, blocks: blocks).run
+      result = Kitchen::GridSubmission.new(stay: submitted_stay, contact_label: submitted_contact_label,
+                                           blocks: submitted_blocks).run
 
       if result.success?
         redirect_to kitchen_orders_path,
                     notice: "#{result.orders.size} service(s) enregistré(s)."
       else
-        # On réaffiche CE QUI A ÉTÉ SAISI, blocs compris : refaire trois blocs
+        # La page garde CE QUI A ÉTÉ SAISI, blocs compris : refaire trois blocs
         # parce que le deuxième manquait une case est le genre de punition qui
         # fait retourner Malau à son tableau papier.
-        @order = MealOrder.new(stay_id: stay&.id, contact_label: label,
-                               origin: submitted_origin)
-        @prestations = blocks
-        prepare_form
-        flash.now[:alert] = result.error
-        render :new, status: :unprocessable_entity
+        redirect_to new_kitchen_order_path, inertia: { errors: { base: result.error } }
       end
     end
 
@@ -369,25 +338,20 @@ module Kitchen
       (raw.to_s.tr(",", ".").to_f * 100).round
     end
 
-    def prepare_form
-      @stays  = assignable_stays
-      @humans = Human.where(status: "active").order(:name)
-      @kinds  = MealOrder::KIND_LABELS.filter_map do |kind, label|
-        [label, kind] if Kitchen::Config.enabled_kinds.include?(kind) || kind == @order.kind
-      end
-      @grid_days = grid_days_for(@order)
-      @prestations ||= [Kitchen::GridSubmission::Block.new(index: 0, attributes: {}, cells: {})]
+    # Ni type ni responsable préremplis à la saisie : le type l'était par le
+    # premier type activé et le responsable par le défaut de CE type ; changer le
+    # type laissait un buffet au nom de Stéphanie, donc ACCEPTÉ par la cuisine
+    # sans que personne ne l'ait accepté. Le type se choisit sciemment, et
+    # `MealOrder#assign_default_responsible` affecte le responsable ensuite.
+    def render_form(order)
+      render inertia: OrderFormProps.new(order: order, humans: active_humans, helpers: helpers).to_h
     end
 
-    # Les jours de la grille : du jour d'arrivée au jour de départ INCLUS — le
-    # départ porte un midi. Vide quand le séjour n'a pas ses deux dates : le
-    # formulaire retombe alors sur un champ Date et un champ Moment uniques.
-    def grid_days_for(order)
-      stay = order.stay
-      return [] if stay.blank? || stay.arrival_date.blank? || stay.departure_date.blank?
-      return [] if stay.departure_date < stay.arrival_date
+    def active_humans = Human.where(status: "active").order(:name)
 
-      (stay.arrival_date..stay.departure_date).to_a
+    # Un message par champ, pour le poser sous le bon.
+    def field_errors(order)
+      order.errors.messages.transform_values { |messages| messages.first.to_s.upcase_first }
     end
 
     # Les séjours qu'on peut encore garnir : pas annulés, pas partis depuis plus
@@ -398,17 +362,6 @@ module Kitchen
           .where("departure_date >= ? OR departure_date IS NULL", Date.current - 30)
           .order(Arel.sql("arrival_date ASC NULLS LAST"))
           .limit(300)
-    end
-
-    # Ce que la liste de résultats affiche : le nom d'abord, puis de quoi
-    # distinguer deux séjours du même client fidèle — les dates — et de quoi
-    # confirmer qu'on tient le bon dossier — le groupe et le contact.
-    def stay_search_result(stay)
-      customer = stay.customer
-      { id: stay.id,
-        label: helpers.stay_choice_label(stay),
-        group: customer&.organization_name.presence,
-        contact: [customer&.email, customer&.phone].compact_blank.join(" · ") }
     end
 
     def base_scope
@@ -480,20 +433,27 @@ module Kitchen
       end
     end
 
+    # Les sections de la vue, ou les lignes de l'archive ouverte.
+    def board_rows
+      return { rows: MealOrderDecorator.decorate_collection(rows_for(@view)) } unless working_view?
+
+      grouped = decorated_live_rows.group_by(&:board_status)
+      { sections: SECTIONS[@view].map { |status| [status, grouped[status] || []] },
+        total_cents: (grouped["planned"] || []).select(&:billable?).sum { |o| o.price_cents.to_i } }
+    end
+
+    # Les puces de famille portent leur compte, celui de tout ce qui est à
+    # venir, quel que soit le filtre posé.
+    def family_counts
+      upcoming = MealOrder.upcoming.where.not(status: "cancelled").group(:kind).count
+      MealOrder::FAMILIES.index_with do |family|
+        upcoming.sum { |kind, count| MealOrder::KIND_FAMILIES[kind.to_s] == family ? count : 0 }
+      end
+    end
+
     # Les compteurs du sélecteur : ce que chaque métier a à FAIRE, pas tout ce
     # qu'il voit. Le passé et les annulés se comptent par une requête, sans la
     # limite d'affichage.
-    # Nouvelle interface (redesign, Michael 2026-10-24) : même données, autre
-    # gabarit. Les puces de famille portent leur compte, celui de tout ce qui
-    # est à venir, quel que soit le filtre posé.
-    def render_v2_index
-      upcoming = MealOrder.upcoming.where.not(status: "cancelled").group(:kind).count
-      @family_counts = MealOrder::FAMILIES.index_with do |family|
-        upcoming.sum { |kind, count| MealOrder::KIND_FAMILIES[kind.to_s] == family ? count : 0 }
-      end
-      render "kitchen/orders/v2/index"
-    end
-
     def view_counts
       statuses = live_rows.map(&:board_status)
       { kitchen:   statuses.count("to_validate"),
@@ -513,16 +473,6 @@ module Kitchen
     # Retiré du jeu : annulé par le client, ou refusé par la cuisine et passé.
     def out_scope
       base_scope.where(status: "cancelled").or(base_scope.past.where(validation: "refused"))
-    end
-
-    # Groupé par séjour, comme le tableau de Malau : un en-tête par client, et le
-    # sous-total de ce qui compte vraiment (les lignes facturables).
-    #
-    # Les demandes SANS séjour (issue #315) se groupent par leur texte libre, une
-    # entête par « pour qui » : les mettre toutes dans un même groupe vide
-    # mélangerait l'école du mardi et le groupe d'anniversaire du samedi.
-    def set_presenters
-      @home_view = true
     end
   end
 end

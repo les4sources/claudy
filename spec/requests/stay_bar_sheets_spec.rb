@@ -4,6 +4,7 @@ require Rails.root.join("spec/support/stay_sheet_helpers")
 # Feuille de bar d'un groupe (Michael, 2026-10-13) : l'écran d'encodage, la
 # photo jointe et le bloc « Bar » de la fiche séjour.
 RSpec.describe "Fiche séjour — feuille de bar", type: :request do
+  include StaySheetHelpers
   include Devise::Test::IntegrationHelpers
 
   let(:user) { User.create!(email: "agent-bar@les4sources.be", password: "password123") }

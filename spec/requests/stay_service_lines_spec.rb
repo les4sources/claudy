@@ -5,6 +5,7 @@ require Rails.root.join("spec/support/stay_sheet_helpers")
 # disc-golf… Une ligne libellé + montant, préremplie depuis /services, qui
 # s'ajoute au total du séjour, prix imposé compris.
 RSpec.describe "Fiche séjour — services annexes", type: :request do
+  include StaySheetHelpers
   include Devise::Test::IntegrationHelpers
 
   let(:user) { User.create!(email: "agent-services@les4sources.be", password: "password123") }

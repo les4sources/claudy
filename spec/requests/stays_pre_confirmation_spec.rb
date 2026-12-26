@@ -6,6 +6,7 @@ require Rails.root.join("spec/support/stay_sheet_helpers")
 # formulaire d'édition (un séjour `pre_confirmed` ne doit pas retomber en
 # `pending` à la simple ouverture-enregistrement du form).
 RSpec.describe "Stays — pré-confirmation (issue #215)", type: :request do
+  include StaySheetHelpers
   include Devise::Test::IntegrationHelpers
 
   let(:user) { User.create!(email: "accueil@les4sources.be", password: "password123") }

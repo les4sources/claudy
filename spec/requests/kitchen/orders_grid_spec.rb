@@ -1,9 +1,13 @@
 require "rails_helper"
+require Rails.root.join("spec/support/kitchen_board_helpers")
 require Rails.root.join("spec/support/stay_sheet_helpers")
 
 # Issue #238 — la grille jours × services, le goûter facturable et la section
 # « À couvrir ».
 RSpec.describe "Cuisine — grille jours × services", type: :request do
+  include KitchenBoardHelpers
+  include StaySheetHelpers
+
   include Devise::Test::IntegrationHelpers
 
   let(:user) { User.create!(email: "cuisine@les4sources.be", password: "password123") }
@@ -50,31 +54,22 @@ RSpec.describe "Cuisine — grille jours × services", type: :request do
   end
 
   describe "GET /kitchen/orders/new" do
-    it "rend une grille quand le séjour porte ses deux dates" do
+    it "donne les jours de la grille quand le séjour porte ses deux dates, départ inclus" do
       get new_kitchen_order_path(stay_id: stay.id)
 
       expect(response).to have_http_status(:ok)
-      expect(response.body).to include("Services à préparer")
-      expect(response.body).to include("meal-grid")
-      # Cinq colonnes : arrivée → départ INCLUS.
-      (lundi..vendredi).each do |day|
-        expect(response.body).to include("grid_#{day.iso8601}_midi")
-      end
-      expect(response.body).to include("arrivée", "départ")
+      days = inertia.props[:stay]["days"]
+      expect(days.pluck("date")).to eq((lundi..vendredi).map(&:iso8601))
+      expect(days.first["edge"]).to eq("arrivée")
+      expect(days.last["edge"]).to eq("départ")
     end
 
-    it "porte les trois lignes de services, goûter compris" do
-      get new_kitchen_order_path(stay_id: stay.id)
+    # Choisir le séjour dans la recherche ouvre sa grille tout de suite.
+    it "donne aussi les jours dans la recherche" do
+      stay
+      get stay_search_kitchen_orders_path(q: "Semaine")
 
-      %w[midi gouter soir].each do |moment|
-        expect(response.body).to include("grid_#{lundi.iso8601}_#{moment}")
-      end
-    end
-
-    it "offre les cinq boutons de remplissage" do
-      get new_kitchen_order_path(stay_id: stay.id)
-
-      expect(response.body).to include(">Tout<", ">Midis<", ">Soirs<", ">Trio<", ">Rien<")
+      expect(response.parsed_body.sole["days"].size).to eq(5)
     end
 
     it "retombe sur date + moment uniques pour un séjour sans dates" do
@@ -84,17 +79,16 @@ RSpec.describe "Cuisine — grille jours × services", type: :request do
 
       get new_kitchen_order_path(stay_id: sans_dates.id)
 
-      expect(response.body).not_to include("Services à préparer")
-      # Les champs sont indexés par bloc depuis l'issue #265.
-      expect(response.body).to include("prestation_0_moment")
-      expect(response.body).to include("prestation_0_date")
+      expect(inertia.props[:stay]["days"]).to eq([])
     end
 
-    it "ne propose plus le type « trio »" do
+    it "ne propose plus le type « trio », mais donne son prix et celui du goûter" do
       get new_kitchen_order_path(stay_id: stay.id)
 
-      expect(response.body).not_to include('value="trio"')
-      expect(response.body).to include('value="repas"')
+      expect(inertia.props[:options]["kinds"].pluck("value")).to include("repas")
+      expect(inertia.props[:options]["kinds"].pluck("value")).not_to include("trio")
+      expect(inertia.props[:trioCents]).to eq(35_00)
+      expect(inertia.props[:gouterCents]).to be_positive
     end
   end
 
@@ -137,8 +131,9 @@ RSpec.describe "Cuisine — grille jours × services", type: :request do
       expect { post kitchen_orders_path, params: grid_params({}) }
         .not_to change(MealOrder, :count)
 
-      expect(response).to have_http_status(:unprocessable_entity)
-      expect(response.body).to include("Prestation 1 : coche au moins un service")
+      expect(response).to redirect_to(new_kitchen_order_path)
+      follow_redirect!
+      expect(inertia.props[:errors]["base"]).to include("Prestation 1 : coche au moins un service")
     end
 
     it "n'invente pas de goûter pour un buffet" do
@@ -170,7 +165,7 @@ RSpec.describe "Cuisine — grille jours × services", type: :request do
       expect(stay.meal_orders.where(kind: "repas").count).to eq(2)
     end
 
-    it "réaffiche le formulaire sans perdre les autres blocs quand l'un est vide" do
+    it "n'enregistre aucun bloc quand l'un est vide, et dit lequel" do
       expect {
         post kitchen_orders_path, params: prestation_params([
           { kind: "apero", people: 12, notes: "Bulles locales",
@@ -179,12 +174,9 @@ RSpec.describe "Cuisine — grille jours × services", type: :request do
         ])
       }.not_to change(MealOrder, :count)
 
-      expect(response).to have_http_status(:unprocessable_entity)
-      expect(response.body).to include("Prestation 2 : coche au moins un service")
-      # Ce qui avait été saisi est toujours là.
-      expect(response.body).to include("Bulles locales")
-      expect(response.body).to include("prestation_0_kind_apero")
-      expect(response.body).to include("prestation_1_kind_buffet_vege")
+      # La saisie reste à l'écran : c'est la page qui la garde (`useForm`).
+      follow_redirect!
+      expect(inertia.props[:errors]["base"]).to include("Prestation 2 : coche au moins un service")
     end
 
     it "vaut acceptation cuisine bloc par bloc pour un buffet, jamais pour un repas" do
@@ -199,14 +191,6 @@ RSpec.describe "Cuisine — grille jours × services", type: :request do
 
       expect(stay.meal_orders.where(kind: "buffet_vege").pluck(:validation)).to eq(["accepted"])
       expect(stay.meal_orders.where(kind: "repas").pluck(:validation)).to eq(["pending"])
-    end
-
-    it "offre le bouton d'ajout et le gabarit d'un bloc vide" do
-      get new_kitchen_order_path(stay_id: stay.id)
-
-      expect(response.body).to include("Ajouter une prestation")
-      expect(response.body).to include("__INDEX__")
-      expect(response.body).to include("meal-prestations")
     end
   end
 
@@ -281,15 +265,13 @@ RSpec.describe "Cuisine — grille jours × services", type: :request do
   end
 
   describe "le formulaire d'édition" do
-    it "n'est pas modifié : une ligne, sa date et son moment" do
+    it "corrige une ligne : sa date et son moment" do
       order = MealOrder.create!(stay: stay, kind: "repas", moment: "midi", date: lundi,
                                 people: 4, status: "requested", skip_notifications: true)
 
       get edit_kitchen_order_path(order)
 
-      expect(response.body).not_to include("Services à préparer")
-      expect(response.body).to include("meal_order_date")
-      expect(response.body).to include("meal_order_moment")
+      expect(inertia.props[:order]).to include("date" => lundi.iso8601, "moment" => "midi")
     end
   end
 
@@ -297,9 +279,7 @@ RSpec.describe "Cuisine — grille jours × services", type: :request do
   # ouvre la vue Accueil, avec son motif, et ne tombe dans « Annulés » qu'une
   # fois passé.
   describe "un service à couvrir" do
-    def row_for(order)
-      Nokogiri::HTML(response.body).at_css("#order-#{order.id}")
-    end
+    def row_for(order) = board_order(order)
 
     it "se lit en tête de la vue Accueil, avec son motif et son jour" do
       order = MealOrder.create!(stay: stay, kind: "repas", moment: "midi", date: lundi,
@@ -308,11 +288,11 @@ RSpec.describe "Cuisine — grille jours × services", type: :request do
 
       get kitchen_orders_path(view: :reception)
 
-      row = row_for(order)
-      expect(row).to be_present
-      expect(CGI.unescapeHTML(row.to_html)).to include("Steph n'est pas là ce mercredi")
-      expect(row.ancestors("section").first["id"]).to eq("section-to_cover")
-      expect(row.text).to include(I18n.l(lundi, format: "%-d %b"))
+      expect(board["sections"].first["status"]).to eq("to_cover")
+      expect(board_orders("to_cover").sole).to include(
+        "id" => order.id, "reason" => "Steph n'est pas là ce mercredi",
+        "date" => include("main" => include(I18n.l(lundi, format: "%-d %B")))
+      )
     end
 
     it "ne tombe pas dans « Annulés » tant qu'il est à venir" do
