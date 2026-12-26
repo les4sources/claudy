@@ -14,32 +14,28 @@ module Documents
     def show
       return redirect_to(documents_trash_path, alert: "Ce fichier est à la corbeille.") if @file.trashed?
 
-      @ancestors = @file.folder ? @file.folder.ancestors + [@file.folder] : []
-      @siblings = DocumentFile.kept.where(document_folder_id: @file.document_folder_id).order(Arel.sql(AccentFolding.sql("name"))).pluck(:id, :name)
-      position = @siblings.index { |id, _| id == @file.id }
-      @previous_id = @siblings[position - 1]&.first if position&.positive?
-      @next_id = @siblings[position + 1]&.first if position
-      @text_preview = text_preview if @file.kind == :text
+      siblings = DocumentFile.kept.where(document_folder_id: @file.document_folder_id).order(Arel.sql(AccentFolding.sql("name"))).pluck(:id)
+      position = siblings.index(@file.id)
+      render inertia: page_props.file(@file, previous_id: (siblings[position - 1] if position&.positive?),
+                                             next_id: (siblings[position + 1] if position),
+                                             text: (text_preview if @file.kind == :text))
     end
 
+    # `stay` : des fichiers lâchés sur un AUTRE dossier que celui qu'on regarde ;
+    # on reste où l'on est. Sinon le dossier s'affiche, ses nouveaux en évidence.
     def create
       folder = target_folder(params[:folder_id])
       result = Documents::Upload.new(folder: folder, user: current_user).call(params[:files])
       created = result.files.size
-      notice = "#{plural(created, 'fichier envoyé', 'fichiers envoyés')} dans #{folder ? "« #{folder.name} »" : 'Documents'}." if created.positive?
-      alert = result.errors.join(" · ").presence
-      alert ||= "Choisis au moins un fichier." if created.zero?
-      # Le bandeau rend le flash en HTML : noms échappés.
-      flash[:notice] = ERB::Util.html_escape(notice) if notice
-      flash[:alert] = ERB::Util.html_escape(alert) if alert
-      fresh = result.files.map(&:id)
-      respond_to do |format|
-        format.json { render json: { ok: result.errors.empty?, created: created, ids: fresh, errors: result.errors }, status: (created.positive? ? :created : :unprocessable_content) }
-        format.html do
-          location = folder ? documents_folder_path(folder, nouveaux: fresh.join(",").presence) : documents_path(nouveaux: fresh.join(",").presence)
-          redirect_to location, status: :see_other
-        end
+      if created.positive?
+        flash[:notice] = "#{plural(created, 'fichier envoyé', 'fichiers envoyés')} dans #{folder ? "« #{folder.name} »" : 'Documents'}."
       end
+      alert = result.errors.join(" · ").presence || ("Choisis au moins un fichier." if created.zero?)
+      flash[:alert] = alert if alert
+
+      fresh = result.files.map(&:id).join(",").presence
+      here = folder ? documents_folder_path(folder, nouveaux: fresh) : documents_path(nouveaux: fresh)
+      redirect_to (params[:stay].present? ? back_location : here), status: :see_other
     rescue ActiveRecord::RecordNotFound
       respond_refused("Ce dossier n’existe plus.", location: documents_path)
     end

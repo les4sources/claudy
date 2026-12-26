@@ -4,21 +4,14 @@ module Documents
   # Un rôle qui n'aurait la section qu'en lecture consulte et télécharge, mais
   # ne voit aucun geste d'écriture (`documents_writer?`), et `AccessControl` lui
   # refuse toute requête autre que GET.
-  class BaseController < ::BaseController
+  class BaseController < ::InertiaController
     access_section :documents
-
-    helper_method :documents_writer?, :documents_tree
 
     private
 
-    # Allume « Documents » dans les deux barres de navigation.
-    def set_presenters
-      @documents_view = true
-    end
-
     def documents_writer? = section_writable?(:documents)
 
-    def documents_tree = @documents_tree ||= Documents::Tree.new
+    def page_props = Documents::PageProps.new(view: helpers, writer: documents_writer?)
 
     def require_documents_writer!
       return if documents_writer?
@@ -41,25 +34,11 @@ module Documents
 
     def ids_param(key) = Array(params[key]).flat_map { |v| v.to_s.split(",") }.map(&:to_i).select(&:positive?).uniq
 
-    # Une réponse pour le glisser-déposer (fetch, JSON) comme pour un
-    # formulaire : le message part dans le flash de la page qu'on recharge.
-    # Le bandeau du layout rend le flash TEL QUEL (HTML) : un nom de fichier
-    # y passe échappé, sinon « <img onerror=…>.pdf » s'exécuterait.
-    def respond_done(message, location:)
-      flash[:notice] = ERB::Util.html_escape(message)
-      respond_to do |format|
-        format.json { render json: { ok: true, message: message, location: location } }
-        format.html { redirect_to location, status: :see_other }
-      end
-    end
+    def respond_done(message, location:) = redirect_to(location, notice: message, status: :see_other)
 
-    def respond_refused(message, location:)
-      respond_to do |format|
-        format.json { render json: { ok: false, error: message }, status: :unprocessable_content }
-        format.html { redirect_to location, alert: ERB::Util.html_escape(message), status: :see_other }
-      end
-    end
+    def respond_refused(message, location:) = redirect_to(location, alert: message, status: :see_other)
 
+    # Un geste ramène à la page d'où il part.
     def back_location(fallback = documents_path)
       referer = request.referer.to_s
       referer.start_with?(request.base_url + "/documents") ? referer : fallback

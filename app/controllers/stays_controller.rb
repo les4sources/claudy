@@ -728,6 +728,7 @@ class StaysController < BaseController
                 .includes(:customer, :meal_orders, :rich_text_internal_notes,
                           experience_bookings: { experience_availability: :experience },
                           stay_items: :bookable)
+                .order(:arrival_date, :id)
                 .to_a
     preload_public_notes(stays)
     stays

@@ -270,7 +270,7 @@ module InterfaceHelper
       elsif %w[projects tasks bundles].include?(controller_name) then :projects
       elsif @map_view then :map
       elsif controller_path.start_with?("guide/") then :guide
-      elsif @documents_view then :documents
+      elsif controller_path.start_with?("documents/") then :documents
       elsif @accounting_view then :accounting
       elsif @finance_view then :accounts
       elsif @organisation_view then :cycles

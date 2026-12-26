@@ -14,6 +14,8 @@ RSpec.describe "Documents", type: :request do
 
   def html = Nokogiri::HTML(response.body)
 
+  def names(list) = inertia.props[list].pluck("name")
+
   def add_file(name, folder: nil, upload: pdf)
     DocumentFile.new(name: name, folder: folder).tap do |file|
       file.file.attach(upload)
@@ -28,7 +30,8 @@ RSpec.describe "Documents", type: :request do
         sign_in user
         get documents_path
         expect(response).to have_http_status(:ok)
-        expect(response.body).to include("Envoyer des fichiers", "Nouveau dossier")
+        expect_inertia.to render_component("documents/folders/show")
+        expect(inertia.props[:canWrite]).to be(true)
         sign_out user
       end
     end
@@ -64,22 +67,22 @@ RSpec.describe "Documents", type: :request do
       get documents_path
 
       expect(response).to have_http_status(:ok)
-      expect(html.at_css("h1").text).to eq("Documents")
-      expect(html.css(".ui-docs-tree .ui-docs-node-t").map(&:text)).to include("Administratif")
-      expect(html.css(".ui-docs-folder-t").map(&:text)).to eq(["Administratif"])
-      expect(html.css(".ui-docs-row-t").map(&:text)).to eq(["Charte du collectif.pdf"])
-      # Les menus ⋯ disent au contrôleur ce qu'ils renomment ou déplacent.
-      expect(html.css(".ui-docs-row .ui-docs-mi[data-documents-kind-param='file']").size).to eq(3)
-      expect(html.css(".ui-docs-folder .ui-docs-mi[data-documents-kind-param='folder']").size).to eq(3)
+      expect(inertia.props[:folder]).to be_nil
+      expect(inertia.props[:summary]).to match(/\A1 dossier et 1 fichier \(.+\)\.\z/)
+      expect(inertia.props[:tree]["nodes"].pluck("name")).to eq(["Administratif"])
+      expect(inertia.props[:tree]["rootCount"]).to eq(1)
+      expect(names(:folders)).to eq(["Administratif"])
+      expect(names(:files)).to eq(["Charte du collectif.pdf"])
+      expect(inertia.props[:files].first["icon"]).to include("kind" => "pdf", "badge" => "PDF")
     end
 
     it "ouvre un dossier, avec son fil d'Ariane et l'arbre ouvert jusqu'à lui" do
       get documents_folder_path(contrats)
 
-      expect(html.at_css("h1").text).to eq("Contrats")
-      expect(html.css(".ui-docs-crumbs a").map(&:text).map(&:strip)).to eq(["Documents", "Administratif"])
-      expect(html.at_css(".ui-docs-node[aria-current='page']").text).to include("Contrats")
-      expect(response.body).to include("Ce dossier est vide.")
+      expect(inertia.props[:folder]["name"]).to eq("Contrats")
+      expect(inertia.props[:path].pluck("name")).to eq(%w[Administratif Contrats])
+      expect(inertia.props[:tree]["nodes"].first["children"].pluck("name")).to eq(["Contrats"])
+      expect(inertia.props[:summary]).to eq("Ce dossier est vide.")
     end
 
     it "crée un dossier, et numérote un nom déjà pris" do
@@ -92,13 +95,6 @@ RSpec.describe "Documents", type: :request do
     end
 
     describe "envoyer des fichiers" do
-      it "envoie un formulaire multipart (sinon Turbo jette les fichiers sans rien dire)" do
-        get documents_folder_path(contrats)
-        form = html.at_css("form:has(input[type=file][name='files[]'])")
-        expect(form["enctype"]).to eq("multipart/form-data")
-        expect(form["action"]).to eq(documents_files_path)
-      end
-
       it "range plusieurs fichiers dans le dossier, et numérote un doublon de nom" do
         add_file("ticket.pdf", folder: contrats)
         post documents_files_path, params: { folder_id: contrats.id, files: [pdf, png] }
@@ -109,22 +105,26 @@ RSpec.describe "Documents", type: :request do
         expect(flash[:notice]).to eq("2 fichiers envoyés dans « Contrats ».")
       end
 
-      it "répond en JSON au glisser-déposer" do
-        post documents_files_path, params: { folder_id: "", files: [pdf] }, headers: { "Accept" => "application/json" }
+      it "ouvre le dossier d'arrivée et y montre les nouveaux venus" do
+        add_file("Déjà là.pdf", folder: contrats)
+        post documents_files_path, params: { folder_id: contrats.id, files: [pdf] }
+        follow_redirect!
 
-        expect(response).to have_http_status(:created)
-        body = response.parsed_body
-        expect(body["created"]).to eq(1)
-        expect(DocumentFile.find(body["ids"].first).folder).to be_nil
+        expect(inertia.props[:folder]["name"]).to eq("Contrats")
+        expect(inertia.props[:files].to_h { |file| file.values_at("name", "fresh") }).to eq("Déjà là.pdf" => false, "ticket.pdf" => true)
       end
 
-      it "échappe le nom d'un fichier dans le bandeau, qui rend le HTML tel quel" do
-        evil = fixture_file_upload(Rails.root.join("spec/fixtures/files/ticket.pdf"), "application/pdf")
-        allow(evil).to receive(:original_filename).and_return("<img src=x onerror=alert(1)>.pdf")
-        post documents_files_path, params: { folder_id: contrats.id, files: [evil] }
-        follow_redirect!
-        expect(response.body).not_to include("<img src=x")
-        expect(html.css(".ui-docs-row-t").map(&:text)).to include("<img src=x onerror=alert(1)>.pdf")
+      it "laisse sur place celui qui lâche ses fichiers sur un autre dossier" do
+        post documents_files_path, params: { folder_id: contrats.id, files: [pdf], stay: "1" },
+                                   headers: { "Referer" => documents_url }
+
+        expect(response).to redirect_to(documents_url)
+        expect(contrats.files.kept.pluck(:name)).to eq(["ticket.pdf"])
+      end
+
+      it "le dit quand rien n'est arrivé" do
+        post documents_files_path, params: { folder_id: contrats.id }
+        expect(flash[:alert]).to eq("Choisis au moins un fichier.")
       end
     end
 
@@ -138,10 +138,10 @@ RSpec.describe "Documents", type: :request do
 
     it "refuse de renommer un dossier comme son voisin" do
       DocumentFolder.create!(name: "Statuts", parent: admin)
-      patch documents_folder_path(contrats), params: { folder: { name: "statuts" } }, headers: { "Accept" => "application/json" }
+      patch documents_folder_path(contrats), params: { folder: { name: "statuts" } }
 
-      expect(response).to have_http_status(:unprocessable_content)
-      expect(response.parsed_body["error"]).to include("existe déjà")
+      expect(response).to have_http_status(:see_other)
+      expect(flash[:alert]).to include("existe déjà")
       expect(contrats.reload.name).to eq("Contrats")
     end
 
@@ -149,11 +149,10 @@ RSpec.describe "Documents", type: :request do
       it "range une sélection de fichiers et de dossiers dans un autre dossier" do
         file = add_file("Bail.pdf")
         other = DocumentFolder.create!(name: "Archives")
-        patch documents_move_path, params: { target_folder_id: other.id, file_ids: [file.id], folder_ids: [admin.id] },
-                                   headers: { "Accept" => "application/json" }
+        patch documents_move_path, params: { target_folder_id: other.id, file_ids: [file.id], folder_ids: [admin.id] }
 
-        expect(response).to have_http_status(:ok)
-        expect(response.parsed_body["message"]).to eq("2 éléments déplacés dans « Archives ».")
+        expect(response).to have_http_status(:see_other)
+        expect(flash[:notice]).to eq("2 éléments déplacés dans « Archives ».")
         expect(file.reload.folder).to eq(other)
         expect(admin.reload.parent).to eq(other)
       end
@@ -165,11 +164,9 @@ RSpec.describe "Documents", type: :request do
 
       it "refuse de ranger un dossier dans un de ses sous-dossiers, et rien ne bouge" do
         file = add_file("Bail.pdf")
-        patch documents_move_path, params: { target_folder_id: contrats.id, folder_ids: [admin.id], file_ids: [file.id] },
-                                   headers: { "Accept" => "application/json" }
+        patch documents_move_path, params: { target_folder_id: contrats.id, folder_ids: [admin.id], file_ids: [file.id] }
 
-        expect(response).to have_http_status(:unprocessable_content)
-        expect(response.parsed_body["error"]).to include("sous-dossiers")
+        expect(flash[:alert]).to include("sous-dossiers")
         expect(admin.reload.parent).to be_nil
         expect(file.reload.folder).to be_nil
       end
@@ -183,7 +180,9 @@ RSpec.describe "Documents", type: :request do
         expect(DocumentFolder.kept).to be_empty
         expect(file.reload).to be_trashed
         get documents_trash_path
-        expect(html.css(".ui-docs-row-t").map(&:text)).to eq(["Administratif"])
+        expect_inertia.to render_component("documents/trash/index")
+        expect(names(:folders)).to eq(["Administratif"])
+        expect(inertia.props[:files]).to be_empty
 
         patch documents_restore_path, params: { folder_ids: [admin.id] }
         expect(DocumentFolder.kept.pluck(:name)).to contain_exactly("Administratif", "Contrats")
@@ -196,7 +195,7 @@ RSpec.describe "Documents", type: :request do
         expect(response).to redirect_to(documents_trash_path)
 
         get documents_folder_path(admin)
-        expect(html.css(".ui-docs-folder-t")).to be_empty
+        expect(inertia.props[:folders]).to be_empty
       end
 
       it "supprime définitivement, fichier compris" do
@@ -227,8 +226,9 @@ RSpec.describe "Documents", type: :request do
         get documents_file_path(file)
 
         expect(response).to have_http_status(:ok)
-        iframe = html.at_css("iframe.ui-docs-pdf")
-        expect(iframe["src"]).to start_with(raw_documents_file_path(file))
+        expect_inertia.to render_component("documents/files/show")
+        expect(inertia.props[:viewer]).to eq("pdf")
+        expect(inertia.props[:rawUrl]).to start_with(raw_documents_file_path(file))
         expect(response.body).not_to include("/rails/active_storage/")
 
         get raw_documents_file_path(file)
@@ -253,7 +253,8 @@ RSpec.describe "Documents", type: :request do
       it "lit un fichier texte dans la page" do
         text = add_file("notes.txt", upload: Rack::Test::UploadedFile.new(StringIO.new("Clé du local : sous le pot"), "text/plain", original_filename: "notes.txt"))
         get documents_file_path(text)
-        expect(html.at_css("pre.ui-docs-text").text).to eq("Clé du local : sous le pot")
+        expect(inertia.props[:viewer]).to eq("text")
+        expect(inertia.props[:text]).to eq("Clé du local : sous le pot")
       end
     end
 
@@ -262,8 +263,8 @@ RSpec.describe "Documents", type: :request do
       add_file("Facture.pdf")
       get documents_path(q: "proces verbal")
 
-      expect(html.css(".ui-docs-row-t").map(&:text)).to eq(["Procès-verbal AG 2026.pdf"])
-      expect(html.at_css(".ui-docs-row .ui-row-s").text).to include("Dans Administratif › Contrats")
+      expect(names(:files)).to eq(["Procès-verbal AG 2026.pdf"])
+      expect(inertia.props[:files].first["detail"]).to include("Dans Administratif › Contrats")
     end
 
     it "trouve un document depuis la palette ⌘K" do

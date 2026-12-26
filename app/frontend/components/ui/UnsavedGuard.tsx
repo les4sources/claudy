@@ -5,6 +5,13 @@ import { useEffect, useRef, useState } from 'react'
 import { holdHistory } from '../../utils/history_guard'
 import { Confirm } from './Dialog'
 
+const UNSAVED = {
+  title: 'Quitter sans enregistrer ?',
+  text: 'Tu as des changements non enregistrés ; ils seront perdus.',
+  leave: 'Quitter sans enregistrer',
+  stay: 'Continuer',
+}
+
 // Quitter un FORMULAIRE EN PAGE sans avoir enregistré : on demande d'abord.
 // Dans une fenêtre, `Dialog` s'en charge.
 //
@@ -15,7 +22,9 @@ import { Confirm } from './Dialog'
 // (la question dans le style de l'app), et le départ complet (lien Slim,
 // fermeture, rechargement), où seul le navigateur peut demander. L'envoi du
 // formulaire et les gestes de la page passent sans question.
-export function UnsavedGuard({ dirty }: { dirty: boolean }) {
+//
+// `wording` : ce qu'on perd n'est pas une saisie (un envoi de fichiers en cours).
+export function UnsavedGuard({ dirty, wording = UNSAVED }: { dirty: boolean; wording?: { title: string; text: string; leave: string; stay: string } }) {
   const [leave, setLeave] = useState<(() => void) | null>(null)
   const leaving = useRef(false)
 
@@ -74,9 +83,9 @@ export function UnsavedGuard({ dirty }: { dirty: boolean }) {
   return (
     <Confirm
       open={leave !== null}
-      title="Quitter sans enregistrer ?"
-      confirmLabel="Quitter sans enregistrer"
-      cancelLabel="Continuer"
+      title={wording.title}
+      confirmLabel={wording.leave}
+      cancelLabel={wording.stay}
       danger
       onConfirm={() => {
         if (!leave) return
@@ -85,7 +94,7 @@ export function UnsavedGuard({ dirty }: { dirty: boolean }) {
       }}
       onCancel={() => setLeave(null)}
     >
-      Tu as des changements non enregistrés ; ils seront perdus.
+      {wording.text}
     </Confirm>
   )
 }

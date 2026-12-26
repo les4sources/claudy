@@ -1,0 +1,30 @@
+// La section Documents, telle que `Documents::PageProps` (Ruby) l'envoie.
+export type FolderRef = { id: number; name: string; url: string }
+
+export type FolderNode = FolderRef & { count: number; children: FolderNode[] }
+
+export type FolderTile = FolderRef & { detail: string }
+
+export type FileRow = {
+  id: number
+  name: string
+  url: string
+  downloadUrl: string
+  icon: { kind: string; badge: string; thumb: string | null }
+  kindLabel: string
+  size: string
+  detail: string
+}
+
+// Ce que chaque écran de la section reçoit.
+export type DeskProps = {
+  // Le chemin jusqu'au dossier ouvert, lui compris ; vide à la racine.
+  path: FolderRef[]
+  tree: { nodes: FolderNode[]; rootCount: number; trashCount: number }
+  maxSize: number
+  canWrite: boolean
+  urls: { root: string; trash: string; folders: string; upload: string; move: string; throw: string }
+}
+
+// Un élément qu'on coche, qu'on glisse, qu'on renomme.
+export type Item = { kind: 'folder' | 'file'; id: number; name: string; url: string }
