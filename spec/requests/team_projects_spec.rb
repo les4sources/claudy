@@ -28,9 +28,9 @@ RSpec.describe "Projets d'un pôle", type: :request do
   it "préremplit le pôle et le porteur quand on crée un projet depuis le pôle" do
     get new_project_path(team_id: team.id)
 
-    expect(response).to have_http_status(:ok)
-    expect(response.body).to match(/<option selected="selected" value="#{team.id}">Pôle Espaces verts/)
-    expect(response.body).to match(/<option selected="selected" value="#{human.id}">Malau/)
+    expect_inertia.to render_component("projects/new")
+    expect(inertia.props[:project]).to include("teamId" => team.id.to_s, "humanId" => human.id.to_s, "status" => "active")
+    expect(inertia.props[:teams]).to include("value" => team.id.to_s, "label" => "Pôle Espaces verts")
   end
 
   it "crée le projet dans son pôle" do
@@ -45,6 +45,9 @@ RSpec.describe "Projets d'un pôle", type: :request do
     post projects_path, params: { project: { name: "Orphelin", human_id: human.id } }
 
     expect(Project.find_by(name: "Orphelin")).to be_nil
+    expect(response).to redirect_to(new_project_path)
+    follow_redirect!
+    expect(inertia.props[:errors]).to have_key("team")
   end
 
   it "range la liste des projets par pôle, les projets sans pôle à la fin" do
@@ -54,7 +57,7 @@ RSpec.describe "Projets d'un pôle", type: :request do
 
     get projects_path
 
-    expect(response.body).to include("Pôle Espaces verts", "Sans pôle")
-    expect(response.body.index("Mare")).to be < response.body.index("Ancien projet")
+    groups = inertia.props[:groups].map { |group| [group["name"], group["projects"].pluck("name")] }
+    expect(groups).to eq([["Pôle Espaces verts", ["Mare"]], [nil, ["Ancien projet"]]])
   end
 end

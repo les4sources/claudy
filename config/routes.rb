@@ -27,7 +27,7 @@ Rails.application.routes.draw do
   end
 
   resources :booking_prices, only: [:create]
-  resources :bundles
+  resources :bundles, only: %i[create update destroy]
   resources :event_categories
   # Événements (epic #245). Les frais fixes vivent sous l'événement : ils
   # n'existent pas sans lui, et l'onglet Comptabilité est leur seul écran.
@@ -295,7 +295,9 @@ Rails.application.routes.draw do
   resources :rooms
   resources :services
   resources :spaces
-  resources :tasks
+  # Une action se lit et s'ajoute sur la page de son projet.
+  resources :tasks, except: %i[index new]
+  get "tasks", to: redirect("/projects")
   # Pôles (epic #239). Les adhésions vivent SOUS le pôle : elles n'existent pas
   # sans lui, et l'écran d'édition est leur seul point d'entrée.
   resources :teams do

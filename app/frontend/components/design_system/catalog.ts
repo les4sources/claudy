@@ -3,7 +3,7 @@
 // copie dans une page.
 import { CalendarDemo } from './demos/calendar'
 import { AvatarsDemo, GalleryDemo, MoneyDemo, PaginationDemo, ProgressDemo, RowsDemo, StatesDemo, StatusDemo, TablesDemo } from './demos/data'
-import { ButtonsDemo, CopyDemo, GesturesDemo, MenuDemo, SelectionDemo } from './demos/actions'
+import { ButtonsDemo, CopyDemo, CheckDemo, GesturesDemo, MenuDemo, SelectionDemo } from './demos/actions'
 import { DialogsDemo, MessagesDemo, NoticesDemo, TooltipsDemo } from './demos/feedback'
 import { FieldsDemo, FormDemo, PeopleDemo, RichTextDemo, SelectDemo } from './demos/forms'
 import { Colors, Pictograms, Typography } from './demos/foundations'
@@ -45,6 +45,7 @@ export const CATALOG: DsEntry[] = [
   { slug: 'boutons', group: 'Actions', title: 'Boutons', summary: 'Principal, contour, discret, danger ; tailles et bouton-icône.', components: ['Button', 'IconButton'], Demo: ButtonsDemo },
   { slug: 'gestes', group: 'Actions', title: 'Gestes', summary: 'Un bouton qui envoie tout de suite, confirmé ou réversible.', replaces: 'button_to + turbo_confirm + undo-toast (120 écrans)', components: ['ActionButton', 'Toast'], Demo: GesturesDemo },
   { slug: 'menu', group: 'Actions', title: 'Menu ⋯', summary: 'Les actions rares d’une ligne ou d’une carte.', components: ['Menu'], Demo: MenuDemo },
+  { slug: 'a-cocher', group: 'Actions', title: 'À cocher', summary: 'La case ronde d’une chose à faire : cocher l’enregistre tout de suite.', replaces: 'ui-check (projets, actions)', components: ['Check'], Demo: CheckDemo },
   { slug: 'selection', group: 'Actions', title: 'Barre de sélection', summary: 'Ce qu’on a coché, et ce qu’on peut en faire d’un coup.', replaces: 'barre de fusion du calendrier et de la fiche client', components: ['SelectionBar'], Demo: SelectionDemo },
   { slug: 'copier', group: 'Actions', title: 'Copier', summary: 'Un lien, un code, d’un clic.', replaces: 'clipboard écrit à la main (6 écrans)', components: ['CopyButton'], Demo: CopyDemo },
 
