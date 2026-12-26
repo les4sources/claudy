@@ -35,8 +35,10 @@ RSpec.describe "Cuisine — validation depuis la page", type: :request do
   it "refuse de refuser sans motif" do
     patch refuse_kitchen_order_path(order), params: { meal_order: { refusal_reason: "" } }
 
-    expect(response).to have_http_status(:unprocessable_entity)
+    expect(response).to redirect_to(new_refusal_kitchen_order_path(order))
+    follow_redirect!
+    expect_inertia.to render_component("kitchen/orders/new_refusal")
+    expect(inertia.props[:errors]).to include("refusalReason" => include("motif"))
     expect(order.reload).to be_pending
   end
-
 end

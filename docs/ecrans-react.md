@@ -144,7 +144,8 @@ un vrai écran ; formulaire et gestes postent vers `/design-system/essai` et
 bloc, toute nouvelle variante y entre (`catalog.ts`). Michael a relancé le
 portage des écrans existants le 2026-12-26 (« Il faut qu'on passe toute la
 nouvelle interface en React »), lot par lot ; lot 1 fait : Aujourd'hui, Mes notes
-de frais, Activité récente ; lot 2 en cours : Agenda fait.
+de frais, Activité récente ; lot 2 fait :
+Agenda, Notifications, fiche séjour ; lot 3 en cours : Cuisine faite.
 
 | Besoin | Composant | Remplace |
 | --- | --- | --- |
@@ -177,7 +178,7 @@ de frais, Activité récente ; lot 2 en cours : Agenda fait.
 | Repli, avancement, galerie, infobulle | `Disclosure`, `ProgressBar` / `Steps`, `Gallery`, `Tooltip` / `Term` | — |
 | Lignes devant une heure ou une personne, ligne entière cliquable | `Row` : `time`, `lead`, `whole` | `.ui-row` écrit à la main |
 | Fil de commentaires d'une fiche | `CommentThread` (`components/comments`) + `Comments::ThreadProps` côté Rails | `Comments::ThreadComponent` |
-| Ouvrir la fiche d'un séjour | `StayModal` autour de l'écran + `link={OPEN_STAY}` sur le lien (la fiche reste en Slim jusqu'au lot 2) | `pages/calendar/_stay_modal` |
+| Ouvrir la fiche d'un séjour | `StayModal` autour de l'écran + `link={OPEN_STAY}` sur le lien | `pages/calendar/_stay_modal` |
 | Fil de discussion | `Thread` (`onSend` reçoit le message en HTML et rend `sendVisit(…)` ; en cas d'échec, le message reste) | `Comments::ThreadComponent` |
 
 Un besoin qui revient sur deux écrans devient un composant ici, jamais une copie.

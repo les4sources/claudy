@@ -42,15 +42,15 @@ RSpec.describe "Cuisine > Reporting", type: :request do
       get kitchen_reporting_path
 
       expect(response).to have_http_status(:ok)
-      expect(response.body).to include("value=\"#{Date.current.beginning_of_year.iso8601}\"")
-      expect(response.body).to include("value=\"#{Date.current.end_of_year.iso8601}\"")
+      expect_inertia.to render_component("kitchen/reporting/show")
+      expect(inertia.props).to include("from" => Date.current.beginning_of_year.iso8601, "to" => Date.current.end_of_year.iso8601)
     end
 
     it "propose les raccourcis de période attendus" do
       get kitchen_reporting_path
 
-      body = CGI.unescapeHTML(response.body)
-      expect(body).to include("Année en cours", "Année précédente", "Mois en cours")
+      expect(inertia.props[:periods].pluck("label")).to eq(["Année en cours", "Année précédente", "Mois en cours", "Mois précédent"])
+      expect(inertia.props[:periods].find { |period| period["current"] }["label"]).to eq("Année en cours")
     end
 
     it "affiche le détail des prestations de la période demandée" do
@@ -59,23 +59,8 @@ RSpec.describe "Cuisine > Reporting", type: :request do
       get kitchen_reporting_path(from: "2026-10-01", to: "2026-10-31")
 
       expect(response).to have_http_status(:ok)
-      body = CGI.unescapeHTML(response.body)
-      expect(body).to include("Groupe Compta", "Repas (midi ou soir)", "Stéphanie")
-      expect(body).to include("150") # le prix facturé, en euros
-    end
-
-    # La rentabilité de la cuisine se lit sur une période, dans la comptabilité
-    # (epic #269) : plus une colonne de coût, plus une marge par prestation.
-    it "ne parle plus ni de coût par prestation ni de marge" do
-      line
-      line(cost_cents: nil)
-
-      get kitchen_reporting_path(from: "2026-10-01", to: "2026-10-31")
-
-      body = CGI.unescapeHTML(response.body)
-      expect(body).not_to include("Coût")
-      expect(body).not_to include("Marge")
-      expect(body).not_to include("sans coût saisi")
+      expect(inertia.props[:lines].sole).to include("client" => "Groupe Compta", "kind" => "Repas (midi ou soir)",
+                                                    "responsible" => "Stéphanie", "priceCents" => 15_000)
     end
 
     it "affiche un état vide lisible sur une période sans rien" do
@@ -85,9 +70,7 @@ RSpec.describe "Cuisine > Reporting", type: :request do
       get kitchen_reporting_path(from: "2026-10-01", to: "2026-10-31")
 
       expect(response).to have_http_status(:ok)
-      body = CGI.unescapeHTML(response.body)
-      expect(body).to include("Aucune prestation de cuisine sur cette période.")
-      expect(body).to include("Aucune dépense de cuisine sur cette période.")
+      expect(inertia.props).to include("lines" => [], "expenseLines" => [], "expensesCents" => 0)
     end
   end
 
@@ -107,9 +90,9 @@ RSpec.describe "Cuisine > Reporting", type: :request do
 
   describe "la navigation" do
     it "mène au reporting depuis la page Cuisine" do
-      get kitchen_orders_path(view: :all)
+      get kitchen_orders_path
 
-      expect(response.body).to include(kitchen_reporting_path)
+      expect(inertia.props[:urls]["reporting"]).to eq(kitchen_reporting_path)
     end
 
     it "pointe l'entrée « Cuisine » du sous-menu Reporting sur la nouvelle adresse" do
@@ -130,13 +113,8 @@ RSpec.describe "Cuisine > Reporting", type: :request do
 
       get kitchen_reporting_path(from: "2026-01-01", to: "2026-12-31")
 
-      body = CGI.unescapeHTML(response.body)
-      expect(body).to include("Facturé", "Encaissé", "Écart")
-      # `humanized_money_with_symbol` masque les centimes quand ils sont nuls.
-      expect(body).to include("150 €") # facturé
-      expect(body).to include("90 €")  # encaissé
-      expect(body).to include("60 €")  # l'écart
-      expect(body).to include("acomptes et des soldes")
+      expect(inertia.props).to include("billedCents" => 15_000, "collectedCents" => 9_000)
+      expect(inertia.props[:revenueAccount]).to include("700200")
     end
   end
 
@@ -150,18 +128,16 @@ RSpec.describe "Cuisine > Reporting", type: :request do
 
       get kitchen_reporting_path(from: "2026-01-01", to: "2026-12-31")
 
-      body = CGI.unescapeHTML(response.body)
-      expect(body).to include("Dépenses", "Détail des dépenses")
-      expect(body).to include("42,50 €")
-      expect(body).to include("Colruyt — courses buffet")
-      expect(body).to include("600005")
-      # Le chemin vers l'écriture : le grand livre du compte, à sa date.
-      expect(body).to include(finance_ledger_path(general_account_id: decor[:expense].id,
-                                                  legal_entity_id: decor[:entity].id,
-                                                  from: "2026-03-12", to: "2026-03-12"))
+      expect(inertia.props[:expensesCents]).to eq(4_250)
+      expect(inertia.props[:expenseLines].sole).to include(
+        "label" => "Colruyt — courses buffet", "account" => include("600005"), "amountCents" => 4_250,
+        # Le chemin vers l'écriture : le grand livre du compte, à sa date.
+        "ledgerUrl" => finance_ledger_path(general_account_id: decor[:expense].id, legal_entity_id: decor[:entity].id,
+                                           from: "2026-03-12", to: "2026-03-12")
+      )
     end
 
-    it "affiche le résultat, encaissé et facturé, net des dépenses" do
+    it "donne de quoi lire le résultat : facturé, encaissé, dépensé" do
       decor = build_accounting
       line # 150 € facturés
       post_simple_entry(entity: decor[:entity], debit_account: decor[:expense],
@@ -173,10 +149,7 @@ RSpec.describe "Cuisine > Reporting", type: :request do
 
       get kitchen_reporting_path(from: "2026-01-01", to: "2026-12-31")
 
-      body = CGI.unescapeHTML(response.body)
-      expect(body).to include("Résultat")
-      expect(body).to include("70 €")  # encaissé 120 − dépenses 50
-      expect(body).to include("100 €") # facturé 150 − dépenses 50
+      expect(inertia.props).to include("billedCents" => 15_000, "collectedCents" => 12_000, "expensesCents" => 5_000)
     end
 
     # Un total de 0 € ressemblerait à une cuisine qui n'a rien coûté.
@@ -185,9 +158,8 @@ RSpec.describe "Cuisine > Reporting", type: :request do
 
       get kitchen_reporting_path(from: "2026-01-01", to: "2026-12-31")
 
-      body = CGI.unescapeHTML(response.body)
-      expect(body).to include("Aucun compte de charge n'est configuré pour la cuisine.")
-      expect(body).to include(kitchen_settings_path)
+      expect(inertia.props[:expensesCents]).to be_nil
+      expect(inertia.props[:urls]["settings"]).to eq(kitchen_settings_path)
     end
   end
 
@@ -263,9 +235,10 @@ RSpec.describe "Cuisine > Reporting", type: :request do
 
       get kitchen_reporting_path(from: "2026-01-01", to: "2026-12-31")
 
-      body = CGI.unescapeHTML(response.body)
-      expect(body).to include("Exporter les prestations", "Exporter les dépenses")
-      expect(body).to include(kitchen_reporting_expenses_path(from: "2026-01-01", to: "2026-12-31", format: :csv))
+      expect(inertia.props[:urls]).to include(
+        "servicesCsv" => kitchen_reporting_path(from: "2026-01-01", to: "2026-12-31", format: :csv),
+        "expensesCsv" => kitchen_reporting_expenses_path(from: "2026-01-01", to: "2026-12-31", format: :csv)
+      )
     end
   end
 

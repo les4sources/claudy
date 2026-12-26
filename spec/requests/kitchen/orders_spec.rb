@@ -1,4 +1,5 @@
 require "rails_helper"
+require Rails.root.join("spec/support/kitchen_board_helpers")
 
 # Page Cuisine (epic #219, phase 3) — le tableau de Malau dans Claudy.
 RSpec.describe "Cuisine — page et actions", type: :request do
@@ -20,50 +21,38 @@ RSpec.describe "Cuisine — page et actions", type: :request do
   end
 
   describe "GET /kitchen/orders" do
-    def ids_on(view)
-      get kitchen_orders_path(view: view)
-      expect(response).to have_http_status(:ok)
-      Nokogiri::HTML(response.body).css("tr[id^=order-]").map { |tr| tr["id"].delete_prefix("order-").to_i }
-    end
-
     it "range une demande que personne ne porte dans « À valider »" do
       firm   = line(validation: "accepted", responsible_human: steph)
       nobody = line(validation: "accepted", date: Date.current + 21)
       nobody.update_column(:responsible_human_id, nil)
 
-      get kitchen_orders_path(view: :kitchen)
-      doc = Nokogiri::HTML(response.body)
-      expect(doc.css("#section-to_validate tr[id^=order-]").map { |tr| tr["id"] }).to eq(["order-#{nobody.id}"])
-      expect(doc.css("#section-planned tr[id^=order-]").map { |tr| tr["id"] }).to eq(["order-#{firm.id}"])
+      open_board(view: :kitchen)
+      expect(board_orders("to_validate").pluck("id")).to eq([nobody.id])
+      expect(board_orders("planned").pluck("id")).to eq([firm.id])
     end
 
     it "ne montre les montants que dans la vue Accueil" do
       line(validation: "accepted", responsible_human: steph, unit_price_cents: 1500)
 
       get kitchen_orders_path(view: :reception)
-      expect(response.body).to include("Prix", "Total facturable")
+      expect(board["totalCents"]).to eq(15_000)
+      expect(board_orders("planned").sole["priceCents"]).to eq(15_000)
 
       get kitchen_orders_path(view: :kitchen)
-      expect(response.body).not_to include("Total facturable")
-      expect(Nokogiri::HTML(response.body).css("th").map(&:text)).not_to include("Prix")
+      expect(board["totalCents"]).to be_nil
+      expect(board_orders("planned").sole["priceCents"]).to be_nil
+      expect(board["sections"].flat_map { |section| section["columns"].pluck("title") }).not_to include("Prix")
     end
 
     it "filtre par famille et par responsable" do
       repas  = line(responsible_human: steph)
-      buffet = line(kind: "buffet_vege", responsible_human: michael, notes: "buffet de michael")
+      buffet = line(kind: "buffet_vege", responsible_human: michael)
+      ids = ->(**filters) { open_board(view: :kitchen, **filters) && board_orders.pluck("id") }
 
-      get kitchen_orders_path(view: :kitchen, family: "buffet")
-      expect(response.body).to include("buffet de michael")
-
-      get kitchen_orders_path(view: :kitchen, family: "repas")
-      expect(response.body).not_to include("buffet de michael")
-
-      get kitchen_orders_path(view: :kitchen, responsible_human_id: michael.id)
-      expect(response.body).to include("buffet de michael")
-
-      get kitchen_orders_path(view: :kitchen, responsible_human_id: steph.id)
-      expect(response.body).not_to include("buffet de michael")
-      expect(repas.reload.responsible_human).to eq(steph)
+      expect(ids.(family: "buffet")).to eq([buffet.id])
+      expect(ids.(family: "repas")).to eq([repas.id])
+      expect(ids.(responsible_human_id: michael.id)).to eq([buffet.id])
+      expect(ids.(responsible_human_id: steph.id)).to eq([repas.id])
     end
   end
 
@@ -147,11 +136,10 @@ RSpec.describe "Cuisine — page et actions", type: :request do
       user.update!(human: michael)
       line
 
-      get kitchen_orders_path(view: :kitchen)
+      open_board(view: :kitchen)
 
-      expect(response).to have_http_status(:ok)
-      expect(CGI.unescapeHTML(response.body)).to include("Je m'en charge")
-      expect(response.body).not_to include(%(name="human_id" value="#{michael.id}"))
+      expect(board_orders.sole["gestures"]).to include("take")
+      expect(board["people"].pluck("name")).to include("Michael", "Stéphanie")
     end
   end
 
@@ -246,17 +234,13 @@ RSpec.describe "Cuisine — page et actions", type: :request do
       patch assign_kitchen_order_path(order)
 
       expect(order.reload.responsible_human).to be_nil
-      expect(flash[:alert]).to include("Choisissez qui s'en charge")
+      expect(flash[:alert]).to include("Choisis qui s'en charge")
     end
   end
 
   # Deux métiers se croisent sur la même demande. Chacun voit, dans SA vue, les
   # gestes qui le concernent en boutons ; le reste vit dans le « ⋯ ».
   describe "GET /kitchen/orders — gestes de chaque vue" do
-    def row_html(order)
-      CGI.unescapeHTML(Nokogiri::HTML(response.body).at_css("#order-#{order.id}").to_html)
-    end
-
     # Sans porteur, « Ok ! » laisserait la ligne dans « À valider » : on nomme
     # d'abord quelqu'un.
     it "propose « Je m'en charge » quand personne ne porte la demande" do
@@ -264,9 +248,7 @@ RSpec.describe "Cuisine — page et actions", type: :request do
       order.update_column(:responsible_human_id, nil)
 
       get kitchen_orders_path(view: :kitchen)
-      row = Nokogiri::HTML(response.body).at_css("#order-#{order.id}")
-      expect(row.text).to include("Je m'en charge", "Pas possible")
-      expect(row.css("form[action='#{accept_kitchen_order_path(order)}']")).to be_empty
+      expect(board_order(order)["gestures"]).to eq(%w[take refuse])
     end
 
     # Une demande annulée ne se cuisine plus : plus aucune réponse cuisine, plus
@@ -276,9 +258,8 @@ RSpec.describe "Cuisine — page et actions", type: :request do
 
       get kitchen_orders_path(view: :out)
 
-      html = row_html(order)
-      expect(html).not_to include("Ok !", "Pas possible", "Je m'en charge", "Annuler la demande")
-      expect(html).to include("Modifier la demande", "Groupe annulé")
+      expect(board_order(order)).to include("gestures" => [], "reason" => "Groupe annulé")
+      expect(board_order(order)["menu"]).to include("statuses" => [], "cancel" => false, "assign" => nil, "withdraw" => false)
     end
   end
 
@@ -337,14 +318,12 @@ RSpec.describe "Cuisine — page et actions", type: :request do
     it "propose la suppression, avec confirmation, dans le menu de la ligne et sur la fiche" do
       order = line
 
-      get kitchen_orders_path(view: :kitchen)
-      form = Nokogiri::HTML(response.body).css("tr#order-#{order.id} form[action^='#{kitchen_order_path(order)}']")
-                     .find { |f| f.at_css("input[name=_method][value=delete]") }
-      expect(form["action"]).to eq(kitchen_order_path(order, view: "kitchen"))
-      expect(form["data-turbo-confirm"]).to include("Supprimer la demande", "Groupe Test", "annulez-la plutôt")
+      open_board(view: :kitchen)
+      expect(board_order(order)["urls"]["destroy"]).to eq(kitchen_order_path(order, view: "kitchen"))
+      expect(board_order(order)["menu"]["deleteText"]).to include("Supprimer la demande", "Groupe Test", "annule-la plutôt")
 
       get edit_kitchen_order_path(order)
-      expect(Nokogiri::HTML(response.body).at_css("form[action='#{kitchen_order_path(order)}'][data-turbo-confirm]")).to be_present
+      expect(inertia.props[:deleteText]).to include("annule-la plutôt")
     end
   end
 
@@ -359,10 +338,9 @@ RSpec.describe "Cuisine — page et actions", type: :request do
       get new_kitchen_order_path(stay_id: stay.id)
 
       expect(response).to have_http_status(:ok)
-      expect(response.body).to include("Groupe Test")
-      expect(response.body).not_to include(%(selected="selected" value="#{steph.id}"))
-      expect(response.body).not_to include(%(name="meal_order[kind]" checked))
-      expect(response.body).not_to match(/checked="checked"[^>]*name="meal_order\[kind\]"/)
+      expect_inertia.to render_component("kitchen/orders/new")
+      expect(inertia.props[:stay]).to include("id" => stay.id, "label" => include("Groupe Test"))
+      expect(inertia.props[:order]).to be_nil
     end
 
     it "ne fait plus accepter un buffet au nom du responsable par défaut" do
@@ -379,22 +357,27 @@ RSpec.describe "Cuisine — page et actions", type: :request do
       expect(order.validation).to eq("pending")
     end
 
-    # Le formulaire de modification avait sa propre copie des champs, qui avait
-    # dérivé de la saisie. Les deux rendent maintenant `_prestation_fields`.
-    it "reprend dans la modification les champs de la saisie" do
-      fields = ->(section) { section.css("[name]").map { |el| el["name"][/\[(\w+)\]\z/, 1] }.uniq }
+    it "rend la demande et ses choix à la modification" do
+      order = line(responsible_human: steph, unit_price_cents: 1_250, notes: "sans porc")
 
-      get new_kitchen_order_path
-      created = Nokogiri::HTML(response.body).at_css("[data-meal-prestations-target=list] section")
+      get edit_kitchen_order_path(order)
 
-      get edit_kitchen_order_path(line(responsible_human: steph))
-      page = Nokogiri::HTML(response.body)
-      edited = page.at_css("section[data-controller=meal-price-hint]")
+      expect_inertia.to render_component("kitchen/orders/edit")
+      expect(inertia.props[:order]).to include("kind" => "repas", "people" => "10", "unitPriceCents" => 1_250,
+                                               "responsibleHumanId" => steph.id.to_s, "notes" => "sans porc")
+      # On n'annule ni ne confirme à la saisie ; à la modification, tout est ouvert.
+      expect(inertia.props[:options]["statuses"].pluck("value")).to eq(MealOrder::STATUSES)
+    end
 
-      expect(fields.(edited)).to include(*fields.(created))
-      expect(edited.css("[data-controller=searchable-select]").size).to eq(created.css("[data-controller=searchable-select]").size)
-      expect(page.css("input[name='meal_order[origin]']")).to be_present
-      expect(edited.at_css("select[name='meal_order[responsible_human_id]'] option[selected]").text).to eq("Stéphanie")
+    it "pose l'erreur sous son champ quand la modification est refusée" do
+      order = line
+
+      patch kitchen_order_path(order), params: { meal_order: { people: 0 } }
+
+      expect(response).to redirect_to(edit_kitchen_order_path(order))
+      follow_redirect!
+      expect(inertia.props[:errors]).to include("people" => be_present)
+      expect(order.reload.people).to eq(10)
     end
 
     it "affiche l'historique de la ligne" do
@@ -404,7 +387,8 @@ RSpec.describe "Cuisine — page et actions", type: :request do
       get edit_kitchen_order_path(order)
 
       expect(response).to have_http_status(:ok)
-      expect(response.body).to include("Historique", "Convives")
+      expect(inertia.props[:history].first["changes"].sole).to include("label" => "Convives", "before" => "10", "after" => "14")
+      expect(inertia.props[:history].last["created"]).to be(true)
     end
   end
 

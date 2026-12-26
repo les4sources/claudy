@@ -1,4 +1,5 @@
 require "rails_helper"
+require Rails.root.join("spec/support/kitchen_board_helpers")
 
 # Les deux vues de la page Cuisine (2026-10-19) : Cuisine pour Stéphanie,
 # Accueil pour Malau. Elles remplacent sept onglets qui se recoupaient — le même
@@ -19,14 +20,6 @@ RSpec.describe "Cuisine — vues Cuisine et Accueil", type: :request do
     stay.meal_orders.create!({ kind: "repas", people: 10, date: Date.current + 10, responsible_human: steph }.merge(attrs))
   end
 
-  def doc = Nokogiri::HTML(response.body)
-
-  def section_ids(status)
-    doc.css("#section-#{status} tr[id^=order-]").map { |tr| tr["id"].delete_prefix("order-").to_i }
-  end
-
-  def section_order = doc.css("section[id^=section-]").map { |s| s["id"].delete_prefix("section-") }
-
   let!(:a_valider) { order(validation: "pending") }
   let!(:info)      { order(status: "inquiry", validation: "accepted", date: Date.current + 11) }
   let!(:prevu)     { order(status: "requested", validation: "accepted", date: Date.current + 12) }
@@ -34,45 +27,42 @@ RSpec.describe "Cuisine — vues Cuisine et Accueil", type: :request do
 
   describe "l'ordre des sections" do
     it "commence par ce que la cuisine doit faire dans la vue Cuisine" do
-      get kitchen_orders_path(view: :kitchen)
-      expect(section_order).to eq(%w[to_validate planned inquiry to_cover])
+      open_board(view: :kitchen)
+      expect(board["sections"].pluck("status")).to eq(%w[to_validate planned inquiry to_cover])
     end
 
     it "commence par ce que l'accueil doit faire dans la vue Accueil" do
       get kitchen_orders_path(view: :reception)
-      expect(section_order).to eq(%w[to_cover inquiry to_validate planned])
+      expect(board["sections"].pluck("status")).to eq(%w[to_cover inquiry to_validate planned])
     end
   end
 
   describe "les gestes" do
-
     it "propose « Demande ferme » sur une demande d'info et « Confirmer » sur une demande ferme, côté Accueil" do
       get kitchen_orders_path(view: :reception)
-      expect(doc.at_css("#order-#{info.id}").text).to include("Demande ferme")
-      expect(doc.at_css("#order-#{prevu.id}").text).to include("Confirmer")
+      expect(board_order(info)["gestures"]).to eq(%w[firm cancel])
+      expect(board_order(prevu)["gestures"]).to eq(%w[confirm])
     end
   end
 
   describe "« Prévu » dans la vue Cuisine" do
-
     it "reste une liste par date dans la vue Accueil" do
       get kitchen_orders_path(view: :reception)
-      expect(doc.at_css("#section-planned").text).not_to include("convives")
+      expect(board_section("planned")["groups"].sole["title"]).to be_nil
     end
   end
 
   describe "le sélecteur" do
-
     it "retient la dernière vue ouverte" do
       get kitchen_orders_path(view: :reception)
       get kitchen_orders_path
-      expect(doc.at_css("nav[aria-label=Vue] a[aria-current=page]").text).to include("Accueil")
+      expect(current_view).to eq("Accueil")
     end
 
     it "ouvre la vue Cuisine par défaut, et pour un ancien onglet" do
       get kitchen_orders_path(view: :upcoming)
       expect(response).to have_http_status(:ok)
-      expect(doc.at_css("nav[aria-label=Vue] a[aria-current=page]").text).to include("Cuisine")
+      expect(current_view).to eq("Cuisine")
     end
   end
 

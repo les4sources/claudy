@@ -1,4 +1,5 @@
 require "rails_helper"
+require Rails.root.join("spec/support/kitchen_board_helpers")
 
 # Epic #321, phase 1 — la page Cuisine se lit par date.
 #
@@ -30,10 +31,10 @@ RSpec.describe "Cuisine — la page se lit par date", type: :request do
     stay.meal_orders.create!({ kind: "repas", people: 10 }.merge(attrs))
   end
 
-  def ids_on(view = :all)
-    get kitchen_orders_path(view: view)
-    expect(response).to have_http_status(:ok)
-    Nokogiri::HTML(response.body).css("tr[id^=order-]").map { |tr| tr["id"].delete_prefix("order-").to_i }
+  # « À valider » dans les vues de travail, l'archive sinon.
+  def ids_on(view = :kitchen)
+    open_board(view: view)
+    board["sections"].first.then { |section| section_orders(section).pluck("id") }
   end
 
   describe "l'ordre de lecture" do
@@ -74,45 +75,37 @@ RSpec.describe "Cuisine — la page se lit par date", type: :request do
     let!(:commande) { line(stay, date: Date.current + 6) }
 
     it "n'a plus d'en-tête de séjour : une ligne par service" do
-      get kitchen_orders_path(view: :kitchen)
+      open_board(view: :kitchen)
 
-      lignes = Nokogiri::HTML(response.body).css("tbody tr")
-      expect(lignes.size).to eq(1)
-      expect(lignes.first["id"]).to eq("order-#{commande.id}")
+      expect(board_section("to_validate")["groups"].sole).to include("title" => nil)
+      expect(board_orders.pluck("id")).to eq([commande.id])
     end
 
     # Dans la vue Accueil, une demande en attente de la cuisine se lit d'abord
     # par son âge : c'est là que Malau se demande qui relancer.
     it "porte les colonnes « Demandée le » et « Client », dans l'ordre décrit" do
-      get kitchen_orders_path(view: :reception)
+      open_board(view: :reception)
 
-      entetes = Nokogiri::HTML(response.body).css("thead th").map { |th| th.text.strip }
-      expect(entetes.first(4)).to eq(["Demandée le", "Date", "Client", "Prestation"])
+      expect(board_section("to_validate")["columns"].pluck("title").first(4)).to eq(["Demandée le", "Date", "Client", "Prestation"])
     end
 
-    it "affiche le client dans sa colonne, en lien vers le séjour" do
-      get kitchen_orders_path(view: :reception)
+    it "donne le client, son séjour et la date de saisie au format court" do
+      open_board(view: :reception)
 
-      cellules = Nokogiri::HTML(response.body).css("#order-#{commande.id} td")
-      client = cellules[2]
-      expect(client.text).to include("École de Godinne")
-      expect(client.at_css("a")["href"]).to eq(stay_path(stay))
+      expect(board_order(commande)).to include(
+        "client" => "École de Godinne", "stay" => include("url" => stay_path(stay)),
+        "requestedAt" => I18n.l(commande.created_at.to_date, format: "%-d/%m/%y")
+      )
     end
 
-    it "affiche la date de saisie au format court" do
-      get kitchen_orders_path(view: :reception)
-
-      cellules = Nokogiri::HTML(response.body).css("#order-#{commande.id} td")
-      expect(cellules[0].text).to include(I18n.l(commande.created_at.to_date, format: "%-d/%m/%y"))
-    end
-
-    it "ne signale pas une demande déjà tranchée, même ancienne" do
-      commande.update!(validation: "accepted")
+    it "signale une demande qui traîne, jamais une demande déjà tranchée" do
       commande.update_column(:created_at, 20.days.ago)
+      open_board(view: :reception)
+      expect(board_order(commande)["stale"]).to be(true)
 
-      get kitchen_orders_path(view: :reception)
-
-      expect(Nokogiri::HTML(response.body).css("#order-#{commande.id} td").first.to_html).not_to include("text-amber-700")
+      commande.update!(validation: "accepted")
+      open_board(view: :reception)
+      expect(board_order(commande)["stale"]).to be(false)
     end
   end
 
@@ -128,10 +121,8 @@ RSpec.describe "Cuisine — la page se lit par date", type: :request do
     it "garde son nom libre, sa pastille et son menu de rattachement" do
       get kitchen_orders_path(view: :reception)
 
-      ligne = Nokogiri::HTML(response.body).at_css("#order-#{orpheline.id}")
-      expect(ligne.css("td")[2].text).to include("Comité des fêtes")
-      expect(ligne.css("td")[2].text).to include("sans séjour")
-      expect(CGI.unescapeHTML(ligne.to_html)).to include("Rattacher à un séjour")
+      expect(board_order(orpheline)).to include("client" => "Comité des fêtes", "origin" => include("sans séjour"),
+                                                "stay" => nil, "menu" => include("attach" => true))
     end
   end
 
@@ -146,7 +137,7 @@ RSpec.describe "Cuisine — la page se lit par date", type: :request do
 
       get kitchen_orders_path(view: :reception)
 
-      expect(response.body).to include("Total facturable")
+      expect(board["totalCents"]).to eq(15_000)
     end
   end
 end
