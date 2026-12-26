@@ -17,12 +17,23 @@ RSpec.describe "Coworking (admin)", type: :request do
 
       get coworking_packs_path
 
-      expect(response).to have_http_status(:ok)
-      expect(response.body).to include("Coworking")
-      expect(response.body).to include("Ana")
-      expect(response.body).to include("non payé")
-      # 9 journées restantes sur 10
-      expect(response.body).to include("/ 10")
+      expect_inertia.to render_component("coworking_packs/index")
+      expect(inertia.props[:packs].sole).to include("client" => include("Ana"), "daysRemaining" => 9, "daysTotal" => 10,
+                                                    "payment" => { "kind" => "todo", "label" => "Non payé" })
+    end
+  end
+
+  describe "GET /coworking_packs/:id" do
+    it "montre les journées réservées et ce qu'un bon cadeau peut encore payer" do
+      pack = CoworkingPack.create!(customer: customer, days_total: 1, payment_method: "card")
+      pack.coworking_reservations.create!(date: monday)
+
+      get coworking_pack_path(pack)
+
+      expect_inertia.to render_component("coworking_packs/show")
+      expect(inertia.props[:reservations].sole).to include("date" => "Lundi 7 septembre 2026", "taken" => 1)
+      expect(inertia.props[:pack]).to include("canBook" => false, "daysRemaining" => 0)
+      expect(inertia.props[:voucher]).to include("payableCents" => pack.price_cents, "redemptions" => [])
     end
   end
 
@@ -61,7 +72,9 @@ RSpec.describe "Coworking (admin)", type: :request do
         }
       }.not_to change(CoworkingPack, :count)
 
-      expect(response).to have_http_status(:unprocessable_entity)
+      expect(response).to redirect_to(new_coworking_pack_path)
+      follow_redirect!
+      expect(inertia.props[:errors]).to include("base")
     end
   end
 
@@ -84,7 +97,7 @@ RSpec.describe "Coworking (admin)", type: :request do
       }.not_to change { pack.coworking_reservations.count }
 
       follow_redirect!
-      expect(response.body).to include("lundi à vendredi")
+      expect(flash[:alert]).to include("lundi à vendredi")
     end
 
     it "refuse un 4e bureau le même jour" do
@@ -102,7 +115,7 @@ RSpec.describe "Coworking (admin)", type: :request do
       }.not_to change { pack.coworking_reservations.count }
 
       follow_redirect!
-      expect(response.body).to include("complet")
+      expect(flash[:alert]).to include("complet")
     end
 
     it "annule une journée en douceur et rend le crédit" do

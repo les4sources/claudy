@@ -1,38 +1,29 @@
 # Bons cadeaux, côté équipe (Michael, 2026-11-29) : la liste des bons vendus,
 # la vente à l'accueil, le virement reçu et l'annulation. Vit sous « Accueil »,
 # à côté du Coworking. La vente en ligne : `Public::GiftVouchersController`.
-class GiftVouchersController < BaseController
+class GiftVouchersController < InertiaController
   before_action :get_voucher, only: [:show, :mark_paid, :destroy]
 
-  breadcrumb "Bons cadeaux", :gift_vouchers_path, match: :exact
-
   def index
-    @vouchers = GiftVoucher.ordered
-    paid = @vouchers.select(&:paid?)
-    @outstanding_cents = paid.reject(&:expired?).sum(&:balance_cents)
-    @active_count = paid.count { |voucher| !voucher.expired? }
-    @pending_count = @vouchers.count { |voucher| !voucher.paid? }
+    render inertia: page_props.index(GiftVoucher.ordered)
   end
 
   def show
-    breadcrumb @voucher.code, gift_voucher_path(@voucher)
+    render inertia: page_props.show(@voucher)
   end
 
   def new
-    @voucher = GiftVoucher.new(payment_method: "cash", amount_cents: 50_00)
-    @paid_now = true
+    render inertia: page_props.new
   end
 
   def create
-    @paid_now = params.dig(:gift_voucher, :paid_now) == "1"
-    service = GiftVouchers::RecordDeskSale.new(attributes: voucher_attributes, paid_now: @paid_now)
+    service = GiftVouchers::RecordDeskSale.new(attributes: voucher_attributes, paid_now: params.dig(:gift_voucher, :paid_now))
     if service.run
-      notice = service.voucher.paid? ? "Le bon #{service.voucher.code} est valable, il est parti par email." : "Le bon #{service.voucher.code} attend son virement."
-      redirect_to gift_voucher_path(service.voucher), notice: notice
+      voucher = service.voucher
+      redirect_to gift_voucher_path(voucher),
+                  notice: voucher.paid? ? "Le bon #{voucher.code} est valable, il est parti par email." : "Le bon #{voucher.code} attend son virement."
     else
-      @voucher = service.voucher
-      flash.now[:alert] = @voucher.errors.full_messages.to_sentence
-      render :new, status: :unprocessable_entity
+      redirect_to new_gift_voucher_path, inertia: { errors: form_errors(service.voucher) }
     end
   end
 
@@ -68,8 +59,10 @@ class GiftVouchersController < BaseController
     attributes.merge(amount_cents: (euros.to_d * 100).round.to_i)
   end
 
-  def set_presenters
-    @menu_presenter = Components::MenuPresenter.new(active_primary: "settings", active_secondary: "gift_vouchers")
-    @home_view = true
+  # Un message par champ. `amount_cents` se tape dans le champ « Montant ».
+  def form_errors(voucher)
+    voucher.errors.to_hash(true).to_h { |field, messages| [field == :amount_cents ? :amount_euros : field, messages.first] }
   end
+
+  def page_props = GiftVouchers::PageProps.new(view: helpers)
 end

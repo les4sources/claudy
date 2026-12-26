@@ -55,7 +55,7 @@ export function ButtonsDemo() {
             <Button loading>Enregistrer</Button>
           </Variant>
           <Variant label="lien (href)">
-            <Button href="#" icon="external">
+            <Button href="#" icon="external" external>
               Ouvrir le Guide
             </Button>
           </Variant>

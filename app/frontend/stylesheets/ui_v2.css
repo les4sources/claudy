@@ -683,8 +683,9 @@ button.ui-xp-slot:hover { background: var(--ui-surface); color: var(--ui-ink); }
 .ui-xp-slot[aria-busy] { opacity: .45; }
 .ui-xp-name { display: flex; align-items: center; gap: 12px; }
 .ui-xp-name img, .ui-xp-nophoto { flex: none; width: 56px; height: 42px; border-radius: 8px; object-fit: cover; background: var(--ui-surface); }
-.ui-xp-list { overflow: hidden; }
-.ui-xp-list tbody tr:last-child td { border-bottom: 0; }
+/* Un tableau dans sa carte : ses bords suivent ceux de la carte. */
+.ui-list-card { overflow: hidden; }
+.ui-list-card tbody tr:last-child td { border-bottom: 0; }
 .ui-xp-sub { display: block; font-size: 13px; color: var(--ui-ink3); }
 .ui-xp-cols { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); gap: 20px; align-items: start; }
 .ui-xp-cal { margin-top: 20px; }
@@ -694,6 +695,9 @@ button.ui-xp-slot:hover { background: var(--ui-surface); color: var(--ui-ink); }
 .ui-xp-site { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; font-size: 14.5px; overflow-wrap: anywhere; }
 .ui-xp-f3 + .ui-hint { margin: 10px 0 14px; }
 .ui-xp-f3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 16px; }
+.ui-cw-day { margin-bottom: 14px; display: flex; flex-wrap: wrap; align-items: flex-start; gap: 0 12px; }
+.ui-cw-day .ui-btn { margin-top: 24px; }
+.ui-gv-msg { white-space: pre-line; }
 .ui-warn-t { color: var(--ui-warn-ink); }
 @media (max-width: 899px) {
   .ui-xp-cols, .ui-xp-f3 + .ui-hint { margin: 10px 0 14px; }
