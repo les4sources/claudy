@@ -22,15 +22,14 @@ RSpec.describe "Comptabilité > Caisse — la photo de la feuille papier", type:
     post finance_cash_sheet_photo_path(month: month, cash_account_id: caisse.id), params: { photo: file }
   end
 
-  it "propose de joindre la photo, dans un formulaire multipart" do
-    get finance_cash_sheet_path(month: "2026-06")
+  def sheet_photo_props(month)
+    get finance_cash_sheet_path(month: month)
+    inertia.props[:sheet]["photo"]
+  end
 
-    page = Nokogiri::HTML(response.body)
-    form = page.at_css("#cash-sheet-photo form:has(input[type=file][name=photo])")
-    expect(form).to be_present
-    # Sans `multipart`, Turbo jetterait le fichier sans rien dire.
-    expect(form["enctype"]).to eq("multipart/form-data")
-    expect(response.body).to include("Joindre la photo")
+  it "dit où envoyer la photo du mois tant qu'il n'y en a pas" do
+    expect(sheet_photo_props("2026-06")).to be_nil
+    expect(inertia.props[:sheet]["urls"]["photo"]).to eq(finance_cash_sheet_photo_path(month: "2026-06", cash_account_id: caisse.id))
   end
 
   it "joint la photo au mois et l'affiche sur la feuille" do
@@ -40,13 +39,9 @@ RSpec.describe "Comptabilité > Caisse — la photo de la feuille papier", type:
     expect(sheet_photo.file.filename.to_s).to eq("fiche.png")
     expect(sheet_photo.uploaded_by).to eq(user)
 
-    get finance_cash_sheet_path(month: "2026-06")
-    expect(response.body).to include("fiche.png", "Remplacer", "Retirer")
-    expect(Nokogiri::HTML(response.body).at_css("#cash-sheet-photo img")).to be_present
-
+    expect(sheet_photo_props("2026-06")).to include("filename" => "fiche.png", "image" => true, "by" => user.display_name)
     # Le mois voisin n'a pas de photo.
-    get finance_cash_sheet_path(month: "2026-07")
-    expect(response.body).not_to include("fiche.png")
+    expect(sheet_photo_props("2026-07")).to be_nil
   end
 
   it "remplace la photo du mois au lieu d'en ajouter une seconde" do
@@ -66,8 +61,7 @@ RSpec.describe "Comptabilité > Caisse — la photo de la feuille papier", type:
     texte = fixture_file_upload("unifi_devices.json", "application/json")
 
     expect { upload(texte) }.not_to change(CashSheetPhoto, :count)
-    follow_redirect!
-    expect(response.body).to include("photo (JPEG, PNG, HEIC…) ou un PDF")
+    expect(flash[:alert]).to include("photo (JPEG, PNG, HEIC…) ou un PDF")
   end
 
   it "retire la photo du mois" do
@@ -78,11 +72,9 @@ RSpec.describe "Comptabilité > Caisse — la photo de la feuille papier", type:
     end.to change(CashSheetPhoto, :count).by(-1)
   end
 
-  it "redessine la feuille en flux Turbo" do
-    post finance_cash_sheet_photo_path(month: "2026-06", cash_account_id: caisse.id),
-         params: { photo: photo }, headers: { "Accept" => "text/vnd.turbo-stream.html" }
+  it "revient à la feuille du même mois" do
+    upload(photo)
 
-    expect(response.media_type).to eq("text/vnd.turbo-stream.html")
-    expect(response.body).to include("fiche.png")
+    expect(response).to redirect_to(finance_cash_sheet_path(month: "2026-06", cash_account_id: caisse.id))
   end
 end

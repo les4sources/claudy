@@ -5,19 +5,16 @@ module Finance
   # adaptateur `async` — un job posé en file disparaît au redémarrage — et un
   # import bancaire qui échoue en silence dans un job est exactement le genre de
   # panne qu'on découvre trois mois plus tard, au moment de la clôture.
-  class CodaImportsController < Finance::AccountingBaseController
-    breadcrumb "Import CODA", :finance_coda_imports_path, match: :exact
+  # Écrans React ; les données viennent de `Bookkeeping::CodaImportProps`.
+  class CodaImportsController < ::InertiaController
+    include AccountingReactScreen
 
     def index
-      @imports = CodaImport.ordered.includes(:coda_statements)
-      @accounts = CashAccount.actives.ordered
+      render inertia: page_props.index.merge(guide: guide_props)
     end
 
     def show
-      @import = CodaImport.find(params[:id])
-      breadcrumb @import.filename, finance_coda_import_path(@import), match: :exact
-
-      @statements = @import.coda_statements.includes(:cash_account).ordered
+      render inertia: page_props.show(CodaImport.find(params[:id])).merge(guide: guide_props)
     end
 
     def create
@@ -42,6 +39,8 @@ module Finance
     end
 
     private
+
+    def page_props = Bookkeeping::CodaImportProps.new(view: helpers)
 
     # Un classeur Excel (zip, donc « PK » en tête) est l'export de Beobank, qui
     # n'a pas de CODA ; tout le reste est lu comme un CODA.

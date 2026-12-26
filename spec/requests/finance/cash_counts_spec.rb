@@ -34,18 +34,21 @@ RSpec.describe "Comptabilité > Caisse — le comptage", type: :request do
 
       get new_finance_cash_count_path
 
-      expect(response).to have_http_status(:ok)
-      expect(response.body).to include("Billets", "Pièces")
-      # Même piège qu'à l'issue #289 : le builder pose son propre libellé faute
-      # de traduction, et « Counted on » se retrouve sous « Compté le ».
-      expect(response.body).not_to include(">Counted on<")
-      expect(response.body).to include("Solde théorique")
-      expect(response.body).to include("130,00")
+      expect_inertia.to render_component("finance/cash_counts/new")
+      expect(inertia.props[:notes].map { |unit| unit["label"] }).to eq(["500 €", "200 €", "100 €", "50 €", "20 €", "10 €", "5 €"])
+      expect(inertia.props[:coins].size).to eq(8)
+      expect(inertia.props[:expectedCents]).to eq(13_000)
       # L'entrée « Caisse » de la sous-navigation reste active sur le comptage.
       expect(response.body).to include("subnav-accounting")
-      expect(response.body).to match(%r{<a[^>]+bg-teal-100 font-medium[^>]+href="#{Regexp.escape(finance_cash_sheet_path)}"})
-      # Les deux issues d'un écart sont dans la page, prêtes à s'afficher.
-      expect(response.body).to include("Je retrouve l'origine", "Écart inexpliqué")
+    end
+
+    it "lit le solde théorique de la date comptée" do
+      encaisse(13_000)
+
+      get new_finance_cash_count_path(counted_on: (Date.current - 1).iso8601)
+
+      expect(inertia.props[:count]["countedOn"]).to eq((Date.current - 1).iso8601)
+      expect(inertia.props[:expectedCents]).to eq(0)
     end
   end
 
@@ -61,7 +64,7 @@ RSpec.describe "Comptabilité > Caisse — le comptage", type: :request do
 
       expect(response).to redirect_to(finance_cash_counts_path)
       follow_redirect!
-      expect(response.body).to include("juste")
+      expect(inertia.props[:counts].sole).to include("differenceCents" => 0, "draft" => false)
     end
 
     it "renvoie à la feuille du mois quand on part chercher l'origine" do
@@ -86,15 +89,16 @@ RSpec.describe "Comptabilité > Caisse — le comptage", type: :request do
       expect(CashCount.last.adjustment_cash_entry.amount_cents).to eq(-3_000)
     end
 
-    it "refuse un écart sans issue et redonne le formulaire" do
+    it "refuse un écart sans issue et ramène au formulaire avec la raison" do
       expect {
         post finance_cash_counts_path,
              params: { cash_count: { counted_on: Date.current.to_s,
                                      denominations: { "50.00" => "2" }, comment: "Il manque 30 €" } }
       }.not_to change { CashCount.count }
 
-      expect(response).to have_http_status(:unprocessable_entity)
-      expect(response.body).to include("Billets")
+      expect(response).to redirect_to(new_finance_cash_count_path(counted_on: Date.current.to_s))
+      follow_redirect!
+      expect(inertia.props[:errors]["base"]).to be_present
     end
 
     it "refuse un écart sans commentaire" do
@@ -104,7 +108,8 @@ RSpec.describe "Comptabilité > Caisse — le comptage", type: :request do
                                      denominations: { "50.00" => "2" }, resolution: "unexplained" } }
       }.not_to change { CashCount.count }
 
-      expect(response).to have_http_status(:unprocessable_entity)
+      follow_redirect!
+      expect(inertia.props[:errors]["comment"]).to eq("est obligatoire quand la caisse ne tombe pas juste")
     end
 
     it "retient qui a compté" do
@@ -133,11 +138,11 @@ RSpec.describe "Comptabilité > Caisse — le comptage", type: :request do
     it "apparaît dans la liste avec son écart, son commentaire et son écriture" do
       get finance_cash_counts_path
 
-      expect(response).to have_http_status(:ok)
-      expect(response.body).to include("30,00")
-      expect(response.body).to include("Introuvable.")
-      expect(response.body).to include("Écart inexpliqué, ajusté")
-      expect(response.body).to include(finance_cash_entry_path(count.adjustment_cash_entry))
+      expect_inertia.to render_component("finance/cash_counts/index")
+      expect(inertia.props[:counts].sole).to include(
+        "differenceCents" => -3_000, "comment" => "Introuvable.", "resolution" => "Écart inexpliqué, ajusté",
+        "urls" => { "adjustment" => finance_cash_entry_path(count.adjustment_cash_entry), "edit" => nil }
+      )
     end
   end
 
@@ -152,9 +157,9 @@ RSpec.describe "Comptabilité > Caisse — le comptage", type: :request do
     it "se rouvre avec ses quantités déjà tapées" do
       get edit_finance_cash_count_path(brouillon)
 
-      expect(response).to have_http_status(:ok)
-      expect(response.body).to include("Brouillon")
-      expect(response.body).to include(%(value="2"))
+      expect_inertia.to render_component("finance/cash_counts/edit")
+      expect(inertia.props[:count]).to include("quantities" => [{ "key" => "50.00", "quantity" => "2" }],
+                                               "comment" => "À chercher", "resolution" => "investigate")
     end
 
     it "se valide sur un second comptage" do
@@ -172,8 +177,7 @@ RSpec.describe "Comptabilité > Caisse — le comptage", type: :request do
     it "propose de compter la caisse" do
       get finance_cash_sheet_path
 
-      expect(response.body).to include(new_finance_cash_count_path)
-      expect(response.body).to include(finance_cash_counts_path)
+      expect(inertia.props[:sheet]["urls"]).to include("count" => new_finance_cash_count_path, "counts" => finance_cash_counts_path)
     end
   end
 end

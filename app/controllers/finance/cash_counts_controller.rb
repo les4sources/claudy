@@ -5,52 +5,67 @@ module Finance
   # juste. L'écran n'existe que pour rendre le geste assez court pour être fait
   # chaque semaine : c'est l'absence de comptage régulier, pas la malhonnêteté,
   # qui a produit −628 € d'écart introuvable.
-  class CashCountsController < Finance::AccountingBaseController
+  # Écrans React ; les données viennent de `Bookkeeping::CashCountProps`.
+  class CashCountsController < ::InertiaController
+    include AccountingReactScreen
+
     before_action :get_account
     before_action :get_count, only: %i[edit update]
 
-    breadcrumb "Caisse", :finance_cash_sheet_path, match: :exact
-    breadcrumb "Comptages", :finance_cash_counts_path, match: :exact
-
     def index
-      @counts = CashCount.ordered.includes(:cash_account, :counted_by, :adjustment_cash_entry)
+      render inertia: page_props.index.merge(guide: guide_props)
     end
 
     def new
-      @count = CashCount.new(cash_account: @account, counted_on: Date.current)
-      @expected_cents = expected_for(@count.counted_on)
+      render_form(CashCount.new(cash_account: @account), day: asked_day || Date.current)
     end
 
     def edit
-      @expected_cents = expected_for(@count.counted_on)
+      render_form(@count, day: asked_day || @count.counted_on)
     end
 
     def create
-      @count = record!
-      after_record(@count)
+      after_record(record!)
     rescue ActiveRecord::RecordInvalid, Finance::RecordCashCount::MissingResolution,
            Finance::RecordCashCount::MissingAccount,
            Finance::RecordCashCount::MissingDifferenceAccount,
            Finance::RecordCashLine::MonthClosed, Date::Error => e
-      @count = CashCount.new(cash_account: @account, counted_on: counted_on, comment: params.dig(:cash_count, :comment))
-      @expected_cents = expected_for(@count.counted_on)
-      flash.now[:alert] = e.message
-      render :new, status: :unprocessable_entity
+      refuse(e, new_finance_cash_count_path(form_params))
     end
 
     def update
-      @count = record!(@count)
-      after_record(@count)
+      after_record(record!(@count))
     rescue ActiveRecord::RecordInvalid, Finance::RecordCashCount::MissingResolution,
            Finance::RecordCashCount::AlreadyValidated,
            Finance::RecordCashCount::MissingDifferenceAccount,
            Finance::RecordCashLine::MonthClosed, Date::Error => e
-      @expected_cents = expected_for(@count.counted_on)
-      flash.now[:alert] = e.message
-      render :edit, status: :unprocessable_entity
+      refuse(e, edit_finance_cash_count_path(@count, form_params))
     end
 
     private
+
+    def page_props = Bookkeeping::CashCountProps.new(view: helpers)
+
+    def render_form(count, day:)
+      render inertia: page_props.form(count, account: @account, counted_on: day, expected_cents: expected_for(day))
+                                .merge(guide: guide_props)
+    end
+
+    # Un refus ramène au formulaire, qui garde les quantités tapées et relit le
+    # solde théorique de la date comptée.
+    def refuse(error, form_path)
+      errors = error.respond_to?(:record) ? form_errors(error.record) : { base: error.message }
+      redirect_to form_path, inertia: { errors: errors }
+    end
+
+    # La date du champ suit dans l'adresse : l'écart se lit sur SON solde.
+    def form_params = { counted_on: params.dig(:cash_count, :counted_on), cash_account_id: params[:cash_account_id] }.compact_blank
+
+    def asked_day
+      Date.iso8601(params[:counted_on]) if params[:counted_on].present?
+    rescue Date::Error
+      nil
+    end
 
     def record!(existing = nil)
       Finance::RecordCashCount.new(
@@ -106,7 +121,5 @@ module Finance
 
       redirect_to finance_cash_counts_path, alert: "Un comptage validé ne se modifie plus — refais-en un."
     end
-
-    def accounting_secondary = "cash_sheet"
   end
 end

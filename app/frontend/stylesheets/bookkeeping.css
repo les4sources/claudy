@@ -40,3 +40,23 @@
   .ui-bk-split { grid-template-columns: minmax(0, 1fr); }
   .ui-bk-steps li { flex-wrap: wrap; }
 }
+
+/* La caisse : la grille de coupures, la saisie d'une ligne, la feuille papier. */
+.ui-bk-halves { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 20px; align-items: start; }
+.ui-bk-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 14px; }
+.ui-bk-line { padding: 16px 18px; border: 1px solid var(--ui-line); border-radius: 14px; background: var(--ui-surface); transition: background-color .15s, border-color .15s; }
+.ui-bk-line.is-in { background: var(--ui-green-tint); border-color: var(--ui-green); }
+.ui-bk-line.is-out { background: var(--ui-red-tint); border-color: var(--ui-red-ink); }
+.ui-bk-line-f { display: grid; grid-template-columns: 150px 130px minmax(0, 1.2fr) minmax(0, 1.4fr) minmax(0, 1.4fr) auto; gap: 12px; align-items: end; }
+.ui-bk-line .ui-hint { margin-top: 10px; }
+.ui-bk-remove { padding-top: 18px; border-top: 1px solid var(--ui-line); }
+.ui-bk-grow { flex: 1; min-width: 220px; margin: 0; }
+.ui-bk-inline:has(.ui-bk-grow) { align-items: center; }
+.ui-bk-photo { display: grid; place-items: center; width: 64px; height: 80px; overflow: hidden; border: 1px solid var(--ui-line); border-radius: 8px; }
+.ui-bk-photo img { width: 100%; height: 100%; object-fit: cover; }
+.ui-bk-file { cursor: pointer; }
+.ui-bk-file:focus-within { outline: 2px solid var(--ui-teal); outline-offset: 2px; }
+
+@media (max-width: 1100px) {
+  .ui-bk-line-f { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
