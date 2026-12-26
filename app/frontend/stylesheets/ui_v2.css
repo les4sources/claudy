@@ -543,13 +543,12 @@ body.ui-v2 .ui-seg-i[aria-current="page"]:focus-visible { outline-color: var(--u
 /* Page d'un projet */
 .ui-proj-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; font-size: 13.5px; color: var(--ui-ink2); }
 .ui-proj-carrier { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; }
-.ui-proj-desc { max-width: 72ch; margin: -8px 0 4px; padding: 16px 20px; background: #fff; border: 1.5px solid var(--ui-line); border-radius: 18px; }
+.ui-proj-desc { margin: -8px 0 4px; padding: 16px 20px; background: #fff; border: 1.5px solid var(--ui-line); border-radius: 18px; }
 .ui-prose { font-size: 15px; line-height: 1.6; color: var(--ui-ink); }
 .ui-prose :is(p, ul, ol, blockquote) + :is(p, ul, ol, blockquote) { margin-top: .6em; }
 .ui-prose ul { list-style: disc; padding-left: 1.3em; }
 .ui-prose ol { list-style: decimal; padding-left: 1.3em; }
 .ui-prose a { color: var(--ui-ink); text-decoration: underline; text-decoration-color: var(--ui-yellow); text-decoration-thickness: 2px; }
-.ui-proj-score { display: flex; align-items: baseline; gap: 6px; }
 .ui-proj-sub { margin-top: 14px; }
 
 .ui-list { padding: 16px 20px 10px; }
@@ -561,11 +560,9 @@ body.ui-v2 .ui-seg-i[aria-current="page"]:focus-visible { outline-color: var(--u
   background: conic-gradient(var(--ui-green) calc(var(--p) * 1%), var(--ui-surface) 0);
   -webkit-mask: radial-gradient(circle, transparent 5px, #000 5.5px); mask: radial-gradient(circle, transparent 5px, #000 5.5px);
 }
-.ui-list-edit { width: 36px; height: 36px; color: var(--ui-ink3); }
 .ui-todos { display: flex; flex-direction: column; }
 .ui-todo { display: flex; align-items: flex-start; gap: 6px; padding: 4px 0; border-top: 1.5px solid var(--ui-line-soft); }
-.ui-todos turbo-frame:first-child > .ui-todo, .ui-todos > turbo-frame:first-child turbo-frame:first-child > .ui-todo { border-top: 0; }
-.ui-todo-c { display: contents; }
+.ui-todo:first-child { border-top: 0; }
 .ui-check { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; flex: none; cursor: pointer; }
 .ui-check-i { position: absolute; inset: 0; opacity: 0; cursor: pointer; margin: 0; }
 .ui-check-b {
@@ -588,7 +585,7 @@ body.ui-v2 .ui-seg-i[aria-current="page"]:focus-visible { outline-color: var(--u
 .ui-todo-nobody:hover { color: var(--ui-ink); text-decoration: underline; text-underline-offset: 3px; }
 .ui-addtodo {
   display: inline-flex; align-items: center; gap: 8px; min-height: 44px; margin: 2px 0 2px 8px; padding: 0 10px;
-  border-radius: 10px; color: var(--ui-ink2); font-weight: 600; font-size: 14px; text-decoration: none;
+  border: 0; border-radius: 10px; background: none; color: var(--ui-ink2); font: 600 14px/1.3 var(--ui-f-ui); cursor: pointer;
 }
 .ui-addtodo:hover { background: var(--ui-surface); color: var(--ui-ink); }
 .ui-done { margin-top: 4px; border-top: 1.5px solid var(--ui-line-soft); }
@@ -606,18 +603,12 @@ body.ui-v2 .ui-seg-i[aria-current="page"]:focus-visible { outline-color: var(--u
 }
 .ui-input:focus { outline: 2px solid var(--ui-teal); outline-offset: 1px; border-color: var(--ui-teal); box-shadow: none; }
 .ui-quick { display: flex; flex-direction: column; gap: 10px; margin: 6px 0 10px; padding: 14px; border-radius: 14px; background: var(--ui-paper-2); border: 1.5px solid var(--ui-line); }
-.ui-bundle-form { margin: 0; padding: 16px 20px; background: #fff; }
 .ui-quick-row { display: grid; grid-template-columns: minmax(0, 1fr) 190px; gap: 10px; }
-.ui-quick-who { position: relative; }
-.ui-quick-who select { width: 100%; min-height: 44px; border-radius: 12px; border: 1.5px solid var(--ui-control); }
-.ui-quick-who input[role="combobox"] { min-height: 44px; border-radius: 12px; border: 1.5px solid var(--ui-control); font-size: 15px; }
 .ui-quick-l { display: block; margin-bottom: 4px; font-size: 13px; font-weight: 600; color: var(--ui-ink2); }
 .ui-quick-act { display: flex; flex-wrap: wrap; gap: 8px; }
 
 /* Fiche d'une action */
-.ui-task-title { display: flex; align-items: center; gap: 6px; min-width: 0; }
-.ui-task-title .ui-check { margin-left: -9px; }
-.ui-h1.is-done { color: var(--ui-ink3); text-decoration: line-through; text-decoration-thickness: 2px; text-decoration-color: var(--ui-control); }
+.ui-task-check { display: flex; align-items: center; gap: 4px; margin: 0 0 8px -9px; }
 .ui-dl { display: grid; grid-template-columns: 150px minmax(0, 1fr); }
 .ui-dl > dd { padding-left: 16px !important; }
 .ui-dl > dt, .ui-dl > dd { padding: 13px 0; border-top: 1.5px solid var(--ui-line-soft); }
@@ -2208,6 +2199,7 @@ body.ui-v2 .ui-tab:focus-visible { outline-offset: -3px; border-radius: 6px; }
 .ui-progress .ui-bar { flex: none; }
 /* Fiche : un lien se voit comme un lien. */
 .ui-dl > dd a { color: var(--ui-ink); font-weight: 600; text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 3px; }
+.ui-dl > dd .ui-who { text-decoration: none; }
 .ui-dl > dd a:hover { text-decoration-color: var(--ui-yellow); }
 /* Texte riche en lecture : puces et numéros (le reset de Tailwind les retire). */
 .gm-rich ul { list-style: disc; padding-left: 1.3em; }

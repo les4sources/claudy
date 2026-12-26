@@ -45,7 +45,7 @@ class Task < ApplicationRecord
   # revenir d'un projet à l'autre.
   validates :name,
             presence: true,
-            uniqueness: { scope: :bundle_id }
+            uniqueness: { scope: :bundle_id, message: "Ce groupe a déjà une action à ce nom." }
 
   # Un commentaire sur une action prévient les personnes à qui elle est
   # confiée, et qui porte le projet.

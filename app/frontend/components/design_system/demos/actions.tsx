@@ -1,7 +1,7 @@
 import { router } from '@inertiajs/react'
 import { useState } from 'react'
 
-import { ActionButton, Button, CheckboxField, CopyButton, IconButton, Menu, Row, Rows, SelectionBar, Toast } from '../../ui'
+import { ActionButton, Button, Check, CheckboxField, CopyButton, IconButton, Menu, Row, Rows, SelectionBar, Toast } from '../../ui'
 import { keep } from '../../../utils/visits'
 import { Rules, Specimen, Variant, Variants } from '../Specimen'
 import type { DsProps } from '../types'
@@ -197,6 +197,32 @@ export function CopyDemo() {
         <CopyButton text="https://app.les4sources.be/p/abc123" label="Copier le lien" />
       </div>
     </Specimen>
+  )
+}
+
+export function CheckDemo() {
+  const [done, setDone] = useState(false)
+  return (
+    <>
+      <Specimen
+        title="Une chose à faire"
+        note="La case se coche sans attendre Rails ; elle revient en arrière s’il refuse. Dans un formulaire, prends plutôt la case carrée (« Champs »)."
+        code={"<Check checked={done} label=\"Marquer « Tailler la haie » comme faite\" onToggle={(done) => sendVisit('patch', url, { … })} />"}
+      >
+        <div className={`ui-todo${done ? ' is-done' : ''}`}>
+          <Check checked={done} label="Marquer « Tailler la haie » comme faite" onToggle={async (checked) => setDone(checked)} />
+          <div className="ui-todo-m">
+            <span className="ui-todo-t">Tailler la haie</span>
+          </div>
+        </div>
+      </Specimen>
+      <Specimen title="En grand" note="Sur la fiche de l’action." code={'<Check large … />'}>
+        <Check large checked label="Rouvrir l’action" onToggle={async () => {}} />
+      </Specimen>
+      <Specimen title="Refusée" note="Coche : elle se décoche aussitôt." code={'onToggle={() => Promise.reject()}'}>
+        <Check checked={false} label="Marquer comme faite (refusé)" onToggle={() => new Promise((_, reject) => setTimeout(reject, 600))} />
+      </Specimen>
+    </>
   )
 }
 
