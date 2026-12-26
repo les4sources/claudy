@@ -24,6 +24,8 @@
         / le laisser découvrir case par case.
         - nights_avail = Array(@lodging_availability&.dig(lodging.id))
         - free_nights = nights_avail.count { |v| v != false }
+        / Libre, mais rien à prendre : que des nuits de week-end incomplètes.
+        - bookable = nights_avail.each_index.any? { |i| nights_avail[i] != false && !Reservations::WeekendNightRule.incomplete?(@stay_nights, i, nights_avail) }
         button(
           type="button"
           data-action="public--gallery#open"
@@ -61,6 +63,8 @@
             - unless nights_avail.empty?
               - if free_nights.zero?
                 p.funnel-avail-badge.funnel-avail-badge--off Complet à vos dates
+              - elsif !bookable
+                p.funnel-avail-badge.funnel-avail-badge--partial 2 nuits minimum le week-end
               - elsif free_nights < nights_avail.size
                 p.funnel-avail-badge.funnel-avail-badge--partial = "Libre #{free_nights} nuit#{'s' if free_nights > 1} sur #{nights_avail.size}"
               - else

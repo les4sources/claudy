@@ -75,12 +75,13 @@ module Public
     # Étape 2 — composition du séjour + devis temps-réel.
     def compose
       @lodgings              = bookable_lodgings
+      @stay_nights           = build_stay_nights
+      @lodging_availability  = build_stay_availability(@lodgings, @stay_nights)
+      release_incomplete_weekend_nights
       @quote                 = @draft.quote
       @cal_month             = (@draft.arrival_date&.beginning_of_month || Date.today.beginning_of_month)
       @availability_calendar = build_availability_calendar(@lodgings, month: @cal_month)
-      @stay_nights           = build_stay_nights
       @stay_days             = build_stay_days
-      @lodging_availability  = build_stay_availability(@lodgings, @stay_nights)
     end
 
     # Transition étape 2 → 3 (advance depuis le Stimulus quote controller ou le
@@ -324,6 +325,20 @@ module Public
       # réservé à l'usage interne) est neutralisé avant d'atteindre le Draft.
       permitted.delete(:category) unless Stay.public_categories.key?(permitted[:category])
       permitted
+    end
+
+    # Un choix gardé en session peut ne plus tenir : dates raccourcies, ou nuit
+    # voisine prise entre-temps. La grille ne montre plus cette nuit comme
+    # choisie, le devis ne doit donc plus la compter.
+    def release_incomplete_weekend_nights
+      ids = Array(@draft.lodging_night_ids)
+      kept = ids.each_with_index.map do |id, index|
+        id unless Reservations::WeekendNightRule.incomplete?(@stay_nights, index, @lodging_availability[id.to_i])
+      end
+      return if kept == ids
+
+      @draft.lodging_night_ids = kept
+      session[DRAFT_SESSION_KEY] = @draft.to_h
     end
 
     def build_stay_nights

@@ -40,6 +40,27 @@ module Reservations
         "ou choisissez d'autres dates."
     end
 
+    # Cette nuit de week-end est-elle impossible à compléter dans ce gîte ? Oui si
+    # l'autre nuit n'est pas dans le séjour, ou si le gîte y est déjà pris. La
+    # grille du funnel ne la propose alors pas : la laisser cliquer pour refuser
+    # plus bas faisait croire qu'elle était réservable (Michael, 2026-12-26).
+    #
+    # `free` : les disponibilités du gîte, une par nuit, dans l'ordre de `nights`.
+    def incomplete?(nights, index, free = nil)
+      night = nights[index]
+      return false unless Pricing::LodgingGrid.weekend_night?(night)
+
+      partner = nights.index(Pricing::LodgingGrid.weekend_partner(night))
+      partner.nil? || Array(free)[partner] == false
+    end
+
+    # Les nuits de week-end dont l'autre moitié manque au séjour lui-même.
+    def nights_missing_from(nights)
+      nights.select { |night| Pricing::LodgingGrid.weekend_night?(night) }
+            .map { |night| Pricing::LodgingGrid.weekend_partner(night) }
+            .reject { |night| nights.include?(night) }
+    end
+
     # « samedi 17 octobre 2026 » — le jour de la semaine EN PREMIER : c'est lui
     # que le client cherche quand on lui parle de vendredi et de samedi.
     def night_label(night)
