@@ -1,102 +1,84 @@
-class CyclesController < BaseController
-  before_action :get_cycle, only: [:show, :edit, :update, :destroy, :closing, :close]
-
-  breadcrumb "Cycles", :organisation_path, match: :exact
+# Les cycles : liste, bilan, clôture. Écrans React, données de `Cycles::PageProps`.
+class CyclesController < InertiaController
+  before_action :get_cycle, only: %i[show edit update destroy closing close]
 
   def index
-    @cycles = Cycle.chronological
+    render inertia: page_props.index(Cycle.chronological)
   end
 
-  # Bilan du cycle : ce que chaque membre a fait, reporté, abandonné.
   def show
-    @reports = Cycles::MemberReport.for_cycle(@cycle)
-    @next_cycle = @cycle.next_cycle
-    @previous_cycle = @cycle.previous_cycle
-    @totals = {
-      planned: @reports.sum(&:planned_hours),
-      done: @reports.sum(&:done_hours),
-      deferred: @reports.sum(&:deferred_hours),
-      dropped: @reports.sum(&:dropped_hours),
-      pending: @reports.sum(&:pending_hours),
-    }
+    render inertia: page_props.show(@cycle)
   end
 
   # Rituel de clôture : triage de ce qui reste, puis verrouillage.
   def closing
-    if @cycle.closed?
-      redirect_to cycle_path(@cycle), notice: "Ce cycle est déjà clos."
-      return
-    end
-    @reports = Cycles::MemberReport.for_cycle(@cycle).reject(&:empty?)
-    @next_cycle = @cycle.next_cycle
-    @pending_count = @reports.sum { |r| r.pending_actions.size }
-    @rituelles_count = @cycle.cycle_actions.live.rituelle.count
-    @reportees_count = @cycle.cycle_actions.live.reportee.where(completed: false).count
+    return redirect_to(cycle_path(@cycle), notice: "Ce cycle est déjà clos.") if @cycle.closed?
+
+    render inertia: page_props.closing(@cycle)
   end
 
   def close
     service = Cycles::CloseService.new(cycle: @cycle)
     if service.run
-      s = service.summary
-      redirect_to cycle_path(@cycle),
-                  notice: "Cycle clos : #{s[:done]} faite#{'s' if s[:done] != 1}, #{s[:deferred]} passée#{'s' if s[:deferred] != 1} au suivant, #{s[:dropped]} abandonnée#{'s' if s[:dropped] != 1}."
+      redirect_to cycle_path(@cycle), notice: "Cycle clos : #{outcomes(service.summary)}."
     else
       redirect_to closing_cycle_path(@cycle), alert: service.error_message
     end
   end
 
   def new
-    @cycle = Cycle.new
+    render inertia: page_props.form(Cycle.new)
   end
 
   def create
     service = Cycles::CreateService.new
-    if service.run(params)
-      redirect_to cycles_path, notice: "Le cycle a été créé."
-    else
-      @cycle = service.cycle
-      set_error_flash(service.cycle, service.error_message)
-      render :new
-    end
+    return refuse(service, new_cycle_path) unless service.run(params)
+
+    redirect_to cycles_path, notice: "Le cycle a été créé."
   end
 
   def edit
+    render inertia: page_props.form(@cycle)
   end
 
   def update
     service = Cycles::UpdateService.new(cycle: @cycle)
-    if service.run(params)
-      redirect_to cycles_path, notice: "Le cycle a été mis à jour."
-    else
-      @cycle = service.cycle
-      set_error_flash(service.cycle, service.error_message)
-      render :edit, status: :unprocessable_entity
-    end
+    return refuse(service, edit_cycle_path(@cycle)) unless service.run(params)
+
+    redirect_to cycles_path, notice: "Le cycle a été mis à jour."
   end
 
   def destroy
     if @cycle.cycle_actions.exists?
       redirect_to cycles_path, alert: "Ce cycle contient des actions : il ne peut pas être supprimé."
-      return
-    end
-    if @cycle.soft_delete!(validate: false)
-      redirect_to cycles_path, notice: "Le cycle '#{@cycle.name}' a été supprimé."
     else
-      flash.now[:alert] = "Une erreur est survenue."
-      render :edit
+      @cycle.soft_delete!(validate: false)
+      redirect_to cycles_path, notice: "Le cycle « #{@cycle.name} » a été supprimé."
     end
   end
 
   private
 
+  # La barre des Cycles, au-dessus de l'écran.
+  def set_presenters
+    @organisation_view = true
+  end
+
   def get_cycle
     @cycle = Cycle.find(params[:id])
   end
 
-  def set_presenters
-    @menu_presenter = Components::MenuPresenter.new(
-      active_primary: "organisation"
-    )
-    @organisation_view = true
+  def page_props = Cycles::PageProps.new(view: helpers)
+
+  def outcomes(summary)
+    done, deferred, dropped = summary.values_at(:done, :deferred, :dropped)
+    "#{done} faite#{'s' if done > 1}, #{deferred} passée#{'s' if deferred > 1} au suivant, #{dropped} abandonnée#{'s' if dropped > 1}"
+  end
+
+  def refuse(service, path)
+    errors = service.cycle.errors.to_hash.transform_values(&:first)
+    return redirect_to(path, alert: service.error_message) if errors.empty?
+
+    redirect_to path, inertia: { errors: errors }
   end
 end

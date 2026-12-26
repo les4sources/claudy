@@ -9,7 +9,7 @@ import {
   Money,
   Notice,
   Pagination,
-  ProgressBar,
+  ProgressBar, SplitBar,
   Row,
   Rows,
   Skeleton,
@@ -320,6 +320,17 @@ export function ProgressDemo() {
           <ProgressBar label="Acompte" value={240} max={800} tone="yellow" text="240 € reçus sur 800 €" />
           <ProgressBar label="Budget" value={1150} max={1000} tone="red" text="Budget dépassé de 150 €" />
         </div>
+      </Specimen>
+      <Specimen title="Répartition" note="Un tout partagé entre plusieurs issues, avec sa légende. Un segment vide ne s’affiche pas." code={'<SplitBar label="Heures du cycle" segments={[{ label, value, text, tone }]} />'}>
+        <SplitBar
+          label="Heures du cycle"
+          segments={[
+            { label: 'Fait', value: 22, text: '22h', tone: 'green' },
+            { label: 'Passé au suivant', value: 8, text: '8h', tone: 'yellow' },
+            { label: 'Abandonné', value: 3, text: '3h', tone: 'grey' },
+            { label: 'Encore en jeu', value: 6, text: '6h', tone: 'striped' },
+          ]}
+        />
       </Specimen>
       <Specimen title="Étapes" note="Faites, en cours, à venir." code={'<Steps label="Rassemblement" steps={[{ label, state }]} />'}>
         <Steps

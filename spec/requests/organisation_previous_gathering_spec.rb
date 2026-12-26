@@ -16,23 +16,20 @@ RSpec.describe "Organisation — rassemblement précédent", type: :request do
   before { sign_in user }
 
   it "lie le dernier rassemblement terminé, pas un plus ancien" do
-    older = gathering("Réunion d'avant", -30)
+    gathering("Réunion d'avant", -30)
     previous = gathering("Réunion passée", -7)
     upcoming = gathering("Réunion à venir", 7)
 
     get organisation_path
 
-    expect(response).to have_http_status(:ok)
-    expect(response.body).to include("Rassemblement précédent")
-    expect(response.body).to include(%(href="#{gathering_path(previous)}"))
-    expect(response.body).to include(%(href="#{gathering_path(upcoming)}"))
-    expect(response.body).not_to include(%(href="#{gathering_path(older)}"))
+    expect(inertia.props[:previousGathering]["url"]).to eq(gathering_path(previous))
+    expect(inertia.props[:nextGathering]["url"]).to eq(gathering_path(upcoming))
   end
 
   # L'agenda porte aussi les vacances et les congés scolaires (2026-12-22).
   it "ne prend ni une absence ni un congé scolaire pour un rassemblement" do
     upcoming = gathering("Réunion à venir", 7)
-    others = %w[absence holiday].map do |kind|
+    %w[absence holiday].each do |kind|
       other = GatheringCategory.create!(name: "Autre #{kind}", color: "red", kind: kind)
       starts = Time.zone.parse("#{Date.current + 2} 08:00")
       Gathering.create!(gathering_category: other, name: kind, starts_at: starts, ends_at: starts + 8.hours)
@@ -40,8 +37,7 @@ RSpec.describe "Organisation — rassemblement précédent", type: :request do
 
     get organisation_path
 
-    expect(response.body).to include(%(href="#{gathering_path(upcoming)}"))
-    others.each { |other| expect(response.body).not_to include(%(href="#{gathering_path(other)}")) }
+    expect(inertia.props[:nextGathering]["url"]).to eq(gathering_path(upcoming))
   end
 
   it "garde l'accès au précédent quand rien n'est prévu" do
@@ -49,8 +45,8 @@ RSpec.describe "Organisation — rassemblement précédent", type: :request do
 
     get organisation_path
 
-    expect(response.body).to include("Aucun moment à venir")
-    expect(response.body).to include(%(href="#{gathering_path(previous)}"))
+    expect(inertia.props[:nextGathering]).to be_nil
+    expect(inertia.props[:previousGathering]["url"]).to eq(gathering_path(previous))
   end
 
   it "n'affiche rien de plus sans rassemblement passé" do
@@ -58,6 +54,6 @@ RSpec.describe "Organisation — rassemblement précédent", type: :request do
 
     get organisation_path
 
-    expect(response.body).not_to include("Rassemblement précédent")
+    expect(inertia.props[:previousGathering]).to be_nil
   end
 end

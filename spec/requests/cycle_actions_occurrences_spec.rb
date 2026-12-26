@@ -1,8 +1,10 @@
 require "rails_helper"
+require Rails.root.join("spec/support/cycle_page_helpers")
 
 # Issue #338 — saisir « 11 h × 3 » et cocher les occurrences une par une.
 RSpec.describe "Actions de cycle — occurrences (issue #338)", type: :request do
   include Devise::Test::IntegrationHelpers
+  include CyclePageHelpers
 
   let(:user)  { User.create!(email: "agent-occurrences@les4sources.be", password: "password123") }
   let(:human) { Human.create!(name: "Stéphanie", cycle_active: true, roles_enabled: true) }
@@ -63,17 +65,6 @@ RSpec.describe "Actions de cycle — occurrences (issue #338)", type: :request d
       4.times { patch complete_occurrence_cycle_action_path(action, direction: "down") }
       expect(action.reload.completed_occurrences).to eq(0)
     end
-
-    it "répond en Turbo Stream avec la ligne, le total et le compteur" do
-      action = build_action(unit_hours: 11, occurrences: 3)
-      patch complete_occurrence_cycle_action_path(action, direction: "up"),
-            headers: { "Accept" => "text/vnd.turbo-stream.html" }
-
-      expect(response).to have_http_status(:ok)
-      expect(response.body).to include("cycle_action_#{action.id}")
-      expect(response.body).to include("hours_total")
-      expect(response.body).to include("category_ponctuelle_count")
-    end
   end
 
   describe "toggle_completed" do
@@ -87,14 +78,10 @@ RSpec.describe "Actions de cycle — occurrences (issue #338)", type: :request d
   end
 
   describe "la page membre" do
-    it "montre le détail et le total d'une action répétée" do
-      build_action(unit_hours: 11, occurrences: 3, completed_occurrences: 2)
-      get organisation_member_path(human.id, cycle_id: cycle.id)
-
-      expect(response).to have_http_status(:ok)
-      expect(response.body).to include("3 × 11h")
-      expect(response.body).to include("33h")
-      expect(response.body).to include("2 sur 3 faits")
+    it "donne le détail et le total d'une action répétée" do
+      a = build_action(unit_hours: 11, occurrences: 3, completed_occurrences: 2)
+      expect(live_row(member_page(human, cycle), a))
+        .to include("unitHours" => 11.0, "occurrences" => 3, "completedOccurrences" => 2, "hours" => 33.0, "completed" => false)
     end
   end
 end
