@@ -1,4 +1,5 @@
 require "rails_helper"
+require Rails.root.join("spec/support/stay_sheet_helpers")
 
 # Epic #81, Phase 7 — Saisie rapide datée depuis le calendrier + duplication.
 #
@@ -128,10 +129,7 @@ RSpec.describe "Stays — saisie rapide datée & duplication (epic #81, Phase 7)
     end
 
     it "affiche un lien Dupliquer vers le form NEW prérempli" do
-      get stay_path(stay)
-      expect(response).to have_http_status(:ok)
-      expect(response.body).to include(new_stay_path(duplicate_from: stay.id))
-      expect(response.body).to include("Dupliquer")
+      expect(sheet_of(stay)["actions"]["duplicateUrl"]).to eq(new_stay_path(duplicate_from: stay.id))
     end
   end
 end

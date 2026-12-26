@@ -1,4 +1,5 @@
 require "rails_helper"
+require Rails.root.join("spec/support/stay_sheet_helpers")
 
 # Epic #55 — Phase 2 : canal ADMIN de validation/refus des activités, avec
 # scoping d'autorisation par porteur.
@@ -136,15 +137,13 @@ RSpec.describe "ExperienceBookings — canal admin", type: :request, queue_adapt
 
       before { sign_in admin }
 
-      it "confirme, pose « a eu lieu », ne prévient pas le client et rafraîchit les panneaux" do
+      it "confirme, pose « a eu lieu », ne prévient pas le client et rafraîchit la fiche" do
         expect {
-          patch confirm_experience_booking_path(past_booking, from: "stay"),
-                headers: { "Accept" => "text/vnd.turbo-stream.html" }
+          patch confirm_experience_booking_path(past_booking, from: "stay"), as: :json
         }.not_to have_enqueued_mail(ActivitySelectionMailer, :booking_confirmed)
 
-        expect(response.media_type).to eq("text/vnd.turbo-stream.html")
-        expect(response.body).to include("stay_#{stay.id}_activities", "stay_#{stay.id}_payments")
-        expect(response.body).to include("elle a eu lieu")
+        expect(sheet_notice).to include("elle a eu lieu")
+        expect(sheet["activities"]["bookings"].sole["status"]["label"]).to eq("A eu lieu")
         past_booking.reload
         expect(past_booking).to be_confirmed
         expect(past_booking).to be_held

@@ -1,7 +1,7 @@
 # Souhaits d'activités d'un séjour (Michael, 2026-12-22), depuis la fiche :
 # noter un souhait, le placer une fois le porteur d'accord, ou le retirer.
 class StayActivityWishesController < BaseController
-  include StayActivityPanels
+  include StaySheetResponse
 
   before_action :set_stay
   before_action :set_wish, only: %i[place destroy]
@@ -46,12 +46,7 @@ class StayActivityWishesController < BaseController
     params.fetch(:stay_activity_wish, {}).permit(:experience_id, :participants, :wished_on, :starts_at, :notes)
   end
 
-  def respond(notice: nil, alert: nil)
-    respond_to do |format|
-      format.turbo_stream { render_stay_panels(@stay, notice: notice, alert: alert, status: alert ? :unprocessable_entity : :ok) }
-      format.html { redirect_to stay_path(@stay), notice: notice, alert: alert }
-    end
-  end
+  def respond(...) = respond_with_sheet(@stay, ...)
 
   # Même menu que la fiche séjour.
   def set_presenters; end

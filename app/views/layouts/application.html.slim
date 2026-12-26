@@ -20,10 +20,12 @@ html(lang="fr")
       `data-turbo-track` du script forcent un chargement complet à l'entrée
       comme à la sortie, `data-turbo="false"` sur le body coupe Turbo Drive
       pour les liens de la page.
+    / Sur toutes les pages : le panneau d'un séjour est en React, même posé sur
+      un écran Slim. Ne rend rien hors du serveur Vite de développement.
+    = react_refresh_preamble_tag
     - if inertia_rendering?
       meta(name="turbo-visit-control" content="reload")
       meta(name="turbo-cache-control" content="no-cache")
-      = react_refresh_preamble_tag
       = vite_javascript_tag "inertia.tsx", "data-turbo-track": "reload"
   / La carte du domaine (epic #348) occupe toute la fenêtre sous la navbar :
     colonne flex sur la hauteur de l'écran, sans padding ni pied de page.

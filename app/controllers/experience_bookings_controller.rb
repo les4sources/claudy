@@ -10,7 +10,7 @@
 # l'ID d'une réservation ou d'un créneau d'un autre porteur obtient un 404 / un
 # refus (jamais une action réussie hors périmètre).
 class ExperienceBookingsController < BaseController
-  include StayActivityPanels
+  include StaySheetResponse
 
   access_section :events
   before_action :load_scoped_booking,
@@ -121,14 +121,14 @@ class ExperienceBookingsController < BaseController
 
       notice = "Activité « #{availability.experience.name} » ajoutée au séjour."
       respond_to do |format|
-        format.turbo_stream { render_stay_panels(@stay, notice: notice) }
         format.html { redirect_to stay_path(@stay), notice: notice }
+        format.json { render_sheet(@stay, notice: notice) }
       end
     else
       alert = booking.errors.full_messages.to_sentence.presence || "Ajout impossible."
       respond_to do |format|
-        format.turbo_stream { render_stay_panels(@stay, alert: alert, status: :unprocessable_entity) }
         format.html { redirect_to stay_path(@stay), alert: alert }
+        format.json { render_sheet(@stay, alert: alert, status: :unprocessable_entity) }
       end
     end
   end
@@ -143,15 +143,15 @@ class ExperienceBookingsController < BaseController
     if @booking.update(booking_update_params)
       refresh_stay_totals!(@booking.stay)
       respond_to do |format|
-        format.turbo_stream { render_stay_panels(@booking.stay, notice: update_notice) }
         format.html { redirect_to stay_path(@booking.stay), notice: "Activité mise à jour." }
+        format.json { render_sheet(@booking.stay, notice: update_notice) }
         format.any  { head :ok }
       end
     else
       alert = @booking.errors.full_messages.to_sentence.presence || "Modification impossible."
       respond_to do |format|
-        format.turbo_stream { render_stay_panels(@booking.stay, alert: alert, status: :unprocessable_entity) }
         format.html { redirect_to stay_path(@booking.stay), alert: alert }
+        format.json { render_sheet(@booking.stay, alert: alert, status: :unprocessable_entity) }
         format.any  { head :unprocessable_entity }
       end
     end
@@ -165,8 +165,8 @@ class ExperienceBookingsController < BaseController
     refresh_stay_totals!(@booking.stay)
     notice = "Activité « #{@booking.experience.name} » retirée du séjour."
     respond_to do |format|
-      format.turbo_stream { render_stay_panels(@booking.stay, notice: notice) }
       format.html { redirect_to stay_path(@booking.stay), notice: notice }
+      format.json { render_sheet(@booking.stay, notice: notice) }
       format.any  { head :ok }
     end
   end
@@ -178,13 +178,13 @@ class ExperienceBookingsController < BaseController
     refresh_stay_totals!(@booking.stay)
     notice = "Activité « #{@booking.experience.name} » rétablie."
     respond_to do |format|
-      format.turbo_stream { render_stay_panels(@booking.stay, notice: notice) }
       format.html { redirect_to stay_path(@booking.stay), notice: notice }
+      format.json { render_sheet(@booking.stay, notice: notice) }
     end
   rescue ExperienceBooking::NotRestorable, ActiveRecord::RecordInvalid => e
     respond_to do |format|
-      format.turbo_stream { render_stay_panels(@booking.stay, alert: e.message, status: :unprocessable_entity) }
       format.html { redirect_to stay_path(@booking.stay), alert: e.message }
+      format.json { render_sheet(@booking.stay, alert: e.message, status: :unprocessable_entity) }
     end
   end
 
@@ -216,8 +216,8 @@ class ExperienceBookingsController < BaseController
     # Depuis la fiche séjour : on rafraîchit activités ET montants en place.
     if params[:from] == "stay"
       respond_to do |format|
-        format.turbo_stream { render_stay_panels(@booking.stay, notice: notice) }
         format.html { redirect_to stay_path(@booking.stay), notice: notice }
+        format.json { render_sheet(@booking.stay, notice: notice) }
       end
       return
     end
@@ -277,8 +277,8 @@ class ExperienceBookingsController < BaseController
     # Réservation inexistante OU hors du périmètre du porteur : même réponse,
     # on ne divulgue pas l'existence de la réservation d'un autre porteur.
     respond_to do |format|
-      format.turbo_stream { render_out_of_scope_booking }
       format.html { redirect_to experience_bookings_path, alert: "Réservation introuvable." }
+      format.json { render_out_of_scope_booking }
       format.any  { head :not_found }
     end
   end
@@ -300,8 +300,8 @@ class ExperienceBookingsController < BaseController
     stay = ExperienceBooking.with_visible_stay.find_by(id: params[:id])&.stay
     return head :not_found unless stay
 
-    render_stay_panels(stay,
-                       alert: "Cette activité est portée par quelqu'un d'autre : seul son porteur " \
+    render_sheet(stay,
+                 alert: "Cette activité est portée par quelqu'un d'autre : seul son porteur " \
                               "(ou l'accueil) peut la modifier.",
                        status: :not_found)
   end
@@ -367,8 +367,8 @@ class ExperienceBookingsController < BaseController
 
   def deny_out_of_scope
     respond_to do |format|
-      format.turbo_stream { render_stay_panels(@stay, alert: "Créneau introuvable.", status: :not_found) }
       format.html { redirect_to stay_path(@stay), alert: "Créneau introuvable." }
+      format.json { render_sheet(@stay, alert: "Créneau introuvable.", status: :not_found) }
       format.any  { head :not_found }
     end
   end

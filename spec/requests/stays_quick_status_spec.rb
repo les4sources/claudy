@@ -1,4 +1,5 @@
 require "rails_helper"
+require Rails.root.join("spec/support/stay_sheet_helpers")
 
 # Issue #76 — action rapide de statut depuis la modale du calendrier. Le passage
 # pending → confirmed propage aux réservables (veto de dispo cohérent) et répond
@@ -41,20 +42,18 @@ RSpec.describe "Stays — action rapide de statut (issue #76)", type: :request d
     expect(hulotte.available_between?(arrival, departure)).to be(true) # pending → libre
     ActionMailer::Base.deliveries.clear
 
-    patch update_status_stay_path(stay), params: { status: "confirmed" },
-          headers: { "Accept" => "text/vnd.turbo-stream.html" }
+    patch update_status_stay_path(stay), params: { status: "confirmed" }, as: :json
 
     # Un SEUL email, celui du séjour — jamais un `booking_confirmed` par réservable.
     expect(ActionMailer::Base.deliveries.map { |m| m[:tag]&.value }).to eq(["stay_confirmed"])
 
     expect(response).to have_http_status(:ok)
-    expect(response.media_type).to eq("text/vnd.turbo-stream.html")
     expect(stay.reload.status).to eq("confirmed")
     expect(booking.reload.status).to eq("confirmed")
     # Veto désormais cohérent : le séjour confirmé bloque les chambres.
     expect(hulotte.available_between?(arrival, departure)).to be(false)
-    # La modale rafraîchie porte le nouveau badge de statut.
-    expect(response.body).to include("Confirmé")
+    # La fiche rafraîchie est à la dernière étape du dossier.
+    expect(sheet["step"]).to eq(2)
   end
 
   it "repasse un séjour confirmé en attente (libère le veto)" do

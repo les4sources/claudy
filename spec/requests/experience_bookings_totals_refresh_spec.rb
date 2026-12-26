@@ -1,4 +1,5 @@
 require "rails_helper"
+require Rails.root.join("spec/support/stay_sheet_helpers")
 
 # Epic #55, Phase 6 — régression trouvée à la passe navigateur du 2026-08-21.
 #
@@ -7,8 +8,8 @@ require "rails_helper"
 # `redirect_to stay_path` ne remplace que la frame d'où part la soumission.
 # L'admin voyait sa nouvelle activité apparaître au-dessus d'un « Total séjour »
 # et d'un « Solde dû » restés sur leurs anciens montants — l'écran contredisait
-# la base jusqu'au rechargement suivant. Les mutations répondent désormais en
-# Turbo Stream et rafraîchissent les deux panneaux.
+# la base jusqu'au rechargement suivant. Chaque geste renvoie désormais la fiche
+# entière, montants compris.
 RSpec.describe "ExperienceBookings — rafraîchissement des montants", type: :request do
   include Devise::Test::IntegrationHelpers
 
@@ -36,28 +37,26 @@ RSpec.describe "ExperienceBookings — rafraîchissement des montants", type: :r
     post stay_experience_bookings_path(stay),
          params: { experience_booking: { experience_availability_id: availability.id,
                                          participants: participants, status: status } },
-         headers: { "Accept" => "text/vnd.turbo-stream.html" }
+         as: :json
   end
 
-  it "renvoie les deux panneaux, montants à jour, à l'ajout" do
+  it "renvoie la fiche, montants à jour, à l'ajout" do
     add_activity
 
     expect(response).to have_http_status(:ok)
-    expect(response.media_type).to eq("text/vnd.turbo-stream.html")
-    expect(response.body).to include("stay_#{stay.id}_activities")
-    expect(response.body).to include("stay_#{stay.id}_payments")
     expect(stay.reload.total_amount_cents).to eq(68_000)
-    expect(response.body).to include("680") # « Total séjour » recalculé dans la réponse
+    expect(sheet["activities"]["bookings"].size).to eq(1)
+    expect(sheet["money"]["total"]).to include("680")
   end
 
   it "rafraîchit aussi les montants au retrait" do
     add_activity
     booking = stay.experience_bookings.order(:id).last
 
-    delete experience_booking_path(booking), headers: { "Accept" => "text/vnd.turbo-stream.html" }
+    delete experience_booking_path(booking), as: :json
 
     expect(response).to have_http_status(:ok)
-    expect(response.body).to include("stay_#{stay.id}_payments")
+    expect(sheet["money"]["total"]).to include("600")
     expect(stay.reload.total_amount_cents).to eq(60_000)
   end
 
@@ -67,15 +66,15 @@ RSpec.describe "ExperienceBookings — rafraîchissement des montants", type: :r
 
     patch experience_booking_path(booking),
           params: { experience_booking: { participants: 5 } },
-          headers: { "Accept" => "text/vnd.turbo-stream.html" }
+          as: :json
 
     expect(response).to have_http_status(:ok)
-    expect(response.body).to include("stay_#{stay.id}_payments")
+    expect(sheet["money"]["total"]).to include("725")
     # 5 000 + 1 500 × 5 = 12 500 → 60 000 + 12 500.
     expect(stay.reload.total_amount_cents).to eq(72_500)
   end
 
-  it "sert toujours la redirection HTML aux clients sans Turbo" do
+  it "sert toujours la redirection HTML aux clients sans JavaScript" do
     post stay_experience_bookings_path(stay),
          params: { experience_booking: { experience_availability_id: availability.id,
                                          participants: 2, status: "confirmed" } }
@@ -88,14 +87,13 @@ RSpec.describe "ExperienceBookings — rafraîchissement des montants", type: :r
   it "montre les activités à valider, déduites du solde dû" do
     add_activity(status: "pending")
 
-    expect(response.body).to include("Activités à valider")
-    expect(response.body).to include("− 80 €") # 5 000 + 1 500 × 2
+    expect(sheet["money"]["waiting"]).to eq("− 80 €") # 5 000 + 1 500 × 2
     expect(stay.reload.balance_due_cents).to eq(60_000)
   end
 
   it "n'affiche pas la ligne quand aucune activité n'est à valider" do
     add_activity(status: "confirmed")
 
-    expect(response.body).not_to include("Activités à valider")
+    expect(sheet["money"]["waiting"]).to be_nil
   end
 end

@@ -1,4 +1,5 @@
 require "rails_helper"
+require Rails.root.join("spec/support/stay_sheet_helpers")
 
 # Epic #66, Phase 5 — La modale séjour (stays#show, rendue sans layout et injectée
 # par le contrôleur Stimulus stay-details) affiche la COMPOSITION COMPLÈTE du
@@ -85,28 +86,24 @@ RSpec.describe "Stays#show — composition complète (epic #66, Phase 5)", type:
     end
 
     it "liste la section REPAS (libellé + convives)" do
-      expect(response.body).to include("Repas")
-      expect(response.body).to include("Buffet végétarien")
-      expect(response.body).to include("8 personne(s)")
+      repas = sheet_of(stay)["composition"].select { |line| line["icon"] == "utensils" }
+      expect(repas.map { |line| "#{line['title']} · #{line['detail']}" }.join("\n")).to include("Buffet végétarien", "8 couverts")
     end
 
     it "conserve la gestion d'activités (epic #55, Phase 6) sans régression" do
-      # Turbo-frame d'ancrage + activité listée + formulaire d'ajout toujours là.
-      expect(response.body).to include("stay_#{stay.id}_activities")
-      expect(response.body).to include("Balade ânes")
-      expect(response.body).to include("Ajouter une activité")
+      activities = sheet_of(stay)["activities"]
+      expect(activities["bookings"].map { |booking| booking["name"] }).to eq(["Balade ânes"])
+      expect(activities["url"]).to eq(stay_experience_bookings_path(stay))
     end
 
     # Tout ce qui touche à la composition renvoie au formulaire d'édition.
     it "renvoie vers le form d'édition pour modifier la composition" do
-      expect(response.body).to include("Modifier le séjour")
-      expect(response.body).to include(edit_stay_path(stay))
+      expect(sheet_of(stay)["actions"]["editUrl"]).to eq(edit_stay_path(stay))
     end
 
     # Le formulaire existe toujours, désormais replié derrière un `details`.
     it "conserve le formulaire de réassignation client (anti-régression)" do
-      expect(response.body).to include("Réassigner le client")
-      expect(response.body).to include('name="stay_ids[]"')
+      expect(sheet_of(stay)["billing"]["reassign"]["url"]).to eq(reassign_customer_path(stay.customer))
     end
   end
 end

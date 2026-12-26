@@ -158,8 +158,7 @@ RSpec.describe "Commentaires", type: :request do
       get stay_path(stay)
 
       expect(response).to have_http_status(:ok)
-      expect(response.body).to include(Comment.thread_dom_id(stay))
-      expect(response.body).to include("acompte reçu")
+      expect(inertia.props[:thread]["comments"].sole.to_json).to include("acompte reçu")
     end
   end
 end

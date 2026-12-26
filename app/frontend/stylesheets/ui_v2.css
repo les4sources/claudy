@@ -1035,6 +1035,7 @@ body.ui-v2 dialog[data-stay-details-target="dialog"] {
   position: fixed; inset: 0 0 0 auto; margin: 0 !important; width: min(640px, 100vw); max-width: 100vw; height: 100dvh; max-height: 100dvh;
   border-radius: 0; border: 0; padding: 0; overflow-y: auto; overscroll-behavior: contain;
   background: #fff; color: var(--ui-ink); box-shadow: -18px 0 40px -18px rgba(24, 47, 50, .45);
+  outline: none;
 }
 body.ui-v2 dialog[data-stay-details-target="dialog"]::backdrop { background: rgba(24, 47, 50, .38); }
 @media (prefers-reduced-motion: no-preference) {
@@ -1047,8 +1048,6 @@ body.ui-v2 dialog[data-stay-details-target="dialog"]::backdrop { background: rgb
 .ui-sd-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .ui-sd-over { margin: 0; }
 .ui-sd-tools { display: flex; gap: 2px; margin-right: -10px; }
-.ui-sd-close { display: none; }
-dialog .ui-sd-close { display: inline-flex; }
 .ui-sd-title { margin: 6px 0 0; font-family: var(--ui-f-d); font-weight: 700; font-size: 30px; line-height: 1.15; color: var(--ui-ink); }
 .ui-sd-title [role="img"] { margin-left: 10px; vertical-align: -.08em; }
 .ui-sd-title [role="img"] svg { width: 26px; height: 26px; margin: 0; }
@@ -1067,7 +1066,7 @@ dialog .ui-sd-close { display: inline-flex; }
 .ui-sd-steps li.is-now > i { border: 2px solid var(--ui-blue-ink); background: var(--ui-blue-tint); }
 .ui-sd-steps small { font-size: 13px; font-weight: 500; }
 .ui-sd-badges { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
-.ui-sd-flash { margin: 14px 28px 0; padding: 10px 14px; border-radius: 12px; background: var(--ui-green-tint); color: var(--ui-green-ink); font-size: 14px; font-weight: 600; }
+.ui-sd-flash { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0 28px 12px; padding: 6px 6px 6px 14px; border-radius: 12px; background: var(--ui-green-tint); color: var(--ui-green-ink); font-size: 14px; font-weight: 600; box-shadow: 0 8px 20px -10px rgba(24, 47, 50, .4); }
 .ui-sd-flash.is-alert { background: var(--ui-red-tint); color: var(--ui-red-ink); }
 
 .ui-sd-body { flex: 1; padding: 6px 28px 24px; }
@@ -1110,27 +1109,14 @@ summary.ui-pay-row:hover { background: var(--ui-paper-2); }
 .ui-pay details[open] .ui-pay-c { transform: none; }
 .ui-pay-edit { padding: 14px; border-top: 1.5px solid var(--ui-line-soft); }
 .ui-pay-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
-.ui-pay-form .ui-label small { font-weight: 500; font-size: inherit; color: var(--ui-ink3); }
 .ui-pay-wide { grid-column: 1 / -1; }
-.ui-pay-form [data-searchable-select-target="wrap"] { margin-top: 0; }
-/* `.ui-input` pose `display: block` : le <select> remplacé doit rester caché. */
-.ui-pay-form select.hidden { display: none; }
-.ui-pay-form [data-searchable-select-target="input"] {
-  min-height: 44px; padding: 8px 12px; border-radius: 12px; border: 1.5px solid var(--ui-control); box-shadow: none;
-  color: var(--ui-ink); font: 500 var(--ui-t-body)/1.3 var(--ui-f-ui);
-}
-.ui-pay-form > .ui-btn { justify-self: start; }
 .ui-pay-more { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 8px; margin: 14px -8px -6px; padding-top: 8px; border-top: 1.5px solid var(--ui-line-soft); }
 .ui-pay-more:empty { display: none; }
-.ui-pay-del, .ui-pay-del:hover { color: var(--ui-red-ink); }
-.ui-pay-del:hover { background: var(--ui-red-tint); }
 .ui-pay-from { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; padding: 0 14px 12px; font-size: 13.5px; color: var(--ui-ink2); }
 @media (prefers-reduced-motion: reduce) { .ui-pay-c { transition: none; } }
 .ui-sd-due { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-top: 10px; font-weight: 700; font-size: 15.5px; }
 .ui-sd-due b { font-size: 18px; font-variant-numeric: tabular-nums; }
 .ui-sd-ok { display: inline-flex; align-items: center; gap: 6px; margin: 0; padding: 5px 12px 5px 10px; border-radius: 999px; background: var(--ui-green-tint); color: var(--ui-green-ink); font-weight: 700; font-size: 14px; }
-.ui-sd-pay { list-style: none; }
-.ui-sd-pay::-webkit-details-marker { display: none; }
 
 .ui-sd-items { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; list-style: none; }
 .ui-sd-item { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 14px; background: var(--ui-paper-2); border: 1.5px solid var(--ui-line-soft); }
@@ -1151,69 +1137,55 @@ summary.ui-pay-row:hover { background: var(--ui-paper-2); }
 .ui-sd-note > summary { list-style: none; cursor: pointer; }
 .ui-sd-note > summary::-webkit-details-marker { display: none; }
 .ui-sd-note .ui-postit { padding: 12px 14px; transform: rotate(-.4deg); }
-.ui-sd-note-empty { padding: 12px 14px; border: 1.5px dashed #e2cf7a; border-radius: 12px; color: var(--ui-warn-ink); font-size: 14px; }
+.ui-sd-note-empty { display: block; padding: 12px 14px; border: 1.5px dashed #e2cf7a; border-radius: 12px; color: var(--ui-warn-ink); font-size: 14px; }
 .ui-sd-note-form { display: flex; flex-direction: column; gap: 10px; margin-top: 12px; }
 .ui-sd-note-form lexxy-editor { max-width: none; }
 .ui-sd-note-form > .ui-btn { align-self: flex-start; }
 .ui-sd-public { padding: 12px 14px; border-radius: 12px; background: var(--ui-surface); }
 .ui-sd-note-empty.is-public { border-color: var(--ui-control); color: var(--ui-ink2); }
 .ui-sd-note-hint { margin: 8px 0 0; font-size: 13.5px; color: var(--ui-ink3); }
-.ui-sd-field { margin-top: 14px; }
-.ui-sd-label { display: block; margin-bottom: 6px; font-size: 14px; color: var(--ui-ink2); }
-.ui-sd-fold { margin-top: 14px; }
-.ui-sd-fold > summary { cursor: pointer; font-size: 14px; color: var(--ui-ink2); }
-
-/* Blocs repris de l'ancienne fiche (activités, cuisine, extras, compta) : ils
-   gardent leur contenu, le panneau leur retire marges et filets en double. */
-.ui-sd-legacy > :is(div, section).border-t, .ui-sd-legacy > .border-t { border-top: 0; }
-.ui-sd-legacy .px-5 { padding-left: 0; padding-right: 0; }
-.ui-sd-sec .ui-sd-legacy > .border-t:first-child { padding-top: 0; }
-.ui-sd-body > .ui-sd-legacy { border-bottom: 1.5px solid var(--ui-line-soft); }
-.ui-sd-body > .ui-sd-legacy:empty { display: none; }
-
+.ui-sd-bottom { position: sticky; bottom: 0; z-index: 2; }
 .ui-sd-foot {
-  position: sticky; bottom: 0; z-index: 2; display: flex; align-items: center; gap: 12px; padding: 14px 28px;
+  display: flex; align-items: center; gap: 12px; padding: 14px 28px;
   background: #fff; border-top: 1.5px solid var(--ui-line-soft);
 }
-.ui-sd-foot form { display: contents; }
+.ui-sd-item:has(> .ui-sd-item-m > :is(.ui-sd-item-act, form, .ui-sd-item-st)) { align-items: flex-start; }
+.ui-sd-item-st { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 4px; }
+.ui-sd-item-act { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin-top: 10px; font-size: 14px; }
+.ui-sd-item form { margin-top: 12px; }
+.ui-pay-row.is-top { align-items: flex-start; }
+.ui-pay-form.is-tight { grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); }
+.ui-sd-add { margin-top: 12px; }
+.ui-sd-add + .ui-sd-add { margin-top: 8px; }
+.ui-sd-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-top: 12px; padding: 14px; border: 1.5px solid var(--ui-line); border-radius: 14px; }
+.ui-sd-fields { display: flex; flex-direction: column; gap: 16px; }
+.ui-sd-wishes { margin-bottom: 16px; }
+.ui-sd-wishes h4, .ui-sd-compare h4 { margin: 0 0 8px; font-size: 14px; font-weight: 700; color: var(--ui-ink2); }
+.ui-sd-wishes > .ui-hint { margin-top: 8px; }
+.ui-sd-removed { margin: 8px 0 0; padding: 0; list-style: none; font-size: 14px; color: var(--ui-ink3); }
+.ui-sd-removed li { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.ui-sd-compare { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 14px; font-size: 14px; }
+.ui-sd-compare ul { display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.ui-sd-found { margin: 6px 0 0; padding: 6px; border: 1.5px solid var(--ui-line); border-radius: 12px; list-style: none; }
+.ui-sd-found button { width: 100%; min-height: 40px; padding: 6px 10px; border: 0; border-radius: 8px; background: none; font: 600 14.5px/1.3 var(--ui-f-ui); color: var(--ui-ink); text-align: left; cursor: pointer; }
+.ui-sd-found button:hover { background: var(--ui-surface); }
+.ui-sd-found small { font-weight: 500; color: var(--ui-ink3); }
+.ui-sd-wait { padding-top: 24px; }
+.ui-sd-page { display: grid; grid-template-columns: minmax(0, 720px) minmax(280px, 1fr); gap: 32px; align-items: start; }
+.ui-sd-page > .ui-card { padding: 0; }
+@media (max-width: 1100px) { .ui-sd-page { grid-template-columns: minmax(0, 1fr); } }
 .ui-sd-hint { flex: 1; min-width: 0; margin: 0; font-size: 13.5px; color: var(--ui-ink3); }
-.ui-sd-menu { position: relative; }
-.ui-sd-menu > summary { list-style: none; }
-.ui-sd-menu > summary::-webkit-details-marker { display: none; }
-.ui-sd-menu-l {
-  position: absolute; right: 0; bottom: calc(100% + 8px); z-index: 3; display: flex; flex-direction: column; min-width: 260px; padding: 6px;
-  background: #fff; border: 1.5px solid var(--ui-line); border-radius: 14px; box-shadow: 0 12px 32px -8px rgba(24, 47, 50, .35);
-}
-.ui-sd-menu-l form { display: block; }
-.ui-sd-menu-l :is(a, button) {
-  display: flex; align-items: center; width: 100%; min-height: 40px; padding: 0 12px; border: 0; border-radius: 10px; background: none;
-  font: 600 14px/1.2 var(--ui-f-ui); color: var(--ui-ink); text-align: left; text-decoration: none; cursor: pointer;
-}
-.ui-sd-menu-l :is(a, button):hover { background: var(--ui-surface); }
-.ui-sd-menu-l .is-danger { color: var(--ui-red-ink); }
-.ui-sd-ask { width: min(520px, calc(100vw - 32px)); padding: 22px; border: 0; border-radius: 18px; color: var(--ui-ink); }
-.ui-sd-ask::backdrop { background: rgba(24, 47, 50, .45); }
-.ui-sd-ask p { margin: 10px 0 0; font-size: 14.5px; }
-.ui-sd-ask-act { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 18px; }
-.ui-sd-ask-act form { display: contents; }
 
 @media (max-width: 760px) {
   .ui-sd-head { padding: 16px 18px 14px; }
   .ui-sd-title { font-size: 25px; }
   .ui-sd-body { padding: 4px 18px 20px; }
-  .ui-sd-flash { margin: 12px 18px 0; }
+  .ui-sd-flash { margin: 0 18px 10px; }
   .ui-sd-foot { flex-wrap: wrap; padding: 12px 18px calc(12px + env(safe-area-inset-bottom)); }
   .ui-sd-hint { flex-basis: 100%; }
-  .ui-sd-foot > .ui-btn, .ui-sd-foot > form > .ui-btn, .ui-sd-foot > [data-controller="choice-dialog"] { flex: 1; }
-  .ui-sd-foot > [data-controller="choice-dialog"] > .ui-btn { width: 100%; }
-  .ui-sd-foot form > .ui-btn { flex: 1; }
+  .ui-sd-foot > .ui-btn { flex: 1; }
   .ui-sd-steps li + li::before { width: 14px; margin: 0 6px; }
 }
-/* Titres des blocs repris : même voix que les sections du panneau. */
-.ui-sd-legacy :is(.text-xs.font-semibold.uppercase, h4.text-sm) { font-size: 15px; font-weight: 700; letter-spacing: 0; text-transform: none; color: var(--ui-ink); }
-/* La section s'appelle déjà « Facturation » : le titre du bloc repris s'efface. */
-.ui-sd-billing > .border-t { padding-top: 0; }
-.ui-sd-billing > .border-t > .uppercase:first-child { display: none; }
 
 /* --- Cuisine (Michael 2026-10-24, maquette validée) ---------------------------
    Sections par statut ; chaque section = un tableau, une carte par ligne sur
@@ -1713,6 +1685,7 @@ dialog.ui-dlg-drawer .ui-dlg-in { height: 100%; }
 .ui-dlg-t .ui-over { margin: 0; }
 .ui-dlg-title { margin: 0; font-family: var(--ui-f-d); font-weight: 700; font-size: var(--ui-t-phrase); line-height: 1.2; color: var(--ui-ink); }
 .ui-dlg-tools { display: flex; align-items: center; gap: 2px; margin: -6px -10px 0 0; }
+.ui-dlg-b:empty { display: none; }
 .ui-dlg-b { flex: 1; padding: 18px 24px; overflow-y: auto; font-size: var(--ui-t-body); line-height: 1.5; }
 .ui-dlg-f { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 14px 24px 18px; border-top: 1.5px solid var(--ui-line-soft); background: var(--ui-paper-2); }
 .ui-dlg-leave { background: var(--ui-yellow-tint); }

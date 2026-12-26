@@ -1,4 +1,5 @@
 require "rails_helper"
+require Rails.root.join("spec/support/stay_sheet_helpers")
 
 # Gestion des paiements d'un séjour DEPUIS sa modale (StayPaymentsController) :
 # la secrétaire ajoute un paiement et bascule son statut (pending → paid) sans
@@ -112,9 +113,9 @@ RSpec.describe "Stay payments (modale séjour)", type: :request do
       before { stay.set_payment_status }
 
       it "propose le bouton, avec une confirmation qui nomme le paiement" do
-        get stay_path(stay)
-        expect(response.body).to include("Supprimer ce paiement (Virement")
-        expect(response.body).to include("data-turbo-confirm")
+        payment = sheet_of(stay)["money"]["payments"].sole
+        expect(payment).to include("method" => "Virement")
+        expect(payment["edit"]).to include("deletable" => true)
       end
 
       it "retire le virement du séjour (suppression douce) et recalcule son statut" do
@@ -143,8 +144,7 @@ RSpec.describe "Stay payments (modale séjour)", type: :request do
         delete stay_payment_path(stay, payment)
 
         expect(stay.direct_payments.count).to eq(1)
-        get stay_path(stay)
-        expect(response.body).not_to include("Supprimer ce paiement")
+        expect(sheet_of(stay)["money"]["payments"].sole["edit"]).to include("deletable" => false)
       end
 
       # Relié à une ligne de banque (Michael, 2026-10-22) : il se gère depuis
@@ -161,9 +161,7 @@ RSpec.describe "Stay payments (modale séjour)", type: :request do
 
         expect(flash[:alert]).to include("ligne de banque ##{ligne.id}")
         expect(payment.reload).to have_attributes(deleted_at: nil, amount_cents: 10_000)
-        get stay_path(stay)
-        expect(response.body).to include("Créé depuis la banque")
-        expect(response.body).not_to include("Supprimer ce paiement")
+        expect(sheet_of(stay)["money"]["payments"].sole).to include("edit" => nil, "source" => hash_including("text" => "Créé depuis la banque"))
       end
 
       it "ne touche pas au paiement d'un autre séjour" do

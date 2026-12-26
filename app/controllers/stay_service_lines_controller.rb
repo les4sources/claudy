@@ -1,9 +1,9 @@
 # Services annexes d'un séjour (Michael, 2026-10-23), depuis la fiche séjour :
 # ajouter une ligne (libellé + montant, préremplie depuis un service du
-# catalogue) ou la retirer. Le bloc vit dans la colonne de droite (frame
-# `stay_<id>_extras`), les montants à gauche (frame `stay_<id>_payments`) : la
-# réponse Turbo Stream remplace les deux, comme pour la Pizza Party.
+# catalogue) ou la retirer.
 class StayServiceLinesController < BaseController
+  include StaySheetResponse
+
   before_action :set_stay
 
   def create
@@ -14,12 +14,12 @@ class StayServiceLinesController < BaseController
     amount_cents = Stays::AddServiceLine.cents_from(attrs[:amount])
 
     if service.run(label: attrs[:label], amount_cents: amount_cents, service: catalogue)
-      respond_with_panels(notice: "Service « #{service.line.label} » ajouté au séjour.")
+      respond_with_sheet(@stay, notice: "Service « #{service.line.label} » ajouté au séjour.")
     else
-      respond_with_panels(alert: service.error_message(default: "Ajout impossible."))
+      respond_with_sheet(@stay, alert: service.error_message(default: "Ajout impossible."))
     end
   rescue ServiceError => e
-    respond_with_panels(alert: e.message)
+    respond_with_sheet(@stay, alert: e.message)
   end
 
   def destroy
@@ -27,9 +27,9 @@ class StayServiceLinesController < BaseController
     service = Stays::RemoveServiceLine.new(line: line)
 
     if service.run
-      respond_with_panels(notice: "Service « #{line.label} » retiré du séjour.")
+      respond_with_sheet(@stay, notice: "Service « #{line.label} » retiré du séjour.")
     else
-      respond_with_panels(alert: service.error_message(default: "Retrait impossible."))
+      respond_with_sheet(@stay, alert: service.error_message(default: "Retrait impossible."))
     end
   end
 
@@ -37,23 +37,6 @@ class StayServiceLinesController < BaseController
 
   def set_stay
     @stay = Stay.find(params[:stay_id])
-  end
-
-  def respond_with_panels(notice: nil, alert: nil)
-    respond_to do |format|
-      format.turbo_stream do
-        @stay = Stay.find(@stay.id).decorate
-        render turbo_stream: [
-          turbo_stream.replace("stay_#{@stay.id}_extras") do
-            render_to_string(partial: "stays/extras_panel", formats: [:html], locals: { notice: notice, alert: alert })
-          end,
-          turbo_stream.replace("stay_#{@stay.id}_payments") do
-            render_to_string(partial: "stays/payments_panel", formats: [:html])
-          end
-        ]
-      end
-      format.html { redirect_to stay_path(@stay), notice: notice, alert: alert }
-    end
   end
 
   # Même menu que la fiche séjour.

@@ -1,4 +1,5 @@
 require "rails_helper"
+require Rails.root.join("spec/support/stay_sheet_helpers")
 
 # Fiche séjour : souhaits d'activités à placer et cautions (Michael, 2026-12-22).
 RSpec.describe "Fiche séjour — souhaits et cautions", type: :request do
@@ -29,7 +30,7 @@ RSpec.describe "Fiche séjour — souhaits et cautions", type: :request do
 
   def place(wish, **attrs)
     post place_stay_activity_wish_path(stay, wish),
-         params: { stay_activity_wish: { wished_on: arrival.iso8601, starts_at: "14h", participants: 4 }.merge(attrs) }, as: :turbo_stream
+         params: { stay_activity_wish: { wished_on: arrival.iso8601, starts_at: "14h", participants: 4 }.merge(attrs) }, as: :json
   end
 
   describe "souhaits" do
@@ -40,8 +41,7 @@ RSpec.describe "Fiche séjour — souhaits et cautions", type: :request do
       expect(stay.experience_bookings).to be_empty
       expect(stay.reload.total_amount_cents).to eq(0)
 
-      get stay_path(stay)
-      expect(response.body).to include("Souhaits à placer (1)", "plutôt débutants", "à voir avec Béné Test")
+      expect(sheet_of(stay)["activities"]["wishes"].sole).to include("notes" => "plutôt débutants", "carriers" => "Béné Test")
     end
 
     it "le place d'un clic : créneau créé pour ce groupe, réservation confirmée, total à jour" do
@@ -54,8 +54,8 @@ RSpec.describe "Fiche séjour — souhaits et cautions", type: :request do
       expect(booking.experience_availability).to be_full
       # 4 × 10 € = 40 €, sous le minimum de 50 €.
       expect(stay.reload.total_amount_cents).to eq(5_000)
-      expect(response.body).not_to include("Souhaits à placer")
-      expect(response.body).to include("stay_#{stay.id}_payments")
+      expect(sheet["activities"]["wishes"]).to be_empty
+      expect(sheet["money"]["total"]).to include("50")
     end
 
     it "reprend le créneau existant de la même heure" do
@@ -70,14 +70,15 @@ RSpec.describe "Fiche séjour — souhaits et cautions", type: :request do
       place(wish)
 
       expect(response).to have_http_status(:unprocessable_entity)
-      expect(response.body).to include("chevauche", "Souhaits à placer (1)")
+      expect(sheet_alert).to include("chevauche")
+      expect(sheet["activities"]["wishes"].size).to eq(1)
       expect(stay.experience_bookings).to be_empty
     end
 
     it "demande une heure lisible" do
       place(wish, starts_at: "matin")
 
-      expect(response.body).to include("Indique l&#39;heure de début")
+      expect(sheet_alert).to include("Indique l'heure de début")
     end
 
     it "redevient à placer quand la réservation est retirée" do
@@ -101,7 +102,7 @@ RSpec.describe "Fiche séjour — souhaits et cautions", type: :request do
       it "prévient le client" do
         wish
         expect { place(wish) }.to have_enqueued_mail(ActivitySelectionMailer, :booking_added_by_team)
-        expect(response.body).to include("Le client est prévenu.")
+        expect(sheet_notice).to include("Le client est prévenu.")
       end
     end
   end
@@ -112,8 +113,8 @@ RSpec.describe "Fiche séjour — souhaits et cautions", type: :request do
       caution = stay.cautions.sole
       expect(caution.amount_cents).to eq(5_000)
 
-      patch stay_caution_path(stay, caution, step: "cash"), as: :turbo_stream
-      expect(response.body).to include("stay_#{stay.id}_extras", "Reçue en espèces")
+      patch stay_caution_path(stay, caution, step: "cash"), as: :json
+      expect(sheet["cautions"]["items"].sole["status"]["label"]).to include("Reçue en espèces")
       expect(caution.reload).to be_held
 
       patch stay_caution_path(stay, caution, step: "returned")
@@ -154,8 +155,7 @@ RSpec.describe "Fiche séjour — souhaits et cautions", type: :request do
       expect(todos.first["detail"]).to include("délai dépassé")
       expect(todos.first["href"]).to include("open_stay=#{retreat.id}")
 
-      get stay_path(retreat)
-      expect(response.body).to include("délai dépassé")
+      expect(sheet_of(retreat)["deadline"]["label"]).to include("délai dépassé")
     end
   end
 

@@ -1,4 +1,5 @@
 require "rails_helper"
+require Rails.root.join("spec/support/stay_sheet_helpers")
 
 # Fiche séjour (stays#show, partial `_details`) — section « Paiements ». Elle
 # liste TOUS les paiements du séjour, encaissés (`paid`) ET en attente
@@ -26,11 +27,6 @@ RSpec.describe "Stays#show — section Paiements (epic #26 / #55)", type: :reque
     get stay_path(stay)
   end
 
-  it "répond OK et affiche l'en-tête de la section Paiement" do
-    expect(response).to have_http_status(:ok)
-    expect(response.body).to include(">Paiement</h3>")
-  end
-
   it "affiche le paiement ENCAISSÉ (montant, moyen, badge Payé)" do
     expect(response.body).to include("50,00") # 5 000 cents
     expect(response.body).to include("Liquide")
@@ -46,8 +42,9 @@ RSpec.describe "Stays#show — section Paiements (epic #26 / #55)", type: :reque
   # « Via Airbnb ou Booking » (Michael 2026-10-19) : choisissable sur toute
   # fiche, et proposé d'office sur un séjour venu d'une de ces plateformes.
   it "propose « Via Airbnb ou Booking » parmi les moyens, sans le présélectionner ailleurs" do
-    expect(response.body).to include('<option value="ota">Via Airbnb ou Booking</option>')
-    expect(response.body).to include('<option selected="selected" value="bank_transfer">Virement</option>')
+    money = sheet_of(stay)["money"]
+    expect(money["methods"]).to include("value" => "ota", "label" => "Via Airbnb ou Booking")
+    expect(money["defaultMethod"]).to eq("bank_transfer")
   end
 
   context "séjour Booking.com" do
@@ -55,13 +52,12 @@ RSpec.describe "Stays#show — section Paiements (epic #26 / #55)", type: :reque
       booking = Booking.create!(firstname: "Roel", adults: 2, from_date: from, to_date: to, platform: "bookingdotcom")
       StayItem.create!(stay: stay, bookable: booking)
       Payment.create!(stay: stay, amount_cents: 1_000, payment_method: "ota", status: "paid")
-      get stay_path(stay)
     end
 
     it "présélectionne « Via Airbnb ou Booking » et l'affiche sur la ligne de paiement" do
-      # Deux fois : l'ajout d'un paiement, et la correction du paiement de plateforme.
-      expect(response.body.scan('<option selected="selected" value="ota">Via Airbnb ou Booking</option>').size).to eq(2)
-      expect(response.body).to include("<b>Via Airbnb ou Booking</b>")
+      money = sheet_of(stay)["money"]
+      expect(money["defaultMethod"]).to eq("ota")
+      expect(money["payments"].find { |payment| payment["method"] == "Via Airbnb ou Booking" }["edit"]["method"]).to eq("ota")
     end
   end
 
@@ -72,9 +68,7 @@ RSpec.describe "Stays#show — section Paiements (epic #26 / #55)", type: :reque
     end
 
     it "dit que tout est en ordre, sans ligne de paiement" do
-      get stay_path(empty_stay)
-      expect(response.body).to include("Tout est en ordre")
-      expect(response.body).not_to include("ui-pay-row")
+      expect(sheet_of(empty_stay)["money"]).to include("due" => nil, "payments" => [])
     end
   end
 end

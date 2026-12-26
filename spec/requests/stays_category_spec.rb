@@ -1,4 +1,5 @@
 require "rails_helper"
+require Rails.root.join("spec/support/stay_sheet_helpers")
 
 # Catégorie de séjour côté admin (Michael 2026-07-21) : le form de création la
 # porte via le Draft (comme `group_name`), la modale l'affiche, et un
@@ -59,12 +60,9 @@ RSpec.describe "Stays — catégorie (admin)", type: :request do
   describe "la modale séjour affiche la catégorie" do
     it "montre le libellé FR et le formulaire de changement rapide" do
       stay = create_stay(category: "family")
-      get stay_path(stay, modal: 1)
-      # « Type de groupe » depuis le 2026-08-24 (Michael) : « Catégorie » ne disait
-      # pas ce qu'on catégorise. Le champ et la route ne changent pas.
-      expect(response.body).to include("Type de groupe")
-      expect(response.body).to include("Famille")
-      expect(response.body).to include(update_category_stay_path(stay))
+      reporting = sheet_of(stay)["reporting"]
+      expect(reporting).to include("value" => "family", "url" => update_category_stay_path(stay))
+      expect(reporting["options"]).to include("value" => "family", "label" => "Famille")
     end
   end
 

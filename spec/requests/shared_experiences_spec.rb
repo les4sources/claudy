@@ -1,4 +1,5 @@
 require "rails_helper"
+require Rails.root.join("spec/support/stay_sheet_helpers")
 
 # Les écrans d'une activité portée à plusieurs (Michael, 2026-12-22).
 RSpec.describe "Activité portée à plusieurs", type: :request do
@@ -51,9 +52,9 @@ RSpec.describe "Activité portée à plusieurs", type: :request do
 
     it "désigne la personne depuis la fiche séjour" do
       resa = booking(on: Date.current + 4)
-      patch experience_booking_path(resa), params: { experience_booking: { participants: 4, performed_by_id: bene.id } }, as: :turbo_stream
+      patch experience_booking_path(resa), params: { experience_booking: { participants: 4, performed_by_id: bene.id } }, as: :json
       expect(resa.reload.performed_by).to eq(bene)
-      expect(response.body).to include("animée par Béné")
+      expect(sheet_notice).to include("animée par Béné")
       get experience_booking_path(resa)
       expect(response.body).to include("Béné et Colin")
     end

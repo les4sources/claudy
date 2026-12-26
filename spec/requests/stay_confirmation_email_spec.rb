@@ -1,4 +1,5 @@
 require "rails_helper"
+require Rails.root.join("spec/support/stay_sheet_helpers")
 
 # Malau, 2026-08-20 — « quand je confirme une réservation, le client ne reçoit
 # plus l'email avec le lien vers sa page ». Cause : depuis le passage stay-first
@@ -79,12 +80,10 @@ RSpec.describe "Confirmation d'un séjour — email client", type: :request do
 
   describe "bouton de renvoi dans la fiche séjour" do
     it "n'apparaît que sur un séjour confirmé d'un client réel" do
-      get stay_path(stay)
-      expect(response.body).not_to include(send_confirmation_email_stay_path(stay))
+      expect(sheet_of(stay)["actions"]["email"]).to be_nil
 
       stay.update!(status: "confirmed")
-      get stay_path(stay)
-      expect(response.body).to include(send_confirmation_email_stay_path(stay))
+      expect(sheet_of(stay)["actions"]["email"]["url"]).to eq(send_confirmation_email_stay_path(stay))
     end
   end
 end

@@ -1,4 +1,5 @@
 require "rails_helper"
+require Rails.root.join("spec/support/stay_sheet_helpers")
 
 # Section « Comptabilité » de la modale séjour (Michael, 2026-10-19) : au-dessus
 # des paiements, le statut de facturation et la note comptable, modifiables sans
@@ -22,19 +23,14 @@ RSpec.describe "Stays — section Comptabilité de la modale", type: :request do
     it "montre la section Comptabilité, avec le statut courant" do
       stay = create_stay(invoice_status: "requested")
 
-      get stay_path(stay, modal: 1)
-
-      body = response.body
-      expect(body).to include("Comptabilité", "Statut de facturation", update_invoice_status_stay_path(stay))
-      expect(body).to match(/<option selected="selected" value="requested">À fournir<\/option>/)
+      expect(sheet_of(stay)["billing"]["status"]).to include("value" => "requested", "url" => update_invoice_status_stay_path(stay))
     end
 
     it "sélectionne « Non requise » quand aucune facture n'est attendue" do
-      stay = create_stay
+      status = sheet_of(create_stay)["billing"]["status"]
 
-      get stay_path(stay, modal: 1)
-
-      expect(response.body).to match(/<option selected="selected" value="none">Non requise<\/option>/)
+      expect(status["value"]).to eq("none")
+      expect(status["options"].first).to eq("value" => "none", "label" => "Non requise")
     end
 
     # Michael 2026-11-03 — le virement signalé par le client, partiel compris.
@@ -42,34 +38,23 @@ RSpec.describe "Stays — section Comptabilité de la modale", type: :request do
       stay = create_stay
       stay.update!(total_amount_cents: 48_500, transfer_notified_at: Time.current, transfer_notified_cents: 15_000)
 
-      get stay_path(stay, modal: 1)
-
-      notice = response.body[/data-stay-transfer-notice="true".*?<\/div>/m]
-      expect(notice).to include("150,00", "partiel, il manque 335,00")
+      expect(sheet_of(stay)["billing"]["transfer"]).to include("150,00", "partiel, il manque 335,00")
     end
 
     it "ne montre rien sans virement signalé" do
-      get stay_path(create_stay, modal: 1)
-
-      expect(response.body).not_to include('data-stay-transfer-notice="true"')
-    end
-
-    it "passe par une liste cherchable" do
-      get stay_path(create_stay, modal: 1)
-
-      expect(response.body).to include('data-searchable-select-target="select"')
+      expect(sheet_of(create_stay)["billing"]["transfer"]).to be_nil
     end
   end
 
   describe "PATCH /stays/:id/update_invoice_status" do
-    it "pose « À fournir » et rafraîchit la modale en Turbo Stream" do
+    it "pose « À fournir » et renvoie la fiche à jour" do
       stay = create_stay
 
-      patch update_invoice_status_stay_path(stay), params: { stay: { invoice_status: "requested" } }, as: :turbo_stream
+      patch update_invoice_status_stay_path(stay), params: { stay: { invoice_status: "requested" } }, as: :json
 
       expect(stay.reload.invoice_status).to eq("requested")
-      expect(response.media_type).to eq("text/vnd.turbo-stream.html")
-      expect(response.body).to include(%(target="stay-details-#{stay.id}"))
+      expect(sheet["billing"]["status"]["value"]).to eq("requested")
+      expect(sheet["tags"].map { |tag| tag["label"] }).to include("Facture à fournir")
     end
 
     it "remet à « Non requise » (nil) depuis la valeur none" do
@@ -102,11 +87,7 @@ RSpec.describe "Stays — section Comptabilité de la modale", type: :request do
     it "invite à en ajouter une, dans la section Comptabilité" do
       stay = create_stay
 
-      get stay_path(stay, modal: 1)
-
-      body = response.body
-      expect(body).to include("Aucune note comptable", update_accounting_notes_stay_path(stay))
-      expect(body).to match(/<lexxy-editor[^>]*name="stay\[accounting_notes\]"/)
+      expect(sheet_of(stay)["billing"]["note"]).to eq("html" => nil, "url" => update_accounting_notes_stay_path(stay), "edited" => nil)
     end
 
     it "enregistre la note sans toucher à la note interne" do
@@ -125,10 +106,9 @@ RSpec.describe "Stays — section Comptabilité de la modale", type: :request do
       stay = create_stay
       PaperTrail.request(whodunnit: user.id.to_s) { stay.update!(accounting_notes: "<p>Facturée le 19/10</p>") }
 
-      get stay_path(stay, modal: 1)
-
-      expect(response.body).to include("Facturée le 19/10", "modifiée par #{user.email}")
-      expect(response.body).not_to include("Aucune note comptable")
+      note = sheet_of(stay)["billing"]["note"]
+      expect(note["html"]).to include("Facturée le 19/10")
+      expect(note["edited"]).to include(user.email)
     end
 
     it "efface la note quand l'éditeur renvoie du HTML creux" do

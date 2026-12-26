@@ -1,4 +1,5 @@
 require "rails_helper"
+require Rails.root.join("spec/support/stay_sheet_helpers")
 
 # Issue #133 — validation par l'équipe : approbation / refus d'une demande.
 RSpec.describe "Demande de modification de séjour (admin)", type: :request do
@@ -46,20 +47,17 @@ RSpec.describe "Demande de modification de séjour (admin)", type: :request do
 
   describe "bloc sur la fiche séjour" do
     it "affiche la demande en attente, le delta et les deux actions" do
-      change_request
+      change = change_request
 
-      get stay_path(stay)
-
-      expect(response).to have_http_status(:ok)
-      expect(response.body).to include("Demande de modification en attente")
-      expect(response.body).to include("Total proposé")
-      expect(response.body).to include("Approuver")
-      expect(response.body).to include("Motif du refus")
+      expect(sheet_of(stay)["pendingChange"]).to include(
+        "newTotal" => be_present, "delta" => be_present,
+        "approveUrl" => approve_change_request_stay_path(stay, change_request_id: change.id),
+        "refuseUrl" => refuse_change_request_stay_path(stay, change_request_id: change.id)
+      )
     end
 
     it "n'affiche rien quand il n'y a pas de demande en attente" do
-      get stay_path(stay)
-      expect(response.body).not_to include("Demande de modification en attente")
+      expect(sheet_of(stay)["pendingChange"]).to be_nil
     end
   end
 

@@ -6,15 +6,22 @@
 #
 # Un utilisateur ne voit QUE ses notifications : toutes les lectures partent de
 # `current_user.notifications`, jamais de `Notification.find`.
-class NotificationsController < BaseController
+class NotificationsController < InertiaController
   access_section :everyone
   PER_PAGE = 30
 
-  breadcrumb "Notifications", :notifications_path, match: :exact
-
   def index
-    @notifications = scope.newest_first.paginate(page: params[:page], per_page: PER_PAGE)
-    @unread_count  = scope.unread.count
+    notifications = scope.newest_first.paginate(page: params[:page], per_page: PER_PAGE)
+
+    render inertia: {
+      notifications: notifications.map { |notification| notification_props(notification) },
+      unread: scope.unread.count,
+      by_email: current_user.notify_by_email?,
+      page: notifications.current_page,
+      pages: notifications.total_pages,
+      total: notifications.total_entries,
+      per_page: PER_PAGE
+    }
   end
 
   def show
@@ -41,6 +48,18 @@ class NotificationsController < BaseController
 
   def scope = current_user.notifications
 
+  def notification_props(notification)
+    at = notification.created_at
+    {
+      id: notification.id,
+      title: notification.title,
+      body: notification.body.presence,
+      at: "#{l(at.to_date, format: "%-d %B %Y")} à #{ShortHour.call(at.strftime("%H:%M"))}",
+      read: notification.read?,
+      href: notification_path(notification)
+    }
+  end
+
   # L'`url` d'une notification est posée par l'application elle-même, mais elle
   # est stockée : on ne renvoie donc jamais ailleurs que chez nous. Un chemin
   # qui ne commence pas par « / » retombe sur l'accueil.
@@ -51,13 +70,9 @@ class NotificationsController < BaseController
 
   def preferences_notice
     if current_user.notify_by_email?
-      "Vous recevrez aussi vos notifications par email."
+      "Tu recevras aussi tes notifications par email."
     else
-      "Vos notifications resteront dans Claudy, sans email."
+      "Tes notifications resteront dans Claudy, sans email."
     end
-  end
-
-  def set_presenters
-    @menu_presenter = Components::MenuPresenter.new
   end
 end

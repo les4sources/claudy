@@ -1,10 +1,7 @@
-// La fiche d'un séjour s'ouvre dans la même modale que sur l'agenda. Elle est
-// encore en Slim (`stays#show?modal=1`, contrôleur Stimulus `stay-details`) :
+// La fiche d'un séjour s'ouvre dans le même panneau partout (`StaySheet`, montée
+// par le contrôleur Stimulus `stay-details`, présent aussi sur les écrans Slim) :
 // `StayModal` entoure l'écran et pose le <dialog>, un lien avec `OPEN_STAY`
-// l'ouvre. À remplacer par la fiche React quand elle sera portée.
-//
-// `data-turbo="true"` : la page React coupe Turbo, la fiche en a besoin (ses
-// formulaires répondent en Turbo Stream).
+// l'ouvre.
 import { router } from '@inertiajs/react'
 import { memo, useLayoutEffect, useRef, type AnchorHTMLAttributes, type ReactNode } from 'react'
 
@@ -36,13 +33,12 @@ export function StayModal({ children }: { children: ReactNode }) {
   )
 }
 
-// Rendu une seule fois : son contenu appartient à Stimulus, pas à React.
+// Rendu une seule fois : son contenu est une racine React à part (`stays/mount.tsx`).
 const StayDialog = memo(function StayDialog() {
   return (
     <dialog
       className="rounded-lg p-0 shadow-xl w-full max-w-5xl max-h-[90vh] overflow-y-auto backdrop:bg-black/40"
       data-stay-details-target="dialog"
-      data-turbo="true"
       aria-label="Fiche du séjour"
     >
       <div data-stay-details-target="content" />

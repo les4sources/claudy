@@ -1,4 +1,5 @@
 require "rails_helper"
+require Rails.root.join("spec/support/stay_sheet_helpers")
 
 # Services annexes d'un séjour (Michael, 2026-10-23) : prêt d'un set de
 # disc-golf… Une ligne libellé + montant, préremplie depuis /services, qui
@@ -21,12 +22,12 @@ RSpec.describe "Fiche séjour — services annexes", type: :request do
   def euros(cents) = ApplicationController.helpers.humanized_money_with_symbol(Money.new(cents))
 
   it "propose le catalogue dans le bloc de la fiche séjour" do
-    get stay_path(stay)
+    services = sheet_of(stay)["services"]
 
-    expect(response.body).to include("Services annexes")
-    expect(response.body).to include("Aucun service annexe.")
-    expect(response.body).to include("Prêt d&#39;un set de disc-golf — #{euros(1_500)}")
-    expect(response.body).to include('data-amount="15.00"')
+    expect(services["lines"]).to be_empty
+    expect(services["catalogue"]).to include(
+      hash_including("name" => discgolf.name, "label" => "#{discgolf.name}, #{euros(1_500)}", "amountCents" => 1_500)
+    )
   end
 
   it "ajoute une ligne au séjour et au total" do
@@ -54,13 +55,12 @@ RSpec.describe "Fiche séjour — services annexes", type: :request do
     expect(stay.service_lines).to be_empty
   end
 
-  it "rafraîchit les blocs en Turbo Stream" do
-    post stay_service_lines_path(stay), params: { stay_service_line: { service_id: discgolf.id, label: "", amount: "" } },
-                                        as: :turbo_stream
+  it "renvoie la fiche à jour, total compris" do
+    post stay_service_lines_path(stay), params: { stay_service_line: { service_id: discgolf.id, label: "", amount: "" } }, as: :json
 
-    expect(response.media_type).to eq("text/vnd.turbo-stream.html")
-    expect(response.body).to include("stay_#{stay.id}_extras", "stay_#{stay.id}_payments")
     expect(stay.service_lines.sole).to have_attributes(label: discgolf.name, amount_cents: 1_500)
+    expect(sheet["services"]["lines"].sole).to include("label" => discgolf.name)
+    expect(sheet["money"]["total"]).to eq(euros(stay.reload.total_amount_cents))
   end
 
   it "retire une ligne et la sort du total" do
