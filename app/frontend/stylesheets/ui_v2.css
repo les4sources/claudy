@@ -700,8 +700,7 @@ button.ui-xp-slot:hover { background: var(--ui-surface); color: var(--ui-ink); }
 .ui-gv-msg { white-space: pre-line; }
 .ui-warn-t { color: var(--ui-warn-ink); }
 @media (max-width: 899px) {
-  .ui-xp-cols, .ui-xp-f3 + .ui-hint { margin: 10px 0 14px; }
-.ui-xp-f3 { grid-template-columns: minmax(0, 1fr); }
+  .ui-xp-cols, .ui-xp-f3 { grid-template-columns: minmax(0, 1fr); }
   .ui-xp-months { margin-left: 0; }
 }
 /* Téléphone : le statut et les gestes passent sous le nom du client. */
