@@ -17,8 +17,10 @@ RSpec.describe "Finances > Arrêté du mois", type: :request do
     get finance_monthly_close_path(month: "2026-08")
 
     expect(response).to have_http_status(:ok)
-    expect(response.body).to include("à traiter").or include("Tout est fait")
-    expect(response.body).to include("Les mouvements bancaires du mois sont entrés")
+    expect_inertia.to render_component("finance/monthly_close/show")
+    expect(inertia.props).to include(month: "août 2026", closing: nil)
+    expect(inertia.props[:blockingCount]).to be_positive
+    expect(inertia.props[:steps].map { |step| step["title"] }).to include("Les mouvements bancaires du mois sont entrés")
   end
 
   # Le bouton ne se grise pas « par prudence » : il refuse, et il dit pourquoi.
@@ -44,7 +46,8 @@ RSpec.describe "Finances > Arrêté du mois", type: :request do
 
     expect(MonthClosing.last.closed_by).to eq(user.email)
     follow_redirect!
-    expect(response.body).to include("Mois arrêté")
+    expect(inertia.props[:closing]).to include("by" => user.email, "notes" => "Rien à signaler")
+    expect(inertia.props[:closings].sole["label"]).to include("2026")
   end
 
   it "rouvre un mois arrêté" do

@@ -18,24 +18,22 @@ RSpec.describe "Comptabilité > Guide", type: :request do
     it "explique le circuit, la routine et le lexique" do
       get finance_guide_path
 
-      corps = CGI.unescapeHTML(response.body)
-      expect(response).to have_http_status(:ok)
-      expect(corps).to include("Comment l'argent circule", "Ta routine", "Lexique")
-      expect(corps).to include("Contre-passer", "Rapprocher", "À-nouveau")
+      expect_inertia.to render_component("finance/guide/show")
+      expect(inertia.props[:circuit].size).to eq(Finance::Guide::CIRCUIT.size)
+      expect(inertia.props[:terms].map { |term| term["word"] }).to include("Contre-passer", "Rapprocher", "À-nouveau")
     end
 
     it "mène chaque geste de la routine vers son écran" do
       get finance_guide_path
 
-      liens = Nokogiri::HTML(response.body).css("main a, body a").map { |a| a["href"] }
+      liens = inertia.props[:routine].flat_map { |moment| moment["tasks"].map { |task| task["url"] } }
       expect(liens).to include(finance_unallocated_cash_entries_path, finance_monthly_close_path, finance_payables_path)
     end
 
     it "donne une ancre à chaque mot du lexique" do
       get finance_guide_path
 
-      html = Nokogiri::HTML(response.body)
-      expect(Finance::Guide::TERMS.keys.reject { |key| html.at_css("##{key}") }).to be_empty
+      expect(inertia.props[:terms].map { |term| term["key"] }).to match_array(Finance::Guide::TERMS.keys.map(&:to_s))
     end
   end
 
@@ -107,9 +105,8 @@ RSpec.describe "Comptabilité > Guide", type: :request do
     it "coche une file vide" do
       get finance_accounting_path
 
-      bloc = Nokogiri::HTML(response.body).at_css("[data-accounting-todo]")
-      mails = bloc.css("li").find { |li| li.text.include?("Classer les mails reçus") }
-      expect(mails["data-todo-state"]).to eq("done")
+      mails = inertia.props[:todo].find { |item| item["label"].include?("Classer les mails reçus") }
+      expect(mails["state"]).to eq("done")
     end
   end
 end

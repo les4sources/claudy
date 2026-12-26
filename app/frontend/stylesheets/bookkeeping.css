@@ -1,0 +1,42 @@
+/* Comptabilité en React (lot 7) : ce que les blocs communs ne couvrent pas. */
+
+/* Le guide : le circuit de l'argent, les principes, la routine, le lexique. */
+.ui-bk-circuit { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 22px; margin: 0; padding: 0; list-style: none; }
+.ui-bk-circuit li { display: flex; flex-direction: column; gap: 6px; }
+.ui-bk-circuit p, .ui-bk-rules p { margin: 0; font-size: var(--ui-t-body); color: var(--ui-ink2); }
+.ui-bk-rules {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 22px;
+  margin: 22px 0 0; padding: 20px 0 0; border-top: 1px solid var(--ui-line); list-style: none;
+}
+.ui-bk-rules li { display: flex; flex-direction: column; gap: 4px; }
+.ui-bk-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 28px; }
+.ui-bk-tasks { display: flex; flex-direction: column; gap: 8px; margin: 10px 0 0; padding-left: 20px; list-style: revert; }
+.ui-bk-terms { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 18px 28px; margin: 0; }
+.ui-bk-terms > div { padding: 10px 12px; border-radius: 10px; scroll-margin-top: 90px; }
+/* Le mot vers lequel mène un lien d'un autre écran (`#contrepasser`). */
+.ui-bk-terms > div:target { background: var(--ui-yellow-tint); }
+.ui-bk-terms dt { font-weight: 600; }
+.ui-bk-terms dd { margin: 3px 0 0; font-size: var(--ui-t-body); color: var(--ui-ink2); }
+
+/* L'arrêté du mois : une étape par ligne, son geste à droite. */
+.ui-bk-steps { margin: 0; padding: 0; list-style: none; }
+.ui-bk-steps li { display: flex; align-items: flex-start; gap: 14px; padding: 14px 0; border-top: 1px solid var(--ui-line); }
+.ui-bk-steps li:first-child { padding-top: 0; border-top: 0; }
+.ui-bk-steps .ui-acc-todo-t { align-items: flex-start; }
+
+/* Une ligne d'un champ et de son bouton, ou de quelques gestes. */
+.ui-bk-inline { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px; margin: 0; }
+.ui-bk-inline > .ui-field { flex: 1; min-width: 240px; }
+.ui-bk-gestures { display: inline-flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
+
+/* Une fiche et sa colonne de contexte. */
+.ui-bk-split { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+.ui-bk-pre { white-space: pre-line; }
+
+/* Un lien au fil d'une phrase se voit. */
+:is(.ui-body, .ui-arch-s, .ui-bk-tasks li) a:not([class]) { text-decoration: underline; text-underline-offset: 3px; }
+
+@media (max-width: 900px) {
+  .ui-bk-split { grid-template-columns: minmax(0, 1fr); }
+  .ui-bk-steps li { flex-wrap: wrap; }
+}

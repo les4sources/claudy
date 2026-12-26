@@ -24,6 +24,8 @@ RSpec.describe "Comptabilité > Trésorerie", type: :request do
                  total_amount_cents: total, payment_status: "pending", status: "confirmed")
   end
 
+  def treasury = inertia.props[:treasury]
+
   it "détaille ce qui doit rentrer, et range à part les restes dus de plus d'un an" do
     a_venir = stay(arrival: Date.current + 10, departure: Date.current + 12, total: 60_000)
     en_retard = stay(arrival: Date.current - 60, departure: Date.current - 58, total: 20_000)
@@ -32,12 +34,11 @@ RSpec.describe "Comptabilité > Trésorerie", type: :request do
     get finance_treasury_path
 
     expect(response).to have_http_status(:ok)
-    html = Nokogiri::HTML(response.body)
-    ids = ->(list) { html.css("[data-treasury-list='#{list}'] tr[data-stay-id]").map { |tr| tr["data-stay-id"].to_i } }
-    expect(ids.call("upcoming")).to eq([a_venir.id])
-    expect(ids.call("late")).to eq([en_retard.id])
-    expect(ids.call("stale")).to eq([vieux.id])
-    expect(html.at_css("[data-treasury-stale] summary").text).to include("1 séjour(s)")
+    expect_inertia.to render_component("finance/treasury/show")
+    expect(treasury["upcoming"].sole).to include("id" => a_venir.id, "amountCents" => 60_000, "beyond" => false)
+    expect(treasury["late"].sole["id"]).to eq(en_retard.id)
+    expect(treasury["stale"].sole["id"]).to eq(vieux.id)
+    expect(treasury["summary"]).to include("balanceCents" => 816_141, "incomingCents" => 80_000, "lateCents" => 20_000)
   end
 
   it "signale un relevé bancaire de plus d'une semaine" do
@@ -45,8 +46,8 @@ RSpec.describe "Comptabilité > Trésorerie", type: :request do
 
     get finance_treasury_path
 
-    expect(response.body).to include("il y a 19 jours")
-    expect(response.body).to include(finance_coda_imports_path)
+    expect(treasury["warnings"]["staleDays"]).to eq(19)
+    expect(inertia.props[:urls]["coda"]).to eq(finance_coda_imports_path)
   end
 
   it "dit son vide sans fondation" do
@@ -55,6 +56,6 @@ RSpec.describe "Comptabilité > Trésorerie", type: :request do
     get finance_treasury_path
 
     expect(response).to have_http_status(:ok)
-    expect(response.body).to include("Aucune fondation")
+    expect(treasury).to be_nil
   end
 end

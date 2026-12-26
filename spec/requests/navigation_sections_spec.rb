@@ -73,15 +73,14 @@ RSpec.describe "Appartenance des contrôleurs Finance::", type: :model do
   # La comptabilité générale, écran par écran. Ajouter un contrôleur ici est
   # une décision : « la trésorière, pas les habitants ».
   COMPTABILITE = %w[
-    accountant_exports accounting allocation_rules allocation_suggestions analytic_balance annual_accounts budgets
+    accountant_exports allocation_rules allocation_suggestions analytic_balance annual_accounts budgets
     carrier_statement_lines carrier_statements
     cash_accounts cash_allocations cash_counts cash_entries cash_motifs cash_reallocations cash_sheet coda_imports
-    collection_cost compliance_deadlines compliance_obligations
-    consignment_reports cross_check expense_reports fiscal_years fixed_assets guide
-    general_accounts ledger liabilities mail_messages monthly_close payables purchase_invoices
-    recurring_expenses revenue_share_agreements
-    revenue_share_statements sales_invoices stripe stripe_category_mappings stripe_fee_invoices
-    third_parties third_party_balance treasury trial_balance
+    collection_cost
+    consignment_reports cross_check expense_reports fiscal_years fixed_assets
+    general_accounts ledger mail_messages payables purchase_invoices
+    revenue_share_agreements revenue_share_statements sales_invoices stripe stripe_category_mappings stripe_fee_invoices
+    third_parties third_party_balance trial_balance
   ].freeze
 
   # Les réglages de la compta qui vivent dans Paramètres (Michael, 2026-10-30) :
@@ -97,7 +96,10 @@ RSpec.describe "Appartenance des contrôleurs Finance::", type: :model do
 
   # Les écrans React de la Comptabilité (2026-12-22) : même accès, mais le
   # socle `InertiaController` (la page est rendue par React).
-  COMPTABILITE_REACT = %w[bank_reconciliations journal_entries journals letterings manual_entries vat_listings vat_returns].freeze
+  COMPTABILITE_REACT = %w[
+    accounting bank_reconciliations compliance_deadlines compliance_obligations guide journal_entries journals letterings
+    liabilities manual_entries monthly_close recurring_expenses treasury vat_listings vat_returns
+  ].freeze
 
   # Les écrans React des Comptes des habitants (2026-12-26) : même accès que le
   # socle Finances, sur `InertiaController`.

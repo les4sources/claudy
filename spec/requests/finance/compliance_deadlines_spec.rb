@@ -34,17 +34,20 @@ RSpec.describe "Comptabilité > Échéancier", type: :request do
     get finance_compliance_deadlines_path
 
     expect(response).to have_http_status(:ok)
-    body = response.body
-    expect(body).to include("En retard", "Dans les 30 jours", "Déclaration TVA", "Précompte immobilier")
-    expect(body.index("Déclaration TVA")).to be < body.index("Précompte immobilier")
-    expect(body).to include("subnav-accounting")
+    expect_inertia.to render_component("finance/compliance_deadlines/index")
+    late, soon = inertia.props[:groups].first(2)
+    expect(late["title"]).to eq("En retard")
+    expect(late["rows"].sole).to include("late" => true, "payment" => nil)
+    expect(late["rows"].sole["title"]).to start_with("Déclaration TVA")
+    expect(soon["title"]).to eq("Dans les 30 jours")
+    expect(soon["rows"].map { |row| row["title"] }).to include(a_string_starting_with("Précompte immobilier"))
+    expect(response.body).to include("subnav-accounting")
   end
 
   it "filtre par entité" do
     get finance_compliance_deadlines_path(entity: ssi.id)
 
-    expect(response.body).to include("Précompte immobilier")
-    expect(response.body).not_to include("Déclaration TVA —")
+    expect(inertia.props[:groups].flat_map { |group| group["rows"] }.map { |row| row["entity"] }.uniq).to eq(["Société simple de test"])
   end
 
   it "coche une échéance faite depuis la liste, et retient qui et quand" do
@@ -81,8 +84,9 @@ RSpec.describe "Comptabilité > Échéancier", type: :request do
   it "affiche la fiche d'une échéance de paiement et propose d'encoder la facture" do
     get finance_compliance_deadline_path(deadline_of(precompte))
 
-    expect(response).to have_http_status(:ok)
-    expect(response.body).to include("Paiement", "Encoder la facture")
+    expect_inertia.to render_component("finance/compliance_deadlines/show")
+    expect(inertia.props[:deadline]).to include("payment" => "Facture à encoder", "doneUrl" => nil)
+    expect(inertia.props[:deadline]["encodeUrl"]).to include("compliance_deadline_id")
   end
 
   describe "le paiement se solde par sa facture" do
@@ -152,8 +156,20 @@ RSpec.describe "Comptabilité > Échéancier", type: :request do
     it "liste les obligations par entité avec leur prochaine échéance" do
       get finance_compliance_obligations_path
 
-      expect(response).to have_http_status(:ok)
-      expect(response.body).to include("SRL de test", "Société simple de test", "Déclaration TVA")
+      expect_inertia.to render_component("finance/compliance_obligations/index")
+      groups = inertia.props[:groups]
+      expect(groups.map { |group| group["name"] }).to eq(["SRL de test", "Société simple de test"])
+      expect(groups.first["rows"].sole).to include("title" => "Déclaration TVA", "active" => true)
+      expect(groups.first["rows"].sole["next"]["late"]).to be(true)
+    end
+
+    it "dit pourquoi une règle est refusée, sans rien enregistrer" do
+      post finance_compliance_obligations_path, params: {
+        compliance_obligation: { title: "", legal_entity_id: srl.id, frequency: "yearly", covers: "previous", first_due_on: Date.current }
+      }
+
+      follow_redirect!
+      expect(inertia.props[:errors]).to have_key("title")
     end
   end
 end
