@@ -1,4 +1,5 @@
 // Les props de l'agenda du Pôle Accueil, telles que les rend `Agenda::PageProps`.
+import type { MergeUrls } from '../stays/StayMergeDialog'
 import type { AvatarPerson, IconName, Platform, StatusKind } from '../ui'
 
 export type Note = {
@@ -95,6 +96,6 @@ export type AgendaProps = {
   list: ListDay[]
   noteTypes: { value: string; label: string }[]
   urls: { newNote: string | null }
-  // Le mode fusion (Slim et Stimulus) ; null = lecture seule.
-  merge: { setupUrl: string; previewUrl: string; reset: boolean; toolbar: string; dialogs: string } | null
+  // Les adresses de la fusion de séjours ; null = lecture seule.
+  merge: MergeUrls | null
 }

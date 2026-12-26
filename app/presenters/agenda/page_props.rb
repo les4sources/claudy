@@ -117,7 +117,7 @@ module Agenda
         label: [ribbon.title, ribbon.detail, ("via #{platform}" if platform), Month::STATUS_LABELS[ribbon.status],
                 view.agenda_stay_dates(stay)].compact.join(", "),
         href: view.agenda_ribbon_path(ribbon),
-        # Ce que lit le mode fusion (`stay_merge_controller.js`).
+        # Ce que lit le mode fusion (`stays/StayMerge`).
         stay: stay && { id: stay.id, label: view.stay_short_label(stay), dates: view.stay_short_dates(stay) }
       }
     end

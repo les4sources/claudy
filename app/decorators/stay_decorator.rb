@@ -624,6 +624,22 @@ class StayDecorator < ApplicationDecorator
                   class: "inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium #{style[:classes]}")
   end
 
+  STATUS_KINDS = { "confirmed" => "ok", "pre_confirmed" => "pre", "pending" => "wait", "canceled" => "no", "cancelled" => "no" }.freeze
+  PAYMENT_STATUS_KINDS = { "paid" => "ok", "partially_paid" => "pre", "pending" => "wait" }.freeze
+
+  # Les mêmes états pour les écrans React (`Status` : une forme et un mot).
+  def status_pill
+    { kind: STATUS_KINDS.fetch(object.status, "off"), label: STATUS_STYLES.dig(object.status, :label) || "—" }
+  end
+
+  # nil quand il n'y a rien à payer, comme `payment_status_badge`.
+  def payment_status_pill
+    return if object.total_amount_cents.to_i.zero? && object.payment_status == "pending"
+
+    { kind: PAYMENT_STATUS_KINDS.fetch(object.payment_status, "wait"),
+      label: h.t("public.stays.payment_status.#{PAYMENT_STATUS_STYLES.key?(object.payment_status) ? object.payment_status : 'pending'}") }
+  end
+
   # Badge discret de la catégorie de séjour (Michael 2026-07-21). nil → nil (rien
   # à afficher). Libellé FR via `Stay#category_label`.
   def category_badge

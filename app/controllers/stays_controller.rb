@@ -562,52 +562,37 @@ class StaysController < BaseController
   end
 
   # --- Fusion de séjours depuis le calendrier (epic #81, Phase 2) -----------
-  # Trois fragments SERVEUR successifs. Aucune vérité n'est recalculée en JS :
-  # l'étape A (désignation) comme l'étape B (aperçu) sortent d'ici.
+  # Trois réponses JSON (`Stays::MergeProps`), pour la fenêtre de fusion de
+  # l'agenda et de la fiche client. Aucune vérité n'est recalculée à l'écran.
 
-  # Étape A — cartes radio de désignation du survivant, avec présélection
-  # intelligente motivée. Reçoit `stay_ids[]` (+ éventuel `target_id` pour
-  # re-cocher la cible au retour depuis l'aperçu).
+  # Lequel garder : les séjours choisis, avec une suggestion motivée.
   def merge_setup
-    @stays = load_merge_stays
-    return render_merge_guard if @stays.size < 2
+    stays = load_merge_stays
+    return render_merge_guard if stays.size < 2
 
-    preselected = @stays.find { |s| s.id == params[:target_id].to_i }
-    suggested, reason = helpers.suggested_merge_target(@stays)
-    @target = preselected || suggested
-    @suggested_id = suggested&.id
-    @suggested_reason = reason
-
-    render partial: "stays/merge_setup",
-           layout: false,
-           formats: [:html],
-           locals: { stays: @stays, target: @target, suggested_id: @suggested_id, suggested_reason: @suggested_reason }
+    render json: camelize_props(merge_props.setup(stays))
   end
 
-  # Étape B — aperçu dry-run (Stays::MergePreview). Reçoit `target_id` + `stay_ids[]`.
+  # Ce que donnera la fusion, sans rien écrire. Reçoit `target_id` + `stay_ids[]`.
   def merge_preview
     stays = load_merge_stays
     return render_merge_guard if stays.size < 2
 
     target = resolve_merge_target(stays)
-    return render_merge_guard(message: "Le séjour survivant ne fait pas partie de la sélection.") if target.nil?
-    sources = stays.reject { |s| s.id == target.id }
+    return render_merge_guard(message: "Le séjour à garder ne fait pas partie de la sélection.") if target.nil?
 
-    preview = Stays::MergePreview.new(target: target, sources: sources).call
-    render partial: "stays/merge_preview", layout: false, formats: [:html], locals: { preview: preview, error: nil }
+    render json: camelize_props(merge_props.preview(target: target, sources: stays - [target]))
   end
 
-  # Commit — Stays::MergeService, puis redirection calendrier (mois du début du
-  # survivant) + flash détaillé. En cas d'échec, re-rendu du fragment d'aperçu
-  # avec l'erreur DANS le dialog (422). Appelé en fetch JSON par le contrôleur
-  # Stimulus (le flash persiste jusqu'au GET de redirection qui l'affiche).
+  # La fusion (Stays::MergeService), puis l'adresse où aller ; le message attend
+  # en flash. En cas d'échec, l'aperçu revient avec l'erreur (422).
   def merge
     stays = load_merge_stays
     return render_merge_guard if stays.size < 2
 
     target = resolve_merge_target(stays)
-    return render_merge_guard(message: "Le séjour survivant ne fait pas partie de la sélection.") if target.nil?
-    sources = stays.reject { |s| s.id == target.id }
+    return render_merge_guard(message: "Le séjour à garder ne fait pas partie de la sélection.") if target.nil?
+    sources = stays - [target]
 
     service = Stays::MergeService.new(target: target, sources: sources)
     if service.run
@@ -615,12 +600,8 @@ class StaysController < BaseController
       flash[:notice] = merge_success_message(target, sources)
       render json: { redirect: merge_redirect_url(target) }
     else
-      preview = Stays::MergePreview.new(target: target, sources: sources).call
-      render partial: "stays/merge_preview",
-             layout: false,
-             formats: [:html],
-             status: :unprocessable_entity,
-             locals: { preview: preview, error: service.error_message }
+      render json: camelize_props(merge_props.preview(target: target, sources: sources, error: service.error_message)),
+             status: :unprocessable_entity
     end
   end
 
@@ -780,32 +761,22 @@ class StaysController < BaseController
   end
 
   # Garde-fou serveur : moins de 2 séjours résolus = fusion impossible (422).
-  def render_merge_guard(message: "Sélectionne au moins deux séjours existants à fusionner.")
-    render partial: "stays/merge_error",
-           layout: false,
-           formats: [:html],
-           status: :unprocessable_entity,
-           locals: { message: message }
+  def render_merge_guard(message: "Choisis au moins deux séjours à fusionner.")
+    render json: { error: message }, status: :unprocessable_entity
   end
 
-  # Destination post-fusion. Par défaut le calendrier au mois du survivant ;
-  # si le client a fourni un `return_url` (fiche client), on y retourne. Le
-  # `return_url` est STRICTEMENT borné à un chemin same-origin (commence par « / »
-  # mais pas « // », ni schéma ni hôte) pour couper tout open-redirect, même si
-  # ces actions sont déjà derrière Devise. On y injecte `stay_merge_done=1` pour
-  # que la page d'arrivée nettoie sa sélection sessionStorage (comme le calendrier).
+  def merge_props = Stays::MergeProps.new(view: helpers)
+
+  # Destination après la fusion : la page d'où elle a été demandée (`return_url`,
+  # la fiche client), sinon l'agenda au mois du séjour gardé. STRICTEMENT un
+  # chemin interne (commence par « / » mais pas « // », ni schéma ni hôte).
   def merge_redirect_url(target)
-    default = root_path(date: target.arrival_date&.strftime("%Y-%m-%d"), stay_merge_done: 1)
+    default = root_path(date: target.arrival_date&.strftime("%Y-%m-%d"))
     raw = params[:return_url].to_s
     return default unless raw.start_with?("/") && !raw.start_with?("//")
 
     uri = URI.parse(raw)
-    return default if uri.scheme.present? || uri.host.present?
-
-    query = Rack::Utils.parse_nested_query(uri.query)
-    query["stay_merge_done"] = "1"
-    uri.query = query.to_query
-    uri.to_s
+    uri.scheme.present? || uri.host.present? ? default : uri.to_s
   rescue URI::InvalidURIError
     default
   end

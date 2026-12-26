@@ -1,7 +1,7 @@
 import { router } from '@inertiajs/react'
 import { useState } from 'react'
 
-import { ActionButton, Button, CopyButton, IconButton, Menu, Row, Rows, Toast } from '../../ui'
+import { ActionButton, Button, CheckboxField, CopyButton, IconButton, Menu, Row, Rows, SelectionBar, Toast } from '../../ui'
 import { keep } from '../../../utils/visits'
 import { Rules, Specimen, Variant, Variants } from '../Specimen'
 import type { DsProps } from '../types'
@@ -197,5 +197,30 @@ export function CopyDemo() {
         <CopyButton text="https://app.les4sources.be/p/abc123" label="Copier le lien" />
       </div>
     </Specimen>
+  )
+}
+
+const STAYS = ['Famille Dupont', 'Les Aventuriers', 'École du Bois']
+
+export function SelectionDemo() {
+  const [picked, setPicked] = useState<string[]>([])
+  const toggle = (name: string) => setPicked(picked.includes(name) ? picked.filter((one) => one !== name) : [...picked, name])
+  return (
+    <>
+      <Specimen
+        title="Cocher, puis agir"
+        note="Coche un séjour : la barre monte du bas de l’écran. Un geste impossible reste visible, désactivé, et dit pourquoi."
+        code={'<SelectionBar items={…} onRemove={…} onClear={…}><Button small variant="primary">Fusionner</Button></SelectionBar>'}
+      >
+        {STAYS.map((name) => (
+          <CheckboxField key={name} label={name} checked={picked.includes(name)} onChange={() => toggle(name)} />
+        ))}
+        <SelectionBar items={picked.map((name) => ({ id: name, label: name }))} onRemove={(name) => toggle(String(name))} onClear={() => setPicked([])}>
+          <Button small variant="primary" disabled={picked.length < 2}>
+            {picked.length < 2 ? 'Choisis-en deux pour fusionner' : `Fusionner ${picked.length} séjours`}
+          </Button>
+        </SelectionBar>
+      </Specimen>
+    </>
   )
 }

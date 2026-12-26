@@ -837,6 +837,12 @@ a.ui-rib-ok:hover { color: #fff; }
 .ui-rib-ok.ui-rib-k-meal { background: var(--ui-orange-tint); border-color: #efb79f; color: var(--ui-ink); }
 a.ui-rib-ok:is(.ui-rib-k-activity, .ui-rib-k-meal):hover { color: var(--ui-ink); }
 .ui-ag-merge { margin-top: 14px; }
+/* Mode fusion : les séjours se choisissent, le reste s'efface un peu. */
+button.ui-rib { font: inherit; text-align: left; cursor: pointer; }
+.ui-rib.is-dim { opacity: .5; }
+button.ui-rib.is-dim:is(:hover, :focus-visible) { opacity: 1; }
+.ui-rib.is-picked { box-shadow: 0 0 0 2.5px #fff, 0 0 0 5px var(--ui-yellow); z-index: 1; }
+.ui-rib.is-picked .ui-ico { display: block; }
 
 /* Le jour choisi dans un tiroir collé au bas de l'écran (Michael 2026-11-12) :
    la grille prend toute la largeur. `position: sticky` le garde à la largeur
@@ -2088,6 +2094,42 @@ body.ui-v2 .ui-tab:focus-visible { outline-offset: -3px; border-radius: 6px; }
 }
 /* Dans une fenêtre, au-dessus de son pied : jamais sur « Enregistrer ». */
 .ui-v2 dialog .ui-toast { bottom: 116px; }
+
+/* Barre de sélection : ce qui est coché, ce qu'on peut en faire. */
+.ui-selbar {
+  position: fixed; z-index: 70; left: 50%; bottom: 24px; transform: translateX(-50%); display: flex; flex-wrap: wrap; align-items: center; gap: 10px 20px;
+  width: max-content; max-width: min(1080px, calc(100vw - 32px)); padding: 12px 20px 12px 16px; border: 1.5px solid var(--ui-teal); border-radius: 20px; background: #fff;
+  box-shadow: 0 18px 44px -14px rgba(24, 47, 50, .55);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ui-selbar { animation: ui-toast-in .2s ease-out; }
+}
+.ui-selbar-l { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; max-height: 112px; overflow-y: auto; }
+.ui-selbar :is(.ui-afilter, .ui-card-link) { border: 0; cursor: pointer; }
+.ui-selbar .ui-card-link { background: none; padding: 6px 0; }
+.ui-selbar-hint { margin: 0; font-weight: 600; }
+.ui-selbar-a { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-left: auto; }
+@media (max-width: 760px) {
+  .ui-selbar { width: calc(100vw - 32px); bottom: calc(var(--ui-tab-h) + 12px); }
+}
+
+/* Fusion de séjours : lequel garder, puis l'aperçu. */
+.ui-mrg { display: flex; flex-direction: column; gap: 14px; }
+.ui-mrg p { margin: 0; }
+.ui-mrg-c { display: flex; align-items: flex-start; gap: 12px; padding: 14px 16px; border: 1.5px solid var(--ui-line); border-radius: 14px; cursor: pointer; }
+.ui-mrg-c:has(input:checked) { border-color: var(--ui-teal); background: var(--ui-surface); }
+.ui-mrg-c input { flex: none; margin-top: 3px; width: 20px; height: 20px; border: 1.5px solid var(--ui-control); color: var(--ui-teal); }
+.ui-mrg-m { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; min-width: 0; flex: 1; }
+.ui-mrg-m small, .ui-mrg-i small { font-size: 13px; color: var(--ui-ink3); overflow-wrap: anywhere; }
+.ui-mrg-g { margin: 0; }
+.ui-mrg-g h3 { margin: 0 0 4px; font-size: 13px; font-weight: 700; color: var(--ui-ink3); }
+.ui-mrg-g ul { margin: 0; padding: 0; list-style: none; }
+.ui-mrg-i { display: flex; justify-content: space-between; gap: 16px; padding: 6px 0; border-bottom: 1.5px solid var(--ui-line-soft); }
+.ui-cu-mail { width: 100%; height: 60vh; margin-top: 16px; border: 1.5px solid var(--ui-line); border-radius: 12px; background: #fff; }
+.ui-cu-text { max-height: 60vh; overflow-y: auto; margin-top: 16px; padding: 16px; border-radius: 12px; background: var(--ui-paper-2); white-space: pre-wrap; }
+.ui-cu-pick { flex: none; align-self: flex-start; display: inline-flex; align-items: flex-start; justify-content: center; width: 32px; min-height: 32px; padding-top: 1px; cursor: pointer; }
+.ui-cu-pick input { width: 20px; height: 20px; border-radius: 6px; border: 1.5px solid var(--ui-control); color: var(--ui-teal); }
+.ui-cu-st { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
 
 /* Encarts. */
 .ui-notice { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 10px 12px; padding: 14px 16px; border-radius: 14px; font: 500 var(--ui-t-body)/1.5 var(--ui-f-ui); }

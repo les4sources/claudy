@@ -44,9 +44,7 @@ module CalendarHelper
   end
 
   # --- Méta séjour pour les chips de fusion (epic #81) ---------------------
-  # Posées en `data-stay-label` / `data-stay-dates` à côté du `data-stay-id`
-  # existant sur chaque bloc calendrier. Le contrôleur Stimulus `stay-merge`
-  # construit ses chips de bottom bar depuis ces attributs — pas de recalcul.
+  # Ce qui nomme un séjour choisi dans la barre de fusion (`SelectionBar`).
 
   # Nom client court pour la chip. Même source que le titre du bloc calendrier
   # (`stay_display_label`) : la chip de fusion doit nommer le séjour exactement

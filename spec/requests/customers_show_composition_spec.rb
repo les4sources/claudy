@@ -1,10 +1,9 @@
 require "rails_helper"
 
 # Fiche client (customers#show) — la liste des séjours affiche, pour chaque
-# séjour, LE MONTANT TOTAL et UNE ICÔNE PAR TYPE DE RESSOURCE qui le compose
-# (hébergement, salle, cuisine, van, tente, activité). Une icône par TYPE présent,
-# jamais par occurrence. Le hamac n'est pas persisté côté séjour → jamais d'icône.
-RSpec.describe "Customers#show — total + icônes de composition des séjours", type: :request do
+# séjour, LE MONTANT TOTAL et CE QUI LE COMPOSE (hébergement, salle, cuisine, van,
+# tente, activité) : un mot par TYPE présent, jamais par occurrence.
+RSpec.describe "Customers#show — total + composition des séjours", type: :request do
   include Devise::Test::IntegrationHelpers
 
   let(:admin)    { User.create!(email: "compo-fiche@les4sources.be", password: "password123") }
@@ -55,7 +54,7 @@ RSpec.describe "Customers#show — total + icônes de composition des séjours",
     stay
   end
 
-  # Un séjour hébergement-seul : uniquement l'icône 🏠.
+  # Un séjour hébergement-seul : uniquement « Hébergement ».
   let!(:lodging_only) do
     stay = Stay.create!(customer: customer, source: "manual", status: "confirmed",
                         arrival_date: from + 10, departure_date: from + 12, total_amount_cents: 48_500)
@@ -68,65 +67,18 @@ RSpec.describe "Customers#show — total + icônes de composition des séjours",
 
   before { sign_in admin }
 
-  def money(cents)
-    ApplicationController.helpers.humanized_money_with_symbol(Money.new(cents))
-  end
+  def row(stay) = inertia.props[:upcoming].find { |one| one["id"] == stay.id }
 
-  describe "GET /customers/:id" do
-    before { get customer_path(customer) }
+  it "donne le montant total et la composition de chaque séjour" do
+    get customer_path(customer)
 
-    it "répond OK" do
-      expect(response).to have_http_status(:ok)
-    end
-
-    it "affiche le montant total formaté de chaque séjour" do
-      expect(response.body).to include(money(137_500)) # séjour composite
-      expect(response.body).to include(money(48_500))  # séjour hébergement-seul
-    end
-
-    it "affiche une icône par type de ressource du séjour composite" do
-      expect(response.body).to include('title="Hébergement"')
-      expect(response.body).to include('title="Salle"')
-      expect(response.body).to include('title="Cuisine"')
-      expect(response.body).to include('title="Van"')
-      expect(response.body).to include('title="Tente"')
-      expect(response.body).to include('title="Activité"')
-      # Les emojis attendus sont bien rendus.
-      expect(response.body).to include("🏠", "🏛️", "🍳", "🚐", "⛺", "🎯")
-    end
-
-    it "n'affiche jamais d'icône hamac (non persisté côté séjour)" do
-      expect(response.body).not_to include("🛌")
-      expect(response.body).not_to include('title="Hamac"')
-    end
-  end
-
-  describe "séjour hébergement-seul" do
-    it "n'affiche que l'icône hébergement (aucune autre ressource)" do
-      lodging_only # matérialise le séjour hébergement-seul
-      # Isole ce client sur son seul séjour hébergement-seul.
-      solo = Customer.create!(email: "solo-lodging@example.com", customer_type: "individual", first_name: "Grace")
-      stay = Stay.create!(customer: solo, source: "manual", status: "confirmed",
-                          arrival_date: from, departure_date: to, total_amount_cents: 48_500)
-      booking = Booking.create!(firstname: "Grace", lastname: "Hopper", group_name: "Solo",
-                                lodging: lodging, from_date: from, to_date: to,
-                                adults: 2, status: "confirmed", booking_type: "lodging", price_cents: 48_500)
-      stay.stay_items.create!(bookable: booking)
-
-      get customer_path(solo)
-
-      expect(response.body).to include('title="Hébergement"')
-      expect(response.body).to include("🏠")
-      expect(response.body).not_to include('title="Salle"')
-      expect(response.body).not_to include('title="Cuisine"')
-      expect(response.body).not_to include('title="Van"')
-      expect(response.body).not_to include('title="Tente"')
-      expect(response.body).not_to include('title="Activité"')
-    end
+    expect(row(composite)).to include("totalCents" => 137_500,
+                                      "composition" => ["Hébergement", "Salle", "Cuisine", "Van", "Tente", "Activité"])
+    expect(row(lodging_only)).to include("totalCents" => 48_500, "composition" => ["Hébergement"])
   end
 
   describe "activité annulée / refusée" do
-    it "n'affiche pas l'icône activité si la seule activité est annulée" do
+    it "ne cite pas l'activité si la seule activité est annulée" do
       dead = Customer.create!(email: "dead-activity@example.com", customer_type: "individual", first_name: "Nulle")
       stay = Stay.create!(customer: dead, source: "manual", status: "confirmed",
                           arrival_date: from, departure_date: to, total_amount_cents: 48_500)
@@ -138,8 +90,7 @@ RSpec.describe "Customers#show — total + icônes de composition des séjours",
 
       get customer_path(dead)
 
-      expect(response.body).to include('title="Hébergement"')
-      expect(response.body).not_to include('title="Activité"')
+      expect(row(stay)).to include("composition" => ["Hébergement"])
     end
   end
 end

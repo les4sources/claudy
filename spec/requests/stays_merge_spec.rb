@@ -1,8 +1,8 @@
 require "rails_helper"
 
-# UI serveur de la fusion de séjours (epic #81, Phase 2). Trois fragments rendus
-# côté serveur — désignation (merge_setup), aperçu dry-run (merge_preview),
-# commit (merge) — protégés Devise et bornés par des garde-fous (≥ 2 séjours).
+# La fusion de séjours (epic #81), trois réponses JSON pour `StayMergeDialog` :
+# lequel garder (merge_setup), aperçu à blanc (merge_preview), fusion (merge).
+# Protégées par Devise et bornées par un garde-fou (deux séjours au moins).
 RSpec.describe "Stays merge (epic #81)", type: :request do
   include Devise::Test::IntegrationHelpers
 
@@ -30,37 +30,33 @@ RSpec.describe "Stays merge (epic #81)", type: :request do
   before { sign_in admin }
 
   describe "POST /stays/merge_setup" do
-    it "rend l'étape A avec une carte radio par séjour et présélectionne le porteur de paiements" do
+    it "décrit chaque séjour et conseille celui qui porte des paiements" do
       post merge_setup_stays_path, params: { stay_ids: [target.id, source.id] }
       expect(response).to have_http_status(:ok)
-      expect(response.body).to include('name="target_id"')
-      expect(response.body).to include("Fusionner 2 séjours")
-      expect(response.body).to include("suggéré")
-      # La cible porte des paiements → présélectionnée (radio checked). L'attribut
-      # `checked` est sérialisé avant `value` dans la balise input.
-      expect(response.body).to match(/<input checked[^>]*value="#{target.id}"/)
+      expect(response.parsed_body).to include("suggestedId" => target.id, "suggestedReason" => be_present)
+      expect(response.parsed_body["stays"]).to match([include("id" => target.id, "totalCents" => 30_000), include("id" => source.id, "totalCents" => 20_000)])
     end
 
-    it "affiche l'encart « clients différents » quand les clients diffèrent" do
+    it "prévient quand les clients diffèrent" do
       post merge_setup_stays_path, params: { stay_ids: [target.id, source.id] }
-      expect(response.body).to include("Clients différents")
+      expect(response.parsed_body).to include("differentCustomers" => true)
     end
 
     it "refuse moins de deux séjours (422)" do
       post merge_setup_stays_path, params: { stay_ids: [target.id] }
       expect(response).to have_http_status(:unprocessable_entity)
-      expect(response.body).to include("au moins deux séjours")
+      expect(response.parsed_body["error"]).to include("au moins deux séjours")
     end
   end
 
   describe "POST /stays/merge_preview" do
-    it "rend l'étape B avec l'aperçu dry-run (total, payé, solde)" do
+    it "rend l'aperçu à blanc (total, payé, solde)" do
       post merge_preview_stays_path, params: { target_id: target.id, stay_ids: [target.id, source.id] }
       expect(response).to have_http_status(:ok)
-      expect(response.body).to include("Aperçu de la fusion")
-      expect(response.body).to include("Nouveau total")
-      expect(response.body).to include("Séjour ##{target.id}")
-      expect(response.body).to include("archivé")
+      expect(response.parsed_body).to include("totalCents" => 50_000, "paidCents" => 10_000, "balanceCents" => 40_000, "error" => nil,
+                                              "target" => include("id" => target.id), "sources" => [include("id" => source.id)])
+      expect(response.parsed_body["groups"].flat_map { |group| group["items"] }.pluck("from")).to eq([nil, source.id])
+      expect(Stay.find_by(id: source.id)).to be_present
     end
 
     it "refuse moins de deux séjours (422)" do
@@ -75,7 +71,7 @@ RSpec.describe "Stays merge (epic #81)", type: :request do
 
       expect(response).to have_http_status(:ok)
       json = JSON.parse(response.body)
-      expect(json["redirect"]).to include("stay_merge_done=1")
+      expect(json["redirect"]).to eq("/?date=2026-09-12")
 
       expect(Stay.find_by(id: source.id)).to be_nil                    # soft-deleted
       expect(target.reload.stay_items.count).to eq(2)
@@ -94,8 +90,7 @@ RSpec.describe "Stays merge (epic #81)", type: :request do
            params: { target_id: target.id, stay_ids: [target.id, source.id], return_url: "/customers/#{c_target.id}" },
            as: :json
       json = JSON.parse(response.body)
-      expect(json["redirect"]).to start_with("/customers/#{c_target.id}")
-      expect(json["redirect"]).to include("stay_merge_done=1")
+      expect(json["redirect"]).to eq("/customers/#{c_target.id}")
     end
 
     it "ignore un `return_url` non same-origin (anti open-redirect) et retombe sur le calendrier" do
@@ -103,8 +98,7 @@ RSpec.describe "Stays merge (epic #81)", type: :request do
            params: { target_id: target.id, stay_ids: [target.id, source.id], return_url: "https://evil.example/phish" },
            as: :json
       json = JSON.parse(response.body)
-      expect(json["redirect"]).not_to include("evil.example")
-      expect(json["redirect"]).to include("stay_merge_done=1")
+      expect(json["redirect"]).to eq("/?date=2026-09-12")
     end
   end
 

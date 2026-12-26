@@ -164,7 +164,7 @@ class SalesInvoice < ApplicationRecord
   # du séjour facturé.
   def customer_name
     return third_party.name if third_party
-    return customer.decorate.display_name if customer && customer.respond_to?(:decorate)
+    return customer.name if customer
 
     stay_sources.first&.customer&.then { |c| c.try(:organization_name).presence } ||
       [customer&.first_name, customer&.last_name].compact.join(" ").presence

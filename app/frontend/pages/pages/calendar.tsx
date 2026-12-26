@@ -5,21 +5,25 @@
 // `PagesController#calendar`, données de `Agenda::PageProps`. L'agenda des
 // Sourciers a sa page (`sourciers_agenda/show`).
 import { Head } from '@inertiajs/react'
-import { memo, useCallback, useState } from 'react'
+import { useCallback, useState } from 'react'
 
 import { DayDrawer } from '../../components/agenda/DayDrawer'
 import { NoteDialog, type NoteDraft } from '../../components/agenda/NoteDialog'
 import { PhoneAgenda } from '../../components/agenda/PhoneAgenda'
 import type { AgendaProps } from '../../components/agenda/types'
 import { WeekGrid } from '../../components/agenda/WeekGrid'
+import { StayMerge, StayMergeToggle } from '../../components/stays/StayMerge'
 import { Button, PageHeader, Segmented, StayModal } from '../../components/ui'
 
-// Un mois qui change repart à neuf : tiroir, semaines repliées, mode fusion.
+// Un mois qui change repart à neuf (tiroir, semaines repliées), sauf la fusion :
+// on peut choisir un séjour en octobre et son doublon en novembre.
 export default function Calendar(props: AgendaProps) {
   return (
     <StayModal>
       <Head title={`Agenda · ${props.title}`} />
-      <Month key={props.month} {...props} />
+      <StayMerge urls={props.merge}>
+        <Month key={props.month} {...props} />
+      </StayMerge>
     </StayModal>
   )
 }
@@ -34,14 +38,7 @@ function Month({ title, jump, weeks, pastWeeks, selected, opened, day, strip, li
   const close = useCallback(() => setOpen(false), [])
 
   return (
-    <div
-      {...(merge && {
-        'data-controller': 'stay-merge',
-        'data-stay-merge-setup-url-value': merge.setupUrl,
-        'data-stay-merge-preview-url-value': merge.previewUrl,
-        'data-stay-merge-reset-value': String(merge.reset),
-      })}
-    >
+    <>
       {/* Compact : la grille d’abord. */}
       <PageHeader
         dense
@@ -66,7 +63,7 @@ function Month({ title, jump, weeks, pastWeeks, selected, opened, day, strip, li
             <WeekGrid key={week.days[0].date} week={week} selected={selected} onDay={showDay} onNote={setNote} />
           ))}
         </div>
-        {merge && <SlimFragment className="ui-ag-merge" html={merge.toolbar} />}
+        {merge && <StayMergeToggle />}
         <DayDrawer
           day={day}
           open={open}
@@ -77,17 +74,9 @@ function Month({ title, jump, weeks, pastWeeks, selected, opened, day, strip, li
         />
       </div>
       <PhoneAgenda strip={strip} list={list} selected={selected} />
-      {merge && <SlimFragment html={merge.dialogs} />}
       {note && urls.newNote && (
         <NoteDialog note={note} types={noteTypes} createUrl={urls.newNote} onClose={() => setNote(null)} />
       )}
-    </div>
+    </>
   )
 }
-
-// Le mode fusion reste en Slim, piloté par `stay_merge_controller.js` (partagé
-// avec la fiche client) : posé une fois, React n'y touche plus. À remplacer
-// quand la fiche client sera portée.
-const SlimFragment = memo(function SlimFragment({ html, className }: { html: string; className?: string }) {
-  return <div className={className} dangerouslySetInnerHTML={{ __html: html }} />
-})

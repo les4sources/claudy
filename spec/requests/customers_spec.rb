@@ -11,12 +11,15 @@ RSpec.describe "Customers (admin Pôle Accueil)", type: :request do
                      customer_type: "individual")
   end
 
+  def listed_emails = inertia.props[:customers].pluck("email")
+
   describe "GET /customers" do
     it "lists customers and supports search" do
       Customer.create!(email: "needle@example.com", first_name: "Needle", customer_type: "individual")
       get customers_path, params: { q: "needle" }
       expect(response).to have_http_status(:ok)
-      expect(response.body).to include("needle@example.com")
+      expect_inertia.to render_component("customers/index")
+      expect(listed_emails).to eq(["needle@example.com"])
     end
   end
 
@@ -26,7 +29,7 @@ RSpec.describe "Customers (admin Pôle Accueil)", type: :request do
   # FILTER), séjours soft-deletés exclus, sans N+1.
   describe "GET /customers — tri, filtre, compteurs, pagination" do
     def customer_row(customer_id)
-      Nokogiri::HTML(response.body).at_css("#customer_#{customer_id}")
+      inertia.props[:customers].find { |row| row["id"] == customer_id }
     end
 
     describe "tri par nombre de séjours vivants" do
@@ -47,13 +50,13 @@ RSpec.describe "Customers (admin Pôle Accueil)", type: :request do
         get customers_path, params: { sort: "stays", direction: "desc" }
         expect(response).to have_http_status(:ok)
         # `many` (2 séjours) avant `few` (1 séjour vivant, le soft-deleté ne compte pas).
-        expect(response.body.index("many@example.com")).to be < response.body.index("few@example.com")
-        expect(customer_row(few.id).at_css("[data-role=total-stays]").text.strip).to eq("1")
+        expect(listed_emails.index("many@example.com")).to be < listed_emails.index("few@example.com")
+        expect(customer_row(few.id)["staysCount"]).to eq(1)
       end
 
       it "inverse en ordre asc au 2e clic" do
         get customers_path, params: { sort: "stays", direction: "asc" }
-        expect(response.body.index("few@example.com")).to be < response.body.index("many@example.com")
+        expect(listed_emails.index("few@example.com")).to be < listed_emails.index("many@example.com")
       end
     end
 
@@ -64,14 +67,13 @@ RSpec.describe "Customers (admin Pôle Accueil)", type: :request do
 
       it "n'affiche que les organisations quand type=organization" do
         get customers_path, params: { type: "organization" }
-        expect(response.body).to include("org@example.com")
-        expect(response.body).not_to include("admin@example.com") # individual masqué
+        expect(listed_emails).to eq(["org@example.com"]) # individual masqué
       end
 
       it "n'affiche que les particuliers quand type=individual" do
         get customers_path, params: { type: "individual" }
-        expect(response.body).to include("admin@example.com")
-        expect(response.body).not_to include("org@example.com")
+        expect(listed_emails).to include("admin@example.com")
+        expect(listed_emails).not_to include("org@example.com")
       end
     end
 
@@ -85,9 +87,7 @@ RSpec.describe "Customers (admin Pôle Accueil)", type: :request do
 
       it "compte 1 séjour à venir et 2 séjours au total (un passé + un futur)" do
         get customers_path
-        row = customer_row(mix.id)
-        expect(row.at_css("[data-role=total-stays]").text.strip).to eq("2")
-        expect(row.at_css("[data-role=upcoming-stays]").text.strip).to eq("1")
+        expect(customer_row(mix.id)).to include("staysCount" => 2, "upcomingCount" => 1)
       end
     end
 
@@ -99,12 +99,11 @@ RSpec.describe "Customers (admin Pôle Accueil)", type: :request do
 
       it "affiche 100 lignes en page 1 et 1 ligne en page 2" do
         get customers_path
-        page1 = Nokogiri::HTML(response.body).css("tbody tr[id^='customer_']")
-        expect(page1.size).to eq(100)
+        expect(inertia.props[:customers].size).to eq(100)
+        expect(inertia.props).to include(page: 1, pages: 2, total: 101)
 
         get customers_path, params: { page: 2 }
-        page2 = Nokogiri::HTML(response.body).css("tbody tr[id^='customer_']")
-        expect(page2.size).to eq(1)
+        expect(inertia.props[:customers].size).to eq(1)
       end
     end
   end
@@ -126,15 +125,17 @@ RSpec.describe "Customers (admin Pôle Accueil)", type: :request do
       expect(customer.reload.notes.to_plain_text).to include("Note Pôle Accueil")
     end
 
-    # Issue #232 : l'email n'est plus obligatoire — le libellé du formulaire ne
-    # porte donc plus d'astérisque, et le vider est accepté sur un client nommé.
-    it "n'annonce plus l'email comme obligatoire" do
-      get edit_customer_path(customer)
+    it "ramène au formulaire avec ses erreurs quand le client n'aurait plus ni nom ni email" do
+      patch customer_path(customer), params: { customer: { first_name: "", last_name: "", email: "" } }
+      expect(response).to redirect_to(edit_customer_path(customer))
 
-      expect(response.body).to include("Email")
-      expect(response.body).not_to include("Email *")
+      follow_redirect!
+      expect_inertia.to render_component("customers/edit")
+      expect(inertia.props[:errors]).to be_present
+      expect(customer.reload.first_name).to eq("Admin")
     end
 
+    # Issue #232 : l'email n'est plus obligatoire sur un client nommé.
     it "accepte de vider l'email d'un client qui porte un nom" do
       patch customer_path(customer), params: { customer: { email: "" } }
 
@@ -153,7 +154,21 @@ RSpec.describe "Customers (admin Pôle Accueil)", type: :request do
 
     it "previews the merge" do
       get merge_preview_customer_path(source), params: { target_id: target.id }
-      expect(response).to have_http_status(:ok)
+      expect_inertia.to render_component("customers/merge_preview")
+      expect(inertia.props[:source]).to include("id" => source.id, "staysCount" => 1)
+      expect(inertia.props[:target]).to include("id" => target.id, "staysCount" => 0)
+    end
+
+    it "propose tous les autres clients, jamais lui-même" do
+      get merge_customer_path(source)
+      expect_inertia.to render_component("customers/merge")
+      expect(inertia.props[:candidates].pluck("id")).to contain_exactly(target.id, customer.id)
+    end
+
+    it "refuse de fusionner un client avec lui-même" do
+      get merge_preview_customer_path(source), params: { target_id: source.id }
+      expect(response).to redirect_to(merge_customer_path(source))
+      expect(flash[:alert]).to eq("Choisis un autre client que lui-même.")
     end
 
     it "commits the merge through the service" do
@@ -203,16 +218,14 @@ RSpec.describe "Customers (admin Pôle Accueil)", type: :request do
     it "shows the destructive button when the customer has no live stay" do
       orphan = Customer.create!(email: "showorphan@example.com", first_name: "Sans", customer_type: "individual")
       get customer_path(orphan)
-      expect(response.body).to include("Supprimer ce client")
-      expect(response.body).not_to include("Suppression impossible")
+      expect(inertia.props[:deletionBlocker]).to be_nil
     end
 
     it "hides the button and shows a greyed hint when a live stay blocks deletion" do
       blocked = Customer.create!(email: "showblocked@example.com", first_name: "Avec", customer_type: "individual")
       Stay.create!(customer: blocked, arrival_date: Date.today + 1, departure_date: Date.today + 2)
       get customer_path(blocked)
-      expect(response.body).to include("Suppression impossible")
-      expect(response.body).not_to include("Supprimer ce client")
+      expect(inertia.props[:deletionBlocker]).to be_present
     end
   end
 
@@ -235,11 +248,16 @@ RSpec.describe "Customers (admin Pôle Accueil)", type: :request do
     let!(:keep) { Stay.create!(customer: catch_all, arrival_date: Date.today + 1, departure_date: Date.today + 2) }
     let!(:move) { Stay.create!(customer: catch_all, arrival_date: Date.today + 4, departure_date: Date.today + 5) }
 
-    it "renders the show page with selectable stays and the modal" do
+    it "liste les séjours, et ne charge les autres clients qu'à la demande" do
       get customer_path(catch_all)
-      expect(response).to have_http_status(:ok)
-      expect(response.body).to include("stay_ids[]")
-      expect(response.body).to include("Assigner la sélection à un client")
+      expect_inertia.to render_component("customers/show")
+      expect(inertia.props[:customer]).to include("catchAll" => true)
+      expect(inertia.props[:upcoming].pluck("id")).to eq([keep.id, move.id])
+      expect(inertia.props).not_to include(:targets)
+
+      get customer_path(catch_all), headers: { "X-Inertia" => "true", "X-Inertia-Version" => InertiaRails.configuration.version.to_s,
+                                               "X-Inertia-Partial-Component" => "customers/show", "X-Inertia-Partial-Data" => "targets" }
+      expect(response.parsed_body.dig("props", "targets").pluck("value")).to eq([customer.id.to_s])
     end
 
     it "renders enriched stay rows (French date, colored status label, contact, details link)" do
@@ -253,11 +271,9 @@ RSpec.describe "Customers (admin Pôle Accueil)", type: :request do
       get customer_path(catch_all)
       # Plage compactée (StayDecorator#date_range) : le mois et l'année communs
       # aux deux bornes ne s'écrivent qu'une fois.
-      expect(response.body).to include("14 → 15 février 2026")
-      expect(response.body).to include("Confirmé")
-      expect(response.body).to include("bg-green-100") # label coloré, pas gris
-      expect(response.body).to include("Jean Dupont")
-      expect(response.body).to include(stay_path(enriched)) # bouton Détails
+      row = (inertia.props[:upcoming] + inertia.props[:past]).find { |stay| stay["id"] == enriched.id }
+      expect(row).to include("dates" => "14 → 15 février 2026", "status" => { "kind" => "ok", "label" => "Confirmé" },
+                             "contact" => a_string_including("Jean Dupont"), "url" => stay_path(enriched))
     end
 
     it "assigns selected stays to an existing customer (AC-53)" do
@@ -266,6 +282,17 @@ RSpec.describe "Customers (admin Pôle Accueil)", type: :request do
       expect(response).to redirect_to(customer_path(catch_all))
       expect(target.stays.reload).to contain_exactly(move)
       expect(catch_all.stays.reload).to contain_exactly(keep) # catch-all stays active
+    end
+
+    # Vidé de son dernier séjour, un client ordinaire est archivé.
+    it "mène au client cible quand la fiche de départ n'existe plus" do
+      emptied = Customer.create!(email: "emptied@example.com", customer_type: "individual")
+      last = Stay.create!(customer: emptied, arrival_date: Date.today + 1, departure_date: Date.today + 2)
+
+      post reassign_customer_path(emptied), params: { stay_ids: [last.id], target_id: customer.id }
+      expect(response).to redirect_to(customer_path(customer))
+      follow_redirect!
+      expect(response).to have_http_status(:ok)
     end
 
     it "creates a new customer on the fly and assigns the stays (AC-54)" do
