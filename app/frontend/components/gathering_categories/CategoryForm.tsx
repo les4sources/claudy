@@ -62,7 +62,7 @@ export function CategoryForm({ category, kinds, colors, options, persisted, urls
               icon="trash"
               href={urls.submit}
               method="delete"
-              confirm={{ title: `Supprimer le type « ${category.name} » ?`, text: 'Ses rassemblements restent, sans type.', confirmLabel: 'Supprimer le type', danger: true }}
+              confirm={{ title: `Supprimer le type « ${category.name} » ?`, text: 'Il quitte les choix ; ses rassemblements le gardent.', confirmLabel: 'Supprimer le type', danger: true }}
             >
               Supprimer
             </ActionButton>
