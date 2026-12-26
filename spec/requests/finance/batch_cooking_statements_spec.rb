@@ -57,21 +57,20 @@ RSpec.describe "Batch cooking — décompte et compte personnel", type: :request
       get finance_account_path(compte)
 
       expect(response).to have_http_status(:ok)
-      expect(response.body).to include("Batch cooking du 12/09 — 3 portions")
-      expect(response.body).to include("En sa faveur")
-      expect(response.body).to include("10,50")
+      expect(inertia.props[:ledger].pluck("label")).to include(a_string_starting_with("Batch cooking du 12/09 — 3 portions"))
+      expect(inertia.props[:account]["balanceCents"]).to eq(-1_050)
     end
 
     it "ne réclame rien à un compte créditeur" do
       get finance_account_path(compte)
 
-      expect(response.body).not_to include("À régler")
+      expect(inertia.props[:outstanding]).to include("totalCents" => 0, "postes" => [])
     end
 
     it "laisse le décompte d'un ménage débiteur parler de ce qu'il doit" do
       get finance_account_path(compte_cheveche)
 
-      expect(response.body).not_to include("En sa faveur")
+      expect(inertia.props[:account]["balanceCents"]).to be_positive
     end
   end
 end

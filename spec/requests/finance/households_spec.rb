@@ -18,8 +18,8 @@ RSpec.describe "Finances > Ménages", type: :request do
       get finance_households_path
 
       expect(response).to have_http_status(:ok)
-      expect(response.body).to include("Famille Chevêche")
-      expect(response.body).to include("Habitant")
+      expect_inertia.to render_component("finance/households/index")
+      expect(inertia.props[:households].first).to include("name" => "Famille Chevêche", "kind" => "Habitant", "adults" => 1, "children" => 1)
     end
   end
 
@@ -67,28 +67,27 @@ RSpec.describe "Finances > Ménages", type: :request do
         post finance_households_path, params: { household: { name: "", kind: "resident" } }
       }.not_to change(Household, :count)
 
-      expect(response).to have_http_status(:unprocessable_entity)
+      expect(response).to redirect_to(new_finance_household_path)
     end
 
-    # Le builder rangeait l'erreur au MÊME endroit que le texte d'aide, et
-    # l'aide gagnait : un champ avec `hint:` — c'est le cas du nom du ménage —
-    # ne montrait jamais pourquoi il était refusé, et l'utilisatrice revenait
-    # sur le formulaire sans la moindre explication.
-    it "dit POURQUOI il refuse, sous le champ et en tête de formulaire" do
+    it "dit POURQUOI il refuse, sous le champ fautif" do
       post finance_households_path, params: { household: { name: "", kind: "resident" } }
+      follow_redirect!
 
-      expect(response.body).to include("n'a pas pu être enregistré")
-      expect(response.body).to include("hint-error")
-      expect(response.body).to include("Nom du ménage doit être rempli(e)")
+      expect(inertia.props[:errors].to_h.symbolize_keys).to eq(name: "doit être rempli(e)")
     end
 
-    # `join` sans séparateur collait les classes : un champ en erreur recevait
-    # `rounded-mdborder-red-300`, donc ni coins arrondis ni liseré rouge.
-    it "marque visuellement le champ fautif" do
-      post finance_households_path, params: { household: { name: "", kind: "resident" } }
+    # Il peut y avoir cinq personnes : l'erreur dit laquelle.
+    it "nomme la personne dont la ligne est refusée" do
+      expect {
+        post finance_households_path, params: {
+          household: { name: "Famille Hulotte", kind: "resident",
+                       household_members_attributes: { "0" => { name: "Ada", kind: "adult", started_on: "" } } }
+        }
+      }.not_to change(Household, :count)
+      follow_redirect!
 
-      expect(response.body).to include("border-red-300")
-      expect(response.body).not_to include("rounded-mdborder")
+      expect(inertia.props[:errors].to_h.symbolize_keys[:members]).to start_with("Ada : ")
     end
 
     # Le formulaire ne rendait que trois lignes vides : un ménage de cinq
@@ -130,30 +129,18 @@ RSpec.describe "Finances > Ménages", type: :request do
   end
 
   describe "formulaire" do
-    it "rend le gabarit de ligne et le bouton d'ajout" do
-      get new_finance_household_path
-
-      expect(response.body).to include('data-controller="nested-form"')
-      expect(response.body).to include("Ajouter une personne")
-      expect(response.body).to include("household_members_attributes][NEW_RECORD]")
-    end
-
-    it "ne rend qu'une seule ligne vierge au départ" do
-      get new_finance_household_path
-
-      rows = response.body.scan(/household\[household_members_attributes\]\[\d+\]\[name\]/)
-      expect(rows.size).to eq(1)
-    end
-
-    # `started_on` est obligatoire : un gabarit qui la laisse vide fait échouer
-    # tout le formulaire dès qu'on ajoute quelqu'un sans y penser.
-    it "préremplit la date de présence dans le gabarit, comme dans la ligne rendue" do
+    # La ligne vierge et sa date de présence sont posées par React
+    # (`HouseholdForm.test.tsx`).
+    it "donne les personnes déjà enregistrées et la date du jour" do
       household = Household.create!(name: "Famille Chevêche", kind: "resident", moved_in_on: Date.new(2023, 4, 1))
+      household.household_members.create!(name: "Ada", kind: "adult", started_on: Date.new(2023, 4, 1))
 
       get edit_finance_household_path(household)
 
-      template = response.body[/<template.*?<\/template>/m]
-      expect(template).to include('value="2023-04-01"')
+      expect_inertia.to render_component("finance/households/edit")
+      expect(inertia.props[:household]).to include("name" => "Famille Chevêche", "movedInOn" => "2023-04-01")
+      expect(inertia.props[:household]["members"].first).to include("name" => "Ada", "startedOn" => "2023-04-01", "endedOn" => "")
+      expect(inertia.props[:today]).to eq(Date.current.iso8601)
     end
   end
 

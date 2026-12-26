@@ -1,52 +1,44 @@
 module Finance
   # CRUD minimal des ménages (issue #155). Les membres se saisissent en même
   # temps que le ménage : c'est leur période de présence qui fera foi quand on
-  # recalculera « 10 €/adulte » pour un mois passé.
-  class HouseholdsController < Finance::BaseController
+  # recalculera « 10 €/adulte » pour un mois passé. Écrans React ; les données
+  # viennent de `Households::PageProps`.
+  class HouseholdsController < ::InertiaController
+    include AccountsReactScreen
+
     before_action :get_household, only: [:show, :edit, :update, :destroy]
 
-    breadcrumb "Ménages", :finance_households_path, match: :exact
-
     def index
-      @households = Household.ordered.includes(:household_members)
+      render inertia: page_props.index(Household.ordered.includes(:household_members))
     end
 
     def show
-      breadcrumb @household.name, finance_household_path(@household), match: :exact
-
-      @members = @household.household_members.ordered
-      @accounts = MemberAccountDecorator.decorate_collection(@household.member_accounts.ordered)
+      render inertia: page_props.show(@household)
     end
 
     def new
-      @household = Household.new(kind: "resident", moved_in_on: Date.current)
-      blank_members(@household)
+      render inertia: page_props.form(Household.new(kind: "resident", moved_in_on: Date.current))
     end
 
     def create
-      @household = Household.new(household_params)
+      household = Household.new(household_params)
 
-      if @household.save
-        redirect_to finance_household_path(@household),
-                    notice: "Le ménage « #{@household.name} » a été créé."
+      if household.save
+        redirect_to finance_household_path(household), notice: "Le ménage « #{household.name} » a été créé."
       else
-        flash.now[:alert] = @household.errors.full_messages.to_sentence
-        blank_members(@household)
-        render :new, status: :unprocessable_entity
+        redirect_to new_finance_household_path, inertia: { errors: household_errors(household) }
       end
     end
 
     def edit
-      blank_members(@household)
+      render inertia: page_props.form(@household)
     end
 
     def update
       if @household.update(household_params)
         redirect_to finance_household_path(@household), notice: "Le ménage a été mis à jour."
       else
-        flash.now[:alert] = @household.errors.full_messages.to_sentence
-        blank_members(@household)
-        render :edit, status: :unprocessable_entity
+        redirect_to edit_finance_household_path(@household), inertia: { errors: household_errors(@household) }
       end
     end
 
@@ -62,17 +54,19 @@ module Finance
 
     private
 
+    def page_props = Households::PageProps.new(view: helpers)
+
     def get_household
       @household = Household.find(params[:id])
     end
 
-    # UNE ligne vierge pour démarrer ; les suivantes s'ajoutent au clic, sans
-    # limite (contrôleur Stimulus `nested_form`). Avant, trois lignes fixes
-    # plafonnaient la saisie à trois personnes par passage — or il y a des
-    # ménages de cinq. Les lignes laissées vides restent ignorées (`reject_if`
-    # sur le nom).
-    def blank_members(household)
-      household.household_members.build(kind: "adult", started_on: household.moved_in_on || Date.current)
+    # Une erreur d'une personne se dit avec son nom : il peut y en avoir cinq.
+    def household_errors(household)
+      errors = form_errors(household).reject { |key, _| key.to_s.start_with?("household_members") }
+      members = household.household_members.reject { |member| member.errors.empty? }
+      return errors if members.empty?
+
+      errors.merge(members: members.map { |member| "#{member.name} : #{member.errors.full_messages.to_sentence}" }.join(" · "))
     end
 
     def household_params
@@ -81,7 +75,5 @@ module Finance
         household_members_attributes: [:id, :name, :kind, :human_id, :born_on, :started_on, :ended_on, :_destroy]
       )
     end
-
-    def finance_secondary = "households"
   end
 end

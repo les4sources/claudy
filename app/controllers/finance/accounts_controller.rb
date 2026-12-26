@@ -1,73 +1,40 @@
 module Finance
-  # Liste des comptes courants et grand livre d'un compte (issue #155).
-  class AccountsController < Finance::BaseController
+  # Comptes courants — ménages, personnes et entités (issue #155). Écrans React ;
+  # les données viennent de `MemberAccounts::PageProps`.
+  class AccountsController < ::InertiaController
+    include AccountsReactScreen
+
+    before_action :get_account, only: [:show, :edit, :update, :destroy, :poste, :mois, :retrospective]
+
     FILTERS = %w[active inactive all].freeze
 
-    before_action :get_account, only: [:show, :retrospective, :poste, :mois, :edit, :update, :destroy]
-
-    breadcrumb "Comptes", :finance_accounts_path, match: :exact
-
     def index
-      @filter = FILTERS.include?(params[:filter]) ? params[:filter] : "active"
-      @accounts = MemberAccountDecorator.decorate_collection(
-        MemberAccounts::Summary.new(filtered_scope).accounts
-      )
+      filter = params[:filter].presence_in(FILTERS) || "active"
+      render inertia: page_props.index(MemberAccounts::Summary.new(filtered_scope(filter)).accounts, filter: filter)
     end
 
     def show
-      breadcrumb @account.name, finance_account_path(@account), match: :exact
-
-      @outstanding = MemberAccounts::Outstanding.new(@account)
-      # La frise de l'année (Michael, 2026-12-06) lit le MÊME lettrage que le
-      # bloc « À régler » : on lui passe le calcul plutôt que de le refaire.
-      @frise = MemberAccounts::YearStrip.new(@account, annee: params[:annee], outstanding: @outstanding)
-      # Le grand livre est REPLIÉ par mois et par canal : cinq cents lignes de
-      # bar déroulées une par une ne se lisent pas.
-      # `account_settlement` préchargé : la table affiche la communication de
-      # chaque virement, et sans ça c'est une requête par ligne de règlement.
-      @groupes = MemberAccounts::GroupedLedger.new(
-        @account.account_entries.recent_first.includes(:account_settlement)
-      ).groupes
-      @entry = @account.account_entries.new(entry_date: Date.current)
-      @account = MemberAccountDecorator.new(@account)
+      render_account
     end
 
-    # Le détail d'un poste encore dû (Michael, 2026-09-20). « Bar 273,09 € »
-    # répond à « combien », pas à « quoi » — et c'est « quoi » qu'on vient
-    # vérifier quand un montant surprend. Le calcul est le MÊME service que
-    # celui du bloc « À régler » : deux chemins de calcul finiraient par
-    # afficher deux vérités.
+    # Le détail d'un poste encore dû et celui d'une case de la frise : la même
+    # page, sa fenêtre ouverte. Chacun a son adresse, qui se partage et se
+    # recharge.
     def poste
-      @poste = MemberAccounts::Outstanding.new(@account).poste(params[:flow])
+      poste = outstanding.poste(params[:flow])
+      return redirect_to finance_account_path(@account), alert: "Ce poste n'a plus rien à régler." if poste.nil?
 
-      return redirect_to finance_account_path(@account), alert: "Ce poste n'a plus rien à régler." if @poste.nil?
-
-      @account = MemberAccountDecorator.new(@account)
-      # Le layout `modal`, pas celui de l'application : ce dernier porte déjà un
-      # `turbo_frame_tag "modal"` vide, et Turbo retient le PREMIER cadre du même
-      # identifiant qu'il trouve dans la réponse — la fenêtre restait blanche.
-      # Il se pose ICI et pas en `layout ... only:` : une condition non remplie
-      # laisse Rails SANS layout du tout au lieu de retomber sur celui du parent,
-      # et toutes les autres actions du contrôleur perdaient leur navigation.
-      # Hors requête de cadre, ce layout rend une page autonome — l'URL d'un
-      # poste reste partageable.
-      render layout: "modal"
+      render_account(detail: page_props.poste(poste))
     end
 
-    # Le détail d'une case de la frise : ce qu'un poste a facturé un mois donné,
-    # ligne par ligne, et ce qu'il en reste après lettrage. Même layout que
-    # `poste`, pour la même raison.
     def mois
-      debut = Date.strptime(params[:mois].to_s, "%Y-%m")
+      month = Date.strptime(params[:mois].to_s, "%Y-%m")
       flow = params[:flow].to_s
-      frise = MemberAccounts::YearStrip.new(@account, annee: debut.year)
-      @case = frise.case_de(flow, debut) if MemberAccounts::Outstanding::POSTES.include?(flow)
+      strip = year_strip(month.year)
+      kase = strip.case_de(flow, month) if MemberAccounts::Outstanding::POSTES.include?(flow)
+      return redirect_to finance_account_path(@account), alert: "Rien n'a été facturé sur ce poste ce mois-là." unless kase&.detail?
 
-      return redirect_to finance_account_path(@account), alert: "Rien n'a été facturé sur ce poste ce mois-là." unless @case&.detail?
-
-      @lignes = frise.lignes_du_mois(flow, debut)
-      @account = MemberAccountDecorator.new(@account)
-      render layout: "modal"
+      render_account(strip: strip, detail: page_props.month(kase, strip.lignes_du_mois(flow, month)))
     rescue Date::Error
       redirect_to finance_account_path(@account), alert: "Mois inconnu."
     end
@@ -76,37 +43,33 @@ module Finance
     # le plus. `periode` vient de l'URL et se valide dans le service — une URL
     # bricolée retombe sur la fenêtre glissante, elle ne rend pas une 500.
     def retrospective
-      breadcrumb @account.name, finance_account_path(@account), match: :exact
-      breadcrumb "Lecture du compte", retrospective_finance_account_path(@account), match: :exact
-
-      @retrospective = MemberAccounts::Retrospective.new(@account, periode: params[:periode])
+      reading = MemberAccounts::Retrospective.new(@account, periode: params[:periode])
+      render inertia: MemberAccounts::ReadingProps.new(view: helpers, account: @account, reading: reading).to_props
     end
 
     def new
-      @account = MemberAccount.new(kind: "household", active: true)
+      render inertia: page_props.form(MemberAccount.new(kind: "household", active: true))
     end
 
     def create
-      @account = MemberAccount.new(account_params)
+      account = MemberAccount.new(account_params)
 
-      if @account.save
-        redirect_to finance_account_path(@account),
-                    notice: "Le compte « #{@account.name} » a été créé (#{@account.code})."
+      if account.save
+        redirect_to finance_account_path(account), notice: "Le compte « #{account.name} » a été créé (#{account.code})."
       else
-        flash.now[:alert] = @account.errors.full_messages.to_sentence
-        render :new, status: :unprocessable_entity
+        redirect_to new_finance_account_path, inertia: { errors: form_errors(account) }
       end
     end
 
     def edit
+      render inertia: page_props.form(@account)
     end
 
     def update
       if @account.update(account_params)
         redirect_to finance_account_path(@account), notice: "Le compte a été mis à jour."
       else
-        flash.now[:alert] = @account.errors.full_messages.to_sentence
-        render :edit, status: :unprocessable_entity
+        redirect_to edit_finance_account_path(@account), inertia: { errors: form_errors(@account) }
       end
     end
 
@@ -117,12 +80,21 @@ module Finance
 
     private
 
+    def render_account(strip: year_strip(params[:annee]), detail: nil)
+      render inertia: "finance/accounts/show",
+             props: page_props.show(@account, outstanding: outstanding, strip: strip).merge(detail: detail)
+    end
+
+    def page_props = @page_props ||= MemberAccounts::PageProps.new(view: helpers)
+    def outstanding = @outstanding ||= MemberAccounts::Outstanding.new(@account)
+    def year_strip(year) = MemberAccounts::YearStrip.new(@account, annee: year, outstanding: outstanding)
+
     def get_account
       @account = MemberAccount.find(params[:id])
     end
 
-    def filtered_scope
-      case @filter
+    def filtered_scope(filter)
+      case filter
       when "inactive" then MemberAccount.inactives.ordered
       when "all"      then MemberAccount.ordered
       else                 MemberAccount.actives.ordered
