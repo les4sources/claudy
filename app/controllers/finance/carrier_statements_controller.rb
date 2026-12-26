@@ -4,29 +4,25 @@ module Finance
   # Deux gestes, et l'ordre compte : GÉNÉRER produit un brouillon qu'on relit,
   # ÉMETTRE en fait un document — figé, comptabilisé, envoyé. Le second est
   # irréversible, d'où le premier. Même forme que les relevés de reversement.
-  class CarrierStatementsController < Finance::AccountingBaseController
-    before_action :get_statement, only: %i[show issue pay repost reopen destroy]
+  #
+  # Écrans React : `Bookkeeping::CarrierStatementProps`.
+  class CarrierStatementsController < ::InertiaController
+    include AccountingReactScreen
 
-    breadcrumb "Porteurs", :finance_carrier_statements_path, match: :exact
+    before_action :get_statement, only: %i[show issue pay repost reopen destroy]
 
     # Par porteur : ce qui a été tenu et pas encore relevé, et ses relevés.
     def index
-      @rows = carriers.map do |human|
-        selection = CarrierStatements::Selection.new(human: human)
-        { human: human, pending: selection.bookings, pending_cents: selection.total_fee_cents,
+      rows = carriers.map do |human|
+        { human: human, selection: CarrierStatements::Selection.new(human: human),
           statements: CarrierStatement.where(human: human).recent_first.to_a }
       end
-      @rows.reject! { |row| row[:pending].empty? && row[:statements].empty? }
-      @default_from, @default_to = CarrierStatements::Generate.default_period
+      rows.reject! { |row| row[:selection].bookings.empty? && row[:statements].empty? }
+      render inertia: props.index(rows, period: CarrierStatements::Generate.default_period).merge(guide: guide_props)
     end
 
     def show
-      @human = @statement.human
-      @lines = @statement.carrier_statement_lines.chronological.includes(experience_booking: :experience_availability)
-      @payments = @statement.cash_allocations.includes(:cash_entry).order(:id)
-      @candidate_entries = candidate_entries if @statement.issued? && @statement.remaining_cents.positive?
-      @repost = CarrierStatements::Repost.new(statement: @statement)
-      @reopen = CarrierStatements::Reopen.new(statement: @statement) if @statement.issued?
+      render inertia: props.sheet(@statement, candidates: candidate_entries).merge(guide: guide_props)
     end
 
     # Solder le relevé par une ligne bancaire sortante déjà passée (epic #244,
@@ -43,7 +39,7 @@ module Finance
       ).run!
 
       redirect_to finance_carrier_statement_path(@statement),
-                  notice: "Ligne du #{l(entry.entry_date, format: :short)} rapprochée de ce relevé."
+                  notice: "Ligne du #{long_date(entry.entry_date)} rapprochée de ce relevé."
     rescue ActiveRecord::RecordNotFound
       redirect_to finance_carrier_statement_path(@statement), alert: "Choisis la ligne bancaire qui paie ce relevé."
     rescue Finance::RecordCarrierStatementPayment::NotPayable,
@@ -138,6 +134,8 @@ module Finance
 
     private
 
+    def props = Bookkeeping::CarrierStatementProps.new(view: helpers)
+
     def get_statement
       @statement = CarrierStatement.find(params[:id])
     end
@@ -146,6 +144,8 @@ module Finance
     # porteur qui facture peut être payé avant que le relevé n'existe. La liste
     # est cherchable (nom, communication), d'où une borne large.
     def candidate_entries
+      return [] unless @statement.issued? && @statement.remaining_cents.positive?
+
       CashEntry.outgoing.pending.where(entry_date: @statement.period_from..)
                .includes(:cash_account).ordered.limit(500)
     end

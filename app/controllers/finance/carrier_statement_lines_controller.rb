@@ -2,7 +2,9 @@ module Finance
   # Les lignes d'un relevé de porteur en BROUILLON (Michael, 2026-11-12) :
   # corriger une rémunération, ou retirer une prestation. Un relevé émis se
   # rouvre d'abord (`CarrierStatementsController#reopen`).
-  class CarrierStatementLinesController < Finance::AccountingBaseController
+  class CarrierStatementLinesController < ::InertiaController
+    include AccountingReactScreen
+
     before_action :get_line
 
     # Le montant se corrige sur la réservation, qui reste la source : la ligne

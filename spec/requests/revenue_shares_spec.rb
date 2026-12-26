@@ -28,7 +28,9 @@ RSpec.describe "Comptabilité > Partages de revenus", type: :request do
       get finance_revenue_share_agreements_path
 
       expect(response).to have_http_status(:ok)
-      expect(response.body).to include("Famille Dubois", "Tiny house", "50 %", "Trimestrielle")
+      expect_inertia.to render_component("finance/revenue_share_agreements/index")
+      expect(inertia.props[:agreements].sole)
+        .to include("beneficiary" => "Famille Dubois", "lodging" => "Tiny house", "sharePercent" => 50, "period" => "Trimestrielle")
       expect(response.body).to include("subnav-accounting")
     end
 
@@ -38,12 +40,12 @@ RSpec.describe "Comptabilité > Partages de revenus", type: :request do
       get finance_revenue_share_agreements_path
 
       expect(response.body).not_to include("BE68539007547034")
-      expect(response.body).to include("7034")
+      expect(inertia.props[:agreements].sole["iban"]).to include("7034")
     end
 
     it "le dit quand aucun accord n'existe" do
       get finance_revenue_share_agreements_path
-      expect(response.body).to include("Aucun accord de partage")
+      expect(inertia.props[:agreements]).to eq([])
     end
   end
 
@@ -58,8 +60,33 @@ RSpec.describe "Comptabilité > Partages de revenus", type: :request do
     it "refuse un IBAN invalide et réaffiche le formulaire" do
       post finance_revenue_share_agreements_path, params: base_params(beneficiary_iban: "NIMPORTEQUOI")
 
-      expect(response).to have_http_status(:unprocessable_entity)
+      follow_redirect!
+      expect_inertia.to render_component("finance/revenue_share_agreements/new")
+      expect(inertia.props[:errors]).to include("beneficiaryIban")
       expect(RevenueShareAgreement.count).to eq(0)
+    end
+  end
+
+  describe "la fiche et la modification d'un accord" do
+    let(:accord) { build_agreement(lodging) }
+
+    it "propose la prochaine période close" do
+      get finance_revenue_share_agreement_path(accord)
+
+      expect_inertia.to render_component("finance/revenue_share_agreements/show")
+      expect(inertia.props[:nextPeriod]).to include("label", "from")
+    end
+
+    it "corrige un accord, ou rend l'erreur sur son champ" do
+      get edit_finance_revenue_share_agreement_path(accord)
+      expect(inertia.props[:agreement]).to include("beneficiaryName" => accord.beneficiary_name, "sharePercent" => "50")
+
+      patch finance_revenue_share_agreement_path(accord), params: base_params(share_percent: 40)
+      expect(accord.reload.share_percent).to eq(40)
+
+      patch finance_revenue_share_agreement_path(accord), params: base_params(beneficiary_name: "")
+      follow_redirect!
+      expect(inertia.props[:errors]).to include("beneficiaryName")
     end
   end
 
@@ -90,7 +117,9 @@ RSpec.describe "Comptabilité > Partages de revenus", type: :request do
       expect(statement.share_cents).to eq(15_000)
 
       get finance_revenue_share_statement_path(statement)
-      expect(response.body).to include("Écartées, et pourquoi", "annulée")
+      expect_inertia.to render_component("finance/revenue_share_statements/show")
+      expect(inertia.props[:excluded].sole).to include("reason" => "annulée", "cents" => 20_000)
+      expect(inertia.props[:lines].sole).to include("cents" => 30_000, "adjustment" => false)
     end
 
     it "refuse une seconde génération sur la même période" do
@@ -132,6 +161,10 @@ RSpec.describe "Comptabilité > Partages de revenus", type: :request do
     it "émet, puis laisse constater le paiement" do
       post issue_finance_revenue_share_statement_path(statement)
       expect(statement.reload.status).to eq("issued")
+
+      get finance_revenue_share_statement_path(statement)
+      expect(inertia.props[:statement]).to include("stage" => "issued", "shareCents" => 25_000)
+      expect(inertia.props[:excluded]).to eq([])
 
       patch mark_paid_finance_revenue_share_statement_path(statement), params: { paid_on: "2026-04-15" }
       expect(statement.reload.status).to eq("paid")

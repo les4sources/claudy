@@ -95,13 +95,11 @@ RSpec.describe "Carnets de l'épicerie — banque (epic #359, phase 4)", type: :
 
       get finance_consignment_report_path(report)
 
-      section = html.css("section").find { |s| s.text.include?("Déclaré face à la banque") }
-      expect(section).to be_present
-      rows = section.css("dl > div").to_h { |row| [row.at_css("dt").text.squish, row.at_css("dd").text.squish] }
-      expect(rows).to include("Déclaré" => "34 €", "Reçu en banque" => "18 €",
-                              "Espèces déclarées" => "9 €", "Écart" => "7 €")
-      expect(section.text).to include("ARTISANAT EMILIE")
-      expect(section.text).not_to include("CLIENT ANONYME")
+      bank = inertia.props[:bank]
+      expect(bank).to include("declaredCents" => 3_400, "receivedCents" => 1_800, "cashCents" => 900, "gapCents" => 700)
+      communications = bank["transfers"].pluck("communication").join
+      expect(communications).to include("ARTISANAT EMILIE")
+      expect(communications).not_to include("CLIENT ANONYME")
     end
   end
 

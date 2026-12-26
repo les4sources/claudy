@@ -181,3 +181,16 @@ p.ui-bk-gestures { margin: 12px 0 0; }
 .ui-bk-attach > .ui-bk-entry-m { align-self: center; }
 .ui-bk-attach > .ui-money-v { align-self: center; }
 .ui-bk-attach > .ui-field { flex: 0 1 220px; }
+
+/* Corriger un montant dans sa ligne. */
+.ui-bk-fee { display: inline-flex; align-items: flex-start; gap: 8px; text-align: left; }
+.ui-bk-fee > .ui-field { width: 120px; }
+
+/* Corriger les ventes déclarées par un artisan. */
+.ui-bk-sold { display: grid; grid-template-columns: minmax(0, 1fr) 90px 130px auto; gap: 12px; align-items: end; }
+.ui-bk-sold .ui-checkbox { min-height: 44px; }
+
+@media (max-width: 767px) {
+  .ui-bk-sold { grid-template-columns: 90px minmax(0, 1fr) auto; }
+  .ui-bk-sold > :first-child { grid-column: 1 / -1; }
+}

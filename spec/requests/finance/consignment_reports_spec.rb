@@ -27,15 +27,12 @@ RSpec.describe "Comptabilité > Dépôt-vente", type: :request do
       get finance_consignment_reports_path(month: "2026-08")
 
       expect(response).to have_http_status(:ok)
-      expect(response.body).to include("Eline", "Bruno")
-      expect(response.body).to include("Déclaré", "Demandé")
+      expect_inertia.to render_component("finance/consignment_reports/index")
+      expect(inertia.props[:reports].to_h { |report| [report["consignor"], report["status"]["label"]] })
+        .to eq("Eline" => "Déclaré", "Bruno" => "Demandé")
       expect(response.body).to include("subnav-accounting")
-      # Le rappel de la commande doit rester lisible : Slim avale un `APPLY=1`
-      # collé derrière une classe, il le prend pour un attribut.
-      expect(response.body).to include("APPLY=1")
       # 19,50 € vendus, 3,90 € de commission, 15,60 € pour l'artisan.
-      expect(response.body).to include("19,50")
-      expect(response.body).to include("15,60")
+      expect(inertia.props[:totals]).to eq("declared" => 1, "grossCents" => 1_950, "commissionCents" => 390, "netCents" => 1_560)
     end
 
     # Sans ça, l'écran dirait « tout le monde a déclaré » alors que le rake n'a
@@ -43,8 +40,7 @@ RSpec.describe "Comptabilité > Dépôt-vente", type: :request do
     it "signale les artisans sans relevé pour le mois" do
       get finance_consignment_reports_path(month: "2026-08")
 
-      expect(response.body).to include("artisan(s) sans relevé")
-      expect(response.body).to include("Eline")
+      expect(inertia.props[:missing]).to contain_exactly("Eline", "Bruno")
     end
 
     it "ne signale pas un artisan dont le contrat ne court pas ce mois-là" do
@@ -52,15 +48,14 @@ RSpec.describe "Comptabilité > Dépôt-vente", type: :request do
 
       get finance_consignment_reports_path(month: "2026-08")
 
-      expect(response.body).to include("Bruno")
-      expect(response.body).not_to match(/sans relevé.*\n.*Eline/)
+      expect(inertia.props[:missing]).to eq(["Bruno"])
     end
 
     it "retombe sur le mois courant quand la date est illisible" do
       get finance_consignment_reports_path(month: "n'importe quoi")
 
       expect(response).to have_http_status(:ok)
-      expect(response.body).to include(I18n.l(Date.current.beginning_of_month, format: "%B %Y"))
+      expect(inertia.props[:month]["label"]).to eq(I18n.l(Date.current.beginning_of_month, format: "%B %Y"))
     end
   end
 

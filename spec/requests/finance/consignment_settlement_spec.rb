@@ -43,8 +43,10 @@ RSpec.describe "Dépôt-vente — vérification et règlement (epic #248, phase 
       get finance_consignment_report_path(report)
 
       expect(response).to have_http_status(:ok)
-      expect(response.body).to include("Bougie")
-      expect(response.body).to include("Vérifier ce relevé")
+      expect_inertia.to render_component("finance/consignment_reports/show")
+      expect(inertia.props[:lines].pluck("label")).to include("Bougie")
+      expect(inertia.props[:report]).to include("editable" => true, "netCents" => 5_120)
+      expect(inertia.props[:step]).to eq("kind" => "verify")
       # 4 × 12 € + 2 × 8 € = 64 €, commission 20 % = 12,80 €, net 51,20 €
       expect(report.displayed_gross_cents).to eq(6_400)
       expect(report.displayed_net_cents).to eq(5_120)
@@ -149,7 +151,7 @@ RSpec.describe "Dépôt-vente — vérification et règlement (epic #248, phase 
       eline.update!(settlement_mode: "volunteering")
 
       get finance_consignment_report_path(report)
-      expect(response.body).to include("Repasser l&#39;écriture", "619105")
+      expect(inertia.props[:step]).to include("kind" => "repost", "code" => "619105")
 
       post repost_finance_consignment_report_path(report)
       expect(response).to redirect_to(finance_consignment_report_path(report))
@@ -158,7 +160,7 @@ RSpec.describe "Dépôt-vente — vérification et règlement (epic #248, phase 
       expect(debit.general_account).to eq(volontariat)
 
       get finance_consignment_report_path(report)
-      expect(response.body).not_to include("Repasser l&#39;écriture")
+      expect(inertia.props[:step]).to eq("kind" => "await_transfer")
     end
 
     it "est idempotent : régler deux fois ne crée qu'une écriture" do
@@ -301,7 +303,7 @@ RSpec.describe "Dépôt-vente — vérification et règlement (epic #248, phase 
 
       get finance_consignment_report_path(report)
 
-      expect(response.body).to include("Écart de")
+      expect(inertia.props[:invoicing]["linked"]).to include("gapCents" => 880, "totalCents" => 6_000)
       expect(report.reload.net_cents).to eq(5_120)
       expect(invoice.reload.total_cents).to eq(6_000)
     end
@@ -324,8 +326,9 @@ RSpec.describe "Dépôt-vente — vérification et règlement (epic #248, phase 
       report_for(eline, month: Date.new(2026, 8, 1), lines: [["Bougie", 1, 1_000]])
 
       get yearly_finance_consignment_reports_path(year: 2026)
-      expect(response).to have_http_status(:ok)
-      expect(response.body).to include("Eline")
+      expect_inertia.to render_component("finance/consignment_reports/yearly")
+      expect(inertia.props[:rows].sole).to include("name" => "Eline", "reports" => 2, "grossCents" => 7_400)
+      expect(inertia.props[:totals]).to include("grossCents" => 7_400)
 
       get yearly_finance_consignment_reports_path(year: 2026, format: :csv)
       expect(response).to have_http_status(:ok)
