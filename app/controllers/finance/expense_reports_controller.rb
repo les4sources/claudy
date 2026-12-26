@@ -13,7 +13,13 @@ module Finance
   # L'action de passage en traitement ne s'appelle pas `process` : c'est déjà le
   # point d'entrée de toute action Rails (`AbstractController#process`), et
   # l'écraser casserait le contrôleur entier.
-  class ExpenseReportsController < Finance::AccountingBaseController
+  #
+  # Écrans React ; la compta lit `Bookkeeping::ExpenseReportProps`, et partage
+  # avec « Mes notes de frais » le formulaire et les lignes.
+  class ExpenseReportsController < ::InertiaController
+    include AccountingReactScreen
+    include ExpenseReportFormScreen
+
     # Rentrer une note est l'affaire de chaque membre (Michael, 2026-11-12) :
     # la Comptabilité est aux Administratifs, mais la saisie reste ouverte à
     # qui écrit dans les Comptes (Sourciers compris). Le traitement, lui, reste
@@ -26,38 +32,30 @@ module Finance
 
     before_action :get_report, only: %i[show edit update destroy start_processing reject pay_in_cash unprocess]
 
-    breadcrumb "Notes de frais", :finance_expense_reports_path, match: :exact
-
     def index
-      @reports = filtered_scope.includes(:human, :legal_entity, :expense_lines).recent_first
-      @totals = totals_for(@reports)
-      @humans = Human.ordered_all
-      @entities = LegalEntity.actives.ordered
+      load_entity_filter
+      reports = filtered_scope.includes(:human, :legal_entity, :expense_lines).recent_first.to_a
+      render inertia: props.index(reports, params).merge(entities: entity_segments, guide: guide_props)
     end
 
     def show
       return redirect_to_member_note unless current_user.can_read?(:accounting)
 
-      breadcrumb @report.reference.presence || "Note ##{@report.id}",
-                 finance_expense_report_path(@report), match: :exact
-      @lines = @report.expense_lines.chronological.includes(:general_account, :team, :purchase_invoice)
-      @entry = @report.journal_entry
-      if @report.recorded?
-        @accounts = ExpenseLine.assignable_accounts
-        @teams = Team.ordered
-      end
+      render inertia: props.sheet(@report).merge(
+        thread: Comments::ThreadProps.new(commentable: @report, current_user: current_user, view: helpers).to_h,
+        guide: guide_props
+      )
     end
 
     def new
-      @report = ExpenseReport.new(
+      report = ExpenseReport.new(
         kind: params[:kind].presence_in(ExpenseReport::KINDS) || "expenses",
         # Venue du tableau de bord d'un membre : le bénéficiaire est déjà connu.
         human: Human.find_by(id: params[:human_id].presence),
         legal_entity: default_entity,
         submitted_on: Date.current
       )
-      @report.expense_lines.build(spent_on: Date.current)
-      load_form_collections
+      render inertia: form_props(report)
     end
 
     def create
@@ -69,26 +67,23 @@ module Finance
         # Sans la Comptabilité, la fiche de la compta est fermée : sa note
         # s'ouvre dans « Mes notes de frais », celle d'un autre ramène au
         # tableau de bord du membre, d'où vient le bouton.
-        target = if current_user.can_read?(:accounting)
-                   finance_expense_report_path(@report)
-                 elsif @report.human_id == current_user.human_id
-                   # Sa propre note : la fiche dit quel numéro écrire sur chaque ticket papier.
-                   my_expense_report_path(@report)
-                 else
-                   dashboard_path(human_id: @report.human_id)
-                 end
-        redirect_to target, notice: notice
+        if current_user.can_read?(:accounting)
+          redirect_to finance_expense_report_path(@report), notice: notice
+        elsif @report.human_id == current_user.human_id
+          # Sa propre note : la fiche dit quel numéro écrire sur chaque ticket papier.
+          redirect_to my_expense_report_path(@report), notice: notice
+        else
+          redirect_out dashboard_path(human_id: @report.human_id), notice: notice
+        end
       else
-        load_form_collections
-        render :new, status: :unprocessable_entity
+        redirect_to new_finance_expense_report_path(kind: @report.kind, human_id: @report.human_id), inertia: report_errors(@report)
       end
     end
 
     def edit
       return refuse_edit unless @report.editable?
 
-      @report.expense_lines.build(spent_on: Date.current) if @report.expense_lines.empty?
-      load_form_collections
+      render inertia: form_props(@report)
     end
 
     def update
@@ -97,8 +92,7 @@ module Finance
       if @report.update(report_params)
         redirect_to finance_expense_report_path(@report), notice: "Note mise à jour."
       else
-        load_form_collections
-        render :edit, status: :unprocessable_entity
+        redirect_to edit_finance_expense_report_path(@report), inertia: report_errors(@report)
       end
     end
 
@@ -201,29 +195,24 @@ module Finance
       scope
     end
 
-    # Les totaux se lisent en une requête sur les lignes plutôt qu'en chargeant
-    # chaque note : une liste filtrée sur un trimestre en compte vite cent.
-    def totals_for(scope)
-      by_report = ExpenseLine.where(expense_report_id: scope.reload.map(&:id))
-                             .group(:expense_report_id).sum(:amount_cents)
-      {
-        count: by_report.size,
-        total_cents: by_report.values.sum,
-        to_pay_cents: scope.select(&:processing?).sum { |r| by_report[r.id].to_i }
-      }
-    end
-
-    # Hors Comptabilité, la saisie s'affiche sans la barre de la Comptabilité.
-    def set_presenters
+    # Hors Comptabilité, la saisie s'affiche dans l'espace du membre.
+    def set_accounting_shell
       return super if current_user.nil? || current_user.can_read?(:accounting)
 
-      @menu_presenter = Components::MenuPresenter.new(active_primary: "dashboard")
+      @projects_view = true
     end
 
-    def load_form_collections
-      @humans = Human.ordered_all
-      @entities = LegalEntity.actives.ordered
-      @teams = Team.ordered
+    def props = Bookkeeping::ExpenseReportProps.new(view: helpers)
+
+    def form_props(report)
+      accountant = current_user.can_read?(:accounting)
+      cancel_url = if report.persisted? then finance_expense_report_path(report)
+                   elsif accountant then finance_expense_reports_path
+                   else dashboard_path
+                   end
+      { report: props.form(report), member_space: !accountant, humans: select_options(Human.ordered_all, label: :name), cancel_url: cancel_url,
+        url: report.persisted? ? finance_expense_report_path(report) : finance_expense_reports_path,
+        guide: (guide_props if accountant), **report_form_choices }
     end
 
     def default_entity
@@ -246,7 +235,5 @@ module Finance
                                      position receipt receipt_on_paper _destroy]
       )
     end
-
-    def accounting_secondary = "expense_reports"
   end
 end

@@ -22,6 +22,16 @@ class InertiaController < BaseController
     end
   end
 
+  # Après un envoi fait depuis React, partir vers un écran encore en Slim : une
+  # redirection simple lui arriverait en HTML dans une fenêtre d'erreur, il faut
+  # un chargement complet.
+  def redirect_out(url, notice: nil)
+    return redirect_to(url, notice: notice) unless request.inertia?
+
+    flash[:notice] = notice
+    inertia_location url
+  end
+
   # Appelé par `BaseController#render` pour la barre de l'ancienne interface ;
   # un écran React vit dans la coquille de la nouvelle, qui n'en a pas besoin.
   def set_presenters; end

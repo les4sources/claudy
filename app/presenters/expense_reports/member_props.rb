@@ -49,6 +49,7 @@ module ExpenseReports
         title: report.title,
         mileage: report.mileage?,
         beneficiary: report.human&.name,
+        human_id: report.human_id.to_s,
         legal_entity_id: report.legal_entity_id.to_s,
         submitted_on: report.submitted_on&.iso8601.to_s,
         notes: report.notes.to_s,

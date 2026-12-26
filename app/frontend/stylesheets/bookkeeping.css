@@ -153,3 +153,7 @@ p.ui-bk-gestures { margin: 12px 0 0; }
 @media (max-width: 1000px) {
   .ui-bk-mail { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* Traiter une note de frais : la date et les gestes sous ses lignes. */
+.ui-bk-process { margin: 18px 0 12px; }
+.ui-bk-process > .ui-field { flex: 0 1 200px; min-width: 0; }

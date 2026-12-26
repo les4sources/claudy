@@ -35,7 +35,12 @@ module ExpenseReports
 
     def report_errors
       @report.errors.reject { |error| error.attribute.to_s.start_with?("expense_lines") }.to_h do |error|
-        [error.attribute == :legal_entity ? "legal_entity_id" : error.attribute.to_s, error.full_message]
+        # Une association manquante se dit sous sa liste.
+        case error.attribute
+        when :human then ["human_id", "Choisis à qui on doit cet argent."]
+        when :legal_entity then ["legal_entity_id", "Choisis la structure qui le doit."]
+        else [error.attribute.to_s, error.full_message]
+        end
       end
     end
 

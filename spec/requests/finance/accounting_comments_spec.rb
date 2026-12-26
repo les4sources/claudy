@@ -44,7 +44,7 @@ RSpec.describe "Comptabilité — commentaires et notifications", type: :request
       get finance_expense_report_path(report)
 
       expect(response).to have_http_status(:ok)
-      expect(response.body).to include(Comment.thread_dom_id(report))
+      expect(inertia.props[:thread]["domId"]).to eq(Comment.thread_dom_id(report))
     end
 
     it "accepte un commentaire sur une note" do
@@ -93,9 +93,7 @@ RSpec.describe "Comptabilité — commentaires et notifications", type: :request
 
       get finance_expense_report_path(report)
 
-      body = CGI.unescapeHTML(response.body)
-      expect(body).to include("Demander une info")
-      expect(body).to include('name="info_request"')
+      expect(inertia.props[:infoRequest]).to eq("Sébastien Test")
     end
 
     it "ne le propose pas quand le bénéficiaire n'a pas de compte" do
@@ -107,7 +105,7 @@ RSpec.describe "Comptabilité — commentaires et notifications", type: :request
 
       get finance_expense_report_path(report.reload)
 
-      expect(CGI.unescapeHTML(response.body)).not_to include("Demander une info")
+      expect(inertia.props[:infoRequest]).to be_nil
     end
 
     it "pose un commentaire ET interpelle nommément le bénéficiaire" do
