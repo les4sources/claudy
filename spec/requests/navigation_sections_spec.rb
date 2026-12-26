@@ -101,7 +101,7 @@ RSpec.describe "Appartenance des contrôleurs Finance::", type: :model do
 
   # Les écrans React des Comptes des habitants (2026-12-26) : même accès que le
   # socle Finances, sur `InertiaController`.
-  COMPTES_REACT = %w[accounts batch_cooking_sessions catalog households recurring_charges].freeze
+  COMPTES_REACT = %w[accounts batch_cooking_sessions catalog households paper_sheets recurring_charges statements].freeze
 
   # Troisième camp, et il faut le nommer pour qu'il reste un choix : les canaux
   # à JETON. Ils ne demandent pas de connexion — c'est le lien signé de l'email
@@ -167,8 +167,7 @@ RSpec.describe "Appartenance des contrôleurs Finance::", type: :model do
     autres = controleurs.reject { |k| k < Finance::AccountingBaseController || a_part.include?(k.name) }
 
     expect(autres).to all(be < Finance::BaseController)
-    expect(autres.map(&:name)).to include("Finance::StatementsController",
-                                          "Finance::PaperSheetsController")
+    expect(autres.map(&:name)).to include("Finance::AccountEntriesController", "Finance::SettlementsController")
   end
 
   # `::BaseController` est le socle authentifié dont héritent les DEUX sections.

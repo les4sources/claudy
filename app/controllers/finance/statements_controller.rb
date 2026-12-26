@@ -6,30 +6,26 @@ module Finance
   # posé en file disparaît au redémarrage) et, sur un sujet aussi social qu'une
   # dette entre voisins, un automatisme silencieux serait de toute façon une
   # mauvaise idée.
-  class StatementsController < Finance::BaseController
+  #
+  # Écran React ; les données viennent de `AccountStatements::PageProps`.
+  class StatementsController < ::InertiaController
+    include AccountsReactScreen
+
     before_action :get_statement, only: [:send_email, :remind, :mark_settled, :regenerate, :cancel]
 
-    breadcrumb "Décomptes", :finance_statements_path, match: :exact
-
     def index
-      @month = parsed_month
-      @statements = AccountStatement.for_month(@month).includes(:member_account).to_a
-      issued_ids = @statements.map(&:member_account_id)
+      month = parsed_month
+      month_over = Date.current > month.end_of_month
+      include_zero = params[:include_zero] == "1"
+      statements = AccountStatement.for_month(month).includes(:member_account).to_a
+      candidates = candidates_for(statements, include_zero: include_zero)
 
-      # Sélection par défaut : les comptes au solde NON NUL. Envoyer « tu dois
-      # 0,00 € » à quinze personnes chaque mois est le meilleur moyen de faire
-      # ignorer le décompte de celui qui doit vraiment quelque chose.
-      @candidates = MemberAccount.ordered.where(active: true).reject { |a| issued_ids.include?(a.id) }
-      @include_zero = params[:include_zero] == "1"
-      @candidates = @candidates.reject { |a| a.balance_cents.zero? } unless @include_zero
-      @month_over = Date.current > @month.end_of_month
-      # Utile seulement quand on peut émettre : avant la fin du mois, le bar
-      # manque partout, c'est normal.
-      @bar_missing = if @month_over
-                       @candidates.select { |a| Finance::IssueStatement.bar_missing?(a, @month) }.map(&:id).to_set
-                     else
-                       Set.new
-                     end
+      render inertia: AccountStatements::PageProps.new(view: helpers).index(
+        month: month, statements: statements, candidates: candidates, month_over: month_over, include_zero: include_zero,
+        # Utile seulement quand on peut émettre : avant la fin du mois, le bar
+        # manque partout, c'est normal.
+        bar_missing: month_over ? candidates.select { |a| Finance::IssueStatement.bar_missing?(a, month) }.to_set(&:id) : Set.new
+      )
     end
 
     def issue
@@ -121,6 +117,15 @@ module Finance
 
     private
 
+    # Les comptes actifs sans décompte ce mois-ci, au solde NON NUL sauf demande
+    # explicite. Envoyer « tu dois 0,00 € » à quinze personnes chaque mois est le
+    # meilleur moyen de faire ignorer le décompte de celui qui doit vraiment
+    # quelque chose.
+    def candidates_for(statements, include_zero:)
+      accounts = MemberAccount.ordered.where(active: true).where.not(id: statements.map(&:member_account_id)).to_a
+      include_zero ? accounts : accounts.reject { |account| account.balance_cents.zero? }
+    end
+
     # Le verrou est sur le décompte et le re-test est DANS la transaction : deux
     # clics simultanés sur le même bouton passeraient sinon tous les deux le test
     # de statut et encaisseraient deux fois. Retourne le montant encaissé, 0 s'il
@@ -172,7 +177,5 @@ module Finance
     end
 
     def money(cents) = helpers.number_to_currency(cents / 100.0)
-
-    def finance_secondary = "statements"
   end
 end
