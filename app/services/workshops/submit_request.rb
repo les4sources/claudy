@@ -25,7 +25,8 @@ module Workshops
     def group_note
       selection = @selection
       home = selection.people - selection.sleepers - selection.campers
-      nights = ([("#{selection.sleepers} au gîte"), ("#{selection.campers} sous tente" if selection.campers.positive?),
+      nights = (["#{selection.lodging_guests} au gîte", ("#{selection.tiny_guests} dans la tiny house" if selection.tiny_house),
+                 ("#{selection.campers} sous tente" if selection.campers.positive?),
                  ("#{home} qui ne dorment pas sur place" if home.positive?)] if selection.overnight?)
       ["#{selection.people} #{'personne'.pluralize(selection.people)}",
        ("dont #{selection.leaders} pour l'animation" if selection.leaders.positive?), *nights].compact.join(", ")

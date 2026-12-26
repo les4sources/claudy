@@ -49,6 +49,8 @@ module Workshops
       "La Hulotte"   => { beds: 15, detail: "15 lits · 5 chambres" },
       "Le Grand-Duc" => { beds: MAX_BEDS, detail: "25 lits, mezzanine comprise · 7 chambres" }
     }.freeze
+    # La tiny house, proposée à l'animation : un lit double (Michael, 2026-12-26).
+    TINY_BEDS = 2
     FULL_PACKAGE_LODGING = Pricing::FullPackage::LODGING_NAME
 
     HALLS = {

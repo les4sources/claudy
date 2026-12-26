@@ -1,4 +1,4 @@
-import type { Activity, ActivityKey, BillingFields, Choice, Estimate, Hall as RetreatHall, Lodging } from '../retreats/types'
+import type { Activity, ActivityKey, BillingFields, Choice, Estimate, Hall as RetreatHall, Lodging, Tiny } from '../retreats/types'
 
 // Ce que Rails envoie au formulaire des stages (`Workshops::FormProps`) et ce
 // que la page lui rend (`Workshops::Selection`).
@@ -31,6 +31,8 @@ export type Catalog = {
   firstDay: string
   lastDay: string
   lodgings: Lodging[]
+  // La tiny house, pour l'animation : `beds` personnes dans un lit double.
+  tiny: (Tiny & { beds: number }) | null
   fullPackageLodging: string
   halls: Hall[]
   kitchen: { busy: string[] }
@@ -61,6 +63,7 @@ export type StayChoices = {
   sleepers: number
   campers: number
   lodgingId: number | null
+  tiny: boolean
   linen: boolean
   linenSingle: number
   linenDouble: number

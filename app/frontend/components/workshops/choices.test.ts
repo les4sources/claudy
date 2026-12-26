@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { change, dayState, endsAt, fullPackage, initialChoices, settle } from './choices'
+import { change, dayState, endsAt, fullPackage, initialChoices, lodgingGuests, settle, tinyGuests } from './choices'
 import { buildProgram, stayLine } from './program'
 import { testCatalog } from './test_catalog'
 import type { StayChoices } from './types'
@@ -49,6 +49,24 @@ describe('les choix qui se suivent', () => {
     expect([larger.sleepers, larger.lodgingId, larger.hall]).toEqual([25, 3, 'grande_salle'])
     const back = pick({ people: 12 }, larger)
     expect([back.sleepers, back.lodgingId, back.hall]).toEqual([12, 2, 'petite_salle'])
+  })
+
+  it('loge l’animation dans la tiny house, sans changer de gîte tout seul', () => {
+    const group = pick({ people: 17, leaders: 2 })
+    expect(group.lodgingId).toBe(3)
+    const tiny = pick({ tiny: true }, group)
+    expect([tiny.lodgingId, tinyGuests(catalog, tiny), lodgingGuests(catalog, tiny)]).toEqual([3, 2, 15])
+    expect(pick({ lodgingId: 2 }, tiny).lodgingId).toBe(2)
+    expect(pick({ lodgingId: 2 }, group).lodgingId).toBe(3)
+    expect(pick({ formula: 'jour' }, tiny).tiny).toBe(false)
+  })
+
+  it('décoche la tiny house prise, et reprend un gîte assez grand', () => {
+    const busy = testCatalog()
+    busy.tiny!.busy = ['2027-04-16']
+    const small = pick({ lodgingId: 2 }, pick({ people: 17, leaders: 2, tiny: true }, start, busy), busy)
+    expect(small.lodgingId).toBe(2)
+    expect(pick({ arrival: '2027-04-16' }, small, busy)).toMatchObject({ arrival: '2027-04-16', tiny: false, lodgingId: 3 })
   })
 
   it('garde un choix fait à la main', () => {

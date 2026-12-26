@@ -40,8 +40,6 @@ module Retreats
       }.to_h
     end
 
-    private
-
     def tiny_props
       tiny = Catalog.tiny_house
       tiny && lodging_props(tiny).merge(night_cents: Pricing::Catalog.lodging_from_night_cents(tiny.name))

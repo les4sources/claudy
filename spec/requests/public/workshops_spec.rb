@@ -17,6 +17,7 @@ RSpec.describe "Formulaire public des stages", type: :request do
 
   let!(:hulotte) { lodging("La Hulotte") }
   let!(:grand_duc) { lodging("Le Grand-Duc") }
+  let!(:tiny) { lodging("Tiny house") }
   let!(:petite_salle) { Space.create!(name: "Petite Salle", code: "SAU") }
   let!(:grande_salle) { Space.create!(name: "Grande Salle", code: "TIL") }
   let!(:cuisine) { Space.create!(name: "Cuisine professionnelle", code: "CUI") }
@@ -103,6 +104,32 @@ RSpec.describe "Formulaire public des stages", type: :request do
       expect(amounts["Cuisine professionnelle"]).to be_positive
       expect(quote["totalCents"]).to eq(amounts.values.sum)
       expect(quote["depositCents"]).to eq((quote["totalCents"] - 12_000) / 2)
+    end
+  end
+
+  describe "la tiny house, pour l'animation" do
+    let(:group) { { people: 17, sleepers: 17, tiny: true, lodgingId: hulotte.id } }
+
+    it "s'ajoute au prix, La totale comprise" do
+      nights = Pricing::Catalog.lodging_from_night_cents("Tiny house") * 2
+      expect(price(**group)["totalCents"]).to eq(130_000 + nights)
+      full = { lodgingId: grand_duc.id, hall: "deux_salles" }
+      expect(price(**full, tiny: true)["totalCents"]).to eq(price(**full)["totalCents"] + nights)
+    end
+
+    it "libère deux lits au gîte, et a sa propre réservation" do
+      expect { submit(**group, tiny: false) }.not_to change(Stay, :count)
+      expect { submit(**group) }.to change(Stay, :count).by(1)
+      expect(Stays::LodgingBookings.for(last_stay).extra.lodging).to eq(tiny)
+      expect(last_stay.internal_notes.to_plain_text).to include("17 personnes, dont 2 pour l'animation, 15 au gîte, 2 dans la tiny house")
+      expect(last_stay.total_amount_cents).to eq(price(**group, arrival: "2027-04-23")["totalCents"])
+    end
+
+    it "refuse la tiny house déjà prise" do
+      submit(**group)
+      Booking.update_all(status: "confirmed")
+      submit(tiny: true, lodgingId: grand_duc.id, hall: "grande_salle")
+      expect(errors_after_submit).to include(tiny: "La tiny house n'est plus libre à tes dates.")
     end
   end
 

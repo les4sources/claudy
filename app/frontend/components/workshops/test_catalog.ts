@@ -21,6 +21,7 @@ export function testCatalog(): Catalog {
       { id: 2, name: 'La Hulotte', beds: 15, detail: '', busy: [], closed: [] },
       { id: 3, name: 'Le Grand-Duc', beds: 25, detail: '', busy: [], closed: [] },
     ],
+    tiny: { id: 4, name: 'Tiny house', busy: [], closed: [], nightCents: 9500, beds: 2 },
     fullPackageLodging: 'Le Grand-Duc',
     halls: halls.map((hall) => ({ ...hall, max: hall.id === 'petite_salle' ? 20 : 80 })),
     kitchen: { busy: [] },

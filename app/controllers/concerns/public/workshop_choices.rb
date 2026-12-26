@@ -4,7 +4,7 @@ module Public
   module WorkshopChoices
     CHOICES = [
       :type, :name, :formula, :nights, :mode, :arrival, :margin, :moment, :people, :leaders, :children, :children_ages,
-      :sleepers, :campers, :lodging_id, :linen, :linen_single, :linen_double, :hall, :evenings, :kitchen, :catering,
+      :sleepers, :campers, :lodging_id, :tiny, :linen, :linen_single, :linen_double, :hall, :evenings, :kitchen, :catering,
       :donkeys, :donkeys_day, :tour, :disc, :disc_people, :referral, :quote,
       :organization, :organizer_type, :first_name, :last_name, :email, :phone, :project, :recurring, :shuttle,
       :invoice_requested, :billing_name, :billing_vat, :billing_no_vat, :billing_address, :billing_zip,

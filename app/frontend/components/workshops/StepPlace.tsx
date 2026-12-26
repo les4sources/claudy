@@ -8,7 +8,7 @@ import { fits, placeFree } from '../retreats/choices'
 import { addDays, longDay } from '../retreats/dates'
 import { Activity, euros, rate } from '../retreats/StepProgram'
 import { Budget, Counter, Glyph, Pill, SectionTitle, Timeline } from '../retreats/parts'
-import { fridayArrival, fullPackage, hallFits, hallFree, kitchenFree, nightsOf } from './choices'
+import { fridayArrival, fullPackage, hallFits, hallFree, kitchenFree, lodgingGuests, nightsOf, tinyFree } from './choices'
 import { buildProgram, durationText, persons, stayLine } from './program'
 import type { Catalog, StayChoices, WorkshopEstimate } from './types'
 
@@ -89,6 +89,8 @@ function Notes({ children }: { children: ReactNode }) {
 function Sleep({ catalog, choices, update }: Part) {
   const nights = nightsOf(catalog, choices)
   const { arrival } = choices
+  const guests = lodgingGuests(catalog, choices)
+  const tinyOpen = tinyFree(catalog, choices)
   const { linenSingleCents, linenDoubleCents, campingCents } = catalog.prices
 
   return (
@@ -98,7 +100,7 @@ function Sleep({ catalog, choices, update }: Part) {
       <p className="mav-hint is-lead">Nous te proposons le gîte adapté à ton groupe. Tu peux en choisir un autre.</p>
       <div className="mav-three">
         {catalog.lodgings.map((lodging) => {
-          const small = !fits(lodging, choices.sleepers)
+          const small = !fits(lodging, guests)
           const taken = !small && arrival !== null && !placeFree(lodging, arrival, nights)
           const chosen = choices.lodgingId === lodging.id
           return (
@@ -108,13 +110,23 @@ function Sleep({ catalog, choices, update }: Part) {
                 <b>{lodging.name}</b>
               </span>
               <small>{lodging.detail}</small>
-              {small && <small>Trop petit pour {choices.sleepers}</small>}
+              {small && <small>Trop petit pour {guests}</small>}
               {taken && <small>Complet à tes dates</small>}
               {arrival && !small && !taken && (chosen ? <span className="mav-tag">Libre à tes dates</span> : <small>Libre à tes dates</small>)}
             </label>
           )
         })}
       </div>
+      {catalog.tiny && (
+        <label className="mav-opt mav-spaced">
+          <input type="checkbox" checked={choices.tiny} disabled={!tinyOpen} onChange={(event) => update({ tiny: event.target.checked })} />
+          <span className="mav-opt-b">
+            <b>La tiny house, pour l'animation</b>
+            <small>Un lit double, à l'écart du groupe. Facultatif : sans elle, l'animation dort avec le groupe.</small>
+          </span>
+          <b className="mav-price">{tinyOpen ? `${euros(catalog.tiny.nightCents)} / nuit` : 'Indisponible à tes dates'}</b>
+        </label>
+      )}
       <Notes>
         <li><Glyph name="bag" /><span><b>À apporter :</b> {choices.linen ? '' : 'draps de lit, '}essuies de bain et de vaisselle, savon biodégradable</span></li>
         {choices.campers > 0 && (

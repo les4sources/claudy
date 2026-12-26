@@ -43,7 +43,7 @@ export function initialChoices(catalog: Catalog): StayChoices {
     {
       type: '', name: '', formula: 'weekend', nights: 3, mode: 'exact', arrival: null, margin: 0, months: [], moment: 'semaine',
       people: 15, leaders: 1, children: 0, childrenAges: '', sleepers: 15, campers: 0,
-      lodgingId: null, linen: false, linenSingle: 0, linenDouble: 0,
+      lodgingId: null, tiny: false, linen: false, linenSingle: 0, linenDouble: 0,
       hall: catalog.halls[0].id, evenings: false, setups: [], kitchen: false, catering: '',
       donkeys: false, donkeysDay: 1, tour: false, disc: false, discPeople: 15,
     },
@@ -68,9 +68,19 @@ function openHalls(catalog: Catalog, choices: StayChoices, arrival: string | nul
   return catalog.halls.filter((hall) => hallFits(hall, choices.people) && hallFree(catalog, hall, choices, arrival))
 }
 
+// La tiny house accueille l'animation, deux personnes au plus : le gîte n'a plus
+// qu'à loger les autres.
+export const tinyFree = (catalog: Catalog, choices: StayChoices, arrival = choices.arrival): boolean =>
+  catalog.tiny !== null && (!arrival || placeFree(catalog.tiny, arrival, nightsOf(catalog, choices)))
+export function tinyGuests(catalog: Catalog, choices: StayChoices): number {
+  return choices.tiny && catalog.tiny ? Math.min(between(choices.leaders, 1, catalog.tiny.beds), choices.sleepers) : 0
+}
+export const lodgingGuests = (catalog: Catalog, choices: StayChoices): number => choices.sleepers - tinyGuests(catalog, choices)
+
 function openLodgings(catalog: Catalog, choices: StayChoices, arrival: string | null): Lodging[] {
   const nights = nightsOf(catalog, choices)
-  return catalog.lodgings.filter((lodging) => fits(lodging, choices.sleepers) && (!arrival || placeFree(lodging, arrival, nights)))
+  const guests = tinyFree(catalog, choices, arrival) ? lodgingGuests(catalog, choices) : choices.sleepers
+  return catalog.lodgings.filter((lodging) => fits(lodging, guests) && (!arrival || placeFree(lodging, arrival, nights)))
 }
 
 // Les tentes, d'avril à octobre : toutes les nuits du séjour.
@@ -117,6 +127,7 @@ export function settle(choices: StayChoices, catalog: Catalog): StayChoices {
   if (next.mode === 'flexible') next.arrival = null
   if (next.arrival && dayState(catalog, next, next.arrival) !== 'free') next.arrival = null
 
+  if (nights === 0 || !tinyFree(catalog, next)) next.tiny = false
   if (nights > 0) {
     const open = openLodgings(catalog, next, next.arrival)
     if (!open.some((lodging) => lodging.id === next.lodgingId)) next.lodgingId = open[0]?.id ?? null
@@ -139,7 +150,8 @@ export function settle(choices: StayChoices, catalog: Catalog): StayChoices {
 // salle proposés suivent aussi, un autre choix est gardé.
 export function change(choices: StayChoices, patch: Partial<StayChoices>, catalog: Catalog): StayChoices {
   const next = { ...choices, ...patch }
-  if (patch.lodgingId === undefined && choices.lodgingId === openLodgings(catalog, choices, choices.arrival)[0]?.id) next.lodgingId = null
+  // Cocher la tiny house ne change pas de gîte tout seul.
+  if (patch.lodgingId === undefined && patch.tiny === undefined && choices.lodgingId === openLodgings(catalog, choices, choices.arrival)[0]?.id) next.lodgingId = null
   if (patch.hall === undefined && choices.hall === openHalls(catalog, choices, choices.arrival)[0]?.id) next.hall = ''
   if (patch.linen && choices.linenSingle + choices.linenDouble === 0) next.linenSingle = choices.sleepers
   // Cuisiner soi-même, c'est louer la cuisine pro ; elle reste décochable.

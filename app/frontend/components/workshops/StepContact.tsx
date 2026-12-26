@@ -19,7 +19,7 @@ type Props = {
 }
 
 // Les refus qui se règlent à une étape précédente.
-const EARLIER: Record<string, Step> = { type: 'dates', dates: 'dates', campers: 'dates', lodgingId: 'lieu', hall: 'lieu', kitchen: 'lieu' }
+const EARLIER: Record<string, Step> = { type: 'dates', dates: 'dates', campers: 'dates', lodgingId: 'lieu', tiny: 'lieu', hall: 'lieu', kitchen: 'lieu' }
 
 export function missingFields(contact: ContactFields): Errors {
   const errors: Errors = {}
@@ -114,7 +114,7 @@ export function StepContact({ catalog, contact, update, errors: refused, estimat
           {pills('recurring', 'Ton stage revient-il chaque année ?', catalog.recurring)}
           <label className="mav-check">
             <input type="checkbox" checked={contact.shuttle} onChange={(event) => set({ shuttle: event.target.checked })} />
-            Une navette depuis la gare d'Yvoir nous aiderait (selon nos disponibilités)
+            Une navette depuis la gare d'Yvoir nous aiderait (selon disponibilités)
           </label>
         </section>
 

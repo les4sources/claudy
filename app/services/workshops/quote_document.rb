@@ -22,7 +22,8 @@ module Workshops
       people = "#{@selection.people} #{'personne'.pluralize(@selection.people)}"
       return people unless @selection.overnight?
 
-      [people, "#{@selection.sleepers} au gîte", ("#{@selection.campers} sous tente" if @selection.campers.positive?)].compact.join(", ")
+      [people, "#{@selection.lodging_guests} au gîte", ("#{@selection.tiny_guests} en tiny house" if @selection.tiny_house),
+       ("#{@selection.campers} sous tente" if @selection.campers.positive?)].compact.join(", ")
     end
 
     def lines
@@ -38,6 +39,7 @@ module Workshops
       when :full_package then [nights, "nuit", "Le Grand-Duc, les 2 salles et la cuisine professionnelle.\n#{included}"]
       when :full_package_discount then [1, "forfait", "Le Grand-Duc, les 2 salles et la cuisine professionnelle ensemble"]
       when :lodging then [nights, "nuit", "Gîte entier, charges et nettoyage compris"]
+      when :tiny then [nights, "nuit", "Un lit double, pour l'animation"]
       when :hall then [1, "forfait", hall_detail]
       when :kitchen then [1, "forfait", "Matériel horeca, à toi du premier au dernier jour"]
       when :camping then [@selection.campers * nights, "nuitée", "#{@selection.campers} pers. pendant #{nights} #{'nuit'.pluralize(nights)}, sanitaires compris"]

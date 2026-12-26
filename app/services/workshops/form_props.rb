@@ -14,6 +14,7 @@ module Workshops
         camping_months: Catalog::CAMPING_MONTHS.to_a,
         first_day: @availability.from, last_day: @availability.to,
         lodgings: Catalog.lodgings.map { |lodging| @retreats.lodging_props(lodging).merge(Catalog::LODGINGS[lodging.name]) },
+        tiny: @retreats.tiny_props&.merge(beds: Catalog::TINY_BEDS),
         full_package_lodging: Catalog::FULL_PACKAGE_LODGING,
         halls: Catalog::HALLS.map { |key, hall| hall.merge(id: key, busy: @availability.hall_days(key)) },
         kitchen: { busy: @availability.hall_days(Catalog::KITCHEN) },

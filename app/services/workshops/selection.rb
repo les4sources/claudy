@@ -22,6 +22,13 @@ module Workshops
     # Au gîte, puis sous tente ; les autres rentrent dormir chez eux.
     def sleepers = overnight? ? number("sleepers", 1, [people, Catalog::MAX_BEDS].min) : 0
     def campers = overnight? ? number("campers", 0, [people - sleepers, Catalog::MAX_CAMPERS].min) : 0
+
+    # La tiny house pour l'animation : elle prend jusqu'à 2 des personnes logées,
+    # le gîte n'a plus qu'à accueillir les autres.
+    def tiny_house = overnight? && truthy?(@params["tiny"]) ? (@tiny_house ||= Retreats::Catalog.tiny_house) : nil
+    def tiny_guests = tiny_house ? [leaders.clamp(1, Catalog::TINY_BEDS), sleepers].min : 0
+    def lodging_guests = sleepers - tiny_guests
+
     def margin = flexible? ? 0 : number("margin", 0, Retreats::Catalog::MAX_MARGIN)
 
     def lodging
@@ -101,7 +108,7 @@ module Workshops
     def errors
       @errors ||= {
         type: ("Choisis le type de stage." if type.nil?),
-        dates: date_error, lodging_id: lodging_error, campers: campers_error, hall: hall_error,
+        dates: date_error, lodging_id: lodging_error, tiny: tiny_error, campers: campers_error, hall: hall_error,
         kitchen: ("La cuisine pro n'est plus libre à tes dates." if arrival && kitchen? && !space_free?(Catalog::KITCHEN)),
         first_name: ("Indique ton prénom." if text("first_name").nil?),
         email: ("Indique une adresse e-mail valide." unless Customer.exploitable_email?(text("email"))),
@@ -115,7 +122,7 @@ module Workshops
       structure = text("organization")
       Reservations::Draft.new(
         arrival_date: arrival, departure_date: arrival && arrival + nights, arrival_time: starts, departure_time: ends,
-        lodging_id: lodging&.id, adults: people - children, children: children, dogs_count: 0,
+        lodging_id: lodging&.id, extra_lodging_id: tiny_house&.id, adults: people - children, children: children, dogs_count: 0,
         space_slots: space_keys(kitchen, hall).index_with { periods(arrival) },
         campings: (campers.positive? ? [{ kind: "tente", people: campers, nights: nights }] : []),
         linen_single: linen_single, linen_double: linen_double,
@@ -132,7 +139,7 @@ module Workshops
     # Ce que la page de remerciement relit : les choix, sans coordonnées ni texte libre.
     def summary
       @params.slice("type", "formula", "nights", "mode", "margin", "months", "moment", "people", "leaders", "children",
-                    "sleepers", "campers", "lodging_id", "linen", "linen_single", "linen_double", "hall", "evenings",
+                    "sleepers", "campers", "lodging_id", "tiny", "linen", "linen_single", "linen_double", "hall", "evenings",
                     "catering", "donkeys", "donkeys_day", "tour", "disc", "disc_people")
              .merge("kitchen" => kitchen?, "arrival" => flexible? ? nil : arrival&.iso8601)
     end
@@ -215,7 +222,7 @@ module Workshops
     end
 
     def free?(day)
-      (lodging.nil? || availability.lodging_free?(lodging, day, nights)) && spaces_free?(day) && campers_problem(day).nil?
+      (lodging.nil? || availability.lodging_free?(lodging, day, nights)) && tiny_free?(day) && spaces_free?(day) && campers_problem(day).nil?
     end
 
     def campers_problem(day)
@@ -244,10 +251,13 @@ module Workshops
     def lodging_error
       return unless overnight?
       return "Choisis un gîte." if lodging.nil?
-      return "#{lodging.name} est trop petit pour ton groupe." if Catalog::LODGINGS[lodging.name][:beds] < sleepers
+      return "#{lodging.name} est trop petit pour ton groupe." if Catalog::LODGINGS[lodging.name][:beds] < lodging_guests
 
       "#{lodging.name} n'est plus libre à tes dates." if arrival && !availability.lodging_free?(lodging, arrival, nights)
     end
+
+    def tiny_free?(day) = tiny_house.nil? || availability.lodging_free?(tiny_house, day, nights)
+    def tiny_error = ("La tiny house n'est plus libre à tes dates." if arrival && !tiny_free?(arrival))
 
     def hall_error
       return "La #{Catalog::HALLS[hall][:name]} est trop petite pour ton groupe." if people > Catalog::HALLS[hall][:max]

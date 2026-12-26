@@ -22,7 +22,7 @@ export function buildProgram(choices: StayChoices, catalog: Catalog): ProgramDay
   const kitchen = choices.kitchen || fullPackage(catalog, choices)
   const hall = [catalog.halls.find((candidate) => candidate.id === choices.hall)?.name ?? '', kitchen && 'cuisine pro'].filter(Boolean).join(' + ')
   const lodging = catalog.lodgings.find((candidate) => candidate.id === choices.lodgingId)?.name
-  const beds = [lodging, choices.campers > 0 && `tentes pour ${persons(choices.campers)}`].filter(Boolean).join(', ')
+  const beds = [lodging, choices.tiny && 'tiny house', choices.campers > 0 && `tentes pour ${persons(choices.campers)}`].filter(Boolean).join(', ')
 
   const days = Array.from({ length: nights + 1 }, (_, rank): ProgramDay => {
     const first = rank === 0

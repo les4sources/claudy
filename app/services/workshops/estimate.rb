@@ -10,7 +10,7 @@ module Workshops
     def lines
       @lines ||= [
         *(@selection.full_package? ? full_package_lines : [lodging_line, hall_line, kitchen_line]),
-        camping_line, *linen_lines, *@selection.wishes.map { |wish| wish_line(wish) }
+        tiny_line, camping_line, *linen_lines, *@selection.wishes.map { |wish| wish_line(wish) }
       ].compact
     end
 
@@ -73,6 +73,10 @@ module Workshops
 
     def kitchen_line(cents = quote.spaces_cents - hall_cents)
       { key: :kitchen, label: "Cuisine professionnelle", amount_cents: cents } if @selection.kitchen?
+    end
+
+    def tiny_line
+      { key: :tiny, label: "#{@selection.tiny_house.name} · #{nights}", amount_cents: quote.extra_lodging_cents } if @selection.tiny_house
     end
 
     def camping_line

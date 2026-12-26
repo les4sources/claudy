@@ -5,7 +5,7 @@ import { Budget, Glyph, Timeline } from '../../../components/retreats/parts'
 import { monthsText } from '../../../components/retreats/program'
 import type { Estimate } from '../../../components/retreats/types'
 import { storage } from '../../../components/workshops/api'
-import { endsAt, initialChoices, nightsOf, startsAt } from '../../../components/workshops/choices'
+import { endsAt, initialChoices, lodgingGuests, nightsOf, startsAt, tinyGuests } from '../../../components/workshops/choices'
 import { buildProgram, durationText, persons } from '../../../components/workshops/program'
 import type { Catalog, StayChoices } from '../../../components/workshops/types'
 import { formatCents } from '../../../utils/money'
@@ -26,10 +26,10 @@ export default function WorkshopThanks({ catalog, choices: sent, estimate, first
   // ce séjour occupe maintenant ses propres dates.
   const choices: StayChoices = { ...initialChoices(catalog), ...sent }
   const nights = nightsOf(catalog, choices)
-  const { arrival, people, sleepers, campers, margin } = choices
+  const { arrival, people, campers, margin } = choices
   const departure = arrival && addDays(arrival, nights)
   const day = (date: string | null) => (date ? capitalize(longDay(date)) : 'À convenir')
-  const sleeping = nights === 0 ? 'en journée' : [`${sleepers} au gîte`, campers > 0 && `${campers} sous tente`].filter(Boolean).join(', ')
+  const sleeping = nights === 0 ? 'en journée' : [`${lodgingGuests(catalog, choices)} au gîte`, choices.tiny && `${tinyGuests(catalog, choices)} en tiny house`, campers > 0 && `${campers} sous tente`].filter(Boolean).join(', ')
 
   const facts: [string, string][] = [['Acompte à la confirmation', formatCents(estimate.depositCents)]]
   if (estimate.cautionCents > 0) facts.push(['Caution disc-golf', `${formatCents(estimate.cautionCents)}, hors total`])
