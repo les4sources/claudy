@@ -35,6 +35,16 @@ module Retreats
       Catalog.hall_spaces(key).flat_map { |space_key| space_days(space_key) }.uniq.sort
     end
 
+    # Les vendredis où la cuisine, prise en journée par un client interne, est
+    # libre le soir pour un stage qui arrive (`Workshops::FridayKitchen`).
+    def kitchen_friday_evenings
+      @kitchen_friday_evenings ||= begin
+        kitchen = space_for_key(Workshops::Catalog::KITCHEN)
+        fridays = hall_days(Workshops::Catalog::KITCHEN).select(&:friday?)
+        fridays - (kitchen ? full_days(kitchen, sharing: true) : [])
+      end
+    end
+
     def lodging_free?(lodging, arrival, nights_count)
       departure = arrival + nights_count
       (nights(lodging) & (arrival...departure).to_a).empty? && (closed(lodging) & (arrival..departure).to_a).empty?
@@ -48,11 +58,15 @@ module Retreats
       @space_days ||= {}
       @space_days[key] ||= begin
         space = space_for_key(key)
-        counts = space ? SpaceReservation.joins(:space_booking)
-          .where(date: from..to, space_id: space.id, space_bookings: { status: Stay::BLOCKING_STATUSES })
-          .group(:date).count : {}
-        counts.select { |_date, count| count >= space.capacity }.keys
+        space ? full_days(space) : []
       end
+    end
+
+    def full_days(space, sharing: false)
+      reservations = SpaceReservation.joins(:space_booking)
+        .where(date: from..to, space_id: space.id, space_bookings: { status: Stay::BLOCKING_STATUSES })
+      reservations = Workshops::FridayKitchen.without_internal(reservations) if sharing
+      reservations.group(:date).count.select { |_date, count| count >= space.capacity }.keys
     end
   end
 end

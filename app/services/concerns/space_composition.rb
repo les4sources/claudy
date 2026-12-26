@@ -127,9 +127,12 @@ module SpaceComposition
   end
 
   # Conflits capacity-aware : (space, date) déjà plein (`Space#available_on?`).
-  # Retourne les specs en conflit (vide = tout dispo).
-  def space_availability_conflicts(specs)
-    specs.reject { |spec| spec[:space].available_on?(spec[:date]) }
+  # Retourne les specs en conflit (vide = tout dispo). `category` : celle du
+  # séjour, pour la cuisine partagée du vendredi (`Workshops::FridayKitchen`).
+  def space_availability_conflicts(specs, category: nil)
+    specs.reject do |spec|
+      spec[:space].available_on?(spec[:date], sharing: Workshops::FridayKitchen.applies?(category: category, **spec))
+    end
   end
 
   # Crée un `SpaceBooking` + ses `SpaceReservation` à partir de specs résolues,

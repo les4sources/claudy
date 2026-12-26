@@ -179,6 +179,8 @@ module Stays
                                 .where(date: reservation.date, space: space.id,
                                        space_booking: { status: Stay::BLOCKING_STATUSES })
         scope = scope.where.not(space_booking: { id: own_ids }) if own_ids.any?
+        shared = Workshops::FridayKitchen.applies?(category: stay.category, space: space, date: reservation.date, duration: reservation.duration)
+        scope = Workshops::FridayKitchen.without_internal(scope) if shared
         next if scope.count < space.capacity
 
         "#{space.name} (#{format_date(reservation.date)})"

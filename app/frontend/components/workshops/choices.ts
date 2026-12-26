@@ -62,7 +62,15 @@ function free(busy: string[], arrival: string | null, nights: number): boolean {
 export const hallFits = (hall: Hall, people: number) => people <= hall.max
 export const hallFree = (catalog: Catalog, hall: Hall, choices: StayChoices, arrival = choices.arrival) =>
   free(hall.busy, arrival, nightsOf(catalog, choices))
-export const kitchenFree = (catalog: Catalog, choices: StayChoices) => free(catalog.kitchen.busy, choices.arrival, nightsOf(catalog, choices))
+
+// Tranches de Vie cuisine le vendredi en journée : un groupe qui arrive ce
+// jour-là prend la cuisine dès 18h.
+export const kitchenFromEvening = (catalog: Catalog, choices: StayChoices): boolean =>
+  nightsOf(catalog, choices) > 0 && choices.arrival !== null && catalog.kitchen.fridayEvenings.includes(choices.arrival)
+export function kitchenFree(catalog: Catalog, choices: StayChoices): boolean {
+  const busy = kitchenFromEvening(catalog, choices) ? catalog.kitchen.busy.filter((day) => day !== choices.arrival) : catalog.kitchen.busy
+  return free(busy, choices.arrival, nightsOf(catalog, choices))
+}
 
 function openHalls(catalog: Catalog, choices: StayChoices, arrival: string | null): Hall[] {
   return catalog.halls.filter((hall) => hallFits(hall, choices.people) && hallFree(catalog, hall, choices, arrival))

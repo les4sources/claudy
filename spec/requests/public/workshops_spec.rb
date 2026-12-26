@@ -232,6 +232,40 @@ RSpec.describe "Formulaire public des stages", type: :request do
     end
   end
 
+  describe "la cuisine que Tranches de Vie occupe le vendredi" do
+    def occupy(date, internal: true)
+      customer = Customer.create!(first_name: "Tranches", last_name: "de Vie", email: "boulangerie@example.com", internal: internal)
+      booking = SpaceBooking.create!(firstname: "Tranches", lastname: "de Vie", from_date: date, to_date: date, status: "confirmed", price_cents: 0, payment_status: "pending", token: SecureRandom.hex)
+      booking.space_reservations.create!(space: cuisine, date: date, duration: "day")
+      Stay.create!(customer: customer, arrival_date: date, departure_date: date, status: "confirmed").stay_items.create!(bookable: booking)
+    end
+
+    let(:friday) { Date.new(2027, 4, 16) }
+    let(:full_package) { { lodgingId: grand_duc.id, hall: "deux_salles" } }
+
+    it "revient au stage dès le soir, La totale comprise, jusqu'à la pré-confirmation" do
+      occupy(friday)
+      get public_workshop_path
+      expect(inertia.props[:catalog].deep_symbolize_keys[:kitchen].values).to all(eq([friday.iso8601]).or(eq([friday])))
+
+      expect { submit(**full_package) }.to change(Stay, :count).by(1)
+      expect(SpaceReservation.where(space: cuisine).order(:id).last(3).pluck(:date, :duration).first).to eq([friday, "evening"])
+      expect(last_stay.internal_notes.to_plain_text).to include("Cuisine pro : à partir de 18h le vendredi")
+      expect(Stays::PreConfirmer.new(stay: last_stay, amount_cents: 10_000).run).to be_truthy
+    end
+
+    it "reste prise par un autre groupe, un autre jour, ou au milieu du séjour" do
+      occupy(friday, internal: false)
+      expect { submit(kitchen: true) }.not_to change(Stay, :count)
+      expect(errors_after_submit.values.join).to include("La cuisine pro n'est plus libre")
+
+      Customer.update_all(internal: true)
+      expect { submit(kitchen: true, formula: "libre", nights: 3, arrival: "2027-04-15") }.not_to change(Stay, :count)
+      SpaceReservation.update_all(date: friday + 1)
+      expect { submit(kitchen: true) }.not_to change(Stay, :count)
+    end
+  end
+
   it "ne touche pas aux mises au vert, et inversement" do
     submit
     get public_retreat_thanks_path

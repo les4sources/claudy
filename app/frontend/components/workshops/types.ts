@@ -35,7 +35,8 @@ export type Catalog = {
   tiny: (Tiny & { beds: number }) | null
   fullPackageLodging: string
   halls: Hall[]
-  kitchen: { busy: string[] }
+  // `fridayEvenings` : prise en journée, libre dès 18h pour qui arrive ce vendredi.
+  kitchen: { busy: string[]; fridayEvenings: string[] }
   setups: string[]
   catering: Choice[]
   recurring: string[]

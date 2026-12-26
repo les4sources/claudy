@@ -403,7 +403,7 @@ module Reservations
     # avertissement (surbooking / saisie a posteriori) sans échouer — comme pour
     # l'hébergement.
     def check_space_availability!
-      conflicts = space_availability_conflicts(space_reservation_specs(draft))
+      conflicts = space_availability_conflicts(space_reservation_specs(draft), category: draft.category)
       return if conflicts.empty?
 
       names = conflicts.map { |c| c[:space].name }.uniq.join(", ")

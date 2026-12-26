@@ -245,7 +245,7 @@ module Stays
     def check_space_availability!
       specs     = space_reservation_specs(@draft)
       own       = own_space_reservation_keys
-      conflicts = space_availability_conflicts(specs)
+      conflicts = space_availability_conflicts(specs, category: @draft.category)
                     .reject { |c| own.include?([c[:space].id, c[:date]]) }
       return if conflicts.empty?
 
