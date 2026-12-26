@@ -1,6 +1,6 @@
 import { addDays, hour, longDay } from '../retreats/dates'
 import { monthsText, type ProgramDay, type ProgramItem } from '../retreats/program'
-import { endsAt, findFormula, fridayArrival, fullPackage, nightsOf } from './choices'
+import { endsAt, findFormula, fridayArrival, fullPackage, nightsOf, startsAt } from './choices'
 import type { Catalog, StayChoices } from './types'
 
 export const persons = (count: number) => `${count} ${count > 1 ? 'personnes' : 'personne'}`
@@ -33,8 +33,8 @@ export function buildProgram(choices: StayChoices, catalog: Catalog): ProgramDay
     const work = (time: string) =>
       items.push({ time, kind: 'work', title: hall, detail: evening ? 'Journée et soirée' : 'Café, thé et tisanes en libre-service' })
     if (first && friday) {
-      items.push({ time: '13h', kind: 'stay', title: 'Arrivée', detail: beds })
-      items.push({ time: '18h30', kind: 'work', title: hall, detail: 'Pour la première soirée' })
+      items.push({ time: '16h', kind: 'stay', title: 'Arrivée', detail: beds })
+      items.push({ time: '18h', kind: 'work', title: hall, detail: 'Pour la première soirée' })
     } else if (first && overnight) {
       work('8h')
       items.push({ time: '13h', kind: 'stay', title: 'Arrivée au gîte', detail: beds })
@@ -66,9 +66,9 @@ export function buildProgram(choices: StayChoices, catalog: Catalog): ProgramDay
   }, [])
 }
 
-// « Le week-end · du vendredi 12 mars, 13h au dimanche 14 mars, 18h · 15 personnes »
+// « Le week-end · du vendredi 12 mars, 16h au dimanche 14 mars, 18h · 15 personnes »
 export function stayLine(choices: StayChoices, catalog: Catalog): string {
-  const { starts } = findFormula(catalog, choices.formula)
+  const starts = startsAt(catalog, choices)
   const nights = nightsOf(catalog, choices)
   const ends = hour(endsAt(catalog, choices))
   let when = `en ${monthsText(choices.months)}, dates à convenir`

@@ -61,7 +61,7 @@ module Workshops
     def pricing_arrival = arrival || months_days.first || (availability.from..availability.to).find { |day| allowed?(day) }
 
     def departure = arrival && arrival + nights
-    def starts = formula.starts
+    def starts = overnight? && pricing_arrival&.friday? ? Catalog::FRIDAY_START : formula.starts
 
     def ends(departure = self.departure || pricing_arrival + nights)
       return evenings? ? "23:00" : "18:00" unless overnight?
@@ -168,7 +168,7 @@ module Workshops
 
     # Les espaces se louent du premier au dernier jour, jusqu'à 17h ce jour-là.
     # En soirée : si le groupe le demande, et toujours quand il arrive un
-    # vendredi, où le forfait du week-end commence à 18h30 et comprend les soirées.
+    # vendredi, où le forfait du week-end commence à 18h et comprend les soirées.
     def periods(arrival)
       friday = (arrival || pricing_arrival).friday?
       (0..nights).map do |day|

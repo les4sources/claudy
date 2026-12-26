@@ -119,7 +119,7 @@ RSpec.describe "Formulaire public des stages", type: :request do
       )
       expect(stay.activity_wishes.sole).to have_attributes(participants: 15, wished_on: Date.new(2027, 4, 17), starts_at: "10h")
       expect(stay.internal_notes.to_plain_text).to include(
-        "Yoga ou méditation · Souffle de printemps", "Le week-end", "18 personnes, dont 2 pour l'animation, 14 au gîte, 3 sous tente, 1 qui ne dorment pas",
+        "Yoga ou méditation · Souffle de printemps", "Le week-end, 16h → 18h", "18 personnes, dont 2 pour l'animation, 14 au gîte, 3 sous tente, 1 qui ne dorment pas",
         "Enfants ou ados : 2 (8 et 10 ans)", "Au sol", "Un traiteur", "Navette", "Deux jours de pratique"
       )
       expect(Stays::ResponseDeadline.for(stay)).to be_present

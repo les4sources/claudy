@@ -80,9 +80,9 @@ describe('le déroulé', () => {
   it('ouvre la salle le vendredi soir et rend tout le dimanche à 18h', () => {
     const weekend = pick({ arrival: '2027-04-16' })
     const days = buildProgram(weekend, catalog)
-    expect(days.map((day) => day.items.map((item) => item.time))).toEqual([['13h', '18h30'], ['Journée'], ['Journée', '18h']])
+    expect(days.map((day) => day.items.map((item) => item.time))).toEqual([['16h', '18h'], ['Journée'], ['Journée', '18h']])
     expect(days[1].items[0].detail).toBe('Journée et soirée')
-    expect(stayLine(weekend, catalog)).toBe('Le week-end · du vendredi 16 avril, 13h au dimanche 18 avril, 18h · 15 personnes')
+    expect(stayLine(weekend, catalog)).toBe('Le week-end · du vendredi 16 avril, 16h au dimanche 18 avril, 18h · 15 personnes')
   })
 
   it('réunit les jours identiques d’une semaine', () => {

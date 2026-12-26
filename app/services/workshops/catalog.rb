@@ -17,9 +17,11 @@ module Workshops
     FREE_NIGHTS = (1..14)
     WEEKEND_MESSAGE = "Les nuits du vendredi et du samedi se louent ensemble. Ajoute une nuit ou change de jour.".freeze
 
+    # Un vendredi, le gîte se libère plus tard (Michael, 2026-12-26).
+    FRIDAY_START = "16:00".freeze
     ARRIVAL_HOURS = "Gîte dès 13h le jour d'arrivée, à libérer pour 11h le jour du départ (18h le dimanche).".freeze
     OVERNIGHT = { starts: "13:00", min: MIN_OVERNIGHT, max: MAX_OVERNIGHT, group: "8 à 50 personnes",
-                  capacity: "De 8 à 50 personnes, toi compris·e : 25 en gîte et, d'avril à octobre, 25 sous tente." }.freeze
+                  capacity: "De 8 à 50 personnes, toi compris·e : 25 places en gîte et, d'avril à octobre, 25 places sous tente." }.freeze
 
     FORMULAS = [
       Formula.new(id: "jour", title: "Une journée", nights: 0, arrivals: nil,
@@ -28,7 +30,7 @@ module Workshops
                   capacity: "Jusqu'à 80 personnes assises dans la Grande Salle, 50 à l'aise."),
       Formula.new(id: "weekend", title: "Le week-end", nights: 2, arrivals: [5],
                   detail: "Du vendredi au dimanche, 2 nuits.",
-                  hours: "Gîte dès 13h le vendredi, salle dès 18h30. Tout est à toi jusqu'au dimanche 18h.", **OVERNIGHT),
+                  hours: "Gîte dès 16h le vendredi, salle dès 18h. Tout est à toi jusqu'au dimanche 18h.", **OVERNIGHT),
       Formula.new(id: "trois_jours", title: "Trois jours en semaine", nights: 2, arrivals: [1, 2],
                   detail: "Entre le lundi et le jeudi, 2 nuits.",
                   hours: "#{ARRIVAL_HOURS} Salle dès 8h le premier jour, jusqu'à 17h le dernier.", **OVERNIGHT),
@@ -37,11 +39,11 @@ module Workshops
                   hours: "#{ARRIVAL_HOURS} Salle dès 8h le lundi, jusqu'à 17h le vendredi.", **OVERNIGHT),
       Formula.new(id: "libre", title: "Une autre durée", nights: nil, arrivals: nil,
                   detail: "De 1 à 14 nuits, avec le jour d'arrivée de ton choix.",
-                  hours: "#{ARRIVAL_HOURS} Le vendredi et le samedi se louent ensemble.", **OVERNIGHT)
+                  hours: "#{ARRIVAL_HOURS} Si tu arrives un vendredi : gîte dès 16h, salle dès 18h.", **OVERNIGHT)
     ].freeze
 
-    # Lits tels qu'annoncés sur le site, animateur·rice compris·e. La mezzanine de
-    # La Hulotte (2 lits) se demande dans le message.
+    # Lits tels qu'annoncés sur le site, animateur·rice compris·e. Les 2 lits de la
+    # mezzanine comptent au Grand-Duc ; à La Hulotte, ils se demandent dans le message.
     LODGINGS = {
       "La Chevêche"  => { beds: 8,  detail: "8 lits · 2 chambres" },
       "La Hulotte"   => { beds: 15, detail: "15 lits · 5 chambres" },
