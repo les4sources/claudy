@@ -106,7 +106,8 @@ RSpec.describe "Comptabilité > Échéancier", type: :request do
     it "l'annonce dans « À payer », hors total, tant que la pièce n'est pas encodée" do
       get finance_payables_path
 
-      expect(response.body).to include("Paiements attendus", "Précompte immobilier —", "Rien à payer")
+      expect(inertia.props[:expected].sole["title"]).to start_with("Précompte immobilier —")
+      expect(inertia.props[:rows]).to be_empty
     end
 
     it "lie la facture encodée depuis l'échéance, qui entre alors dans « À payer » avec son badge" do
@@ -118,8 +119,10 @@ RSpec.describe "Comptabilité > Échéancier", type: :request do
       PurchaseInvoices::Advance.new(purchase_invoice: invoice).submit!
       get finance_payables_path
 
-      expect(response.body).to include("échéancier : Précompte immobilier —", "SPF Finances")
-      expect(response.body).not_to include("Paiements attendus")
+      row = inertia.props[:rows].sole
+      expect(row["beneficiary"]).to include("SPF Finances")
+      expect(row["notes"].pluck("label")).to include(start_with("échéancier : Précompte immobilier —"))
+      expect(inertia.props[:expected]).to be_empty
     end
 
     it "refuse de cocher à la main une échéance qui attend sa facture" do

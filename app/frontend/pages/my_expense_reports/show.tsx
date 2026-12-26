@@ -5,8 +5,10 @@
 import { Head, Link } from '@inertiajs/react'
 
 import { CommentThread, type ThreadProps } from '../../components/comments/CommentThread'
+import { PaperTickets, type PaperTicket } from '../../components/expense_reports/PaperTickets'
+import { Receipt, type ReceiptProps } from '../../components/expense_reports/Receipt'
 import type { ReportSummary } from '../../components/expense_reports/types'
-import { ActionButton, Card, Code, Facts, Icon, Money, Notice, PageHeader, Status, Table, type Column } from '../../components/ui'
+import { ActionButton, Card, Code, Facts, Icon, Money, PageHeader, Status, Table, type Column } from '../../components/ui'
 
 type Line = {
   id: number
@@ -15,7 +17,7 @@ type Line = {
   supplier: string | null
   team: string | null
   amountCents: number
-  receipt: { label: string; url?: string; number?: string | null; missing?: boolean } | null
+  receipt: ReceiptProps
 }
 
 export type Props = {
@@ -29,7 +31,7 @@ export type Props = {
     paidOn: string | null
     notes: string | null
     lines: Line[]
-    paperTickets: { number: string; label: string; amountCents: number }[]
+    paperTickets: PaperTicket[]
   }
   thread: ThreadProps
   indexUrl: string
@@ -81,21 +83,7 @@ export default function Show({ report, thread, indexUrl }: Props) {
         }
       />
       <div className="ui-stack">
-        {report.paperTickets.length > 0 && (
-          <Notice tone="todo" title="Tes tickets papier : numérote-les et dépose-les">
-            <p>
-              Écris sur chaque ticket le numéro de sa ligne. Dépose ensuite tous les tickets dans le bac <strong>« Admin »</strong>, attachés ensemble, dans la
-              farde plastique à ton nom.
-            </p>
-            <ul>
-              {report.paperTickets.map((ticket) => (
-                <li key={ticket.number}>
-                  <Code>{ticket.number}</Code> {ticket.label} · <Money cents={ticket.amountCents} />
-                </li>
-              ))}
-            </ul>
-          </Notice>
-        )}
+        <PaperTickets tickets={report.paperTickets} />
         <Card title={report.mileage ? 'Les trajets' : 'Les dépenses'}>
           <Table columns={columns} rows={report.lines} rowKey={(line) => line.id} totals={{ label: 'Total', values: { amount: <Money cents={report.totalCents} strong /> } }} />
         </Card>
@@ -118,23 +106,6 @@ export default function Show({ report, thread, indexUrl }: Props) {
         </Card>
         <CommentThread thread={thread} title="Échanges avec la compta" />
       </div>
-    </>
-  )
-}
-
-function Receipt({ receipt }: { receipt: Line['receipt'] }) {
-  if (!receipt) return <>—</>
-  if (receipt.url) {
-    return (
-      <a className="ui-card-link" href={receipt.url} target="_blank" rel="noopener">
-        {receipt.label}
-      </a>
-    )
-  }
-  if (receipt.missing) return <Status kind="todo" label={receipt.label} />
-  return (
-    <>
-      {receipt.label} {receipt.number && <Code>{receipt.number}</Code>}
     </>
   )
 }

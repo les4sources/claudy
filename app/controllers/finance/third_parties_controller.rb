@@ -6,11 +6,12 @@ module Finance
   #
   # On ne SUPPRIME pas un tiers, on le désactive : des lignes d'écriture le
   # portent (`dependent: :restrict_with_error`), et une écriture de 2023 doit
-  # rester lisible.
-  class ThirdPartiesController < Finance::AccountingBaseController
-    before_action :get_third_party, only: %i[edit update deactivate reactivate]
+  # rester lisible. Écrans React ; les données viennent de
+  # `Bookkeeping::ThirdPartyProps`.
+  class ThirdPartiesController < ::InertiaController
+    include AccountingReactScreen
 
-    breadcrumb "Tiers", :finance_third_parties_path, match: :exact
+    before_action :get_third_party, only: %i[edit update deactivate reactivate]
 
     def index
       scope = ThirdParty.ordered.includes(:human, :customer)
@@ -18,28 +19,26 @@ module Finance
       scope = scope.where(kind: params[:kind]) if ThirdParty::KINDS.include?(params[:kind])
       scope = scope.actives if params[:active] != "all"
 
-      @third_parties = scope
-      @counts = ThirdParty.group(:kind).count
+      render inertia: page_props.index(scope, params).merge(guide: guide_props)
     end
 
     def new
-      @third_party = ThirdParty.new(kind: "supplier")
+      render inertia: page_props.form(ThirdParty.new(kind: "supplier"))
     end
 
     def create
-      @third_party = ThirdParty.new(third_party_params)
+      third_party = ThirdParty.new(third_party_params)
 
-      if @third_party.save
-        redirect_to finance_third_parties_path, notice: "Tiers « #{@third_party.name} » créé."
+      if third_party.save
+        redirect_to finance_third_parties_path, notice: "Tiers « #{third_party.name} » créé."
       else
-        flash.now[:alert] = @third_party.errors.full_messages.to_sentence
-        render :new, status: :unprocessable_entity
+        redirect_to new_finance_third_party_path, inertia: { errors: form_errors(third_party) }
       end
     end
 
     # Depuis le formulaire d'une facture (2026-09-30) : créer le fournisseur
-    # sans quitter la facture en cours. Répond en JSON au contrôleur
-    # `supplier-quick-create`, qui l'ajoute à la liste et le sélectionne.
+    # sans quitter la facture en cours. Répond en JSON à la fenêtre
+    # « Nouveau fournisseur », qui l'ajoute à la liste et le sélectionne.
     #
     # Un fournisseur actif qui porte déjà ce numéro de TVA est RENVOYÉ, pas
     # recréé : deux tiers pour la même TVA, c'est deux comptes fournisseurs pour
@@ -58,14 +57,15 @@ module Finance
       end
     end
 
-    def edit; end
+    def edit
+      render inertia: page_props.form(@third_party)
+    end
 
     def update
       if @third_party.update(third_party_params)
         redirect_to finance_third_parties_path, notice: "Tiers « #{@third_party.name} » mis à jour."
       else
-        flash.now[:alert] = @third_party.errors.full_messages.to_sentence
-        render :edit, status: :unprocessable_entity
+        redirect_to edit_finance_third_party_path(@third_party), inertia: { errors: form_errors(@third_party) }
       end
     end
 
@@ -81,6 +81,8 @@ module Finance
 
     private
 
+    def page_props = Bookkeeping::ThirdPartyProps.new(view: helpers)
+
     def get_third_party = @third_party = ThirdParty.find(params[:id])
 
     # Le CODE ne se saisit pas à la création : il se dérive du nom. Le laisser à
@@ -94,7 +96,5 @@ module Finance
       permitted[:customer_id] = nil if permitted[:customer_id].blank?
       permitted
     end
-
-    def accounting_secondary = "third_parties"
   end
 end

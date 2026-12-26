@@ -20,4 +20,4 @@ section.rounded-2xl.bg-white.ring-1.ring-gray-200
           .min-w-0
             = link_to report.title, my_expense_report_path(report), class: "text-sm font-medium text-4s-main hover:underline"
             p.text-xs.text-gray-500 = [(report.submitted_on ? "remise le #{l(report.submitted_on, format: '%-d %B %Y')}" : nil), report.lines_summary].compact.join(" · ")
-          = render "finance/expense_reports/status_badge", report: report
+          = render "pages/dashboard/expense_report_status", report: report

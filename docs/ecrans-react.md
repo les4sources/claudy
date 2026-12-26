@@ -222,7 +222,12 @@ la coquille v2 en a besoin.
 Dès qu'un `File` est dans l'envoi, Inertia passe en multipart et écrit un tableau
 d'objets `lignes[][id]`. Rails recolle alors l'`id` d'une ligne à sa voisine
 neuve. Envoyer les `*_attributes` en objet numéroté (`{ 0: …, 1: … }`), comme
-`pages/my_expense_reports/edit.tsx`.
+`components/expense_reports/ReportForm.tsx`.
+
+## Piège : finir un envoi sur un écran Slim
+
+`redirect_to` vers une page Slim après un `form.post` arrive en HTML dans la fenêtre
+d'erreur d'Inertia. Utiliser `redirect_out url, notice: …` (`InertiaController`).
 
 ## Piège : une valeur calculée à la demande
 

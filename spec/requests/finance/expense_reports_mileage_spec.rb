@@ -28,21 +28,19 @@ RSpec.describe "Comptabilité > Notes de mission", type: :request do
   end
 
   describe "le formulaire dédié" do
-    it "propose des kilomètres, pas des euros, ni de compte à choisir" do
+    it "s'ouvre sur des trajets au barème du jour, sans compte à choisir" do
       get new_finance_expense_report_path(kind: "mileage")
 
-      body = CGI.unescapeHTML(response.body)
       expect(response).to have_http_status(:ok)
-      expect(body).to include("Les trajets", "Trajet ou motif", "Kilomètres")
-      expect(body).not_to include("Montant € *", "general_account_id")
+      expect(inertia.props[:report]).to include("kind" => "mileage", "mileage" => true)
+      expect(inertia.props[:rateCents]).to eq(47)
+      expect(inertia.props[:options].keys).to contain_exactly("entities", "teams", "docKinds")
     end
 
     it "garde le formulaire des frais pour une note de frais" do
       get new_finance_expense_report_path(kind: "expenses")
 
-      body = CGI.unescapeHTML(response.body)
-      expect(body).to include("Les dépenses", "Montant € *")
-      expect(body).not_to include("Trajet ou motif")
+      expect(inertia.props[:report]).to include("kind" => "expenses", "mileage" => false)
     end
 
     it "crée une note de mission depuis les kilomètres saisis" do
@@ -95,37 +93,10 @@ RSpec.describe "Comptabilité > Notes de mission", type: :request do
         }
       }.not_to change(ExpenseReport, :count)
 
-      expect(response).to have_http_status(:unprocessable_entity)
-    end
-
-    it "ne laisse pas basculer le type en cours de saisie" do
-      get new_finance_expense_report_path(kind: "mileage")
-
-      # Le type est affiché et posté en hidden : basculer au milieu d'une saisie
-      # laisserait des lignes orphelines de leur nature.
-      hidden = response.body[/<input[^>]*name="expense_report\[kind\]"[^>]*>/]
-      expect(hidden).to include('type="hidden"', 'value="mileage"')
-      expect(response.body).not_to match(/<select[^>]*name="expense_report\[kind\]"/)
-    end
-
-    # Michael, 2026-11-12 : le trajet de la boulangerie revient chaque semaine,
-    # seule la date change. Un vrai bouton (pas un lien « # », que Turbo
-    # prendrait pour une visite) sur chaque ligne, gabarit compris.
-    it "offre « Dupliquer » sur chaque ligne, trajets comme dépenses, en création et en modification" do
-      duplicate_buttons = lambda do
-        Nokogiri::HTML(response.body).css('[data-expense-lines-target="row"]').map do |row|
-          row.at_css('button[type="button"][data-action="expense-lines#duplicate"]')&.text&.strip
-        end
-      end
-
-      # La ligne enregistrée et le gabarit des lignes ajoutées.
-      get edit_finance_expense_report_path(mission)
-      expect(duplicate_buttons.call.size).to be >= 2
-      expect(duplicate_buttons.call).to all(eq("Dupliquer"))
-
-      get new_finance_expense_report_path(kind: "expenses")
-      expect(duplicate_buttons.call).not_to be_empty
-      expect(duplicate_buttons.call).to all(eq("Dupliquer"))
+      follow_redirect!
+      expect(inertia.props[:errors]).to eq("lines.0.distance" => "Indique les kilomètres du trajet.")
+      # On retrouve le formulaire des trajets, pas celui des frais.
+      expect(inertia.props[:report]["mileage"]).to be(true)
     end
   end
 
@@ -138,20 +109,17 @@ RSpec.describe "Comptabilité > Notes de mission", type: :request do
                                   amount_cents: 2_490, general_account: other_account, receipt_on_paper: true)
 
       get finance_expense_reports_path(kind: "mileage")
-      body = CGI.unescapeHTML(response.body)
-      expect(body).to include("Note de mission")
-      expect(body).not_to include("Visserie")
+      expect(inertia.props[:reports].map { |report| report["kind"] }).to eq(["Note de mission"])
 
       get finance_expense_reports_path(kind: "expenses")
-      expect(CGI.unescapeHTML(response.body)).to include("Note de frais")
+      expect(inertia.props[:reports].map { |report| report["kind"] }).to eq(["Note de frais"])
     end
 
     it "offre les deux boutons de création" do
       get finance_expense_reports_path
 
-      body = CGI.unescapeHTML(response.body)
-      expect(body).to include("Note de frais", "Note de mission")
-      expect(body).to include(new_finance_expense_report_path(kind: "mileage"))
+      expect(inertia.props[:urls]).to include("newExpenses" => new_finance_expense_report_path(kind: "expenses"),
+                                              "newMileage" => new_finance_expense_report_path(kind: "mileage"))
     end
   end
 

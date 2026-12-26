@@ -7,26 +7,15 @@ module Finance
   # communication.
   #
   # La file elle-même vit dans `Finance::PayableQueue`, que la trésorerie lit
-  # aussi : une seule liste de dettes pour les deux écrans.
-  class PayablesController < AccountingBaseController
-    breadcrumb "À payer", :finance_payables_path, match: :exact
+  # aussi : une seule liste de dettes pour les deux écrans. Écran React ; ce qu'il
+  # montre est dit par `Bookkeeping::PayableProps`.
+  class PayablesController < ::InertiaController
+    include AccountingReactScreen
 
     def index
       load_entity_filter
-      queue = Finance::PayableQueue.new(legal_entity: @entity)
-      @rows = queue.rows
-      @total_cents = @rows.sum(&:payable_amount_cents)
-      @overdue = @rows.select(&:payable_overdue?)
-      @without_iban = @rows.reject(&:payable_ready?)
-      @expected = queue.expected_payments
-      @not_ready = not_ready_invoices
-      @unencoded = Finance::UnencodedMailInvoices.new(legal_entity: @entity)
-      # Déjà payée par une sortie passée au 440000 sans elle, ou encodée deux
-      # fois (Michael, 2026-11-05, VOO) : à voir AVANT de repayer.
-      factures = @rows.grep(PurchaseInvoice)
-      @orphan_payments = Finance::OrphanSupplierPayments.new(invoices: factures).by_invoice
-      @duplicates = factures.to_h { |invoice| [invoice.id, invoice.probable_duplicates.to_a] }.select { |_, list| list.any? }
-      load_sepa
+      props = Bookkeeping::PayableProps.new(view: helpers, queue: Finance::PayableQueue.new(legal_entity: @entity), entity: @entity)
+      render inertia: props.index.merge(entities: entity_segments, guide: guide_props)
     end
 
     # Le fichier de virements SEPA des dettes cochées (Michael, 2026-11-05),
@@ -50,22 +39,11 @@ module Finance
 
     private
 
-    # Une clé par dette, « Classe:id » : la file mélange factures, notes de
-    # frais, relevés… dont les ids se recoupent.
-    helper_method def sepa_key(row) = "#{row.class.name}:#{row.id}"
-
-    def load_sepa
-      return unless @entity
-
-      @sepa_accounts = Finance::SepaCreditTransfer.debtor_accounts(@entity)
-      @sepa_problems = @rows.to_h { |row| [sepa_key(row), Finance::SepaCreditTransfer.problem_for(row)] }
-    end
-
     # Relues dans la file de la structure, jamais d'après le formulaire : une
     # dette soldée entre-temps, ou d'une autre structure, n'y est plus.
     def selected_payables
       keys = Array(params[:payables]).map(&:to_s)
-      Finance::PayableQueue.new(legal_entity: @entity).rows.select { |row| keys.include?(sepa_key(row)) }
+      Finance::PayableQueue.new(legal_entity: @entity).rows.select { |row| keys.include?(Bookkeeping::PayableProps.sepa_key(row)) }
     end
 
     def execution_date
@@ -73,17 +51,5 @@ module Finance
     rescue Date::Error
       Date.current
     end
-
-    # Les factures reçues qui ne sont pas encore « à payer » (à traiter, à
-    # valider), Michael 2026-10-30 : hors file et hors total — sans
-    # ventilation ni validation il n'y a pas d'écriture — mais visibles ici,
-    # parce que leur échéance court quand même.
-    def not_ready_invoices
-      scope = PurchaseInvoice.where(status: %w[to_process to_validate]).includes(:third_party, :legal_entity)
-      scope = scope.where(legal_entity_id: @entity.id) if @entity
-      scope.to_a.sort_by { |invoice| [invoice.due_on || Date.new(9999, 1, 1), invoice.id] }
-    end
-
-    def accounting_secondary = "payables"
   end
 end

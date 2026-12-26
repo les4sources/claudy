@@ -236,15 +236,14 @@ RSpec.describe "Porteurs — relevé de rémunération (epic #244, phase 3)", ty
     it "n'y met pas un brouillon" do
       statement
       get finance_payables_path
-      expect(response.body).not_to include(statement.reference)
+      expect(inertia.props[:rows].to_json).not_to include(statement.reference)
     end
 
     it "y met un relevé émis, avec sa référence en communication" do
       CarrierStatements::Issue.new(statement: statement).run!
 
       get finance_payables_path
-      expect(response.body).to include(statement.reference)
-      expect(response.body).to include("Sébastien")
+      expect(inertia.props[:rows].to_json).to include(statement.reference, "Sébastien")
     end
 
     it "le solde par rapprochement, et le défait si on retire l'affectation" do
@@ -305,7 +304,7 @@ RSpec.describe "Porteurs — relevé de rémunération (epic #244, phase 3)", ty
       expect(statement.reload).to be_paid
 
       get finance_payables_path
-      expect(response.body).not_to include(statement.reference)
+      expect(inertia.props[:rows].to_json).not_to include(statement.reference)
     end
 
     it "refuse un brouillon, une ligne entrante et un surpaiement" do

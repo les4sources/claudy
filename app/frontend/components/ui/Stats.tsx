@@ -27,6 +27,7 @@ export function Stat({
   swatch,
   trend,
   href,
+  current = false,
 }: {
   label: string
   value: ReactNode
@@ -36,6 +37,8 @@ export function Stat({
   swatch?: string
   trend?: Trend
   href?: string
+  // La tuile filtre la liste dessous, et c'est elle qu'on regarde.
+  current?: boolean
 }) {
   const family = icon && familyOf(icon)
   const body = (
@@ -60,7 +63,7 @@ export function Stat({
     </>
   )
   return href ? (
-    <a className="ui-stat is-link" href={href}>
+    <a className="ui-stat is-link" href={href} aria-current={current || undefined}>
       {body}
     </a>
   ) : (

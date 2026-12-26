@@ -172,9 +172,8 @@ RSpec.describe "Dépôt-vente — vérification et règlement (epic #248, phase 
 
       get finance_payables_path
 
-      expect(response.body).to include("Eline")
-      expect(response.body).to include(report.reference)
-      expect(response.body).to include("BE68539007547034")
+      expect(inertia.props[:rows].sole).to include("iban" => "BE68539007547034")
+      expect(inertia.props[:rows].sole.to_json).to include("Eline", report.reference)
     end
 
     it "n'y apparaît pas tant que l'écriture n'est pas passée" do
@@ -182,7 +181,7 @@ RSpec.describe "Dépôt-vente — vérification et règlement (epic #248, phase 
 
       get finance_payables_path
 
-      expect(response.body).not_to include(report.reference)
+      expect(inertia.props[:rows].to_json).not_to include(report.reference)
     end
 
     it "passe en réglé au rapprochement, et redevient vérifié si on le défait" do
@@ -269,7 +268,7 @@ RSpec.describe "Dépôt-vente — vérification et règlement (epic #248, phase 
 
       get finance_payables_path
 
-      expect(response.body).not_to include(report.reference)
+      expect(inertia.props[:rows].to_json).not_to include(report.reference)
     end
 
     it "se lie à une facture d'achat du même tiers" do

@@ -28,11 +28,17 @@ RSpec.describe "Comptabilité > À payer", type: :request do
     payable ? PurchaseInvoices::Advance.new(purchase_invoice: f).submit! : f.reload
   end
 
+  # Les dettes de la file, celles qu'on vire.
+  def rows = inertia.props[:rows]
+  def current_entity = inertia.props[:entities].find { |segment| segment["current"] }["label"]
+
   it "dit son vide plutôt que d'afficher une liste creuse" do
     get finance_payables_path
 
     expect(response).to have_http_status(:ok)
-    expect(response.body).to include("Rien à payer")
+    expect_inertia.to render_component("finance/payables/index")
+    expect(rows).to be_empty
+    expect(inertia.props[:entityName]).to be_nil
   end
 
   it "liste les factures « à payer », avec IBAN, communication et total" do
@@ -40,10 +46,10 @@ RSpec.describe "Comptabilité > À payer", type: :request do
 
     get finance_payables_path
 
-    expect(response.body).to include("Antargaz")
-    expect(response.body).to include("BE68539007547034")
-    expect(response.body).to include("F-1")
-    expect(response.body).to include("120 €")
+    expect(rows.sole).to include("beneficiary" => "Antargaz", "iban" => "BE68539007547034", "communication" => "F-1",
+                                 "remainingCents" => 12_000, "daysLate" => 0)
+    expect(rows.sole["label"]).to include("F-1")
+    expect(inertia.props[:totals]).to include("cents" => 12_000, "count" => 1)
     expect(response.body).to include("subnav-accounting")
   end
 
@@ -52,8 +58,7 @@ it "propose la communication structurée de la facture plutôt que son numéro" 
 
   get finance_payables_path
 
-  expect(response.body).to include('data-copy-value-value="+++000/0024/11862+++"')
-  expect(response.body).not_to include('data-copy-value-value="F-1"')
+  expect(rows.sole["communication"]).to eq("+++000/0024/11862+++")
 end
 
   # Michael (2026-10-30) : « les achats non payés ne se trouvent pas sur cette
@@ -64,9 +69,10 @@ end
 
     get finance_payables_path
 
-    expect(response.body).to include("Rien à payer")
-    encart = Nokogiri::HTML(response.body).at_xpath("//p[contains(., 'Factures pas encore prêtes à payer')]/ancestor::div[contains(@class, 'border-amber-200')]")
-    expect(encart.text).to include("BROUILLON", "À traiter", "en retard de 3 j", "120 €")
+    expect(rows).to be_empty
+    expect(inertia.props[:totals]["cents"]).to eq(0)
+    expect(inertia.props[:notReady]).to include("cents" => 12_000)
+    expect(inertia.props[:notReady]["rows"].sole).to include("number" => "BROUILLON", "status" => "À traiter", "daysLate" => 3)
   end
 
   # Michael (2026-10-30) : des factures OkiOki « que je sais non payées »
@@ -85,18 +91,16 @@ end
                                        proposal: proposal.compact.transform_values { |v| { "value" => v, "source" => source } })
     end
 
-    def encart
-      Nokogiri::HTML(response.body).at_xpath("//p[contains(., 'Reçues par mail, pas encore encodées')]/ancestor::div[contains(@class, 'border-amber-200')]")
-    end
+    def unencoded = inertia.props[:unencoded]
 
     it "les montre hors total, en retard en évidence, avec de quoi les encoder" do
       grange = piece(subject: "Ferme de Grange", total: 74_287, number: "FAC/2026/00130", due_on: Date.current - 6)
 
       get finance_payables_path
 
-      expect(response.body).to include("Rien à payer")
-      expect(encart.text).to include("Ferme de Grange", "FAC/2026/00130", "en retard de 6 j", "742,87 €")
-      expect(encart.to_html).to include(new_finance_purchase_invoice_path(mail_attachment_id: grange.id))
+      expect(rows).to be_empty
+      expect(unencoded["rows"].sole).to include("name" => "Ferme de Grange", "number" => "FAC/2026/00130", "daysLate" => 6, "amountCents" => 74_287,
+                                                "encodeUrl" => new_finance_purchase_invoice_path(mail_attachment_id: grange.id))
     end
 
     it "ne compte qu'une fois les deux mails qu'OkiOki envoie pour une facture, et laisse une note de crédit hors total" do
@@ -106,8 +110,9 @@ end
 
       get finance_payables_path
 
-      expect(encart.text).to include("2 pièce(s) · 121 € de factures", "Marco UBL", "Note de crédit", "-100 €")
-      expect(encart.text).not_to include("Marco PDF")
+      expect(unencoded["cents"]).to eq(12_100)
+      expect(unencoded["rows"].to_h { |row| [row["name"], row["amountCents"]] }).to eq("Marco UBL" => 12_100, "Frennet" => -10_000)
+      expect(unencoded["rows"].find { |row| row["name"] == "Frennet" }["status"]).to include("Note de crédit")
     end
 
     it "écarte ce qui est déjà encodé, ignoré, sans montant ou à une autre structure" do
@@ -121,7 +126,7 @@ end
 
       get finance_payables_path(legal_entity_id: entity.id)
 
-      expect(encart).to be_nil
+      expect(unencoded["rows"]).to be_empty
     end
   end
 
@@ -132,9 +137,8 @@ end
     facture(number: "JAMAIS", due_on: nil)
 
     get finance_payables_path
-    positions = %w[TOT TARD JAMAIS].map { |n| response.body.index(n) }
 
-    expect(positions).to eq(positions.sort)
+    expect(rows.map { |row| row["communication"] }).to eq(%w[TOT TARD JAMAIS])
   end
 
   it "met le retard en évidence, avec le nombre de jours" do
@@ -142,8 +146,8 @@ end
 
     get finance_payables_path
 
-    expect(response.body).to include("en retard de 7 j")
-    expect(response.body).to include("En retard")
+    expect(rows.sole["daysLate"]).to eq(7)
+    expect(inertia.props[:totals]).to include("overdueCount" => 1, "overdueCents" => 12_000)
   end
 
   # On ne CACHE jamais un payable sans IBAN : faire disparaître une dette parce
@@ -153,8 +157,8 @@ end
 
     get finance_payables_path
 
-    expect(response.body).to include("Le Maraîcher")
-    expect(response.body).to include("sans IBAN")
+    expect(rows.sole).to include("beneficiary" => "Le Maraîcher", "iban" => nil)
+    expect(inertia.props[:totals]["withoutIban"]).to eq(1)
   end
 
   it "montre ce qui est déjà rapproché sur un paiement partiel" do
@@ -166,8 +170,7 @@ end
 
     get finance_payables_path
 
-    expect(response.body).to include("déjà rapproché")
-    expect(response.body).to include("70 €")
+    expect(rows.sole).to include("allocatedCents" => 5_000, "remainingCents" => 7_000)
   end
 
   it "est atteignable depuis la sous-navigation Comptabilité" do
@@ -193,19 +196,18 @@ end
     it "montre toutes les structures par défaut, chaque ligne avec la sienne" do
       get finance_payables_path
 
-      page = Nokogiri::HTML(response.body)
-      expect(page.at_css("nav[data-entity-filter] a[aria-current='page']").text).to eq("Toutes")
-      expect(response.body).to include("FONDATION-1", "SRL-1", "170 €")
-      expect(page.css("li span.rounded-full").map(&:text)).to include("Fondation Les 4 Sources", "Les 4 Sources SRL")
+      expect(current_entity).to eq("Toutes")
+      expect(rows.to_h { |row| [row["communication"], row["entity"]] })
+        .to eq("FONDATION-1" => "Fondation Les 4 Sources", "SRL-1" => "Les 4 Sources SRL")
+      expect(inertia.props[:totals]["cents"]).to eq(17_000)
     end
 
     it "ne garde que la structure choisie, total compris" do
       get finance_payables_path(legal_entity_id: srl.id)
 
-      expect(response.body).to include("SRL-1")
-      expect(response.body).not_to include("FONDATION-1")
-      expect(response.body).to include("50 €")
-      expect(Nokogiri::HTML(response.body).at_css("nav[data-entity-filter] a[aria-current='page']").text).to eq("Les 4 Sources SRL")
+      expect(rows.sole["communication"]).to eq("SRL-1")
+      expect(inertia.props[:totals]["cents"]).to eq(5_000)
+      expect(current_entity).to eq("Les 4 Sources SRL")
     end
 
     it "dit son vide pour la structure choisie" do
@@ -213,7 +215,8 @@ end
 
       get finance_payables_path(legal_entity_id: vide.id)
 
-      expect(response.body).to include("Rien à payer pour SSI Ahinvaux")
+      expect(rows).to be_empty
+      expect(inertia.props[:entityName]).to eq("SSI Ahinvaux")
     end
   end
 
@@ -257,8 +260,9 @@ end
 
       get finance_payables_path
 
-      expect(response.body).to include("Stéphanie", "Partage de revenus Tiny house", statement.reference,
-                                       "BE68539007547034", "250 €")
+      expect(rows.sole).to include("beneficiary" => "Stéphanie", "communication" => statement.reference,
+                                   "iban" => "BE68539007547034", "remainingCents" => 25_000)
+      expect(rows.sole["label"]).to include("Partage de revenus Tiny house")
       expect(Finance::PayableQueue.new(legal_entity: entity).rows).to include(statement)
     end
 
@@ -290,8 +294,8 @@ end
     it "liste le cuisinier à payer, à la Fondation, avec le code du compte en communication" do
       get finance_payables_path
 
-      expect(response.body).to include("Eline", "BE62510007547061", compte.code, "24,85 €")
-      expect(response.body).to include(finance_account_path(compte))
+      expect(rows.sole).to include("beneficiary" => "Eline", "iban" => "BE62510007547061", "communication" => compte.code,
+                                   "remainingCents" => 2_485, "url" => finance_account_path(compte))
       expect(Finance::PayableQueue.new(legal_entity: entity).rows.map(&:payable_reference)).to include(compte.code)
     end
 
@@ -322,8 +326,7 @@ end
 
       get finance_payables_path
 
-      expect(response.body).to include("choisis d'abord une structure")
-      expect(response.body).not_to include('name="payables[]"')
+      expect(inertia.props).to include(sepa: nil, entityName: nil)
     end
 
     it "coche une case par dette exploitable et dit pourquoi les autres n'y sont pas" do
@@ -332,12 +335,10 @@ end
 
       get finance_payables_path(legal_entity_id: entity.id)
 
-      page = Nokogiri::HTML(response.body)
-      boxes = page.css("input[name='payables[]']")
-      expect(boxes.size).to eq(2)
-      expect(boxes.reject { |b| b["disabled"] }.map { |b| b["value"] }).to eq(["PurchaseInvoice:#{ok.id}"])
-      expect(response.body).to include("Pas dans le fichier SEPA : Pas d&#39;IBAN")
-      expect(response.body).to include("Générer le fichier SEPA", "BE91 5230 0000 0176")
+      expect(rows.size).to eq(2)
+      expect(rows.select { |row| row["problem"].nil? }.map { |row| row["key"] }).to eq(["PurchaseInvoice:#{ok.id}"])
+      expect(rows.filter_map { |row| row["problem"] }.sole).to start_with("Pas d'IBAN")
+      expect(inertia.props[:sepa]["accounts"].sole["label"]).to include("BE91 5230 0000 0176")
     end
 
     it "signale une structure sans compte bancaire avec IBAN" do
@@ -346,7 +347,7 @@ end
 
       get finance_payables_path(legal_entity_id: entity.id)
 
-      expect(response.body).to include("Pas de fichier SEPA possible")
+      expect(inertia.props).to include(sepa: nil, entityName: "Fondation Les 4 Sources")
     end
 
     it "télécharge le fichier des dettes cochées, sans les marquer payées" do

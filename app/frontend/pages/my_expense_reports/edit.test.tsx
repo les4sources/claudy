@@ -11,6 +11,7 @@ const props: Props = {
     title: 'Note de frais n° 9',
     mileage: false,
     beneficiary: 'Malau',
+    humanId: '4',
     legalEntityId: '1',
     submittedOn: '2026-10-10',
     notes: '',

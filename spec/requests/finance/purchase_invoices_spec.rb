@@ -26,6 +26,8 @@ RSpec.describe "Comptabilité > Achats", type: :request do
     facture.reload
   end
 
+  def suppliers = inertia.props[:invoices].pluck("supplier")
+
   describe "GET /finance/purchases" do
     it "liste les factures avec leurs totaux par statut" do
       cree_facture
@@ -34,10 +36,9 @@ RSpec.describe "Comptabilité > Achats", type: :request do
       get finance_purchase_invoices_path
 
       expect(response).to have_http_status(:ok)
-      expect(response.body).to include("Antargaz", "Luminus")
-      expect(response.body).to include("À traiter")
-      expect(response.body).to include("570,00")
-      expect(response.body).to include("subnav-accounting")
+      expect_inertia.to render_component("finance/purchase_invoices/index")
+      expect(suppliers).to contain_exactly("Antargaz", "Luminus")
+      expect(inertia.props[:totals].first).to include("label" => "À traiter", "count" => 2, "cents" => 57_000)
     end
 
     it "filtre par fournisseur" do
@@ -46,8 +47,9 @@ RSpec.describe "Comptabilité > Achats", type: :request do
 
       get finance_purchase_invoices_path(third_party_id: luminus.id)
 
-      expect(response.body).to include("Luminus")
-      expect(response.body).not_to match(%r{<div class="font-medium text-gray-900">Antargaz</div>})
+      expect(suppliers).to eq(["Luminus"])
+      # La boussole, elle, ne suit pas le filtre, et le garde dans ses liens.
+      expect(inertia.props[:totals].first).to include("count" => 2, "url" => finance_purchase_invoices_path(third_party_id: luminus.id, status: "to_process"))
     end
 
     it "filtre par pôle" do
@@ -56,7 +58,7 @@ RSpec.describe "Comptabilité > Achats", type: :request do
 
       get finance_purchase_invoices_path(team_id: autre.id)
 
-      expect(response.body).to include("Aucune facture ne correspond")
+      expect(suppliers).to be_empty
     end
 
     it "filtre par période" do
@@ -64,7 +66,7 @@ RSpec.describe "Comptabilité > Achats", type: :request do
 
       get finance_purchase_invoices_path(from: "2026-07-01")
 
-      expect(response.body).to include("Aucune facture ne correspond")
+      expect(suppliers).to be_empty
     end
 
     it "trie par échéance, la plus pressante d'abord, et signale les échues" do
@@ -79,13 +81,13 @@ RSpec.describe "Comptabilité > Achats", type: :request do
 
         get finance_purchase_invoices_path(sort: "due_on")
 
-        body = response.body
-        expect(body.index("PAYEE")).to be < body.index("ECHUE")
-        expect(body.index("ECHUE")).to be < body.index("PROCHE")
-        expect(body.index("PROCHE")).to be < body.index("SANS")
-        expect(body).to include("1 facture(s) dont l&#39;échéance est passée")
-        expect(body).to include("en retard de 28 j", "dans 5 j")
-        expect(body).not_to include("en retard de 58 j")
+        rows = inertia.props[:invoices]
+        expect(rows.pluck("number")).to eq(%w[PAYEE ECHUE PROCHE SANS])
+        expect(inertia.props[:overdue]).to include("count" => 1)
+        expect(rows.map { |row| row["due"]&.slice("hint", "late", "soon") }).to eq(
+          [{ "hint" => nil, "late" => false, "soon" => false }, { "hint" => "en retard de 28 j", "late" => true, "soon" => false },
+           { "hint" => "dans 5 j", "late" => false, "soon" => true }, nil]
+        )
       end
     end
 
@@ -95,8 +97,8 @@ RSpec.describe "Comptabilité > Achats", type: :request do
 
         get finance_purchase_invoices_path(status: "to_process")
 
-        expect(response.body).to include("Trier par échéance")
-        expect(response.body).to include("sort=due_on")
+        expect(inertia.props[:sort]).to eq("issued_on")
+        expect(inertia.props[:overdue]).to include("count" => 1)
       end
     end
 
@@ -106,19 +108,19 @@ RSpec.describe "Comptabilité > Achats", type: :request do
       get finance_purchase_invoices_path(from: "hier")
 
       expect(response).to have_http_status(:ok)
-      expect(response.body).to include("Antargaz")
+      expect(suppliers).to eq(["Antargaz"])
     end
   end
 
   describe "GET /finance/purchases/new" do
-    # La fenêtre « Nouveau fournisseur » vit dans le formulaire de la facture :
-    # un champ obligatoire vide, même fenêtre fermée, bloquait l'enregistrement.
-    it "n'a aucun champ obligatoire dans la fenêtre du nouveau fournisseur" do
+    it "propose les choix de la saisie et la création d'un fournisseur" do
       get new_finance_purchase_invoice_path
 
-      dialog = response.body[%r{<dialog.*?</dialog>}m]
-      expect(dialog).to include("nouveau-fournisseur-nom")
-      expect(dialog).not_to match(/\srequired[\s=>]/)
+      expect_inertia.to render_component("finance/purchase_invoices/new")
+      expect(inertia.props[:quickSupplierUrl]).to eq(quick_finance_third_parties_path)
+      expect(inertia.props[:choices]["suppliers"].pluck("label")).to eq(%w[Antargaz Luminus])
+      expect(inertia.props[:choices]["vatRates"].pluck("value")).to eq(%w[21 12 6 0])
+      expect(inertia.props[:invoice]).to include("id" => nil, "kind" => "invoice", "legalEntityId" => entity.id.to_s, "totalCents" => nil, "lines" => [])
     end
   end
 
@@ -190,10 +192,32 @@ RSpec.describe "Comptabilité > Achats", type: :request do
       expect(PurchaseInvoice.last.purchase_invoice_lines.first).to have_attributes(amount_cents: 12_100, vat_cents: 2_100)
     end
 
-    it "garde le choix TVA comprise et les montants tapés quand le formulaire revient en erreur" do
+    # Les lignes déjà enregistrées reviennent HTVA, avec leur taux.
+    it "rouvre une ligne au montant HTVA" do
+      facture = cree_facture(ventile: false)
+      facture.purchase_invoice_lines.create!(general_account: charges, amount_cents: 12_100, vat_cents: 2_100, vat_rate: 21)
+
+      get edit_finance_purchase_invoice_path(facture)
+
+      expect(inertia.props[:invoice]["lines"].sole).to include("amountCents" => 10_000, "vatRate" => "21", "accountId" => charges.id.to_s)
+    end
+
+    it "retire une ligne et en ajoute une autre, numérotées comme le formulaire les envoie" do
+      facture = cree_facture
+      ancienne = facture.purchase_invoice_lines.sole
+
+      patch finance_purchase_invoice_path(facture), params: { purchase_invoice: { purchase_invoice_lines_attributes: {
+        "0" => { general_account_id: charges.id, entered_euros: "120", vat_rate: "0" }, "1" => { id: ancienne.id, _destroy: "1" }
+      } } }
+
+      expect(facture.reload.purchase_invoice_lines.map(&:amount_cents)).to eq([12_000])
+      expect(facture.purchase_invoice_lines.sole).not_to eq(ancienne)
+    end
+
+    it "garde le mail et la file d'où l'on vient quand le formulaire est refusé" do
       cree_facture
 
-      post finance_purchase_invoices_path,
+      post finance_purchase_invoices_path(from_inbox: 1, inbox_q: "gaz"),
            params: { purchase_invoice: {
              legal_entity_id: entity.id, third_party_id: antargaz.id, number: "F-2026-1",
              issued_on: "2026-10-28", total_euros: "127,78", amounts_include_vat: "true",
@@ -202,9 +226,9 @@ RSpec.describe "Comptabilité > Achats", type: :request do
              }
            } }
 
-      expect(response).to have_http_status(:unprocessable_entity)
-      expect(response.body).to match(/value="true"[^>]*checked|checked[^>]*value="true"/)
-      expect(response.body).to include('value="127.78"', "Montant TVAC (€)")
+      expect(response).to redirect_to(new_finance_purchase_invoice_path(from_inbox: 1, inbox_q: "gaz", kind: "invoice"))
+      follow_redirect!
+      expect(inertia.props[:url]).to eq(finance_purchase_invoices_path(from_inbox: 1, inbox_q: "gaz"))
     end
 
     it "refuse un numéro déjà vu chez le même fournisseur, en montrant l'existante" do
@@ -217,9 +241,9 @@ RSpec.describe "Comptabilité > Achats", type: :request do
                                            total_euros: "50,00" } }
       }.not_to change { PurchaseInvoice.count }
 
-      expect(response).to have_http_status(:unprocessable_entity)
-      expect(response.body).to include("Ce numéro existe déjà pour ce tiers")
-      expect(response.body).to include(finance_purchase_invoice_path(existante))
+      follow_redirect!
+      expect(inertia.props[:errors]).to eq("number" => "Ce numéro existe déjà pour ce tiers : facture ##{existante.id}.")
+      expect(inertia.props[:existing]).to eq("label" => "Facture ##{existante.id}", "url" => finance_purchase_invoice_path(existante))
     end
   end
 
@@ -230,9 +254,12 @@ RSpec.describe "Comptabilité > Achats", type: :request do
       get finance_purchase_invoice_path(facture)
 
       expect(response).to have_http_status(:ok)
-      expect(response.body).to include("Double signature Triodos requise")
-      expect(response.body).to include("Pôle Technique")
-      expect(response.body).to include("Envoyer au paiement")
+      expect_inertia.to render_component("finance/purchase_invoices/show")
+      expect(inertia.props[:alerts]).to include("doubleSignatureCents" => 500_000)
+      expect(inertia.props[:lines]).to include("cents" => 600_000, "missingCents" => 0)
+      expect(inertia.props[:lines]["rows"].sole).to include("team" => "Pôle Technique")
+      expect(inertia.props[:invoice]).to include("stage" => "to_process", "editable" => true)
+      expect(inertia.props).to include(journalEntry: nil, balance: nil, unpost: nil)
     end
 
     it "signale un fournisseur sans numéro de TVA" do
@@ -240,7 +267,7 @@ RSpec.describe "Comptabilité > Achats", type: :request do
 
       get finance_purchase_invoice_path(facture)
 
-      expect(response.body).to include("TVA manquante")
+      expect(inertia.props[:alerts]["missingVat"]).to be(true)
     end
 
     it "retire l'alerte dès que le numéro de TVA du fournisseur est complété" do
@@ -249,8 +276,7 @@ RSpec.describe "Comptabilité > Achats", type: :request do
 
       get finance_purchase_invoices_path
 
-      expect(response.body).to include("L-1")
-      expect(response.body).not_to include("TVA manquante")
+      expect(inertia.props[:invoices].sole).to include("number" => "L-1", "missingVat" => false)
       expect(facture.reload.quality_flags).not_to include("no_vat_number")
     end
   end
@@ -264,8 +290,9 @@ RSpec.describe "Comptabilité > Achats", type: :request do
       }.to change { JournalEntry.count }.by(1)
 
       expect(facture.reload.status).to eq("to_pay")
+      expect(flash[:notice]).to include("journal des achats")
       follow_redirect!
-      expect(response.body).to include("journal des achats")
+      expect(inertia.props[:journalEntry]["url"]).to eq(finance_journal_entry_path(JournalEntry.last))
     end
 
     it "refuse une facture mal ventilée sans rien écrire" do
@@ -275,8 +302,7 @@ RSpec.describe "Comptabilité > Achats", type: :request do
         post submit_finance_purchase_invoice_path(facture)
       }.not_to change { JournalEntry.count }
 
-      follow_redirect!
-      expect(response.body).to include("à ventiler")
+      expect(flash[:alert]).to include("à ventiler")
     end
   end
 
@@ -301,22 +327,8 @@ RSpec.describe "Comptabilité > Achats", type: :request do
   end
 
   # Michael, 2026-10-31 (facture #23) : un PDF déposé pour remplacer le XML
-  # venu du mail n'arrivait jamais. La pièce passe par un `file_field_tag`,
-  # que `form_with` ne voit pas : sans `multipart`, Turbo envoie le formulaire
-  # encodé en URL et laisse tomber le fichier en silence.
+  # venu du mail n'arrivait jamais.
   describe "la pièce justificative" do
-    def formulaire_de_la_piece
-      Nokogiri::HTML(response.body).at_css("form:has(input[type=file][name='purchase_invoice[document]'])")
-    end
-
-    it "est envoyée en multipart, à la création comme à la modification" do
-      get new_finance_purchase_invoice_path
-      expect(formulaire_de_la_piece["enctype"]).to eq("multipart/form-data")
-
-      get edit_finance_purchase_invoice_path(cree_facture)
-      expect(formulaire_de_la_piece["enctype"]).to eq("multipart/form-data")
-    end
-
     it "remplace le XML joint par le PDF déposé" do
       facture = cree_facture
       facture.document.attach(io: StringIO.new("<Invoice/>"), filename: "facture.xml", content_type: "application/xml")
@@ -360,10 +372,8 @@ RSpec.describe "Comptabilité > Achats", type: :request do
       ecriture = JournalEntry.find_by!(source: facture, journal: "purchases")
 
       get finance_purchase_invoice_path(facture)
-      expect(response.body).to include("Pièce au format XML")
-      formulaire = Nokogiri::HTML(response.body).at_css("form:has(input[type=file][name='purchase_invoice[document]'])")
-      expect(formulaire["action"]).to eq(replace_document_finance_purchase_invoice_path(facture))
-      expect(formulaire["enctype"]).to eq("multipart/form-data")
+      expect(inertia.props[:document]).to include("format" => "XML", "viewer" => nil)
+      expect(inertia.props[:urls]["replaceDocument"]).to eq(replace_document_finance_purchase_invoice_path(facture))
 
       post replace_document_finance_purchase_invoice_path(facture),
            params: { purchase_invoice: { document: fixture_file_upload("ticket.pdf", "application/pdf") } }
@@ -388,6 +398,8 @@ RSpec.describe "Comptabilité > Achats", type: :request do
 
       expect(flash[:alert]).to include("déjà été déposée")
       expect(facture.reload.document.filename.to_s).to eq("facture.xml")
+      follow_redirect!
+      expect(inertia.props[:existing]["url"]).to eq(finance_purchase_invoice_path(autre))
     end
 
     it "demande un fichier" do
@@ -407,8 +419,7 @@ RSpec.describe "Comptabilité > Achats", type: :request do
       get edit_finance_purchase_invoice_path(facture)
 
       expect(response).to redirect_to(finance_purchase_invoice_path(facture))
-      follow_redirect!
-      expect(response.body).to include("contre-passation")
+      expect(flash[:alert]).to include("contre-passation")
     end
   end
 
@@ -422,7 +433,7 @@ RSpec.describe "Comptabilité > Achats", type: :request do
 
       get finance_purchase_invoice_path(facture)
 
-      expect(response.body).to include("Déjà payée par un membre ?", "Payée par ce membre", "Marie Test")
+      expect(inertia.props[:member]["humans"].pluck("label")).to include("Marie Test")
     end
 
     it "met la dépense sur la note du membre et affiche le lien" do
@@ -434,11 +445,12 @@ RSpec.describe "Comptabilité > Achats", type: :request do
       note = ExpenseReport.last
       expect(note.human).to eq(marie)
       follow_redirect!
-      expect(response.body).to include("Payée par un membre", "remboursée par")
-      expect(response.body).not_to include("Envoyer au paiement")
+      expect(inertia.props[:invoice]).to include("stage" => "member_paid", "editable" => false)
+      expect(inertia.props[:settlingReports].sole).to include("human" => "Marie Test", "url" => finance_expense_report_path(note))
+      expect(inertia.props[:member]).to be_nil
 
       get finance_expense_report_path(note)
-      expect(response.body).to include("Règle la facture ##{facture.id}")
+      expect(inertia.props[:report]["lines"].sole["invoice"]["label"]).to eq("Règle la facture ##{facture.id}")
     end
 
     it "relie la dépense déjà déclarée au même montant" do
@@ -447,7 +459,7 @@ RSpec.describe "Comptabilité > Achats", type: :request do
       ticket = note.expense_lines.create!(spent_on: Date.new(2026, 6, 1), label: "Gaz", amount_cents: 12_000, receipt_on_paper: true)
 
       get finance_purchase_invoice_path(facture)
-      expect(response.body).to include("Déjà sur une note de frais")
+      expect(inertia.props[:member]["lines"].pluck("value")).to eq([ticket.id.to_s])
 
       post paid_by_member_finance_purchase_invoice_path(facture), params: { expense_line_id: ticket.id }
 
@@ -461,8 +473,7 @@ RSpec.describe "Comptabilité > Achats", type: :request do
       post paid_by_member_finance_purchase_invoice_path(facture)
 
       expect(facture.reload).to be_to_process
-      follow_redirect!
-      expect(response.body).to include("Choisis le membre")
+      expect(flash[:alert]).to include("Choisis le membre")
     end
 
     it "ne se modifie plus, sauf à la remettre en traitement" do
@@ -483,7 +494,8 @@ RSpec.describe "Comptabilité > Achats", type: :request do
       facture = cree_facture(total: 50_000)
 
       get new_finance_purchase_invoice_path(kind: "credit_note")
-      expect(response.body).to include("Nouvelle note de crédit fournisseur", "Facture corrigée")
+      expect(inertia.props[:invoice]["kind"]).to eq("credit_note")
+      expect(inertia.props[:choices]["creditable"].pluck("value")).to eq([facture.id.to_s])
 
       post finance_purchase_invoices_path,
            params: { purchase_invoice: {
@@ -502,9 +514,10 @@ RSpec.describe "Comptabilité > Achats", type: :request do
       expect(facture.reload.remaining_cents).to eq(30_000)
 
       get finance_purchase_invoice_path(note)
-      expect(response.body).to include("Imputé sur la facture", "-200,00")
+      expect(inertia.props[:invoice]).to include("totalCents" => -20_000)
+      expect(inertia.props[:balance]).to include("imputedCents" => 20_000, "remainingCents" => 0)
       get finance_purchase_invoice_path(facture)
-      expect(response.body).to include("Note de crédit NC-1")
+      expect(inertia.props[:invoice]["creditNotes"].sole).to include("name" => "NC-1", "cents" => -20_000)
     end
 
     it "se préremplit comme note de crédit depuis une pièce du mail lue comme telle" do
@@ -519,8 +532,7 @@ RSpec.describe "Comptabilité > Achats", type: :request do
 
       get new_finance_purchase_invoice_path(mail_attachment_id: piece.id)
 
-      expect(response.body).to include("Nouvelle note de crédit fournisseur")
-      expect(response.body).to match(/value="credit_note"[^>]*checked|checked[^>]*value="credit_note"/)
+      expect(inertia.props[:invoice]["kind"]).to eq("credit_note")
     end
   end
 
@@ -537,25 +549,19 @@ RSpec.describe "Comptabilité > Achats", type: :request do
       }.merge(extra) }
     end
 
-    it "propose le bloc « Règlement » dans le formulaire" do
-      get new_finance_purchase_invoice_path
-
-      expect(response.body).to include("Règlement", "Déjà réglée par la banque", "Payée en espèces", "Payée par un membre")
-    end
-
     it "enregistre une facture réglée par la banque, à comptabiliser hors « À payer »" do
       post finance_purchase_invoices_path, params: params_facture(settled_via: "bank", settled_on: "2026-06-03")
 
       facture = PurchaseInvoice.last
       expect(facture).to have_attributes(settled_via: "bank", settled_on: Date.new(2026, 6, 3), status: "to_process")
+      expect(flash[:notice]).to include("Déjà réglée par la banque")
       follow_redirect!
-      expect(response.body).to include("Déjà réglée par la banque", "Comptabiliser")
-      expect(response.body).not_to include("Envoyer au paiement")
+      expect(inertia.props[:invoice]["settled"]).to eq("via" => "bank", "label" => "par la banque", "on" => "3 juin 2026")
 
       post submit_finance_purchase_invoice_path(facture)
       follow_redirect!
-      expect(response.body).to include("Réglée, à rapprocher", "Réglée par la banque le", "prochain import")
-      expect(response.body).not_to include("Copier l&#39;IBAN")
+      expect(inertia.props[:invoice]["status"]).to eq("kind" => "pre", "label" => "Réglée, à rapprocher")
+      expect(inertia.props).to include(bank: [], transfer: nil)
     end
 
     it "relie depuis la fiche la ligne du relevé déjà importée" do
@@ -565,13 +571,12 @@ RSpec.describe "Comptabilité > Achats", type: :request do
       ligne = build_cash_entry(banque, amount_cents: -12_000, entry_date: Date.new(2026, 6, 4), label: "Carte Antargaz")
 
       get finance_purchase_invoice_path(facture)
-      expect(response.body).to include("C&#39;est ce paiement", "Ligne ##{ligne.id}")
+      expect(inertia.props[:bank].sole).to include("id" => ligne.id, "title" => "Ligne ##{ligne.id} du 4 juin 2026", "amountCents" => -12_000)
 
       post record_bank_payment_finance_purchase_invoice_path(facture), params: { cash_entry_id: ligne.id }
 
       expect(facture.reload).to be_paid
-      follow_redirect!
-      expect(response.body).to include("rapprochée")
+      expect(flash[:notice]).to include("rapprochée")
     end
 
     it "remet dans « À payer » une facture qui n'était pas réglée" do
@@ -586,16 +591,13 @@ RSpec.describe "Comptabilité > Achats", type: :request do
     end
 
     it "propose la domiciliation à l'encodage et la sort du fichier de virements" do
-      get new_finance_purchase_invoice_path
-      expect(response.body).to include("Domiciliation", "Réglée par compensation")
-
       post finance_purchase_invoices_path, params: params_facture(settled_via: "direct_debit", due_on: "2026-06-20")
       facture = PurchaseInvoice.last
       expect(facture).to have_attributes(settled_via: "direct_debit", settled_on: Date.new(2026, 6, 20))
 
       post submit_finance_purchase_invoice_path(facture)
       follow_redirect!
-      expect(response.body).to include("Domiciliée", "Pas domiciliée ?")
+      expect(inertia.props[:invoice]).to include("stage" => "to_pay", "status" => { "kind" => "pre", "label" => "Domiciliée" })
       expect(PurchaseInvoice.payable).to include(facture)
     end
 
@@ -604,13 +606,12 @@ RSpec.describe "Comptabilité > Achats", type: :request do
       facture = PurchaseInvoice.last
       post submit_finance_purchase_invoice_path(facture)
       get finance_purchase_invoice_path(facture)
-      expect(response.body).to include("Pas de virement à faire ?")
+      expect(inertia.props[:transfer]["dueOn"]).to eq("2026-06-20")
 
       post declare_settlement_finance_purchase_invoice_path(facture), params: { settled_via: "direct_debit", settled_on: "2026-06-25" }
 
       expect(facture.reload).to have_attributes(settled_via: "direct_debit", settled_on: Date.new(2026, 6, 25), status: "to_pay")
-      follow_redirect!
-      expect(response.body).to include("Facture domiciliée")
+      expect(flash[:notice]).to include("Facture domiciliée")
 
       post unsettle_finance_purchase_invoice_path(facture)
       expect(facture.reload.settled_via).to be_nil
@@ -628,8 +629,8 @@ RSpec.describe "Comptabilité > Achats", type: :request do
       expect(facture.notes).to include("Réglée par compensation : dettes de la SRL envers la SSI")
       expect(PurchaseInvoice.payable).not_to include(facture)
       follow_redirect!
-      expect(response.body).to include("Compensée, à justifier", "Pas compensée ?")
-      expect(response.body).not_to include("Copier l&#39;IBAN")
+      expect(inertia.props[:invoice]["status"]).to eq("kind" => "todo", "label" => "Compensée, à justifier")
+      expect(inertia.props).to include(transfer: nil, bank: nil)
     end
 
     it "refuse de domicilier une note de crédit" do
@@ -648,16 +649,14 @@ RSpec.describe "Comptabilité > Achats", type: :request do
       expect(facture).to be_member_paid
       expect(facture.settled_via).to be_nil
       expect(ExpenseReport.last.human).to eq(marie)
-      follow_redirect!
-      expect(response.body).to include("Payée par Marie Test")
+      expect(flash[:notice]).to include("Payée par Marie Test")
     end
 
     it "enregistre quand même la facture si le membre manque, et le dit" do
       post finance_purchase_invoices_path, params: params_facture(settled_via: "member")
 
       expect(PurchaseInvoice.last).to be_to_process
-      follow_redirect!
-      expect(response.body).to include("Choisis le membre qui a payé")
+      expect(flash[:alert]).to include("Choisis le membre qui a payé")
     end
   end
 end

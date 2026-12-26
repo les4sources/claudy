@@ -32,13 +32,17 @@ RSpec.describe "Comptabilité > Boite de réception", type: :request do
 
   before { sign_in user }
 
+  def subjects = inertia.props[:messages].map { |mail| mail["subject"] }
+
   it "liste la file avec ce qui est déjà reconnu" do
     attachment
 
     get finance_mail_messages_path
 
     expect(response).to have_http_status(:ok)
-    expect(response.body).to include("Boite de réception", "Proximus", "Votre facture", "Facture · Proximus · 84,12")
+    expect_inertia.to render_component("finance/mail_messages/index")
+    expect(subjects).to eq(["Votre facture"])
+    expect(inertia.props[:messages].sole["pieces"].sole["summary"]).to start_with("Facture · Proximus · 84,12")
   end
 
   it "cherche dans l'expéditeur, son adresse et le sujet, sans casse ni accents" do
@@ -53,20 +57,19 @@ RSpec.describe "Comptabilité > Boite de réception", type: :request do
     ores_mail.ignore!(user)
 
     get finance_mail_messages_path(q: "PROXIMUS septembre")
-    expect(response.body).to include("Votre facture de septembre")
-    expect(response.body).not_to include("Re: Rappel")
+    expect(subjects).to eq(["Votre facture de septembre"])
 
     get finance_mail_messages_path(q: "gaelle@example")
-    expect(response.body).to include("Re: Rappel")
-    expect(response.body).not_to include("Votre facture de septembre")
+    expect(subjects).to eq(["Re: Rappel"])
 
     # Le mail ignoré n'est pas dans l'onglet « À traiter », mais son compteur le signale.
     get finance_mail_messages_path(q: "decompte")
-    expect(response.body).to include("Aucun mail ne correspond à « decompte » ici.")
-    expect(response.body).to match(%r{inbox\?q=decompte&amp;status=ignored"[^>]*>Ignoré<span class="ml-1 opacity-70">1</span>})
+    expect(subjects).to be_empty
+    expect(inertia.props[:tabs]).to include("label" => "Ignoré", "count" => 1, "current" => false,
+                                            "href" => finance_mail_messages_path(q: "decompte", status: "ignored"))
 
     get finance_mail_messages_path(q: "energie", status: "ignored")
-    expect(response.body).to include("Décompte annuel")
+    expect(subjects).to eq(["Décompte annuel"])
     expect([proximus_mail, gaelle_mail].map(&:status)).to eq(%w[pending pending])
   end
 
@@ -76,7 +79,14 @@ RSpec.describe "Comptabilité > Boite de réception", type: :request do
     get finance_mail_message_path(message)
 
     expect(response).to have_http_status(:ok)
-    expect(response.body).to include("2026-77812", "reconnu", "à vérifier", "Créer la facture", "<iframe")
+    expect_inertia.to render_component("finance/mail_messages/show")
+    piece = inertia.props[:attachments].sole
+    facts = piece["facts"].index_by { |fact| fact["label"] }
+    expect(facts["Numéro"]["value"]).to eq("2026-77812")
+    expect(facts["Fournisseur"]["trust"]["label"]).to eq("reconnu")
+    expect(facts["Échéance"]["trust"]["label"]).to eq("à vérifier")
+    expect(piece).to include("viewer" => "pdf")
+    expect(piece["action"]).to include("kind" => "create", "label" => "Créer la facture")
   end
 
   it "affiche un mail HTML lisible, la réponse citée repliée" do
@@ -95,8 +105,10 @@ RSpec.describe "Comptabilité > Boite de réception", type: :request do
     get finance_mail_message_path(html_message)
 
     expect(response).to have_http_status(:ok)
-    expect(response.body).to include("<div>Coucou,</div>", "Afficher le message cité", "Salut Gaëlle, petit rappel.")
-    expect(response.body).not_to include("&amp;nbsp;")
+    body = inertia.props[:body]
+    expect(body["main"]).to include("<div>Coucou,</div>")
+    expect(body["main"]).not_to include("&amp;nbsp;")
+    expect(body["quoted"]).to include("Salut Gaëlle, petit rappel.")
     expect(html_message.body_text).to eq("Coucou,\nC'est payé !\nSalut Gaëlle, petit rappel.")
   end
 
@@ -104,12 +116,12 @@ RSpec.describe "Comptabilité > Boite de réception", type: :request do
     get new_finance_purchase_invoice_path(mail_attachment_id: attachment.id)
 
     expect(response).to have_http_status(:ok)
-    expect(response.body).to include("Pré-remplie depuis le mail", 'value="2026-77812"', 'value="84.12"',
-                                     'value="2026-10-15"', "facture.pdf")
-    expect(response.body).to include("mail_attachment_id=#{attachment.id}")
+    expect(inertia.props[:source]["filename"]).to eq("facture.pdf")
+    expect(inertia.props[:invoice]).to include("number" => "2026-77812", "totalCents" => 8_412, "dueOn" => "2026-10-15")
+    expect(inertia.props[:url]).to eq(finance_purchase_invoices_path(mail_attachment_id: attachment.id))
   end
 
-it "montre la pièce à droite du formulaire, et des listes cherchables pour fournisseur, compte et pôle" do
+it "montre la pièce à côté du formulaire, et préremplit la fenêtre du nouveau fournisseur" do
   attachment.update!(proposal: attachment.proposal.merge(
     "supplier_name" => { "value" => "Proximus SA", "source" => "jev", "confidence" => 0.9 },
     "supplier_vat" => { "value" => "BE0202239951", "source" => "code" }
@@ -117,12 +129,10 @@ it "montre la pièce à droite du formulaire, et des listes cherchables pour fou
 
   get new_finance_purchase_invoice_path(mail_attachment_id: attachment.id)
 
-  body = response.body
-  expect(body).to include('data-purchase-invoice-form-target="previewFrame"', "facture.pdf")
-  expect(body).to match(%r{<iframe[^>]+src="/rails/active_storage/blobs/redirect/[^"]+/facture\.pdf\?disposition=inline#navpanes=0&amp;view=FitH"})
-  expect(body).to include('aria-label="Chercher un fournisseur"', 'aria-label="Chercher un compte"', 'aria-label="Chercher un pôle"')
-  expect(body).to include('data-searchable-select-clearable-value="true"')
-  expect(body).to include("Nouveau fournisseur", 'value="Proximus SA"', 'value="BE0202239951"')
+  document = inertia.props[:invoice]["document"]
+  expect(document).to include("name" => "facture.pdf", "viewer" => "pdf")
+  expect(document["url"]).to match(%r{\A/rails/active_storage/blobs/redirect/.+/facture\.pdf\?disposition=inline\z})
+  expect(inertia.props[:supplierDraft]).to include("name" => "Proximus SA", "vatNumber" => "BE0202239951")
 end
 
 it "retrouve par la TVA de la pièce un fournisseur créé après la lecture du mail" do
@@ -132,7 +142,7 @@ it "retrouve par la TVA de la pièce un fournisseur créé après la lecture du 
 
   get new_finance_purchase_invoice_path(mail_attachment_id: attachment.id)
 
-  expect(response.body).to include(%(<option selected="selected" value="#{grange.id}">Ferme de Grange SRL</option>))
+  expect(inertia.props[:invoice]["thirdPartyId"]).to eq(grange.id.to_s)
 end
 
   it "à l'enregistrement, relie la pièce à sa facture, reprend le PDF et classe le mail" do
@@ -154,16 +164,15 @@ end
     attachment
 
     get finance_mail_messages_path(q: "proximus")
-    expect(response.body).to include(finance_mail_message_path(message, q: "proximus"))
+    expect(inertia.props[:messages].sole["url"]).to eq(finance_mail_message_path(message, q: "proximus"))
 
     get finance_mail_message_path(message, q: "proximus")
-    expect(response.body).to include(%(href="#{finance_mail_messages_path(q: 'proximus')}"))
+    expect(inertia.props[:urls]["inbox"]).to eq(finance_mail_messages_path(q: "proximus"))
     nouvelle = new_finance_purchase_invoice_path(mail_attachment_id: attachment.id, from_inbox: 1, inbox_q: "proximus")
-    expect(response.body).to include(%(href="#{CGI.escapeHTML(nouvelle)}"))
+    expect(inertia.props[:attachments].sole["action"]["url"]).to eq(nouvelle)
 
     get nouvelle
-    expect(response.body).to include(CGI.escapeHTML(finance_purchase_invoices_path(mail_attachment_id: attachment.id,
-                                                                                  from_inbox: 1, inbox_q: "proximus")))
+    expect(inertia.props[:url]).to eq(finance_purchase_invoices_path(mail_attachment_id: attachment.id, from_inbox: 1, inbox_q: "proximus"))
 
     post finance_purchase_invoices_path(mail_attachment_id: attachment.id, from_inbox: 1, inbox_q: "proximus"), params: {
       purchase_invoice: { legal_entity_id: entity.id, third_party_id: proximus.id, number: "2026-77812",
@@ -210,8 +219,7 @@ end
 
     get finance_mail_message_path(message)
 
-    expect(response.body).to include("Déjà dans la compta")
-    expect(response.body).not_to include("Créer la facture")
+    expect(inertia.props[:attachments].sole["action"]).to include("kind" => "existing")
   end
 
   it "« Ignorer » sort le mail de la file sans le supprimer, et garde qui" do
@@ -219,8 +227,8 @@ end
 
     expect(message.reload).to have_attributes(status: "ignored", handled_by: user)
     get finance_mail_messages_path
-    expect(response.body).not_to include("Votre facture")
+    expect(subjects).to be_empty
     get finance_mail_messages_path(status: "ignored")
-    expect(response.body).to include("Votre facture")
+    expect(subjects).to eq(["Votre facture"])
   end
 end

@@ -76,10 +76,10 @@ RSpec.describe "Appartenance des contrôleurs Finance::", type: :model do
     accountant_exports allocation_rules allocation_suggestions analytic_balance annual_accounts budgets
     carrier_statement_lines carrier_statements
     cash_accounts cash_allocations cash_motifs collection_cost
-    consignment_reports cross_check expense_reports fiscal_years fixed_assets
-    general_accounts ledger mail_messages payables purchase_invoices
+    consignment_reports cross_check fiscal_years fixed_assets
+    general_accounts ledger
     revenue_share_agreements revenue_share_statements sales_invoices stripe stripe_category_mappings stripe_fee_invoices
-    third_parties third_party_balance trial_balance
+    third_party_balance trial_balance
   ].freeze
 
   # Les réglages de la compta qui vivent dans Paramètres (Michael, 2026-10-30) :
@@ -97,7 +97,7 @@ RSpec.describe "Appartenance des contrôleurs Finance::", type: :model do
   # socle `InertiaController` (la page est rendue par React).
   COMPTABILITE_REACT = %w[
     accounting bank_reconciliations cash_counts cash_entries cash_reallocations cash_sheet coda_imports compliance_deadlines compliance_obligations guide journal_entries journals letterings
-    liabilities manual_entries monthly_close recurring_expenses treasury vat_listings vat_returns
+    liabilities mail_messages manual_entries monthly_close payables purchase_invoices recurring_expenses expense_reports third_parties treasury vat_listings vat_returns
   ].freeze
 
   # Les écrans React des Comptes des habitants (2026-12-26) : même accès que le
