@@ -31,7 +31,8 @@ RSpec.describe "Finances > Charges récurrentes", type: :request do
         }
       }.not_to change(RecurringCharge, :count)
 
-      expect(response).to have_http_status(:unprocessable_entity)
+      follow_redirect!
+      expect(inertia.props[:errors]).to be_present
     end
 
     it "refuse une charge sans montant ni clé" do
@@ -40,6 +41,20 @@ RSpec.describe "Finances > Charges récurrentes", type: :request do
           recurring_charge: { member_account_id: account.id, label: "Vide", basis: "flat", starts_on: "2023-01-01" }
         }
       }.not_to change(RecurringCharge, :count)
+    end
+  end
+
+  describe "liste" do
+    it "dit le montant unitaire, et signale un tarif introuvable au lieu d'afficher zéro" do
+      RecurringCharge.create!(member_account: account, label: "Forfait dôme", basis: "flat", amount_cents: 5000,
+                              flow: "dome", starts_on: Date.new(2023, 1, 1))
+      RecurringCharge.create!(member_account: account, label: "Cagnotte", basis: "flat", rate_key: "inconnu.mensuel",
+                              starts_on: Date.new(2023, 1, 1))
+
+      get finance_recurring_charges_path
+
+      expect(inertia.props[:charges].to_h { |charge| [charge["label"], charge["amountCents"]] })
+        .to eq("Forfait dôme" => 5000, "Cagnotte" => nil)
     end
   end
 
@@ -55,8 +70,9 @@ RSpec.describe "Finances > Charges récurrentes", type: :request do
         get preview_finance_recurring_charges_path(month: "2026-08")
       }.not_to change(AccountEntry, :count)
 
-      expect(response.body).to include("Forfait dôme")
-      expect(response.body).to include("50,00")
+      expect_inertia.to render_component("finance/recurring_charges/preview")
+      expect(inertia.props[:created].sole).to include("label" => "Forfait dôme", "amountCents" => 5000)
+      expect(inertia.props[:totalCents]).to eq(5000)
     end
 
     it "la confirmation écrit" do
@@ -80,7 +96,8 @@ RSpec.describe "Finances > Charges récurrentes", type: :request do
 
       get preview_finance_recurring_charges_path(month: "2026-08")
 
-      expect(response.body).to include("Déjà générées")
+      expect(inertia.props[:created]).to be_empty
+      expect(inertia.props[:existing].sole["label"]).to eq("Forfait dôme")
     end
   end
 

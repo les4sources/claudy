@@ -101,6 +101,35 @@ a.ui-ma-cell:hover { border-color: currentColor; }
 .ui-ma-notes { white-space: pre-line; }
 .ui-ma-member { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) auto; gap: 12px; align-items: end; padding: 14px; border-radius: 14px; background: var(--ui-surface); }
 
+/* Le catalogue. */
+.ui-cat-margin { font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.ui-cat-margin.is-low { color: var(--ui-red-ink); }
+.ui-cat-margin.is-medium { color: var(--ui-orange-ink); }
+.ui-cat-margin.is-good { color: var(--ui-green-ink); }
+.ui-cat-new { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 16px; }
+
+.ui-cat-print { display: inline-flex; align-items: center; gap: 6px; padding: 0 8px; font-weight: 600; color: var(--ui-ink); }
+
+/* Les charges récurrentes. */
+.ui-rc-month { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; }
+.ui-rc-month > div:first-child { flex: 1 1 260px; }
+.ui-rc-month > .ui-field { flex: 0 1 240px; }
+.ui-rc-month h2 { font-family: var(--ui-f-d); font-size: var(--ui-t-head); font-weight: 700; line-height: 1.25; }
+.ui-rc-month p { font-size: 14px; color: var(--ui-ink3); }
+.ui-rc-done li { display: flex; justify-content: space-between; gap: 16px; padding: 9px 0; font-size: 15px; }
+.ui-rc-done li + li { border-top: 1px solid var(--ui-line-soft); }
+
+/* La saisie d'un batch cooking : une ligne par famille, une par cuisinier. */
+.ui-bc li { display: flex; align-items: center; gap: 14px; min-height: 60px; padding: 7px 0; }
+.ui-bc li + li { border-top: 1px solid var(--ui-line-soft); }
+.ui-bc-n { flex: 1; min-width: 0; }
+.ui-bc b { font-size: 15px; font-weight: 600; }
+.ui-bc small { display: block; font-size: 13px; font-weight: 400; color: var(--ui-ink3); }
+.ui-bc .ui-field { flex: none; width: 92px; }
+.ui-bc .ui-input { text-align: right; font-variant-numeric: tabular-nums; }
+.ui-bc-total { justify-content: space-between; font-weight: 600; }
+.ui-bc-total .ui-money-v { font-family: var(--ui-f-d); font-size: var(--ui-t-head); }
+
 @media (max-width: 760px) {
   .ui-ma-card { padding: 16px; }
   .ui-ma-card > .ui-list-card { margin: 0 -16px -16px; }

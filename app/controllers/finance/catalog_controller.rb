@@ -4,60 +4,50 @@ module Finance
   # L'écran d'impression sert deux publics : la liste SOURCIER, affichée au bar,
   # ne montre jamais le prix d'achat — c'est le seul chiffre qui n'a rien à
   # faire sur un mur.
-  class CatalogController < Finance::BaseController
-    before_action :get_item, only: [:show, :edit, :update, :destroy]
-    before_action :load_consignors, only: [:new, :create, :edit, :update]
+  #
+  # Écrans React (`Catalog::PageProps`), sauf les deux pages à imprimer.
+  class CatalogController < ::InertiaController
+    include AccountsReactScreen
 
-    breadcrumb "Catalogue", :finance_catalog_index_path, match: :exact
+    before_action :get_item, only: [:show, :edit, :update, :destroy]
 
     def index
-      @channel = params[:channel].presence
-      @term = params[:q].presence
-      @items = CatalogItem.ordered
-                          .for_channel(@channel)
-                          .matching(@term)
-                          .includes(:catalog_prices, :consignor)
-      # Les inactifs vont dans une section à part, sous la liste : la vue
-      # principale ne montre que ce qui se vend encore. Ils restent consultables
-      # parce que les fiches passées les portent.
-      active, inactive = @items.partition(&:active?)
-      @active_items = CatalogItemDecorator.decorate_collection(active)
-      @inactive_items = CatalogItemDecorator.decorate_collection(inactive)
+      channel = params[:channel].presence
+      term = params[:q].presence
+      items = CatalogItem.ordered.for_channel(channel).matching(term).includes(:catalog_prices, :consignor)
+
+      render inertia: page_props.index(items, channel: channel, term: term)
     end
 
     def show
-      breadcrumb @item.name, finance_catalog_path(@item), match: :exact
-
-      @prices = @item.catalog_prices.most_recent_first.includes(:third_party)
-      # Le fournisseur du palier en vigueur est proposé par défaut : on rachète le
-      # plus souvent au même endroit, et le champ reste modifiable.
-      @price = CatalogPrice.new(active_from: Date.current, third_party_id: @item.current_price&.third_party_id)
-      @suppliers = ThirdParty.suppliers.actives.ordered
+      render inertia: page_props.show(@item, prices: @item.catalog_prices.most_recent_first.includes(:third_party),
+                                             suppliers: ThirdParty.suppliers.actives.ordered)
     end
 
     def new
-      @item = CatalogItem.new(channel: params[:channel].presence || "bar")
+      item = CatalogItem.new(channel: params[:channel].presence || "bar")
+      render inertia: page_props.form(item, consignors: consignors_for(item))
     end
 
     def create
-      @item = CatalogItem.new(item_params)
+      item = CatalogItem.new(item_params)
 
-      if @item.save
-        redirect_to finance_catalog_path(@item), notice: "L'article « #{@item.name} » a été créé."
+      if item.save
+        redirect_to finance_catalog_path(item), notice: "L'article « #{item.name} » a été créé."
       else
-        flash.now[:alert] = @item.errors.full_messages.to_sentence
-        render :new, status: :unprocessable_entity
+        redirect_to new_finance_catalog_path, inertia: { errors: form_errors(item) }
       end
     end
 
-    def edit; end
+    def edit
+      render inertia: page_props.form(@item, consignors: consignors_for(@item))
+    end
 
     def update
       if @item.update(item_params)
         redirect_to finance_catalog_path(@item), notice: "L'article a été mis à jour."
       else
-        flash.now[:alert] = @item.errors.full_messages.to_sentence
-        render :edit, status: :unprocessable_entity
+        redirect_to edit_finance_catalog_path(@item), inertia: { errors: form_errors(@item) }
       end
     end
 
@@ -104,6 +94,8 @@ module Finance
 
     private
 
+    def page_props = Catalog::PageProps.new(view: helpers)
+
     def get_item
       @item = CatalogItem.find(params[:id])
     end
@@ -111,10 +103,7 @@ module Finance
     # Le sélecteur d'artisan ne sert qu'au canal « Artisanat ». Les artisans
     # inactifs n'y sont pas, sauf celui déjà rattaché à l'article ouvert — sans
     # quoi l'éditer le détacherait en silence.
-    def load_consignors
-      @consignors = Consignor.actives.ordered.to_a
-      @consignors |= [@item.consignor].compact if @item
-    end
+    def consignors_for(item) = Consignor.actives.ordered.to_a | [item.consignor].compact
 
     def cents_from(raw)
       value = raw.to_s.strip.tr(",", ".")
@@ -126,7 +115,5 @@ module Finance
     def item_params
       params.require(:catalog_item).permit(:name, :channel, :category, :unit, :reference, :active, :consignor_id)
     end
-
-    def finance_secondary = "catalog"
   end
 end

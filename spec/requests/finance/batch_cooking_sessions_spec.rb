@@ -40,45 +40,33 @@ RSpec.describe "Finances > Batch cooking", type: :request do
       servings: servings, cooks: cooks }
   end
 
+  def session_error = inertia.props[:errors].to_h.symbolize_keys[:base]
+
   describe "GET /finance/batch_cooking_sessions/new" do
+    def account_ids = inertia.props[:accounts].map { |account| account["id"] }
+
     it "propose chaque compte de ménage actif et chaque membre présent" do
       get new_finance_batch_cooking_session_path
 
-      expect(response).to have_http_status(:ok)
-      expect(response.body).to include("servings[#{compte_cheveche.id}]")
-      expect(response.body).to include("servings[#{compte_merle.id}]")
-      expect(response.body).to include("cooks[#{membre_stephanie.id}][selected]")
-      expect(response.body).to include("cooks[#{membre_lou.id}][portions]")
+      expect_inertia.to render_component("finance/batch_cooking_sessions/new")
+      expect(account_ids).to contain_exactly(compte_cheveche.id, compte_merle.id)
+      expect(inertia.props[:members].map { |member| member["id"] }).to contain_exactly(membre_stephanie.id, membre_lou.id)
     end
 
-    it "montre le ménage en sous-titre et signale un enfant sans personne" do
+    it "montre le ménage de chacun et signale un enfant sans personne" do
       get new_finance_batch_cooking_session_path
 
-      expect(response.body).to include("Chevêche")
-      expect(response.body).to include("à créer comme personne")
-      expect(response.body).to include(new_human_path(name: "Lou"))
+      membres = inertia.props[:members].index_by { |member| member["id"] }
+      expect(membres[membre_lou.id]).to include("household" => "Chevêche", "child" => true, "createUrl" => new_human_path(name: "Lou"))
+      expect(membres[membre_stephanie.id]["createUrl"]).to be_nil
     end
 
-    it "demande le nombre de repas préparés, pré-rempli à 5" do
+    it "pré-remplit cinq repas et donne les deux tarifs du jour à l'aperçu" do
       get new_finance_batch_cooking_session_path
 
-      expect(response.body).to include("batch_cooking_session[meals_count]")
-      expect(response.body).to include("Repas préparés")
-      expect(response.body).to include('value="5"')
-    end
-
-    it "demande des PERSONNES, pas des portions" do
-      get new_finance_batch_cooking_session_path
-
-      expect(response.body).to include("par personne et par repas")
-      expect(response.body).not_to include("la portion — laisse vide")
-    end
-
-    it "câble l'aperçu en direct sur les deux tarifs du jour" do
-      get new_finance_batch_cooking_session_path
-
-      expect(response.body).to include('data-batch-cooking-serving-price-cents-value="500"')
-      expect(response.body).to include('data-batch-cooking-cook-price-cents-value="350"')
+      expect(inertia.props[:session]["mealsCount"]).to eq("5")
+      expect(inertia.props[:servingPriceCents]).to eq(500)
+      expect(inertia.props[:cookPriceCents]).to eq(350)
     end
 
     it "propose le compte personnel d'une personne sans ménage, sous les ménages" do
@@ -87,9 +75,7 @@ RSpec.describe "Finances > Batch cooking", type: :request do
 
       get new_finance_batch_cooking_session_path
 
-      expect(response.body).to include("servings[#{compte_manon.id}]")
-      expect(response.body.index("servings[#{compte_merle.id}]"))
-        .to be < response.body.index("servings[#{compte_manon.id}]")
+      expect(account_ids.last).to eq(compte_manon.id)
     end
 
     it "ne propose pas le compte personnel d'un membre de ménage" do
@@ -97,7 +83,7 @@ RSpec.describe "Finances > Batch cooking", type: :request do
 
       get new_finance_batch_cooking_session_path
 
-      expect(response.body).not_to include("servings[#{compte_stephanie.id}]")
+      expect(account_ids).not_to include(compte_stephanie.id)
     end
 
     it "ne propose pas un compte désactivé" do
@@ -105,7 +91,7 @@ RSpec.describe "Finances > Batch cooking", type: :request do
 
       get new_finance_batch_cooking_session_path
 
-      expect(response.body).not_to include("servings[#{compte_merle.id}]")
+      expect(account_ids).not_to include(compte_merle.id)
     end
   end
 
@@ -152,8 +138,8 @@ RSpec.describe "Finances > Batch cooking", type: :request do
            params: payload(servings: { compte_cheveche.id => "3" },
                            cooks: { membre_lou.id => { selected: "1", portions: "3" } })
 
-      expect(response).to have_http_status(:unprocessable_entity)
-      expect(flash.now[:alert]).to include("Lou").and include("pas encore comme personne")
+      follow_redirect!
+      expect(session_error).to include("Lou").and include("pas encore comme personne")
       expect(BatchCookingSession.count).to eq(0)
       expect(AccountEntry.count).to eq(0)
     end
@@ -175,7 +161,8 @@ RSpec.describe "Finances > Batch cooking", type: :request do
       post finance_batch_cooking_sessions_path,
            params: payload(servings: { compte_merle.id => "2" })
 
-      expect(response).to have_http_status(:unprocessable_entity)
+      follow_redirect!
+      expect(session_error).to be_present
       expect(BatchCookingSession.count).to eq(0)
       expect(AccountEntry.count).to eq(0)
     end
@@ -207,8 +194,8 @@ RSpec.describe "Finances > Batch cooking", type: :request do
       patch finance_batch_cooking_session_path(seance),
             params: payload(servings: { compte_cheveche.id => "5" })
 
-      expect(response).to have_http_status(:unprocessable_entity)
-      expect(flash.now[:alert]).to include("contre-écriture")
+      follow_redirect!
+      expect(session_error).to include("contre-écriture")
       expect(compte_cheveche.account_entries.first.amount_cents).to eq(1_500)
     end
 
@@ -220,10 +207,9 @@ RSpec.describe "Finances > Batch cooking", type: :request do
 
       get edit_finance_batch_cooking_session_path(seance)
 
-      champ = response.body[/<input[^>]*name="servings\[#{compte_cheveche.id}\]"[^>]*>/]
-      expect(champ).to include('value="3"')
-      expect(champ).not_to include('value="15"')
-      expect(response.body).to include("cooks[#{membre_stephanie.id}][selected]")
+      expect(inertia.props[:accounts].find { |account| account["id"] == compte_cheveche.id }["people"]).to eq("3")
+      expect(inertia.props[:members].find { |member| member["id"] == membre_stephanie.id })
+        .to include("selected" => true, "portions" => "3")
     end
   end
 
@@ -235,10 +221,9 @@ RSpec.describe "Finances > Batch cooking", type: :request do
 
       get finance_batch_cooking_sessions_path
 
-      expect(response).to have_http_status(:ok)
-      expect(response.body).to include("Soupes et curry")
-      expect(response.body).to include("15,00")
-      expect(response.body).to include("10,50")
+      expect_inertia.to render_component("finance/batch_cooking_sessions/index")
+      expect(inertia.props[:sessions].sole).to include("notes" => "Soupes et curry", "billedCents" => 1_500, "dueCents" => 1_050)
+      expect(inertia.props[:payables].sole).to include("dueCents" => 1_050, "iban" => nil)
     end
 
     it "montre le nombre de repas de chaque session" do
@@ -247,8 +232,7 @@ RSpec.describe "Finances > Batch cooking", type: :request do
 
       get finance_batch_cooking_sessions_path
 
-      expect(response.body).to include("Repas")
-      expect(response.body).to include("75,00")
+      expect(inertia.props[:sessions].sole).to include("meals" => 5, "portions" => 15, "billedCents" => 7_500)
     end
   end
 

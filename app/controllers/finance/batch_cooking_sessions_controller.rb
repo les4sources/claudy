@@ -14,26 +14,27 @@ module Finance
   # membre sans `human_id` ne peut pas être payé — il n'a pas d'identité à qui
   # ouvrir un compte — donc l'écran refuse et propose de créer la personne,
   # nom pré-rempli.
-  class BatchCookingSessionsController < Finance::BaseController
+  #
+  # Écrans React ; les données viennent de `BatchCooking::PageProps`.
+  class BatchCookingSessionsController < ::InertiaController
+    include AccountsReactScreen
+
     before_action :get_session, only: %i[edit update destroy]
 
-    breadcrumb "Batch cooking", :finance_batch_cooking_sessions_path, match: :exact
-
     def index
-      @sessions = BatchCookingSession.recent_first
-                                     .includes(servings: :member_account, cooks: [])
-                                     .limit(60)
-                                     .to_a
-      @entries = entries_by_session(@sessions)
+      sessions = BatchCookingSession.recent_first
+                                    .includes(:servings, :cooks)
+                                    .limit(60)
+                                    .to_a
       # Les cuisiniers à payer (epic #246, phase 2), ICI là où les sessions se
       # saisissent, et depuis le 2026-10-30 aussi dans la file « À payer »
       # (`Finance::MemberPayable`).
-      @payables = Finance::MemberPayables.new
+      render inertia: page_props.index(sessions, entries: entries_by_session(sessions), payables: Finance::MemberPayables.new)
     end
 
     def new
       @session = BatchCookingSession.new(cooked_on: Date.current)
-      prepare_form
+      render_form
     end
 
     def create
@@ -42,7 +43,7 @@ module Finance
     end
 
     def edit
-      prepare_form
+      render_form
     end
 
     def update
@@ -64,6 +65,8 @@ module Finance
 
     private
 
+    def page_props = BatchCooking::PageProps.new(view: helpers)
+
     # Écrit la session PUIS ses écritures, dans une seule transaction : une
     # session enregistrée dont les écritures ont échoué serait invisible et
     # fausse à la fois.
@@ -82,9 +85,9 @@ module Finance
       redirect_to finance_batch_cooking_sessions_path,
                   notice: "Session enregistrée — #{rapport.summary}."
     rescue ServiceError, ActiveRecord::RecordInvalid => e
-      flash.now[:alert] = e.message
-      prepare_form
-      render(@session.persisted? ? :edit : :new, status: :unprocessable_entity)
+      # La transaction est annulée : `@session` peut porter un id qui n'existe pas.
+      retour = params[:id] ? edit_finance_batch_cooking_session_path(params[:id]) : new_finance_batch_cooking_session_path
+      redirect_to retour, inertia: { errors: { base: e.message } }
     end
 
     # Les PERSONNES par ménage, telles que le formulaire les envoie :
@@ -166,15 +169,17 @@ module Finance
     # Ce que le formulaire propose : les comptes de ménage actifs, puis les
     # comptes personnels actifs, et les membres de ménage présents à la date de
     # la session — enfants compris, ce sont eux qui cuisinent le plus souvent.
-    def prepare_form
+    def render_form
       date = @session.cooked_on || Date.current
+      servings = existing_servings
 
-      @selected_servings = existing_servings
-      @selected_cooks = existing_cooks
-      @accounts = servable_accounts(date)
-      @members = HouseholdMember.active_on(date).includes(:household).ordered.to_a
-      @serving_price_cents = Pricing::Rates.cents(Finance::RecordBatchCooking::SERVING_RATE_KEY, on: date)
-      @cook_price_cents = Pricing::Rates.cents(Finance::RecordBatchCooking::COOK_RATE_KEY, on: date)
+      render inertia: page_props.form(
+        @session,
+        accounts: servable_accounts(date, servings.keys), servings: servings,
+        members: HouseholdMember.active_on(date).includes(:household).ordered, cooks: existing_cooks,
+        prices: { serving: Pricing::Rates.cents(Finance::RecordBatchCooking::SERVING_RATE_KEY, on: date),
+                  cook: Pricing::Rates.cents(Finance::RecordBatchCooking::COOK_RATE_KEY, on: date) }
+      )
     end
 
     # Une personne sans ménage (Manon, 2026-09-28) mange aussi : son compte
@@ -183,11 +188,11 @@ module Finance
     # reçoit un compte personnel à son premier paiement, qui encombrerait la
     # liste. Un compte déjà servi par cette session reste toujours proposé, pour
     # que la rouvrir ne perde pas une ligne.
-    def servable_accounts(date)
+    def servable_accounts(date, served_ids)
       in_a_household = HouseholdMember.active_on(date).where.not(human_id: nil).select(:human_id)
       people = MemberAccount.actives.where(kind: "human")
                             .where.not(human_id: in_a_household)
-                            .or(MemberAccount.actives.where(kind: "human", id: @selected_servings.keys))
+                            .or(MemberAccount.actives.where(kind: "human", id: served_ids))
 
       MemberAccount.actives.where(kind: "household").includes(:household).ordered.to_a +
         people.ordered.to_a
@@ -232,7 +237,5 @@ module Finance
     def session_params
       params.require(:batch_cooking_session).permit(:cooked_on, :notes, :meals_count)
     end
-
-    def finance_secondary = "batch_cooking"
   end
 end
