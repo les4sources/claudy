@@ -3,24 +3,43 @@ import { useId, useState } from 'react'
 import { textToHtml } from '../../utils/text_to_html'
 import { Avatar, type AvatarPerson } from './Avatar'
 import { Button } from './Button'
-import { RichTextView } from './RichText'
+import { Confirm } from './Dialog'
+import { RichTextEditor, RichTextView } from './RichText'
 
-export type Comment = { id: number | string; author: AvatarPerson; at: string; html: string; mine?: boolean }
+export type Comment = {
+  id: number | string
+  author: AvatarPerson
+  at: string
+  html: string
+  mine?: boolean
+  // La personne connectée peut le corriger ou le retirer.
+  editable?: boolean
+}
+
+export type EditorUrls = { directUploadUrl: string; blobUrlTemplate: string }
 
 // Un FIL DE DISCUSSION sous une fiche (projet, action, séjour) : les
 // messages du plus ancien au plus récent, puis la zone pour écrire.
 // `onSend` reçoit le message en HTML, retours à la ligne compris, prêt à
 // enregistrer (Action Text) ; il rend une promesse (la visite Inertia) pour
-// que le bouton reste désactivé pendant l'envoi.
+// que le bouton reste désactivé pendant l'envoi. `onEdit` et `onDelete` posent
+// « Modifier » et « Supprimer » sous les messages `editable` ; `editor` dit à
+// l'éditeur où envoyer ses images.
 // Remplace `Comments::ThreadComponent` (`ui-thread`).
 export function Thread({
   comments,
   onSend,
+  onEdit,
+  onDelete,
+  editor,
   title = 'Discussion',
   placeholder = 'Écris un message…',
 }: {
   comments: Comment[]
   onSend?: (html: string) => Promise<unknown> | void
+  onEdit?: (comment: Comment, html: string) => Promise<unknown>
+  onDelete?: (comment: Comment) => Promise<unknown>
+  editor?: EditorUrls
   title?: string
   placeholder?: string
 }) {
@@ -55,16 +74,7 @@ export function Thread({
       ) : (
         <ol className="ui-thr-l">
           {comments.map((comment) => (
-            <li key={comment.id} className={`ui-thr-c${comment.mine ? ' is-mine' : ''}`}>
-              <Avatar person={comment.author} small />
-              <div className="ui-thr-m">
-                <p className="ui-thr-h">
-                  <b>{comment.author.name}</b>
-                  <span className="ui-muted">{comment.at}</span>
-                </p>
-                <RichTextView html={comment.html} />
-              </div>
-            </li>
+            <Message key={comment.id} comment={comment} onEdit={onEdit} onDelete={onDelete} editor={editor} />
           ))}
         </ol>
       )}
@@ -106,5 +116,91 @@ export function Thread({
         </form>
       )}
     </section>
+  )
+}
+
+function Message({
+  comment,
+  onEdit,
+  onDelete,
+  editor = { directUploadUrl: '', blobUrlTemplate: '' },
+}: {
+  comment: Comment
+  onEdit?: (comment: Comment, html: string) => Promise<unknown>
+  onDelete?: (comment: Comment) => Promise<unknown>
+  editor?: EditorUrls
+}) {
+  const [draft, setDraft] = useState<string | null>(null)
+  const [asking, setAsking] = useState(false)
+  const [busy, setBusy] = useState(false)
+
+  // Refusé ou coupé : on reste où l'on en était, `Flash` dit pourquoi.
+  const run = async (gesture: Promise<unknown>, done: () => void) => {
+    setBusy(true)
+    try {
+      await gesture
+      done()
+    } catch {
+      // Rien : la saisie est gardée.
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <li id={`comment-${comment.id}`} className={`ui-thr-c${comment.mine ? ' is-mine' : ''}`}>
+      <Avatar person={comment.author} small />
+      <div className="ui-thr-m">
+        <p className="ui-thr-h">
+          <b>{comment.author.name}</b>
+          <span className="ui-muted">{comment.at}</span>
+        </p>
+        {draft === null ? (
+          <RichTextView html={comment.html} />
+        ) : (
+          <RichTextEditor initialHtml={comment.html} onChange={setDraft} label="Corriger ton message" rows="5rem" autofocus {...editor} />
+        )}
+        {comment.editable && (onEdit || onDelete) && (
+          <div className="ui-thr-e">
+            {draft === null ? (
+              <>
+                {onEdit && (
+                  <button type="button" className="ui-card-link" onClick={() => setDraft(comment.html)}>
+                    Modifier
+                  </button>
+                )}
+                {onDelete && (
+                  <button type="button" className="ui-card-link" onClick={() => setAsking(true)}>
+                    Supprimer
+                  </button>
+                )}
+              </>
+            ) : (
+              <>
+                <Button small variant="primary" loading={busy} onClick={() => onEdit && void run(onEdit(comment, draft), () => setDraft(null))}>
+                  Enregistrer
+                </Button>
+                <Button small variant="ghost" onClick={() => setDraft(null)}>
+                  Annuler
+                </Button>
+              </>
+            )}
+          </div>
+        )}
+        {onDelete && (
+          <Confirm
+            open={asking}
+            title="Supprimer ce message ?"
+            confirmLabel="Supprimer"
+            danger
+            busy={busy}
+            onConfirm={() => void run(onDelete(comment), () => setAsking(false))}
+            onCancel={() => setAsking(false)}
+          >
+            Plus personne ne le verra dans ce fil.
+          </Confirm>
+        )}
+      </div>
+    </li>
   )
 }

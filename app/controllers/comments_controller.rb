@@ -118,7 +118,12 @@ class CommentsController < BaseController
         render turbo_stream: turbo_stream.replace(Comment.thread_dom_id(@commentable), thread),
                status: status
       end
-      format.html { redirect_back fallback_location: root_path }
+      # Un écran React (Inertia) ou un navigateur sans JavaScript : retour à la
+      # page, avec la raison si le commentaire n'a pas été gardé.
+      format.html do
+        problem = (draft || @comment).errors.full_messages.to_sentence.presence
+        redirect_back fallback_location: root_path, alert: problem
+      end
     end
   end
 

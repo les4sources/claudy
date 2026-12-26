@@ -1,4 +1,8 @@
 class PagesController < BaseController
+  # « Aujourd'hui » et « Activité récente » sont en React ; l'agenda et le
+  # tableau de bord d'un membre restent en Slim.
+  include InertiaShared
+
   access_section :calendar, only: %i[calendar today day month_details other_bookings other_space_bookings]
   access_section :everyone, only: :dashboard
   # Les dix dernières notifications suffisent à la colonne du tableau de bord ;
@@ -43,15 +47,16 @@ class PagesController < BaseController
       grouped_hamac_bookings: @grouped_hamac_bookings,
       grouped_bare_stays: @grouped_bare_stays
     )
-    @board = Today::Board.new(date: @date, user: current_user, cards: cards, events: @events,
-                              full_access: section_readable?(:full))
+    board = Today::Board.new(date: @date, user: current_user, cards: cards, events: @events,
+                             full_access: section_readable?(:full))
+    render inertia: Today::PageProps.new(board: board, view: helpers).to_h
   end
 
   # Fil d'activité récente — page dédiée (2026-07-20, sortie du bas du
-  # calendrier). NB : cette action avait été perdue dans une collision de
-  # checkout le soir même (page rendue implicitement avec @activities nil).
+  # calendrier).
   def recent_activity
-    @activities = PublicActivity::Activity.where("created_at > ?", 14.days.ago).order(created_at: :desc)
+    activities = PublicActivity::Activity.where("created_at > ?", 14.days.ago).order(created_at: :desc)
+    render inertia: { days: RecentActivity::Feed.new(activities: activities, view: helpers).days }
   end
 
   # Fiche du JOUR (occupation des chambres et des espaces, assignation des

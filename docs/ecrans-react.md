@@ -140,9 +140,11 @@ page par bloc : quand s'en servir, ce qu'il remplace, ses variantes, ses états
 (vide, erreur, chargement, désactivé), et la ligne de code qui le produit. Les
 démos de filtres, de tri et de pagination passent par l'adresse et Rails comme
 un vrai écran ; formulaire et gestes postent vers `/design-system/essai` et
-`/design-system/geste` (rien n'est enregistré). Décision de Michael
-(2026-12-21) : on ne porte AUCUN écran existant tant qu'il n'a pas validé le
-catalogue. Tout nouveau bloc y entre avec sa page (`catalog.ts`).
+`/design-system/geste` (rien n'est enregistré). Tout nouveau
+bloc, toute nouvelle variante y entre (`catalog.ts`). Michael a relancé le
+portage des écrans existants le 2026-12-26 (« Il faut qu'on passe toute la
+nouvelle interface en React »), lot par lot ; lot 1 fait : Aujourd'hui, Mes notes
+de frais, Activité récente.
 
 | Besoin | Composant | Remplace |
 | --- | --- | --- |
@@ -173,6 +175,9 @@ catalogue. Tout nouveau bloc y entre avec sa page (`catalog.ts`).
 | Un mois, ce qui dure et ce qui attend | `MonthCalendar` (`month`, `day`, `today`, `events`, `hrefFor(mois, jour)` ; Rails envoie tout ce qui touche les semaines affichées ; `overnight` pour une nuitée) | — |
 | Tableau triable, pages | `Table` `sort={{ key, direction, hrefFor }}`, `Pagination` | tri et pagy à la main |
 | Repli, avancement, galerie, infobulle | `Disclosure`, `ProgressBar` / `Steps`, `Gallery`, `Tooltip` / `Term` | — |
+| Lignes devant une heure ou une personne, ligne entière cliquable | `Row` : `time`, `lead`, `whole` | `.ui-row` écrit à la main |
+| Fil de commentaires d'une fiche | `CommentThread` (`components/comments`) + `Comments::ThreadProps` côté Rails | `Comments::ThreadComponent` |
+| Ouvrir la fiche d'un séjour | `StayModal` autour de l'écran + `link={OPEN_STAY}` sur le lien (la fiche reste en Slim jusqu'au lot 2) | `pages/calendar/_stay_modal` |
 | Fil de discussion | `Thread` (`onSend` reçoit le message en HTML et rend `sendVisit(…)` ; en cas d'échec, le message reste) | `Comments::ThreadComponent` |
 
 Un besoin qui revient sur deux écrans devient un composant ici, jamais une copie.
@@ -210,3 +215,10 @@ la coquille v2 en a besoin.
   plugin `@inertiajs/vite` (Vite 7+), d'où la résolution des pages à la main
   dans `inertia.tsx`. Vitest embarque son propre Vite récent, sans effet sur le build.
 - Pas de rendu serveur (SSR) : les écrans internes n'en ont pas besoin.
+
+## Piège : plusieurs lignes et un fichier
+
+Dès qu'un `File` est dans l'envoi, Inertia passe en multipart et écrit un tableau
+d'objets `lignes[][id]`. Rails recolle alors l'`id` d'une ligne à sa voisine
+neuve. Envoyer les `*_attributes` en objet numéroté (`{ 0: …, 1: … }`), comme
+`pages/my_expense_reports/edit.tsx`.

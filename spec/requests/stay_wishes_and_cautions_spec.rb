@@ -149,7 +149,10 @@ RSpec.describe "Fiche séjour — souhaits et cautions", type: :request do
       past.cautions.create!(label: "Matériel de disc-golf", amount_cents: 5_000, received_at: 3.days.ago, received_method: "cash")
 
       get "/aujourdhui"
-      expect(response.body).to include("1 mise au vert à confirmer", "délai dépassé", "1 caution à rendre", "open_stay=#{retreat.id}")
+      todos = inertia.props[:todos]
+      expect(todos.map { |todo| todo["title"] }).to include("1 mise au vert à confirmer", "1 caution à rendre")
+      expect(todos.first["detail"]).to include("délai dépassé")
+      expect(todos.first["href"]).to include("open_stay=#{retreat.id}")
 
       get stay_path(retreat)
       expect(response.body).to include("délai dépassé")

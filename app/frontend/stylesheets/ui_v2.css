@@ -378,7 +378,6 @@ a.ui-row-t { margin-block: -4px; padding-block: 4px; }
 .ui-row-act form { display: contents; }
 /* Le montant d'une ligne (Mes notes de frais, 2026-12-09) : chiffres alignés. */
 .ui-row-amt { flex: none; font-weight: 700; font-size: var(--ui-t-body); color: var(--ui-ink); font-variant-numeric: tabular-nums; }
-.ui-my-notes { margin-top: 8px; }
 .ui-btn-s { min-height: 36px; padding: 0 14px; font-size: var(--ui-t-small); }
 .ui-rows-sub { margin-top: 4px; border-top: 1.5px solid var(--ui-line-soft); }
 .ui-card-me .ui-row { flex-wrap: wrap; }
@@ -389,12 +388,6 @@ a.ui-row-t { margin-block: -4px; padding-block: 4px; }
 .ui-split { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 24px; align-items: start; margin-top: 24px; }
 .ui-stack { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
 
-.ui-moment {
-  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-radius: 18px;
-  background: #fff; border: 1.5px solid var(--ui-line); overflow: hidden;
-}
-.ui-mo { display: flex; flex-direction: column; gap: 4px; padding: 16px 18px; border-left: 1.5px solid var(--ui-line-soft); }
-.ui-mo:first-child { border-left: 0; }
 .ui-mo-l { display: flex; align-items: center; gap: 7px; font-size: 13px; font-weight: 600; color: var(--ui-ink2); }
 .ui-mo-v { font-family: var(--ui-f-d); font-weight: 700; font-size: 30px; line-height: 1; font-variant-numeric: tabular-nums; }
 .ui-mo-s { font-size: 13px; color: var(--ui-ink3); }
@@ -1005,9 +998,6 @@ a.ui-rib-ok:is(.ui-rib-k-activity, .ui-rib-k-meal):hover { color: var(--ui-ink);
   .ui-phead { margin-bottom: 18px; }
   .ui-phead .ui-h1 { display: none; }
   .ui-split { grid-template-columns: minmax(0, 1fr); margin-top: 18px; }
-  .ui-moment { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .ui-mo:nth-child(3) { border-left: 0; }
-  .ui-mo:nth-child(n + 3) { border-top: 1.5px solid var(--ui-line-soft); }
   .ui-mo-v { font-size: 26px; }
   .ui-card { border-radius: 16px; }
   .ui-card-h { padding: 14px 16px 8px; }
@@ -2112,6 +2102,8 @@ body.ui-v2 .ui-tab:focus-visible { outline-offset: -3px; border-radius: 6px; }
 .ui-thr-h { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin: 0 0 4px; font-size: var(--ui-t-small); }
 .ui-thr-h .ui-muted { font-size: var(--ui-t-small); }
 .ui-thr-f { display: flex; flex-direction: column; gap: 8px; }
+.ui-thr-e { display: flex; flex-wrap: wrap; gap: 8px 14px; margin-top: 8px; }
+.ui-thr-e > .ui-card-link { min-height: 24px; border: 0; background: none; padding: 0; cursor: pointer; }
 .ui-thr-act { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 /* Pas de clavier, pas de raccourci. */
 @media (hover: none), (max-width: 760px) { .ui-thr-act { justify-content: flex-end; } .ui-thr-act > .ui-hint { display: none; } }

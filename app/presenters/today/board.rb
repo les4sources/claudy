@@ -72,9 +72,8 @@ module Today
 
     # ---- La phrase du jour -----------------------------------------------
 
-    # [texte avant, mot surligné, texte après]. Un seul mot surligné : le chiffre
-    # qui demande d'agir. Les couverts du soir quand il y en a, sinon les
-    # arrivées.
+    # Une phrase : les arrivées et les départs, les couverts du soir, et la
+    # cuisine qui n'a pas répondu.
     def phrase
       hello = first_name.present? ? "Bonjour, #{first_name}." : "Bonjour."
       parts = []
@@ -84,13 +83,11 @@ module Today
       if dinner_covers.positive?
         head = parts.any? ? "#{hello} #{capitalize_first(parts.join(', '))} et " : "#{hello} Ce soir, "
         tail = parts.any? ? " ce soir." : " à préparer."
-        [head, "#{dinner_covers} couverts", "#{tail}#{kitchen_waiting_sentence}"]
+        "#{head}#{dinner_covers} couverts#{tail}#{kitchen_waiting_sentence}"
       elsif parts.any?
-        first, *rest = parts
-        after = rest.any? ? ", #{to_sentence(rest)}." : "."
-        ["#{hello} ", capitalize_first(first), "#{after}#{kitchen_waiting_sentence}"]
+        "#{hello} #{capitalize_first(to_sentence(parts))}.#{kitchen_waiting_sentence}"
       else
-        ["#{hello} ", "Journée calme", " : personne n’arrive ni ne part."]
+        "#{hello} Journée calme : personne n’arrive ni ne part."
       end
     end
 

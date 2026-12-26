@@ -15,8 +15,6 @@ class ExpenseReportDecorator < ApplicationDecorator
     "rejected" => :no
   }.freeze
 
-  def display_reference = object.reference.presence || "Note ##{object.id}"
-
   def title = "#{object.kind_label} #{object.reference.presence || "##{object.id}"}"
 
   def status_shape = STATUS_SHAPES.fetch(object.status, :wait)

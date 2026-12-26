@@ -1,0 +1,32 @@
+// Le fil de commentaires d'une fiche, branché sur `CommentsController` : la page
+// lui passe tel quel ce que rend `Comments::ThreadProps` (Rails). Remplace
+// `Comments::ThreadComponent` au fil des portages.
+import { sendVisit } from '../../utils/visits'
+import { Thread, type Comment, type EditorUrls } from '../ui'
+
+export type ThreadProps = {
+  comments: (Comment & { url: string })[]
+  createUrl: string
+  commentableType: string
+  commentableId: number
+  editor: EditorUrls
+}
+
+export function CommentThread({ thread, title, placeholder }: { thread: ThreadProps; title?: string; placeholder?: string }) {
+  const urlOf = (comment: Comment) => thread.comments.find(({ id }) => id === comment.id)!.url
+  return (
+    <Thread
+      title={title}
+      placeholder={placeholder}
+      comments={thread.comments}
+      editor={thread.editor}
+      onSend={(body) =>
+        sendVisit('post', thread.createUrl, {
+          comment: { commentable_type: thread.commentableType, commentable_id: thread.commentableId, body },
+        })
+      }
+      onEdit={(comment, body) => sendVisit('patch', urlOf(comment), { comment: { body } })}
+      onDelete={(comment) => sendVisit('delete', urlOf(comment))}
+    />
+  )
+}

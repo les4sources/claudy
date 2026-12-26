@@ -49,8 +49,7 @@ Ce n'est pas un SaaS : il sert Les 4 Sources et personne d'autre.
 
 ## Capabilities and Constraints
 
-- **Deux interfaces cohabitent.** Chacun choisit l'ancienne ou la nouvelle. Toute la nouvelle interface passe en React (Inertia), lot par lot ; un écran porté garde son adresse et son contrôleur. Voir `docs/ecrans-react.md`.
-- **Aucun écran existant n'est porté avant la validation du catalogue `/design-system` par Michael** (décision du 2026-12-21, validation pas encore actée ici).
+- **Une seule interface** depuis le 2026-12-22. Elle passe toute en React (Inertia), lot par lot (relancé par Michael le 2026-12-26) ; un écran porté garde son adresse et son contrôleur, sa vue Slim disparaît. Voir `docs/ecrans-react.md`.
 - **Hors du passage en React** : tunnel public, portail des artisans, pages de connexion, emails.
 - **Listes de choix toujours cherchables**, jamais de `<select>` nu.
 - **Accès fermé par défaut** : un écran sans section déclarée est réservé aux Sourciers. La lecture seule existe et doit se voir. La Comptabilité n'est ouverte qu'au rôle Administratif, la Situation financière qu'aux Sourciers.

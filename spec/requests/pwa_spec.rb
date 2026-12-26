@@ -29,7 +29,8 @@ RSpec.describe "Claudy installable", type: :request do
     [offline, *precache].each { |path| expect(Rails.public_path.join(path.delete_prefix("/"))).to exist }
   end
 
-  it "annonce le manifeste, le bandeau hors ligne et l'invitation à installer" do
+  # L'invitation à installer est posée par l'écran React (pages/today.test.tsx).
+  it "annonce le manifeste et le bandeau hors ligne" do
     sign_in User.create!(email: "pwa@les4sources.be", password: "password123", new_interface: true)
 
     get today_path
@@ -38,7 +39,6 @@ RSpec.describe "Claudy installable", type: :request do
     expect(page.at_css("link[rel='manifest']")["href"]).to eq("/manifest.json")
     expect(page.at_css("meta[name='viewport']")["content"]).to include("viewport-fit=cover")
     expect(page.at_css(".ui-offline[hidden][data-controller='offline-banner']")).to be_present
-    expect(page.at_css(".ui-install[hidden][data-controller='pwa-install']")).to be_present
     # Pas de service worker hors production : il garderait des fichiers que
     # Vite reconstruit.
     expect(page.at_css("meta[name='claudy-service-worker']")).to be_nil
