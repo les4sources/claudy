@@ -4,13 +4,11 @@
 # quasi identiques (hébergements / espaces × montant à définir / facture à
 # fournir). Ici, une seule file de travail normalisée par `Invoicing::Queue`,
 # et une action pour marquer une facture envoyée sans quitter la page.
-class InvoicingController < BaseController
+class InvoicingController < InertiaController
+  # Historique des envois par année (Michael 2026-09-06) : `?year=` choisit
+  # l'année, une valeur inconnue retombe sur la plus récente.
   def index
-    @queue = Invoicing::Queue.new
-    # Historique des envois par année (Michael 2026-09-06) : `?year=` choisit
-    # l'année, une valeur inconnue retombe sur la plus récente.
-    @sent_year = @queue.sent_year_for(params[:year])
-    @sent      = @queue.sent_for_year(@sent_year)
+    render inertia: Invoicing::PageProps.new(view: helpers).index(year: params[:year])
   end
 
   # Bascule du statut de facture d'un réservable (« à fournir » ↔ « envoyée »).
@@ -28,7 +26,8 @@ class InvoicingController < BaseController
     end
 
     record.update(invoice_status: status)
-    redirect_to invoicing_path, notice: notice_for(status)
+    # `year` : on reste sur l'année d'envois qu'on regardait.
+    redirect_to invoicing_path(year: params[:year].presence), notice: notice_for(status)
   rescue KeyError
     redirect_to invoicing_path, alert: "Type de réservation inconnu."
   end
@@ -41,10 +40,5 @@ class InvoicingController < BaseController
     when Invoicing::Queue::REQUESTED then "Facture remise dans la file « à fournir »."
     else "Facture marquée comme non requise."
     end
-  end
-
-  def set_presenters
-    @menu_presenter = Components::MenuPresenter.new(active_primary: "accounting")
-    @home_view = true
   end
 end

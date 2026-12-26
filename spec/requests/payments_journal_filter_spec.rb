@@ -14,6 +14,8 @@ RSpec.describe "Paiements — filtre du journal", type: :request do
   let(:user) { User.create!(email: "journal@les4sources.be", password: "password123") }
   before { sign_in user }
 
+  def journal = inertia.props[:payments].map { |payment| payment.dig("source", "name") }
+
   def customer(nom)
     Customer.create!(email: "#{nom.parameterize}@example.com", first_name: nom, last_name: "Test")
   end
@@ -33,8 +35,8 @@ RSpec.describe "Paiements — filtre du journal", type: :request do
     get payments_path
 
     expect(response).to have_http_status(:ok)
-    expect(response.body).not_to include("Attente Encaissee")
-    expect(response.body).not_to include("Attente Pendante")
+    expect(journal.join).not_to include("Attente Encaissee")
+    expect(journal.join).not_to include("Attente Pendante")
   end
 
   it "masque le paiement non encaissé d'un séjour annulé" do
@@ -42,7 +44,7 @@ RSpec.describe "Paiements — filtre du journal", type: :request do
 
     get payments_path
 
-    expect(response.body).not_to include("Annule Sans Sous")
+    expect(journal.join).not_to include("Annule Sans Sous")
   end
 
   it "conserve le paiement encaissé d'un séjour annulé — c'est de l'argent reçu" do
@@ -50,7 +52,7 @@ RSpec.describe "Paiements — filtre du journal", type: :request do
 
     get payments_path
 
-    expect(response.body).to include("Annule Encaisse")
+    expect(journal.join).to include("Annule Encaisse")
   end
 
   it "conserve les paiements d'un séjour confirmé, quel que soit leur statut" do
@@ -58,7 +60,7 @@ RSpec.describe "Paiements — filtre du journal", type: :request do
 
     get payments_path
 
-    expect(response.body).to include("Confirme Pendant")
+    expect(journal.join).to include("Confirme Pendant")
   end
 
   it "n'écarte jamais un paiement sans séjour" do
@@ -69,6 +71,22 @@ RSpec.describe "Paiements — filtre du journal", type: :request do
 
     get payments_path
 
-    expect(response.body).to include("Cleo Coworking")
+    expect(journal.join).to include("Cleo Coworking")
+  end
+
+  it "montre une année à la fois, la plus récente d'abord" do
+    stay = stay_with_payment(nom: "Annee Passee", stay_status: "confirmed", payment_status: "paid")
+    stay.payments.first.update!(paid_on: Date.new(2024, 5, 3))
+    stay_with_payment(nom: "Cette Annee", stay_status: "confirmed", payment_status: "paid")
+
+    get payments_path
+    expect(journal).to eq(["Cette Annee Test"])
+    expect(inertia.props[:years].pluck("label")).to eq([Date.current.year.to_s, "2024"])
+
+    get payments_path(annee: 2024)
+    expect(journal).to eq(["Annee Passee Test"])
+
+    get payments_path(annee: 1999)
+    expect(journal).to eq(["Cette Annee Test"])
   end
 end

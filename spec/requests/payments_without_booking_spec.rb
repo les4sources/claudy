@@ -26,14 +26,15 @@ RSpec.describe "Admin — paiements sans booking", type: :request do
     get payments_path
 
     expect(response).to have_http_status(:ok)
-    expect(response.body).to include(stay_path(stay))
+    expect(inertia.props[:payments].first["source"]["url"]).to eq(stay_path(stay))
   end
 
   it "affiche le détail d'un paiement sans booking, rattaché au séjour" do
     get payment_path(payment)
 
     expect(response).to have_http_status(:ok)
-    expect(response.body).to include("Séjour")
-    expect(response.body).to include(stay_path(stay))
+    expect_inertia.to render_component("payments/show")
+    expect(inertia.props[:payment]["source"]).to include("type" => "Séjour", "url" => stay_path(stay))
+    expect(inertia.props[:payment]["payUrl"]).to end_with(pay_public_payment_path(payment))
   end
 end

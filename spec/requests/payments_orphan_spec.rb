@@ -30,9 +30,8 @@ RSpec.describe "Paiements — paiement sans séjour", type: :request do
   it "relie le paiement de coworking à son pack, et pas à un séjour vide" do
     pack = coworking_payment
     get payments_path
-    expect(response.body).to include(%(href="#{coworking_pack_path(pack)}"))
-    expect(response.body).to include("Cléo Coworking")
-    expect(response.body).not_to match(%r{href="/stays/"})
+    expect(inertia.props[:payments].first["source"])
+      .to include("type" => "Coworking", "name" => "Cléo Coworking", "stay" => false, "url" => coworking_pack_path(pack))
   end
 
   it "conserve le lien quand le paiement porte bien un séjour" do
@@ -42,6 +41,6 @@ RSpec.describe "Paiements — paiement sans séjour", type: :request do
     payment(stay: stay)
 
     get payments_path
-    expect(response.body).to include(%(href="#{stay_path(stay)}"))
+    expect(inertia.props[:payments].first["source"]).to include("type" => "Séjour", "stay" => true, "url" => stay_path(stay))
   end
 end

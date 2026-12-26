@@ -53,9 +53,9 @@ RSpec.describe "Paiements — date d'encaissement", type: :request do
     Payment.create!(stay: stay, amount_cents: 12_000, status: "paid",
                     payment_method: "bank_transfer", paid_on: Date.new(2026, 8, 3))
 
-    get payments_path
+    get payments_path(annee: 2026)
 
-    expect(response.body).to include("03/08/2026")
-    expect(response.body).to include("Encodé le #{Date.current.strftime('%d/%m/%Y')}")
+    expect(inertia.props[:payments].first).to include("date" => "3 août 2026",
+                                                      "dateNote" => "Encodé le #{I18n.l(Date.current, format: '%-d %B %Y')}")
   end
 end

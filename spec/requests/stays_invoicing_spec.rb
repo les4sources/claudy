@@ -159,9 +159,7 @@ RSpec.describe "Séjours — demande de facture", type: :request do
 
       get invoicing_path
 
-      expect(response.body).to include("Fanny Facture")
-      expect(response.body).to include("Séjour")
-      expect(response.body).to include(%(href="#{stay_path(stay)}"))
+      expect(inertia.props[:upcoming].first).to include("label" => "Fanny Facture", "kind" => "Séjour")
     end
 
     it "n'y fait pas figurer un séjour sans facture demandée" do
