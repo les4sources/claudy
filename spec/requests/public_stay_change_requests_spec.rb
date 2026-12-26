@@ -50,6 +50,22 @@ RSpec.describe "Demande de modification de séjour (client)", type: :request do
       expect(response.body).to include("Ton nouveau devis")
     end
 
+    it "garde cliquable la nuit de week-end seule que le client a déjà réservée" do
+      saturday = Date.current.next_occurring(:saturday) + 14
+      old = Stay.create!(customer: customer, source: "manual", status: "confirmed",
+                         arrival_date: saturday, departure_date: saturday + 1, total_amount_cents: 48_500)
+      booking = Booking.create!(firstname: "Ana", lastname: "Lopez", email: "ana@example.com",
+                                from_date: saturday, to_date: saturday + 1, adults: 2,
+                                status: "confirmed", price_cents: 48_500, lodging: lodging)
+      old.stay_items.create!(bookable: booking)
+
+      get new_public_stay_change_request_path(old.token)
+
+      cell = Nokogiri::HTML(response.body).at_css('button[data-type="lodging"]')
+      expect(cell["aria-pressed"]).to eq("true")
+      expect(cell["disabled"]).to be_nil
+    end
+
     it "renvoie 404 sur un jeton inconnu" do
       get new_public_stay_change_request_path("jeton-bidon")
       expect(response).to have_http_status(:not_found)

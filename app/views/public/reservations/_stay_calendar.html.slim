@@ -13,6 +13,7 @@
 - van_rate      = Pricing::Catalog.van_per_night_cents
 - eur           = ->(cents, precision = 0) { number_to_currency(cents / 100.0, unit: "€", format: "%n %u", precision: precision) }
 - avail_json    = @lodging_availability.to_json
+- missing_nights = Reservations::WeekendNightRule.nights_missing_from(@stay_nights)
 
 / Mise en page (Michael, 2026-10-03) : la plupart des séjours font 1 à 4 nuits.
 / La colonne des libellés était bridée à 150 px pour laisser la place à vingt
@@ -97,8 +98,22 @@
                 / Autres gîtes libres CETTE nuit-là, lus dans @lodging_availability
                 / (pas de requête de plus) : la mini-modale propose une issue.
                 - alts = @lodgings.reject { |o| o.id == lodging.id }.select { |o| @lodging_availability.dig(o.id, i) != false }.map { |o| short_names[o.name] || o.name }
+                / Une nuit déjà réservée (« modifier mon séjour ») reste cliquable.
+                - locked = avail && !sel && Reservations::WeekendNightRule.incomplete?(@stay_nights, i, @lodging_availability[lodging.id])
                 td.stay-grid__cell(data-day-index=i.to_s)
-                  - if avail
+                  - if locked
+                    / Nuit de week-end qu'on ne peut pas compléter : pas à prendre.
+                    / L'encadré sous la grille dit pourquoi.
+                    button(
+                      type="button"
+                      disabled=true
+                      data-type="lodging"
+                      data-lodging-id=lodging.id.to_s
+                      data-night-index=i.to_s
+                      aria-label="#{short_names[lodging.name] || lodging.name} — nuit du #{l(night, format: :long)} : 2 nuits minimum le week-end"
+                      class="funnel-night-cell stay-cell stay-cell--locked")
+                      span(aria-hidden="true") 2 nuits min.
+                  - elsif avail
                     / `aria-label` OBLIGATOIRE ; l'état visuel suit `aria-pressed`
                     / (night_cells.css + funnel.css), le contrôleur ne réécrit rien.
                     button(
@@ -192,7 +207,13 @@
     / Règle week-end — les cases parlent d'elles-mêmes, plus besoin de légende.
     .mt-5.text-sm.text-ink.bg-ember-tint.border.border-ember/30.rounded-xl.px-4.py-3.flex.items-start.gap-2
       = funnel_icon :calendar, css_class: "w-5 h-5 text-ember flex-shrink-0"
-      span Le week-end, les gîtes se louent pour 2 nuits minimum (vendredi et samedi).
+      div
+        p Le week-end, les gîtes se louent pour 2 nuits minimum (vendredi et samedi).
+        - if missing_nights.any?
+          p.mt-1.font-semibold(data-needs-block="gite")
+            = "Pour réserver un gîte à ces dates, il manque la nuit du #{missing_nights.map { |n| Reservations::WeekendNightRule.night_label(n) }.to_sentence}."
+            - if controller_name == "reservations"
+              =< link_to "Modifier les dates", public_reservation_dates_path, class: "underline underline-offset-2 hover:text-ember"
 
   / Champs cachés hébergements — un par nuit, gérés par Stimulus
   div data-public--stay-calendar-target="hiddenFields"

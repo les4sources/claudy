@@ -113,4 +113,53 @@ RSpec.describe "Funnel — la nuit de week-end seule (epic #260)", type: :reques
       expect { submit(vendredi_janvier - 1, 1) }.to change(Stay, :count).by(1)
     end
   end
+
+  # Michael, 2026-12-26 : la case se laissait encore choisir (« Libre » puis
+  # « Choisi »), seul le bouton du bas refusait.
+  describe "la grille nuit par nuit" do
+    let(:samedi_fevrier) { Date.new(2027, 2, 20) }
+
+    def grid(arrival, nights)
+      post "/reservation/sejour", params: {
+        reservation: { arrival_date: arrival.iso8601, departure_date: (arrival + nights).iso8601, adults: 2 }
+      }
+      get "/reservation/composer"
+      Nokogiri::HTML(response.body)
+    end
+
+    def cells(page) = page.css('button[data-type="lodging"]')
+
+    it "ne laisse pas choisir un samedi seul et nomme la nuit qui manque" do
+      page = grid(samedi_fevrier, 1)
+
+      expect(cells(page).map { |c| c["disabled"] }).to all(eq(""))
+      expect(cells(page).first.text).to include("2 nuits min.")
+      expect(page.text).to include("il manque la nuit du vendredi 19 février 2027")
+      expect(page.text).not_to include("Libre à vos dates")
+    end
+
+    it "laisse choisir la paire vendredi + samedi" do
+      page = grid(samedi_fevrier - 1, 2)
+
+      expect(cells(page).map { |c| c["disabled"] }).to all(be_nil)
+      expect(page.text).not_to include("il manque la nuit")
+    end
+
+    it "bloque le samedi quand le vendredi est déjà pris" do
+      booking = Booking.create!(firstname: "Occ", from_date: samedi_fevrier - 1, to_date: samedi_fevrier,
+                                adults: 1, status: "confirmed")
+      Reservation.create!(booking: booking, room: cheveche.rooms.first, date: samedi_fevrier - 1)
+      page = grid(samedi_fevrier - 1, 2)
+
+      expect(cells(page).last["disabled"]).to eq("")
+    end
+
+    it "oublie une nuit choisie que des dates raccourcies rendent orpheline" do
+      compose(samedi_fevrier, 1)
+      page = grid(samedi_fevrier, 1)
+
+      expect(cells(page).map { |c| c["aria-pressed"] }).not_to include("true")
+      expect(page.text).not_to include("La Chevêche — nuit du")
+    end
+  end
 end

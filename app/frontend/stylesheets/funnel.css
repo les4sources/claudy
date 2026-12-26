@@ -674,6 +674,18 @@
   background-color: var(--p-accent-tint);
 }
 
+/* Nuit de week-end sans l'autre moitié du week-end : le gîte est libre, mais
+   cette nuit ne se prend pas seule. */
+.stay-cell.stay-cell--locked,
+.stay-cell.stay-cell--locked:hover {
+  border-style: dashed;
+  border-color: var(--p-past-border);
+  background: var(--p-past-bg);
+  color: var(--p-muted);
+  font-size: 0.875rem;
+  cursor: not-allowed;
+}
+
 /* --- Puces « Votre séjour comprend » ---------------------------------------- */
 
 .funnel-need-chip {
