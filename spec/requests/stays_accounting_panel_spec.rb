@@ -5,6 +5,7 @@ require Rails.root.join("spec/support/stay_sheet_helpers")
 # des paiements, le statut de facturation et la note comptable, modifiables sans
 # ouvrir le formulaire d'édition.
 RSpec.describe "Stays — section Comptabilité de la modale", type: :request do
+  include StaySheetHelpers
   include Devise::Test::IntegrationHelpers
 
   let(:user) { User.create!(email: "admin-compta-modale@les4sources.be", password: "password123") }

@@ -5,6 +5,7 @@ require Rails.root.join("spec/support/kitchen_board_helpers")
 # création sans séjour → visible dans la liste avec son texte libre →
 # validation par la cuisine → rattachement → facturable et présente sur le séjour.
 RSpec.describe "Cuisine — une demande sans séjour", type: :request do
+  include KitchenBoardHelpers
   include Devise::Test::IntegrationHelpers
 
   let(:user) { User.create!(email: "admin-kitchen-orphan@les4sources.be", password: "password123") }

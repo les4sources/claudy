@@ -3,6 +3,7 @@ require Rails.root.join("spec/support/kitchen_board_helpers")
 
 # Page Cuisine (epic #219, phase 3) — le tableau de Malau dans Claudy.
 RSpec.describe "Cuisine — page et actions", type: :request do
+  include KitchenBoardHelpers
   include Devise::Test::IntegrationHelpers
 
   let(:user)  { User.create!(email: "admin-kitchen-orders@les4sources.be", password: "password123") }

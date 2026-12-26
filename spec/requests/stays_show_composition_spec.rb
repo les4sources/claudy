@@ -7,6 +7,7 @@ require Rails.root.join("spec/support/stay_sheet_helpers")
 # d'édition vers le form Phase 1. La gestion d'activités (epic #55, Phase 6) reste
 # fonctionnelle (turbo-frame d'ancrage + formulaire d'ajout inchangés).
 RSpec.describe "Stays#show — composition complète (epic #66, Phase 5)", type: :request do
+  include StaySheetHelpers
   include Devise::Test::IntegrationHelpers
 
   # Staff/accueil sans `human` = admin global (voit toutes les activités).

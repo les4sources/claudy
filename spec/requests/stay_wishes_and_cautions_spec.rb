@@ -3,6 +3,7 @@ require Rails.root.join("spec/support/stay_sheet_helpers")
 
 # Fiche séjour : souhaits d'activités à placer et cautions (Michael, 2026-12-22).
 RSpec.describe "Fiche séjour — souhaits et cautions", type: :request do
+  include StaySheetHelpers
   include Devise::Test::IntegrationHelpers
   include ActiveJob::TestHelper
 

@@ -3,6 +3,7 @@ require Rails.root.join("spec/support/stay_sheet_helpers")
 
 # Issue #339 — le parcours de la fiche séjour : rattacher, détacher, actualiser.
 RSpec.describe "Fiche séjour — Pizza Party de Tranches de Vie", type: :request do
+  include StaySheetHelpers
   include Devise::Test::IntegrationHelpers
 
   around do |example|

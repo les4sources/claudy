@@ -4,6 +4,7 @@ require Rails.root.join("spec/support/finance_builders")
 
 # « Payer avec un bon cadeau » depuis la fiche séjour (Michael, 2026-11-29, lot 2).
 RSpec.describe "Utiliser un bon cadeau", type: :request do
+  include StaySheetHelpers
   include Devise::Test::IntegrationHelpers
   include FinanceBuilders
 

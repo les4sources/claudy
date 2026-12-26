@@ -3,6 +3,7 @@ require Rails.root.join("spec/support/stay_sheet_helpers")
 
 # Les écrans d'une activité portée à plusieurs (Michael, 2026-12-22).
 RSpec.describe "Activité portée à plusieurs", type: :request do
+  include StaySheetHelpers
   include Devise::Test::IntegrationHelpers
 
   let(:bene) { Human.create!(name: "Béné", email: "bene@example.com", status: "active") }

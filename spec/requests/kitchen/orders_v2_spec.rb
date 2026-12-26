@@ -5,6 +5,7 @@ require Rails.root.join("spec/support/kitchen_board_helpers")
 # jour, les sections en tableau avec les mêmes gestes, demande d'info et à
 # couvrir en cartes dans la vue Cuisine.
 RSpec.describe "Cuisine — nouvelle interface", type: :request do
+  include KitchenBoardHelpers
   include Devise::Test::IntegrationHelpers
 
   let!(:steph) { Human.create!(name: "Stéphanie Leroy", email: "steph-v2@les4sources.be", status: "active") }

@@ -6,6 +6,7 @@ require Rails.root.join("spec/support/kitchen_board_helpers")
 # repas était dans trois onglets à la fois. Chaque vue montre toutes les
 # demandes à venir, une seule fois, rangées par statut.
 RSpec.describe "Cuisine — vues Cuisine et Accueil", type: :request do
+  include KitchenBoardHelpers
   include Devise::Test::IntegrationHelpers
 
   let(:user) { User.create!(email: "agent-vues@les4sources.be", password: "password123") }

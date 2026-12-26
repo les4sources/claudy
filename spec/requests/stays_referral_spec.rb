@@ -4,6 +4,7 @@ require Rails.root.join("spec/support/stay_sheet_helpers")
 # Apporteur visible pour l'équipe (Michael, 2026-10-18) : pastille « Via
 # Semisto » sur la fiche et dans l'index, filtre de l'index.
 RSpec.describe "Séjours — apporteur", type: :request do
+  include StaySheetHelpers
   include Devise::Test::IntegrationHelpers
 
   let(:user) { User.create!(email: "agent-apporteur@les4sources.be", password: "password123") }

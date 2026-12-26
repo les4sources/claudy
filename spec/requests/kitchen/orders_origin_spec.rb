@@ -7,6 +7,7 @@ require Rails.root.join("spec/support/kitchen_board_helpers")
 # client ait rien demandé. Trois semaines plus tard, devant la ligne, elle ne
 # sait plus qui relancer. L'origine répond à cette question, et à elle seule.
 RSpec.describe "Cuisine — origine de la demande (epic #321, phase 2)", type: :request do
+  include KitchenBoardHelpers
   include Devise::Test::IntegrationHelpers
 
   let(:user) { User.create!(email: "admin-kitchen-origin@les4sources.be", password: "password123") }

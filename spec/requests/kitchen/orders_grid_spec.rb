@@ -5,6 +5,9 @@ require Rails.root.join("spec/support/stay_sheet_helpers")
 # Issue #238 — la grille jours × services, le goûter facturable et la section
 # « À couvrir ».
 RSpec.describe "Cuisine — grille jours × services", type: :request do
+  include KitchenBoardHelpers
+  include StaySheetHelpers
+
   include Devise::Test::IntegrationHelpers
 
   let(:user) { User.create!(email: "cuisine@les4sources.be", password: "password123") }

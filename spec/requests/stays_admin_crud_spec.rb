@@ -6,6 +6,7 @@ require Rails.root.join("spec/support/stay_sheet_helpers")
 # `Reservations::Builder` en mode admin : aucun Stripe, aucun email forcé,
 # force-dispo avec avertissement, statut au choix, client existant ou à la volée.
 RSpec.describe "Stays — CRUD admin (epic #66)", type: :request do
+  include StaySheetHelpers
   include Devise::Test::IntegrationHelpers
 
   let(:user) { User.create!(email: "admin-stays@les4sources.be", password: "password123") }

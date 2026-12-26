@@ -6,6 +6,7 @@ require Rails.root.join("spec/support/stay_sheet_helpers")
 # et la composition. Ce qu'elle en montre est testé avec `StaySheet`
 # (app/frontend/components/stays/StaySheet.test.tsx).
 RSpec.describe "Fiche séjour en panneau", type: :request do
+  include StaySheetHelpers
   include Devise::Test::IntegrationHelpers
 
   let(:user) { User.create!(email: "panneau-sejour@les4sources.be", password: "password123") }

@@ -8,6 +8,7 @@ require Rails.root.join("spec/support/kitchen_board_helpers")
 # Le groupement disparaît, le client devient une colonne, et l'ordre de lecture
 # devient celui du travail.
 RSpec.describe "Cuisine — la page se lit par date", type: :request do
+  include KitchenBoardHelpers
   include Devise::Test::IntegrationHelpers
 
   let(:user) { User.create!(email: "admin-kitchen-date@les4sources.be", password: "password123") }
