@@ -1,5 +1,6 @@
 require "rails_helper"
 require Rails.root.join("spec/support/finance_builders")
+require Rails.root.join("spec/support/queue_helpers")
 
 # Epic #288, phase 4 — chercher et filtrer dans la file « À affecter ». On ne
 # classe pas dix mille lignes dans l'ordre d'arrivée : on les classe par lots
@@ -7,6 +8,7 @@ require Rails.root.join("spec/support/finance_builders")
 RSpec.describe "Comptabilité — À affecter, recherche et filtres", type: :request do
   include Devise::Test::IntegrationHelpers
   include FinanceBuilders
+  include QueueHelpers
 
   let(:user) { User.create!(email: "compta@les4sources.be", password: "password123") }
   let(:entity) { build_legal_entity }
@@ -29,45 +31,36 @@ RSpec.describe "Comptabilité — À affecter, recherche et filtres", type: :req
   it "réduit la liste et le compteur à la recherche, sans casse ni accents" do
     get finance_unallocated_cash_entries_path(q: "EPICERIE")
 
-    expect(response).to have_http_status(:ok)
-    expect(response.body).to include("Bar Épicerie juin")
-    expect(response.body).not_to include("Loyer juin")
-    expect(response.body).to include("1 ligne(s) en attente")
-    expect(response.body).to include("1 ligne(s) sur 2 en attente")
+    expect(titres_de_file).to eq(["Bar Épicerie juin"])
+    expect(inertia.props[:counts]).to eq("pending" => 2, "filtered" => 1)
   end
 
   it "montre chaque filtre actif, retirable seul" do
     get finance_unallocated_cash_entries_path(q: "juin", sens: "out")
 
-    expect(response.body).to include("Loyer juin")
-    expect(response.body).not_to include("Bar Épicerie juin")
-    expect(response.body).to include("« juin »")
-    expect(response.body).to include("Sorties")
+    expect(titres_de_file).to eq(["Loyer juin"])
     # Retirer le sens garde la recherche, et inversement.
-    expect(response.body).to include(%(href="#{finance_unallocated_cash_entries_path(q: 'juin')}"))
-    expect(response.body).to include(%(href="#{finance_unallocated_cash_entries_path(sens: 'out')}"))
+    expect(inertia.props[:filter]["chips"].to_h { |chip| [chip["label"], chip["removeHref"]] })
+      .to eq("« juin »" => finance_unallocated_cash_entries_path(sens: "out"),
+             "Sorties" => finance_unallocated_cash_entries_path(q: "juin"))
   end
 
   it "filtre par période et par montant" do
     loyer.update!(entry_date: Date.new(2026, 5, 2))
 
     get finance_unallocated_cash_entries_path(from: "2026-06-01", to: "2026-06-30")
-    expect(response.body).to include("Depuis le 1 juin 2026", "au 30 juin 2026")
-    expect(response.body).to include("Bar Épicerie juin")
-    expect(response.body).not_to include("Loyer juin")
+    expect(inertia.props[:filter]["chips"].map { |chip| chip["label"] }).to include(/Depuis le 1 juin 2026/, /au 30 juin 2026/)
+    expect(titres_de_file).to eq(["Bar Épicerie juin"])
 
     get finance_unallocated_cash_entries_path(min: "100")
-    expect(response.body).to include("Loyer juin")
-    expect(response.body).not_to include("Bar Épicerie juin")
+    expect(titres_de_file).to eq(["Loyer juin"])
   end
 
-  it "dit clairement qu'aucune ligne ne correspond, et propose de retirer les filtres" do
+  it "distingue une vue filtrée vide d'une file vide" do
     get finance_unallocated_cash_entries_path(q: "zzzintrouvable", sens: "in")
 
-    expect(response).to have_http_status(:ok)
-    expect(response.body).to include("Aucune ligne en attente ne correspond à ces filtres.")
-    expect(response.body).to include("Retirer les filtres")
-    expect(response.body).not_to include("Rien à affecter")
+    expect(lignes_de_file).to be_empty
+    expect(inertia.props[:counts]).to eq("pending" => 2, "filtered" => 0)
   end
 
   it "garde les filtres dans les liens de pagination" do
@@ -77,8 +70,7 @@ RSpec.describe "Comptabilité — À affecter, recherche et filtres", type: :req
 
     get finance_unallocated_cash_entries_path(q: "bar")
 
-    expect(response.body).to include("page 1 sur 2")
-    expect(response.body).to match(/href="[^"]*q=bar[^"]*page=2|href="[^"]*page=2[^"]*q=bar/)
+    expect(inertia.props[:page]).to include("count" => 2, "baseUrl" => "#{finance_unallocated_cash_entries_path}?q=bar&page=")
   end
 
   it "borne le calcul des suggestions aux lignes affichées, même filtrées" do
@@ -96,12 +88,9 @@ RSpec.describe "Comptabilité — À affecter, recherche et filtres", type: :req
     post finance_cash_entry_allocations_path(bar),
          params: { from_unallocated: "1",
                    cash_allocation: { general_account_id: revenue.id, legal_entity_id: entity.id, amount: "24,50" } },
-         headers: { "Accept" => "text/vnd.turbo-stream.html, text/html",
-                    "Referer" => "http://www.example.com#{finance_unallocated_cash_entries_path(q: 'epicerie', page: 1)}" }
+         headers: venant_de(finance_unallocated_cash_entries_path(q: "epicerie", page: 1))
 
-    expect(response.media_type).to eq("text/vnd.turbo-stream.html")
-    expect(response.body).to include(%(<turbo-stream action="remove" target="file-ligne-#{bar.id}">))
-    expect(response.body).to include("0 ligne(s) en attente")
-    expect(response.body).to include("0 ligne(s) sur 1 en attente.")
+    expect(ligne_touchee).to eq("id" => bar.id, "error" => nil, "line" => nil)
+    expect(inertia.props[:counts]).to eq("pending" => 1, "filtered" => 0)
   end
 end

@@ -1,5 +1,6 @@
 require "rails_helper"
 require Rails.root.join("spec/support/finance_builders")
+require Rails.root.join("spec/support/queue_helpers")
 
 # Epic #240, phase 6 — encaisser une facture de vente depuis « À affecter ».
 #
@@ -13,6 +14,7 @@ require Rails.root.join("spec/support/finance_builders")
 RSpec.describe "Comptabilité — encaisser une facture de vente (epic #240, phase 6)", type: :request do
   include Devise::Test::IntegrationHelpers
   include FinanceBuilders
+  include QueueHelpers
 
   let(:user) { User.create!(email: "compta-encaissement@les4sources.be", password: "password123") }
   let!(:entity) { build_legal_entity(name: "Fondation Les 4 Sources") }
@@ -295,8 +297,8 @@ RSpec.describe "Comptabilité — encaisser une facture de vente (epic #240, pha
       entry.update!(communication: "Facture 2026-047 acompte")
 
       get finance_cash_entry_path(entry)
-      expect(response.body).to include("Encaisser une facture de vente", "2026-047 · Fabry")
-      expect(response.body).to include("La facture ##{libre.id} est proposée")
+      expect(inertia.props[:salesInvoices]["options"].map { |option| option["label"] }).to include(a_string_starting_with("2026-047 · Fabry"))
+      expect(inertia.props[:salesInvoices]["proposedId"]).to eq(libre.id.to_s)
 
       post collect_sales_invoice_finance_cash_entry_path(entry), params: { sales_invoice_id: libre.id, amount: "50" }
 
@@ -307,11 +309,13 @@ RSpec.describe "Comptabilité — encaisser une facture de vente (epic #240, pha
     end
 
     it "est proposée dans la file quand la communication cite son numéro" do
-      entrante(80_000).update!(communication: "2026-047")
+      entry = entrante(80_000)
+      entry.update!(communication: "2026-047")
 
       get finance_unallocated_cash_entries_path
 
-      expect(response.body).to include("Facture de vente 2026-047", "La communication cite la facture 2026-047")
+      expect(ligne_de_file(entry)["leads"]).to include(a_hash_including("title" => "Facture de vente 2026-047",
+                                                                        "reason" => a_string_including("La communication cite la facture 2026-047")))
     end
   end
 end

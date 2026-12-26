@@ -1,11 +1,13 @@
 require "rails_helper"
 require Rails.root.join("spec/support/finance_builders")
+require Rails.root.join("spec/support/queue_helpers")
 require Rails.root.join("spec/support/mail_intake_helpers")
 
 # La proposition de Jev arrive ligne par ligne, à la volée : l'écran « À
 # affecter » ne l'attend jamais, et une ligne ne se redemande pas.
 RSpec.describe "Finances > Trésorerie > propositions de Jev", type: :request do
   include FinanceBuilders
+  include QueueHelpers
 
   let(:user) { User.create!(email: "compta@les4sources.be", password: "password123") }
   let(:entity) { build_legal_entity }
@@ -29,46 +31,41 @@ RSpec.describe "Finances > Trésorerie > propositions de Jev", type: :request do
     Accounting::PostCashEntry.new(cash_entry: precedent).run!
   end
 
-  it "pose un cadre chargé à la volée sur une ligne sans règle quand Jev est configuré" do
+  it "fait demander Jev à l'ouverture d'une ligne sans règle, quand il est configuré" do
     allow(Jev::Client).to receive(:api_key).and_return("cle-de-test")
 
     get finance_unallocated_cash_entries_path
 
-    expect(response.body).to include(%(src="#{suggestion_finance_cash_entry_path(entry)}"))
-    expect(response.body).to include("Jev cherche une proposition")
+    expect(ligne_de_file(entry)["suggestionUrl"]).to eq(suggestion_finance_cash_entry_path(entry))
   end
 
-  it "ne pose aucun cadre sans clé TypeSafe" do
+  it "ne demande rien sans clé TypeSafe" do
     allow(Jev::Client).to receive(:api_key).and_return(nil)
 
     get finance_unallocated_cash_entries_path
 
-    expect(response.body).not_to include(suggestion_finance_cash_entry_path(entry))
+    expect(ligne_de_file(entry)["suggestionUrl"]).to be_nil
   end
 
-  it "rend la proposition de Jev dans le cadre de la ligne, qui sort vers la page entière" do
+  it "rend la proposition de Jev pour la ligne" do
     allow(Jev::Client).to receive(:new).and_return(jev)
 
     get suggestion_finance_cash_entry_path(entry)
 
-    expect(response).to have_http_status(:ok)
-    expect(response.body).to include(%(id="suggestion_cash_entry_#{entry.id}"))
-    expect(response.body).to include(%(target="_top"))
-    expect(response.body).to include("701001 Bar")
-    expect(response.body).to include("Jev, 93 % de confiance")
     expect(entry.reload.allocation_suggestions.pending.first.source).to eq("jev")
+    expect(response.parsed_body["suggestion"]).to include("account" => "701001 Bar", "source" => "Jev", "confidence" => 93, "amountCents" => 450)
   end
 
-  it "rend un cadre vide quand Jev n'est pas assez sûr, puis ne le repose plus" do
+  it "ne rend rien quand Jev n'est pas assez sûr, puis ne le repose plus" do
     allow(Jev::Client).to receive(:new).and_return(
       MailIntakeHelpers::FakeJev.new { |_id, _q| { "choice" => bar.to_s, "confidence" => 0.55 } }
     )
 
     get suggestion_finance_cash_entry_path(entry)
-    expect(response.body).not_to include("Proposition")
+    expect(response.parsed_body).to eq("suggestion" => nil)
 
     allow(Jev::Client).to receive(:api_key).and_return("cle-de-test")
     get finance_unallocated_cash_entries_path
-    expect(response.body).not_to include(suggestion_finance_cash_entry_path(entry))
+    expect(ligne_de_file(entry)["suggestionUrl"]).to be_nil
   end
 end

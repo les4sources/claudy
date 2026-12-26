@@ -75,8 +75,7 @@ RSpec.describe "Appartenance des contrôleurs Finance::", type: :model do
   COMPTABILITE = %w[
     accountant_exports allocation_rules allocation_suggestions analytic_balance annual_accounts budgets
     carrier_statement_lines carrier_statements
-    cash_accounts cash_allocations cash_counts cash_entries cash_motifs cash_reallocations cash_sheet coda_imports
-    collection_cost
+    cash_accounts cash_allocations cash_motifs collection_cost
     consignment_reports cross_check expense_reports fiscal_years fixed_assets
     general_accounts ledger mail_messages payables purchase_invoices
     revenue_share_agreements revenue_share_statements sales_invoices stripe stripe_category_mappings stripe_fee_invoices
@@ -97,7 +96,7 @@ RSpec.describe "Appartenance des contrôleurs Finance::", type: :model do
   # Les écrans React de la Comptabilité (2026-12-22) : même accès, mais le
   # socle `InertiaController` (la page est rendue par React).
   COMPTABILITE_REACT = %w[
-    accounting bank_reconciliations compliance_deadlines compliance_obligations guide journal_entries journals letterings
+    accounting bank_reconciliations cash_counts cash_entries cash_reallocations cash_sheet coda_imports compliance_deadlines compliance_obligations guide journal_entries journals letterings
     liabilities manual_entries monthly_close recurring_expenses treasury vat_listings vat_returns
   ].freeze
 

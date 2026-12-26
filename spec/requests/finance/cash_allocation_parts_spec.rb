@@ -1,11 +1,13 @@
 require "rails_helper"
 require Rails.root.join("spec/support/finance_builders")
+require Rails.root.join("spec/support/queue_helpers")
 
 # Epic #288, phase 6 — répartir une ligne sur plusieurs comptes et pôles depuis
 # la file. Les parts s'enregistrent ensemble ou pas du tout.
 RSpec.describe "Comptabilité — répartir une ligne en plusieurs parts", type: :request do
   include Devise::Test::IntegrationHelpers
   include FinanceBuilders
+  include QueueHelpers
 
   let(:user) { User.create!(email: "compta@les4sources.be", password: "password123") }
   let(:entity) { build_legal_entity }
@@ -29,8 +31,7 @@ RSpec.describe "Comptabilité — répartir une ligne en plusieurs parts", type:
     params[:parts] = suivantes.each_with_index.to_h { |p, i| [i.to_s, p] } if suivantes.any?
     params[:from_unallocated] = "1" if depuis_la_file
     headers = if depuis_la_file
-                { "Accept" => "text/vnd.turbo-stream.html, text/html",
-                  "Referer" => "http://www.example.com#{finance_unallocated_cash_entries_path(page: 2)}" }
+                venant_de(finance_unallocated_cash_entries_path(page: 2))
               else
                 {}
               end
@@ -43,8 +44,8 @@ RSpec.describe "Comptabilité — répartir une ligne en plusieurs parts", type:
     expect(entry.cash_allocations.reload.map { |a| [a.general_account, a.team, a.amount_cents] })
       .to contain_exactly([hebergement, accueil, 18_000], [bar, cuisine, 7_000], [salle, nil, 5_000])
     expect(entry.reload).to be_posted
-    expect(response.media_type).to eq("text/vnd.turbo-stream.html")
-    expect(response.body).to include(%(<turbo-stream action="remove" target="file-ligne-#{entry.id}">))
+    expect(response).to redirect_to(finance_unallocated_cash_entries_path(page: 2))
+    expect(ligne_touchee).to eq("id" => entry.id, "error" => nil, "line" => nil)
   end
 
   it "n'enregistre AUCUNE part quand leur somme dépasse la ligne, et le dit sur la ligne" do
@@ -53,8 +54,9 @@ RSpec.describe "Comptabilité — répartir une ligne en plusieurs parts", type:
     end.not_to change(CashAllocation, :count)
 
     expect(entry.reload.status).to eq("pending")
-    expect(response.body).to include(%(<turbo-stream action="replace" target="file-ligne-#{entry.id}">))
-    expect(response.body).to include("Les 3 parts font 320 €, il ne reste que 300 € à affecter. Rien n&#39;a été enregistré.")
+    touchee = ligne_touchee
+    expect(touchee["error"]).to include("Les 3 parts font 320 €, il ne reste que 300 € à affecter. Rien n'a été enregistré.")
+    expect(touchee["line"]).to include("id" => entry.id, "remainingCents" => 30_000)
   end
 
   it "laisse la ligne en attente avec son reste quand les parts ne la couvrent pas" do
@@ -63,10 +65,11 @@ RSpec.describe "Comptabilité — répartir une ligne en plusieurs parts", type:
     expect(entry.cash_allocations.reload.sum(:amount_cents)).to eq(15_000)
     expect(entry.reload.status).to eq("pending")
     expect(entry.remaining_cents).to eq(15_000)
-    expect(response.body).to include("il reste 150 € à affecter")
+    expect(flash[:notice]).to include("il reste 150 € à affecter")
     # Les parts posées se voient dans la ligne redessinée.
-    expect(response.body).to include("Déjà affecté")
-    expect(response.body).to include("700100 Ventes bar")
+    ligne = ligne_touchee["line"]
+    expect(ligne["remainingCents"]).to eq(15_000)
+    expect(ligne["detail"]["allocations"].map { |a| a["account"] }).to include("700100 Ventes bar")
   end
 
   it "refuse tout le découpage quand une part va dans le sens contraire" do
@@ -74,8 +77,7 @@ RSpec.describe "Comptabilité — répartir une ligne en plusieurs parts", type:
       envoyer(part(hebergement, "100"), part(bar, "-50"))
     end.not_to change(CashAllocation, :count)
 
-    expect(response.body).to include("Part 2 :")
-    expect(response.body).to include("va dans le sens contraire du mouvement")
+    expect(ligne_touchee["error"]).to include("Part 2 :", "va dans le sens contraire du mouvement")
   end
 
   it "refuse tout le découpage quand une part n'a pas de compte" do
@@ -83,7 +85,7 @@ RSpec.describe "Comptabilité — répartir une ligne en plusieurs parts", type:
       envoyer(part(hebergement, "100"), { general_account_id: "", legal_entity_id: entity.id, amount: "50" })
     end.not_to change(CashAllocation, :count)
 
-    expect(response.body).to include("Part 2 :")
+    expect(ligne_touchee["error"]).to include("Part 2 :")
   end
 
   it "garde le cas simple à l'identique, depuis la file" do
@@ -107,11 +109,11 @@ RSpec.describe "Comptabilité — répartir une ligne en plusieurs parts", type:
     expect(entry.reload).to be_posted
   end
 
-  it "propose d'ajouter une part dans le formulaire de la file" do
+  it "donne au formulaire de la file ce qu'il reste à répartir et où l'envoyer" do
     get finance_unallocated_cash_entries_path
 
-    expect(response.body).to include("+ Ajouter une part")
-    expect(response.body).to include("parts[__INDEX__][general_account_id]")
-    expect(response.body).to include(%(data-allocation-parts-remaining-value="30000"))
+    ligne = ligne_de_file(entry)
+    expect(ligne["remainingCents"]).to eq(30_000)
+    expect(ligne["form"]["allocateUrl"]).to eq(finance_cash_entry_allocations_path(entry))
   end
 end

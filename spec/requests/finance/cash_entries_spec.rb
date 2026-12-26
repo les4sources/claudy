@@ -1,11 +1,13 @@
 require "rails_helper"
 require Rails.root.join("spec/support/finance_builders")
+require Rails.root.join("spec/support/queue_helpers")
 
 # L'écran « À affecter » et son compteur : le seul indicateur qui dit, en un
 # coup d'œil, si la comptabilité du mois est à jour. Ce que ces specs gardent,
 # c'est qu'il puisse vraiment tomber à zéro.
 RSpec.describe "Finances > Trésorerie", type: :request do
   include FinanceBuilders
+  include QueueHelpers
 
   let(:user) { User.create!(email: "compta@les4sources.be", password: "password123") }
   let(:entity) { build_legal_entity }
@@ -44,19 +46,14 @@ RSpec.describe "Finances > Trésorerie", type: :request do
     it "annonce le TOTAL en attente, pas la taille de la page" do
       get finance_unallocated_cash_entries_path
 
-      expect(response.body).to include("#{par_page + 5} ligne(s) en attente")
-      expect(response.body).to include("page 1 sur 2")
+      expect(inertia.props[:counts]["pending"]).to eq(par_page + 5)
+      expect(inertia.props[:page]).to include("number" => 1, "count" => 2)
     end
 
     it "n'affiche qu'une page de lignes" do
       get finance_unallocated_cash_entries_path
 
-      # Les montants sont tous distincts (10,00, 10,01…) : on compte combien
-      # apparaissent réellement dans la page.
-      montants = CashEntry.pending.pluck(:amount_cents).map { |c| format("%.2f", c / 100.0).tr(".", ",") }
-      affiches = montants.count { |m| response.body.include?(m) }
-
-      expect(affiches).to eq(par_page)
+      expect(lignes_de_file.size).to eq(par_page)
     end
 
     # Le coût par ligne est ce qui faisait tomber l'écran : il ne doit s'appliquer
@@ -80,8 +77,7 @@ RSpec.describe "Finances > Trésorerie", type: :request do
     it "montre la date du mouvement" do
       get finance_cash_entry_path(entry)
 
-      expect(response.body).to include("15/06/2026")
-      expect(response.body).not_to include("valeur le")
+      expect(inertia.props[:entry]).to include("date" => "15 juin 2026", "valueDate" => nil)
     end
 
     it "ajoute la date de valeur quand elle diffère" do
@@ -89,7 +85,7 @@ RSpec.describe "Finances > Trésorerie", type: :request do
 
       get finance_cash_entry_path(entry)
 
-      expect(response.body).to include("valeur le 17/06/2026")
+      expect(inertia.props[:entry]["valueDate"]).to eq("17 juin 2026")
     end
   end
 
@@ -99,8 +95,8 @@ RSpec.describe "Finances > Trésorerie", type: :request do
     it "montre ce qui reste et rien d'autre" do
       get finance_unallocated_cash_entries_path
 
-      expect(response).to have_http_status(:ok)
-      expect(response.body).to include("Virement client")
+      expect_inertia.to render_component("finance/cash_entries/unallocated")
+      expect(titres_de_file).to eq(["Virement client"])
     end
 
     # Le geste complet : affecter le solde d'une ligne la comptabilise dans la
@@ -115,7 +111,8 @@ RSpec.describe "Finances > Trésorerie", type: :request do
       expect(entry.journal_entry).to be_present
 
       get finance_unallocated_cash_entries_path
-      expect(response.body).to include("Rien à affecter")
+      expect(inertia.props[:counts]["pending"]).to eq(0)
+      expect(lignes_de_file).to be_empty
     end
 
     it "annonce ce qui reste après une affectation partielle" do
@@ -125,20 +122,16 @@ RSpec.describe "Finances > Trésorerie", type: :request do
 
       expect(entry.reload.status).to eq("pending")
       expect(entry.remaining_cents).to eq(50_000)
-      follow_redirect!
-      expect(response.body).to include("reste")
+      expect(flash[:notice]).to include("reste")
     end
   end
 
   # Affecter sans recharger (Michael, 2026-09-30) : un geste fait DEPUIS la file
-  # répond en Turbo Stream. La ligne affectée sort de la page, la fenêtre ne
-  # remonte pas en haut ; hors de la file, la redirection d'avant reste.
+  # y revient avec la seule ligne touchée. Affectée, elle sort de la page ; hors
+  # de la file, la redirection d'avant reste.
   describe "un geste fait depuis la file" do
     let!(:entry) { build_cash_entry(cash_account, amount_cents: 130_000) }
-    let(:depuis_la_file) do
-      { "Accept" => "text/vnd.turbo-stream.html, text/html, application/xhtml+xml",
-        "Referer" => "http://www.example.com#{finance_unallocated_cash_entries_path}?page=2" }
-    end
+    let(:depuis_la_file) { venant_de(finance_unallocated_cash_entries_path(page: 1)) }
 
     def affecter(montant, headers: depuis_la_file)
       post finance_cash_entry_allocations_path(entry),
@@ -147,36 +140,34 @@ RSpec.describe "Finances > Trésorerie", type: :request do
            headers: headers
     end
 
-    it "retire la ligne entièrement affectée, sans redirection" do
+    it "retire la ligne entièrement affectée et revient à la même page" do
       affecter("1300,00")
 
-      expect(response).to have_http_status(:ok)
-      expect(response.media_type).to eq("text/vnd.turbo-stream.html")
-      expect(response.body).to include(%(<turbo-stream action="remove" target="file-ligne-#{entry.id}">))
-      expect(response.body).to include(%(<turbo-stream action="update" target="file-compteur">))
-      expect(response.body).to include("0 ligne(s) en attente")
-      expect(response.body).to include("Ligne entièrement affectée et comptabilisée.")
+      expect(response).to redirect_to(finance_unallocated_cash_entries_path(page: 1))
+      expect(flash[:notice]).to eq("Ligne entièrement affectée et comptabilisée.")
+      expect(ligne_touchee).to eq("id" => entry.id, "error" => nil, "line" => nil)
+      expect(inertia.props[:counts]["pending"]).to eq(0)
       expect(entry.reload.status).to eq("allocated")
     end
 
-    it "redessine en place, déroulée, une ligne encore incomplète" do
+    it "redessine en place une ligne encore incomplète" do
       affecter("800,00")
 
-      expect(response.body).to include(%(<turbo-stream action="replace" target="file-ligne-#{entry.id}">))
-      expect(response.body).to include("reste")
-      expect(response.body).to include(%(aria-expanded="true"))
-      expect(response.body).to include("1 ligne(s) en attente")
+      expect(ligne_touchee["line"]).to include("id" => entry.id, "remainingCents" => 50_000, "started" => true)
+      expect(inertia.props[:counts]["pending"]).to eq(1)
     end
 
     it "écrit le refus DANS la ligne" do
       affecter("2000,00")
 
-      expect(response.body).to include(%(<turbo-stream action="replace" target="file-ligne-#{entry.id}">))
-      expect(response.body).to include(%(role="alert"))
+      expect(flash[:alert]).to be_nil
+      touchee = ligne_touchee
+      expect(touchee["error"]).to be_present
+      expect(touchee["line"]["id"]).to eq(entry.id)
       expect(entry.reload.cash_allocations).to be_empty
     end
 
-    it "redirige comme avant hors de Turbo" do
+    it "redirige vers la file sans page d'origine connue" do
       affecter("1300,00", headers: {})
 
       expect(response).to redirect_to(finance_unallocated_cash_entries_path)
@@ -185,17 +176,17 @@ RSpec.describe "Finances > Trésorerie", type: :request do
     it "redirige comme avant depuis la fiche de la ligne" do
       post finance_cash_entry_allocations_path(entry),
            params: { cash_allocation: { general_account_id: revenue.id, legal_entity_id: entity.id, amount: "1300,00" } },
-           headers: depuis_la_file.merge("Referer" => "http://www.example.com#{finance_cash_entry_path(entry)}")
+           headers: venant_de(finance_cash_entry_path(entry))
 
       expect(response).to redirect_to(finance_cash_entry_path(entry))
     end
 
-    it "rend chaque ligne de la page sous son identifiant" do
+    it "ne rejoue pas le geste à la visite suivante" do
+      affecter("800,00")
+      follow_redirect!
       get finance_unallocated_cash_entries_path
 
-      expect(response.body).to include(%(id="file-ligne-#{entry.id}"))
-      expect(response.body).to include(%(id="file-compteur"))
-      expect(response.body).to include(%(id="messages"))
+      expect(inertia.props[:touched]).to be_nil
     end
   end
 
@@ -211,43 +202,26 @@ RSpec.describe "Finances > Trésorerie", type: :request do
     it "présélectionne l'entité du compte sur l'écran à affecter" do
       get finance_unallocated_cash_entries_path
 
-      expect(response.body).to include(%(<option selected="selected" value="#{entity.id}">#{entity.name}</option>))
-      expect(response.body).not_to include(%(<option selected="selected" value="#{autre_entite.id}">))
+      expect(ligne_de_file(entry)["form"]["entityId"]).to eq(entity.id.to_s)
     end
 
     it "présélectionne l'entité du compte sur la page de détail" do
       get finance_cash_entry_path(entry)
 
-      expect(response.body).to include(%(<option selected="selected" value="#{entity.id}">#{entity.name}</option>))
+      expect(inertia.props[:form]["line"]["entityId"]).to eq(entity.id.to_s)
     end
 
     it "laisse le choix des autres entités" do
       get finance_unallocated_cash_entries_path
 
-      expect(response.body).to include(%(<option value="#{autre_entite.id}">#{autre_entite.name}</option>))
+      expect(inertia.props[:list]["choices"]["entities"]).to include({ "value" => autre_entite.id.to_s, "label" => autre_entite.name })
     end
 
-    # Deviner le pôle serait une affectation déguisée.
-    it "laisse le pôle sur « Non affecté » et le compte sur « Choisir… »" do
+    # Deviner le pôle ou le compte serait une affectation déguisée.
+    it "ne propose ni pôle ni compte d'office" do
       get finance_unallocated_cash_entries_path
 
-      expect(response.body).to include("Non affecté")
-      expect(response.body).to include("Choisir…")
-      # Lu dans les deux listes elles-mêmes : l'entité présélectionnée peut
-      # porter le même id que le pôle ou le compte (tables différentes).
-      page = Nokogiri::HTML(response.body)
-      expect(page.css('select[name$="[team_id]"]')).to be_present
-      expect(page.css('select[name$="[team_id]"] option[selected]')).to be_empty
-      expect(page.css('select[name$="[general_account_id]"] option[selected]')).to be_empty
-    end
-
-    # Le builder Tailwind posait son propre libellé sous le nôtre, et faute de
-    # traduction pour `amount` il s'affichait en anglais.
-    it "n'affiche qu'un libellé français pour le montant" do
-      get finance_unallocated_cash_entries_path
-
-      expect(response.body).to include("Montant (€)")
-      expect(response.body).not_to include(">Amount<")
+      expect(ligne_de_file(entry)["form"].keys).to contain_exactly("entityId", "craft", "consignorId", "allocateUrl")
     end
   end
 
@@ -259,21 +233,7 @@ RSpec.describe "Finances > Trésorerie", type: :request do
     it "propose les règles depuis l'écran à affecter" do
       get finance_unallocated_cash_entries_path
 
-      expect(response.body).to include(finance_allocation_rules_path)
-    end
-
-    it "invite à écrire une règle quand la pile est haute" do
-      30.times { |n| build_cash_entry(cash_account, amount_cents: 2_000 + n) }
-
-      get finance_unallocated_cash_entries_path
-
-      expect(response.body).to match(/Écrire une règle d(?:&#39;|')affectation/)
-    end
-
-    it "n'invite pas quand il ne reste qu'une poignée de lignes" do
-      get finance_unallocated_cash_entries_path
-
-      expect(response.body).not_to match(/Écrire une règle d(?:&#39;|')affectation/)
+      expect(inertia.props[:urls]["rules"]).to eq(finance_allocation_rules_path)
     end
 
     it "liste les règles dans la sous-navigation Comptabilité" do
@@ -350,9 +310,8 @@ RSpec.describe "Finances > Trésorerie", type: :request do
       [finance_cash_entries_path, finance_unallocated_cash_entries_path].each do |chemin|
         get chemin, params: { from: "2025-01-01", to: "2026-12-31" }
 
-        page = Nokogiri::HTML(response.body)
-        expect(page.at_css('[title="vendredi 14 mars 2025"]')&.text).to include("2025")
-        expect(page.at_css('[title="samedi 14 mars 2026"]')&.text).not_to include("2026")
+        jours = inertia.props[:days] || inertia.props[:list]["days"]
+        expect(jours.to_h { |day| [day["title"], day["year"]] }).to include("vendredi 14 mars 2025" => 2025, "samedi 14 mars 2026" => nil)
       end
     end
   end

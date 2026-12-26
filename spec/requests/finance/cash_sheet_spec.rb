@@ -25,6 +25,8 @@ RSpec.describe "Comptabilité > Caisse — la feuille du mois", type: :request d
 
   before { sign_in user }
 
+  def sheet = inertia.props[:sheet]
+
   def record(motif:, amount_cents:, day:, label: "Ligne")
     Finance::RecordCashLine.new(cash_account: caisse, motif: motif, entry_date: juin + day,
                                 label: label, amount_cents: amount_cents).run!
@@ -37,12 +39,12 @@ RSpec.describe "Comptabilité > Caisse — la feuille du mois", type: :request d
 
       get finance_cash_sheet_path(month: "2026-06")
 
-      expect(response).to have_http_status(:ok)
-      expect(response.body).to include("Recette du bar", "Chèques ALE")
-      expect(response.body).to include("Solde d'ouverture", "Solde de clôture")
+      expect_inertia.to render_component("finance/cash_sheet/show")
       expect(response.body).to include("subnav-accounting")
+      expect(sheet["rows"].map { |row| row.values_at("label", "amountCents", "balanceCents") })
+        .to eq([["Recette du bar", 13_000, 13_000], ["Chèques ALE", -4_500, 8_500]])
       # 130 € encaissés − 45 € sortis = 85 € de clôture, sur une ouverture nulle.
-      expect(response.body).to include("85,00")
+      expect(sheet["totals"]).to eq("openingCents" => 0, "incomingCents" => 13_000, "outgoingCents" => 4_500, "closingCents" => 8_500)
     end
 
     it "part du solde COMPTABLE de la caisse, pas de la somme de ses lignes" do
@@ -52,16 +54,15 @@ RSpec.describe "Comptabilité > Caisse — la feuille du mois", type: :request d
 
       get finance_cash_sheet_path(month: "2026-06")
 
-      expect(response.body).to include("500,00")
+      expect(sheet["totals"]["openingCents"]).to eq(50_000)
     end
 
     it "prend le mois courant par défaut et propose les mois voisins" do
       get finance_cash_sheet_path
 
-      expect(response).to have_http_status(:ok)
-      expect(response.body).to include(I18n.l(Date.current, format: "%B %Y"))
-      expect(response.body).to include("month=#{(Date.current - 1.month).strftime('%Y-%m')}")
-      expect(response.body).to include("month=#{(Date.current + 1.month).strftime('%Y-%m')}")
+      expect(sheet["month"]["label"]).to eq(I18n.l(Date.current, format: "%B %Y"))
+      expect(sheet["month"]["previousUrl"]).to include("month=#{(Date.current - 1.month).strftime('%Y-%m')}")
+      expect(sheet["month"]["nextUrl"]).to include("month=#{(Date.current + 1.month).strftime('%Y-%m')}")
     end
 
     # La note de Michael du 2026-09-08 : la production tient sa caisse dans
@@ -75,9 +76,9 @@ RSpec.describe "Comptabilité > Caisse — la feuille du mois", type: :request d
 
       get finance_cash_sheet_path(month: "2026-06")
 
-      expect(response.body).to include("Recette du domaine")
+      expect(sheet["rows"].sole["label"]).to eq("Recette du domaine")
       # Une seule caisse active : pas de sélecteur de compte.
-      expect(response.body).not_to include("Caisse centrale")
+      expect(sheet["accounts"]).to be_empty
     end
 
     it "le dit quand aucune caisse active n'existe" do
@@ -85,7 +86,7 @@ RSpec.describe "Comptabilité > Caisse — la feuille du mois", type: :request d
 
       get finance_cash_sheet_path
 
-      expect(response.body).to include("Aucune caisse active")
+      expect(sheet).to be_nil
     end
 
     it "passe la feuille en lecture seule quand le mois est arrêté" do
@@ -93,23 +94,16 @@ RSpec.describe "Comptabilité > Caisse — la feuille du mois", type: :request d
 
       get finance_cash_sheet_path(month: "2026-06")
 
-      expect(response.body).to include("Mois arrêté")
-      expect(response.body).not_to include("cash_line[cash_motif_id]")
+      expect(sheet["month"]["closed"]).to be(true)
     end
 
     # Michael, 2026-11-12 : le formulaire verdit pour une entrée, rougit pour
-    # une sortie. Le sens voyage sur chaque option, le contrôleur le lit.
+    # une sortie. Le sens voyage sur chaque motif.
     it "porte le sens de chaque motif pour colorer le formulaire" do
       get finance_cash_sheet_path(month: "2026-06")
 
-      page = Nokogiri::HTML(response.body)
-      wrapper = page.at_css('[data-controller="cash-direction"]')
-      expect(wrapper).to be_present
-      expect(wrapper["data-cash-direction-in-class"]).to include("bg-emerald-50")
-      expect(wrapper["data-cash-direction-out-class"]).to include("bg-red-50")
-      expect(wrapper.at_css('select[data-cash-direction-target="select"]')).to be_present
-      expect(page.at_css("option[value='#{motif_bar.id}']")["data-direction"]).to eq("in")
-      expect(page.at_css("option[value='#{motif_menage.id}']")["data-direction"]).to eq("out")
+      expect(sheet["motifs"].map { |motif| motif.values_at("value", "direction") })
+        .to eq([[motif_bar.id.to_s, "in"], [motif_menage.id.to_s, "out"]])
     end
   end
 
@@ -132,13 +126,13 @@ RSpec.describe "Comptabilité > Caisse — la feuille du mois", type: :request d
       expect(entry.journal_entry).to be_present
     end
 
-    it "répond en Turbo Stream avec la feuille redessinée" do
-      post finance_cash_sheet_lines_path, params: line_params,
-                                          headers: { "Accept" => "text/vnd.turbo-stream.html" }
+    it "revient à la feuille du mois de la ligne, la date gardée pour la suivante" do
+      post finance_cash_sheet_lines_path, params: line_params
 
-      expect(response.media_type).to eq("text/vnd.turbo-stream.html")
-      expect(response.body).to include('target="cash-sheet"')
-      expect(response.body).to include("Recette du bar")
+      expect(response).to redirect_to(finance_cash_sheet_path(month: "2026-06", cash_account_id: caisse.id, last_date: "2026-06-12"))
+      follow_redirect!
+      expect(sheet["rows"].sole["label"]).to eq("Recette du bar")
+      expect(inertia.props[:defaultDate]).to eq("2026-06-12")
     end
 
     it "refuse sans motif et le dit, sans rien écrire" do
@@ -146,42 +140,35 @@ RSpec.describe "Comptabilité > Caisse — la feuille du mois", type: :request d
         .not_to change(CashEntry, :count)
 
       follow_redirect!
-      expect(response.body).to include("Choisis un motif")
+      expect(inertia.props[:errors]["base"]).to include("Choisis un motif")
     end
   end
 
   describe "corriger et retirer une ligne" do
     let!(:entry) { record(motif: motif_bar, amount_cents: 13_000, day: 11, label: "Recette du bar") }
 
-    it "ouvre la correction en modale, champs étiquetés et motif cherchable" do
-      get finance_edit_cash_sheet_line_path(entry, month: "2026-06", cash_account_id: caisse.id),
-          headers: { "Turbo-Frame" => "modal" }
-
-      expect(response).to have_http_status(:ok)
-      expect(response.body).to include('turbo-frame id="modal"', "Corriger la ligne")
-      expect(response.body).to include("Montant (€)", "Motif du retrait", "Enregistrer la correction")
-      expect(response.body).to include('data-controller="searchable-select"')
-      expect(response.body).to include('value="130.00"')
-      # Sans le gabarit de l'application : son cadre « modal » vide passerait
-      # avant celui de la réponse, et Turbo ouvrirait une modale vide.
-      expect(response.body).not_to include("subnav-accounting")
-    end
-
-    it "le lien « Corriger » de la feuille vise la modale" do
+    it "donne à la fenêtre de correction la ligne telle qu'elle est" do
       get finance_cash_sheet_path(month: "2026-06")
 
-      expect(response.body).to include(finance_edit_cash_sheet_line_path(entry))
-      expect(response.body).to include('data-turbo-frame="modal"')
+      expect(sheet["rows"].sole["fields"]).to eq(
+        "entryDate" => "2026-06-12", "amountCents" => 13_000, "motifId" => motif_bar.id.to_s, "label" => "Recette du bar", "notes" => ""
+      )
     end
 
-    it "garde la modale ouverte et y écrit le refus" do
-      post finance_exclude_cash_sheet_line_path(entry),
-           params: { month: "2026-06", cash_account_id: caisse.id, reason: "" },
-           headers: { "Accept" => "text/vnd.turbo-stream.html" }
+    it "garde dans la liste le motif d'une ligne, même retiré depuis" do
+      motif_bar.update!(active: false)
 
-      expect(response).to have_http_status(:unprocessable_entity)
-      expect(response.body).to include(%(target="correction_error_cash_entry_#{entry.id}"))
-      expect(response.body).to include("Un motif est nécessaire")
+      get finance_cash_sheet_path(month: "2026-06")
+
+      expect(sheet["motifs"].map { |motif| motif.values_at("value", "active") })
+        .to eq([[motif_menage.id.to_s, true], [motif_bar.id.to_s, false]])
+    end
+
+    it "rend le refus en erreur de formulaire : la fenêtre reste ouverte et le montre" do
+      post finance_exclude_cash_sheet_line_path(entry), params: { month: "2026-06", cash_account_id: caisse.id, reason: "" }
+
+      follow_redirect!
+      expect(inertia.props[:errors]["base"]).to include("Un motif est nécessaire")
       expect(entry.reload.status).not_to eq("excluded")
     end
 
@@ -205,7 +192,7 @@ RSpec.describe "Comptabilité > Caisse — la feuille du mois", type: :request d
       expect(entry.reload.status).to eq("excluded")
 
       get finance_cash_sheet_path(month: "2026-06")
-      expect(response.body).to include("Lignes retirées, et pourquoi", "saisie en double")
+      expect(sheet["excluded"].sole).to include("label" => "Recette du bar", "reason" => "saisie en double")
     end
   end
 end

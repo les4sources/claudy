@@ -1,8 +1,10 @@
 require "rails_helper"
 require Rails.root.join("spec/support/finance_builders")
+require Rails.root.join("spec/support/queue_helpers")
 
 RSpec.describe "Finances > Rapprochement assisté", type: :request do
   include FinanceBuilders
+  include QueueHelpers
 
   let(:user) { User.create!(email: "compta@les4sources.be", password: "password123") }
   let(:entity) { build_legal_entity }
@@ -121,7 +123,7 @@ RSpec.describe "Finances > Rapprochement assisté", type: :request do
     it "affiche la suggestion avec son motif sur l'écran à affecter" do
       get finance_unallocated_cash_entries_path
 
-      expect(response.body).to include("Proposition").and include("Énergie")
+      expect(ligne_de_file(entry)["suggestion"]["rationale"]).to include("Énergie")
     end
 
     it "accepte une suggestion et affecte la ligne" do
@@ -147,13 +149,10 @@ RSpec.describe "Finances > Rapprochement assisté", type: :request do
       expect(CashAllocation.count).to eq(0)
     end
 
-    # Depuis la file, la décision répond en place (Michael, 2026-09-30) : la
-    # page ne se recharge pas et ne remonte pas en haut.
-    describe "depuis la file, par Turbo" do
-      let(:depuis_la_file) do
-        { "Accept" => "text/vnd.turbo-stream.html, text/html, application/xhtml+xml",
-          "Referer" => "http://www.example.com#{finance_unallocated_cash_entries_path}" }
-      end
+    # Depuis la file, la décision répond en place (Michael, 2026-09-30) : seule
+    # la ligne touchée se redemande.
+    describe "depuis la file" do
+      let(:depuis_la_file) { venant_de(finance_unallocated_cash_entries_path) }
 
       it "retire la ligne quand la suggestion acceptée l'affecte entièrement" do
         Finance::SuggestAllocations.new.run!
@@ -161,8 +160,8 @@ RSpec.describe "Finances > Rapprochement assisté", type: :request do
 
         patch finance_allocation_suggestion_path(suggestion, decision: "accept"), headers: depuis_la_file
 
-        expect(response.media_type).to eq("text/vnd.turbo-stream.html")
-        expect(response.body).to include(%(<turbo-stream action="remove" target="file-ligne-#{entry.id}">))
+        expect(response).to redirect_to(finance_unallocated_cash_entries_path)
+        expect(ligne_touchee).to eq("id" => entry.id, "error" => nil, "line" => nil)
       end
 
       it "redessine la ligne, sans la suggestion refusée" do
@@ -171,8 +170,7 @@ RSpec.describe "Finances > Rapprochement assisté", type: :request do
 
         patch finance_allocation_suggestion_path(suggestion, decision: "reject"), headers: depuis_la_file
 
-        expect(response.body).to include(%(<turbo-stream action="replace" target="file-ligne-#{entry.id}">))
-        expect(response.body).not_to include(finance_allocation_suggestion_path(suggestion, decision: "accept"))
+        expect(ligne_touchee["line"]).to include("id" => entry.id, "suggestion" => nil)
         expect(suggestion.reload.status).to eq("rejected")
       end
     end

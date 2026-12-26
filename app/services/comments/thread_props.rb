@@ -12,6 +12,7 @@ module Comments
 
     def to_h
       {
+        dom_id: Comment.thread_dom_id(commentable),
         comments: comments,
         create_url: view.comments_path,
         commentable_type: commentable.class.name,

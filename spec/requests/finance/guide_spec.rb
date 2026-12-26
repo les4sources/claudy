@@ -49,7 +49,7 @@ RSpec.describe "Comptabilité > Guide", type: :request do
     it "préfère l'aide d'une action à celle de son écran" do
       get finance_unallocated_cash_entries_path
 
-      expect(page_guide.text).to include("La file des mouvements qu'il reste à expliquer")
+      expect(inertia.props[:guide]["purpose"]).to include("La file des mouvements qu'il reste à expliquer")
     end
 
     # La section Comptes est celle des habitants, pas de la comptabilité.

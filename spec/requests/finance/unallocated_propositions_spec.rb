@@ -1,5 +1,6 @@
 require "rails_helper"
 require Rails.root.join("spec/support/finance_builders")
+require Rails.root.join("spec/support/queue_helpers")
 require Rails.root.join("spec/support/mail_intake_helpers")
 
 # « Proposer pour toutes les lignes affichées » (Michael, 2026-11-26) : Jev sur
@@ -7,6 +8,7 @@ require Rails.root.join("spec/support/mail_intake_helpers")
 # accepte un lot borné par son compte.
 RSpec.describe "Finances > À affecter > proposer pour toutes les lignes", type: :request do
   include FinanceBuilders
+  include QueueHelpers
 
   let(:user) { User.create!(email: "compta@les4sources.be", password: "password123") }
   let(:entity) { build_legal_entity }
@@ -49,14 +51,12 @@ RSpec.describe "Finances > À affecter > proposer pour toutes les lignes", type:
     allow(Jev::Client).to receive(:new).and_return(jev)
   end
 
-  it "montre le bouton sur la file, avec les filtres de la page" do
+  it "propose depuis la file, avec les filtres de la page" do
     allow(Jev::Client).to receive(:api_key).and_return("cle-de-test")
 
     get finance_unallocated_cash_entries_path(q: "bar")
 
-    expect(response.body).to include("Proposer pour toutes les lignes affichées")
-    expect(response.body).to include(%(action="#{finance_unallocated_propositions_path}"))
-    expect(response.body).to include(%(name="q" value="bar"))
+    expect(inertia.props[:urls]["propose"]).to eq(finance_unallocated_propositions_path(q: "bar"))
   end
 
   it "demande Jev pour chaque ligne affichée, sans rien affecter, puis ouvre la revue" do
@@ -78,17 +78,16 @@ RSpec.describe "Finances > À affecter > proposer pour toutes les lignes", type:
     expect(pain.reload.allocation_suggestions).to be_empty
   end
 
-  it "range les propositions par lot, le plus gros d'abord, chaque ligne cochée" do
+  it "range les propositions par lot, le plus gros d'abord" do
     post finance_unallocated_propositions_path
     get finance_unallocated_propositions_path
 
-    expect(response).to have_http_status(:ok)
-    corps = response.body
-    expect(corps.index("701001 Bar")).to be < corps.index("704000 Épicerie")
-    expect(corps).to include("Accepter les 2 lignes cochées")
-    expect(corps).to include(%(name="revue[page]" value="1"))
-    suggestion = biere.reload.allocation_suggestions.pending.first
-    expect(corps).to match(/name="ids\[\]"[^>]*value="#{suggestion.id}"[^>]*checked|checked[^>]*name="ids\[\]"[^>]*value="#{suggestion.id}"/)
+    expect_inertia.to render_component("finance/cash_entries/propositions")
+    lots = inertia.props[:review]["lots"]
+    expect(lots.map { |lot| [lot["title"], lot["rows"].size] }).to eq([["701001 Bar", 2], ["704000 Épicerie", 1]])
+    expect(lots.first["bounds"]).to eq("allocationRuleId" => nil, "jevAccountId" => bar.id, "confidence" => 93)
+    expect(lots.first["rows"].map { |row| row["suggestion"]["id"] })
+      .to match_array([biere, soft].map { |e| e.reload.allocation_suggestions.pending.first.id })
   end
 
   it "accepte un lot de Jev, seulement les lignes cochées" do
@@ -130,11 +129,26 @@ RSpec.describe "Finances > À affecter > proposer pour toutes les lignes", type:
     suggestion = soft.reload.allocation_suggestions.pending.first
 
     patch finance_allocation_suggestion_path(suggestion, decision: "reject"),
-          headers: { "Accept" => "text/vnd.turbo-stream.html", "Referer" => "http://www.example.com#{finance_unallocated_propositions_path}" }
+          headers: venant_de(finance_unallocated_propositions_path)
 
-    expect(response.media_type).to eq("text/vnd.turbo-stream.html")
-    expect(response.body).to include(%(action="remove" target="proposition-#{suggestion.id}"))
+    expect(response).to redirect_to(finance_unallocated_propositions_path)
+    follow_redirect!
+    expect(inertia.props[:decided]).to eq(suggestion.id)
     expect(suggestion.reload.status).to eq("rejected")
+  end
+
+  # Une règle refusée laissait sa proposition, jamais enregistrée, sur la ligne :
+  # la revue tombait en erreur.
+  it "ne remontre pas la proposition d'une règle déjà refusée" do
+    AllocationRule.create!(label: "Bar", general_account: bar, legal_entity: entity, position: 1,
+                           counterparty_name_contains: "MARTIN", confidence: 90)
+    get finance_unallocated_cash_entries_path
+    soft.reload.allocation_suggestions.pending.sole.update!(status: "rejected")
+
+    get finance_unallocated_propositions_path
+
+    expect(inertia.props[:review]["lots"]).to be_empty
+    expect(inertia.props[:review]["without"].map { |row| row["id"] }).to include(soft.id)
   end
 
   it "liste les lignes sans proposition, avec la raison" do
@@ -145,8 +159,7 @@ RSpec.describe "Finances > À affecter > proposer pour toutes les lignes", type:
     post finance_unallocated_propositions_path
     get finance_unallocated_propositions_path
 
-    expect(response.body).to include("Sans proposition (3)")
-    expect(response.body).to include("Jev n&#39;est pas assez sûr")
+    expect(inertia.props[:review]["without"].map { |row| row["why"] }).to eq(["Jev n’est pas assez sûr"] * 3)
   end
 
   it "dit quand Jev n'est pas configuré" do

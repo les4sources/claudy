@@ -494,7 +494,6 @@ Rails.application.routes.draw do
     # pour que `/finance/cash/motifs` reste lisible à côté de `/finance/cash`.
     get "cash", to: "cash_sheet#show", as: :cash_sheet
     post "cash/lines", to: "cash_sheet#create", as: :cash_sheet_lines
-    get "cash/lines/:id/edit", to: "cash_sheet#edit", as: :edit_cash_sheet_line
     patch "cash/lines/:id", to: "cash_sheet#update", as: :cash_sheet_line
     post "cash/lines/:id/exclude", to: "cash_sheet#exclude", as: :exclude_cash_sheet_line
     # La photo de la feuille papier du mois (Michael, 2026-11-12) : une par mois.
@@ -630,9 +629,6 @@ Rails.application.routes.draw do
         # Le choix d'un séjour à la main, chargé à l'ouverture d'une ligne de
         # la file (Michael, 2026-10-19).
         get :stays
-        # Le détail d'une ligne en modale, depuis la file « À affecter » (epic
-        # #288, phase 5) : on le consulte sans quitter sa page ni son rythme.
-        get :detail
       end
       resources :allocations, only: [:create, :destroy], controller: "cash_allocations"
       # Modifier la ventilation d'une ligne déjà affectée, comptabilisée ou non

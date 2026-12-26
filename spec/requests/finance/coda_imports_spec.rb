@@ -26,7 +26,9 @@ RSpec.describe "Finances > Import CODA", type: :request do
     }.to change { CashEntry.count }.by(2)
 
     follow_redirect!
-    expect(response.body).to include("nominal.cod")
+    expect_inertia.to render_component("finance/coda_imports/show")
+    expect(inertia.props[:file]).to include("filename" => "nominal.cod", "entriesCount" => 2)
+    expect(inertia.props[:statements].sole["account"]).to eq("Triodos")
 
     get finance_unallocated_cash_entries_path
     expect(response.body).to include("VIREMENT GROUPE DUPONT")
@@ -39,8 +41,7 @@ RSpec.describe "Finances > Import CODA", type: :request do
       post finance_coda_imports_path, params: { file: uploaded("ecart_intra") }
     }.not_to change { CashEntry.count }
 
-    follow_redirect!
-    expect(response.body).to include("ne correspond pas")
+    expect(flash[:alert]).to include("ne correspond pas")
     expect(CodaImport.count).to eq(0)
   end
 
@@ -51,22 +52,29 @@ RSpec.describe "Finances > Import CODA", type: :request do
       post finance_coda_imports_path, params: { file: uploaded("multi_releves") }
     }.not_to change { CashEntry.count }
 
-    follow_redirect!
-    expect(response.body).to include("BE77068011111111").and include("compte_tresorerie")
+    expect(flash[:alert]).to include("BE77068011111111").and include("compte_tresorerie")
   end
 
   it "refuse un dépôt sans fichier plutôt que de planter" do
     post finance_coda_imports_path
 
-    follow_redirect!
-    expect(response.body).to include("Choisis un fichier")
+    expect(flash[:alert]).to include("Choisis un fichier")
+  end
+
+  it "signale un compte en banque sans IBAN : son relevé ne serait pas reconnu" do
+    sans_iban = CashAccount.create!(name: "Belfius", kind: "bank", legal_entity: entity, general_account: bank_account)
+
+    get finance_coda_imports_path
+
+    expect(inertia.props[:accountsWithoutIban].sole).to include("name" => "Belfius", "url" => edit_finance_cash_account_path(sans_iban))
   end
 
   it "liste les imports passés" do
     post finance_coda_imports_path, params: { file: uploaded("nominal") }
 
     get finance_coda_imports_path
-    expect(response.body).to include("nominal.cod").and include("Importé")
+    expect_inertia.to render_component("finance/coda_imports/index")
+    expect(inertia.props[:imports].sole).to include("filename" => "nominal.cod", "status" => { "kind" => "ok", "label" => "Importé" })
   end
 
   # Beobank n'a pas de CODA : son export Excel passe par le même écran.
@@ -87,7 +95,8 @@ RSpec.describe "Finances > Import CODA", type: :request do
       }.to change { beobank.cash_entries.count }.by(5)
 
       follow_redirect!
-      expect(response.body).to include("nominal.xlsx").and include("Export Excel 2026")
+      expect(inertia.props[:file]["filename"]).to eq("nominal.xlsx")
+      expect(inertia.props[:statements].sole["label"]).to eq("Export Excel 2026")
     end
 
     it "affiche pourquoi un classeur est refusé" do
@@ -95,8 +104,7 @@ RSpec.describe "Finances > Import CODA", type: :request do
         post finance_coda_imports_path, params: { file: classeur("ecart") }
       }.not_to change { CashEntry.count }
 
-      follow_redirect!
-      expect(response.body).to include("ne correspond à aucun solde")
+      expect(flash[:alert]).to include("ne correspond à aucun solde")
     end
   end
 end

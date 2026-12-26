@@ -1,5 +1,6 @@
 require "rails_helper"
 require Rails.root.join("spec/support/finance_builders")
+require Rails.root.join("spec/support/queue_helpers")
 
 # Les commentaires sur une ligne de trésorerie (Michael, 2026-09-30) : « ces
 # 3 000 € sont un acompte sur le loyer T3, le solde suit ». La ligne ne se
@@ -7,6 +8,7 @@ require Rails.root.join("spec/support/finance_builders")
 RSpec.describe "Comptabilité — commentaires sur une ligne de trésorerie", type: :request do
   include Devise::Test::IntegrationHelpers
   include FinanceBuilders
+  include QueueHelpers
 
   let!(:entity) { build_legal_entity(name: "Fondation Les 4 Sources") }
   let!(:banque) { build_cash_account(entity, build_general_account(code: "550000", name: "Triodos")) }
@@ -27,7 +29,7 @@ RSpec.describe "Comptabilité — commentaires sur une ligne de trésorerie", ty
     get finance_cash_entry_path(ligne)
 
     expect(response).to have_http_status(:ok)
-    expect(response.body).to include(Comment.thread_dom_id(ligne))
+    expect(inertia.props[:thread]).to include("domId" => Comment.thread_dom_id(ligne), "commentableId" => ligne.id)
   end
 
   it "accepte un commentaire et prévient le reste de l'équipe compta" do
@@ -48,12 +50,11 @@ RSpec.describe "Comptabilité — commentaires sur une ligne de trésorerie", ty
     muette = build_cash_entry(banque, amount_cents: -1_000, entry_date: Date.current - 1, label: "Frais")
 
     get finance_cash_entries_path
-    badges = Nokogiri::HTML(response.body).css("[data-comments-badge]")
-    expect(badges.map { |b| [b["href"], b["data-comments-badge"]] })
-      .to eq([["#{finance_cash_entry_path(ligne)}##{Comment.thread_dom_id(ligne)}", "1"]])
-    expect(response.body).not_to include("#{finance_cash_entry_path(muette)}#")
+    attendu = { ligne.id => { "count" => 1, "url" => "#{finance_cash_entry_path(ligne)}##{Comment.thread_dom_id(ligne)}" }, muette.id => nil }
+    lignes = inertia.props[:days].flat_map { |day| day["lines"] }
+    expect(lignes.to_h { |line| [line["id"], line["comments"]] }).to eq(attendu)
 
     get finance_unallocated_cash_entries_path
-    expect(Nokogiri::HTML(response.body).css("[data-comments-badge]").size).to eq(1)
+    expect(lignes_de_file.to_h { |line| [line["id"], line["comments"]] }).to eq(attendu)
   end
 end

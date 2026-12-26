@@ -1,6 +1,0 @@
-/ Corriger ou retirer : les deux gestes s'ouvrent en modale (`edit`), le
-  tableau garde sa largeur.
-= link_to "Corriger",
-          finance_edit_cash_sheet_line_path(entry, month: sheet.month.strftime("%Y-%m"), cash_account_id: sheet.account.id),
-          class: "text-xs font-medium text-gray-500 hover:text-gray-900 hover:underline",
-          data: { turbo_frame: "modal" }
