@@ -118,6 +118,19 @@ export function RowsDemo() {
           <Row icon="users" title="Rassemblement du lundi" sub={['12 points à l’ordre du jour']} aside={<Button small>Ouvrir</Button>} />
         </Rows>
       </Specimen>
+      <Specimen title="Avec une heure, une personne" note="Dans une journée, l’heure passe devant (le pictogramme s’efface sur téléphone). Pour des gens, l’avatar remplace le pictogramme." code={'<Row time={{ at: "16h", note: "Arrivée" }} icon="in" … /> · <Row lead={<Avatar … />} … />'}>
+        <Rows>
+          <Row time={{ at: '11h', note: 'Départ' }} icon="out" title="Atelier céramique" href="#" sub={['Salle de séminaire · 12 pers.']} />
+          <Row time={{ at: '16h', note: 'Arrivée' }} icon="in" title="Famille Dupont" href="#" sub={['Gîte · 2 nuits · 6 pers.']} status={<Status kind="ok" label="Confirmé" />} />
+          <Row lead={<Avatar person={PEOPLE[0]} />} title={PEOPLE[0].name} sub={['Veille de nuit · a le téléphone']} />
+        </Rows>
+      </Specimen>
+      <Specimen title="Toute la ligne ouvre" note="Une file de choses à traiter : la ligne entière est le lien, le chevron le dit. Pas de bouton dedans." code={'<Row whole href="…" title="…" />'}>
+        <Rows>
+          <Row whole href="#" title="2 demandes de séjour sans réponse" sub={['la plus ancienne depuis le 4 janvier']} />
+          <Row whole href="#" icon="receipt" title="1 note de frais en cours" sub={['pas encore vue par la compta']} />
+        </Rows>
+      </Specimen>
       <Rules dos={['La couleur du pictogramme vient de sa famille : rien à régler sur l’écran.', 'Une ligne = une chose, son titre mène à sa fiche.', 'Deux sous-lignes au plus.']} />
     </>
   )

@@ -1,7 +1,7 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 
-import { Thread } from './Thread'
+import { Thread, type Comment } from './Thread'
 
 describe('Thread', () => {
   it('envoie le message avec ses retours à la ligne, puis vide la zone', async () => {
@@ -21,5 +21,27 @@ describe('Thread', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Envoyer' }))
     expect((await screen.findByRole('alert')).textContent).toContain('n’est pas parti')
     expect(field).toHaveProperty('value', 'Le poêle fume')
+  })
+})
+
+describe('Thread, corriger et supprimer', () => {
+  const person = (name: string) => ({ name, initials: name[0], tone: 't', photoUrl: null })
+  const comments: Comment[] = [
+    { id: 1, author: person('Malau'), at: 'hier', html: '<p>Le mien</p>', mine: true, editable: true },
+    { id: 2, author: person('Mael'), at: 'hier', html: '<p>Le sien</p>' },
+  ]
+
+  it('n’offre les gestes que sur les messages qu’on peut corriger, et demande avant de supprimer', async () => {
+    const onDelete = vi.fn(() => Promise.resolve())
+    render(<Thread comments={comments} onEdit={() => Promise.resolve()} onDelete={onDelete} />)
+
+    expect(screen.getAllByRole('button', { name: 'Modifier' })).toHaveLength(1)
+    fireEvent.click(screen.getByRole('button', { name: 'Supprimer' }))
+    expect(onDelete).not.toHaveBeenCalled()
+    const dialog = document.querySelector('dialog[open]') as HTMLElement
+    await act(async () => {
+      fireEvent.click(within(dialog).getByRole('button', { name: 'Supprimer' }))
+    })
+    expect(onDelete).toHaveBeenCalledWith(comments[0])
   })
 })

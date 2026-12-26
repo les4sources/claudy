@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import type { AnchorHTMLAttributes, ReactNode } from 'react'
 
 import { Bay } from './Bay'
 import { familyOf } from './family'
@@ -9,34 +9,57 @@ import type { IconName } from './glyphs'
 // sous-lignes puis statut dessous (`status`) ; à droite (`aside`), un montant,
 // un bouton ou un menu, jamais un statut. Le pictogramme prend la teinte de sa
 // famille (séjour, table, activité, argent : `family.ts`).
+//
+// Devant la ligne : le pictogramme, et au besoin une heure (`time`, avec ce
+// qu'elle dit dessous) ou une personne (`lead`, un avatar) à sa place. `whole` :
+// toute la ligne est le lien, avec un chevron (une file de choses à ouvrir) ;
+// pas de bouton dedans. `link` : des attributs de plus sur le lien (`tel:`, la
+// modale d'un séjour).
 export function Rows({ children }: { children: ReactNode }) {
   return <div className="ui-rows">{children}</div>
 }
 
 export function Row({
   icon,
+  lead,
+  time,
   title,
   href,
+  whole = false,
+  link,
   sub = [],
   status,
   aside,
 }: {
-  icon: IconName
+  icon?: IconName
+  lead?: ReactNode
+  time?: { at: ReactNode; note?: string }
   title: string
-  href?: string
+  href?: string | null
+  whole?: boolean
+  link?: AnchorHTMLAttributes<HTMLAnchorElement>
   sub?: ReactNode[]
   status?: ReactNode
   aside?: ReactNode
 }) {
-  const family = familyOf(icon)
-  return (
-    <div className="ui-row">
-      <span className={`ui-row-ico${family ? ` ui-fam-${family}` : ''}`}>
-        <Icon name={icon} size={16} />
-      </span>
+  const family = icon && familyOf(icon)
+  const body = (
+    <>
+      {time && (
+        <span className="ui-time">
+          {time.at}
+          {time.note && <small>{time.note}</small>}
+        </span>
+      )}
+      {lead}
+      {icon && (
+        <span className={`ui-row-ico${family ? ` ui-fam-${family}` : ''}${time ? ' ui-only-d' : ''}`}>
+          <Icon name={icon} size={16} />
+        </span>
+      )}
       <span className="ui-row-m">
-        {href ? (
-          <a className="ui-row-t" href={href}>
+        {href && !whole ? (
+          <a className="ui-row-t" href={href} {...link}>
             {title}
           </a>
         ) : (
@@ -50,8 +73,17 @@ export function Row({
         {status}
       </span>
       {aside}
-    </div>
+    </>
   )
+  if (href && whole) {
+    return (
+      <a className="ui-row" href={href} {...link}>
+        {body}
+        <Icon name="right" size={16} />
+      </a>
+    )
+  }
+  return <div className="ui-row">{body}</div>
 }
 
 // Rien à montrer : une phrase, jamais un tableau vide. Forme courte (une

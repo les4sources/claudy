@@ -10,44 +10,63 @@
 # `recorded` se modifie et se supprime ; passée en traitement, elle porte une
 # pièce comptable et ne bouge plus. Le bénéficiaire ne se change pas ici : la
 # note quitterait la liste de qui l'a remise.
-class MyExpenseReportsController < BaseController
+#
+# Écrans React (pages `my_expense_reports/*`) ; les données viennent
+# d'`ExpenseReports::MemberProps`.
+class MyExpenseReportsController < InertiaController
   # Lire ses notes, c'est son espace personnel ; les corriger, c'est le même
   # droit que les saisir (`Finance::ExpenseReportsController#new`).
   access_section :everyone
   access_section :accounts, only: %i[edit update destroy]
 
+  before_action :set_navigation
   before_action :get_report, only: %i[show edit update destroy]
   before_action :require_editable, only: %i[edit update destroy]
 
-  breadcrumb "Mes notes de frais", :my_expense_reports_path, match: :exact
-
   def index
-    @human = current_user.linked_human
-    reports = @human ? ExpenseReport.for_human(@human.id).includes(:expense_lines, :legal_entity).recent_first.to_a : []
-    @reports = ExpenseReportDecorator.decorate_collection(reports)
-    @open_reports, @closed_reports = @reports.partition { |report| report.recorded? || report.processing? }
-    # Ce que la maison lui doit encore : ce qu'il a avancé, pas encore remboursé.
-    @owed_cents = @open_reports.sum { |report| report.expense_lines.sum(&:amount_cents) }
-    render new_interface_view? ? "my_expense_reports/v2/index" : "my_expense_reports/index"
+    human = current_user.linked_human
+    reports = human ? ExpenseReport.for_human(human.id).includes(:expense_lines, :legal_entity).recent_first.to_a : []
+    open_reports, closed_reports = reports.partition { |report| report.recorded? || report.processing? }
+
+    render inertia: {
+      has_member: human.present?,
+      open_reports: open_reports.map { |report| props_for(report).summary },
+      closed_reports: closed_reports.map { |report| props_for(report).summary },
+      new_urls: (new_urls(human) if human && helpers.section_writable?(:accounts))
+    }
   end
 
   def show
-    breadcrumb @report.display_reference, my_expense_report_path(@report), match: :exact
-    @lines = @report.expense_lines.chronological.includes(:team)
+    render inertia: {
+      report: props_for(@report).sheet,
+      thread: Comments::ThreadProps.new(commentable: @report, current_user: current_user, view: helpers).to_h,
+      index_url: my_expense_reports_path
+    }
   end
 
   def edit
-    breadcrumb @report.display_reference, my_expense_report_path(@report), match: :exact
-    @report.expense_lines.build(spent_on: Date.current) if @report.expense_lines.empty?
-    load_form_collections
+    render inertia: {
+      report: props_for(@report).form,
+      options: {
+        entities: select_options(LegalEntity.actives.ordered, label: :name),
+        teams: select_options(Team.ordered, label: :name),
+        doc_kinds: ExpenseLine::DOC_KIND_LABELS.map { |value, label| { value: value, label: label } }
+      },
+      # Le barème du jour : le total d'une note de mission s'estime avec, et
+      # chaque ligne fige le sien à l'enregistrement.
+      rate_cents: Pricing::Catalog.mileage_per_km_cents,
+      today: Date.current.iso8601,
+      url: my_expense_report_path(@report),
+      index_url: my_expense_reports_path
+    }
   end
 
   def update
     if @report.update(report_params)
       redirect_to my_expense_report_path(@report), notice: "Note mise à jour."
     else
-      load_form_collections
-      render :edit, status: :unprocessable_entity
+      redirect_to edit_my_expense_report_path(@report),
+                  inertia: { errors: ExpenseReports::LineErrors.new(report: @report, submitted: submitted_lines).to_h }
     end
   end
 
@@ -64,7 +83,7 @@ class MyExpenseReportsController < BaseController
     human_id = current_user.human_id
     raise ActiveRecord::RecordNotFound if human_id.blank?
 
-    @report = ExpenseReport.for_human(human_id).includes(:expense_lines).find(params[:id]).decorate
+    @report = ExpenseReport.for_human(human_id).includes(:expense_lines).find(params[:id])
   end
 
   def require_editable
@@ -74,9 +93,12 @@ class MyExpenseReportsController < BaseController
                 alert: "Cette note n'est plus modifiable : la compta l'a déjà traitée."
   end
 
-  def load_form_collections
-    @entities = LegalEntity.actives.ordered
-    @teams = Team.ordered
+  def props_for(report) = ExpenseReports::MemberProps.new(report: report.decorate, view: helpers)
+
+  # La saisie d'une nouvelle note vit encore en Comptabilité (écran Slim).
+  def new_urls(human)
+    { expenses: new_finance_expense_report_path(kind: "expenses", human_id: human.id),
+      mileage: new_finance_expense_report_path(kind: "mileage", human_id: human.id) }
   end
 
   # Ni bénéficiaire, ni type, ni compte de charge : ce que la personne corrige,
@@ -90,16 +112,17 @@ class MyExpenseReportsController < BaseController
     )
   end
 
-  def new_interface_view? = current_user&.new_interface?
+  # Les lignes dans l'ordre du formulaire : un tableau en JSON, un objet
+  # indexé quand un fichier fait partir l'envoi en multipart.
+  def submitted_lines
+    lines = report_params[:expense_lines_attributes]
+    return [] if lines.blank?
 
-  # Même barre que le tableau de bord : c'est l'espace du membre.
-  def set_presenters
+    lines.respond_to?(:values) ? lines.values : lines
+  end
+
+  # L'espace du membre : même section de la coquille que son tableau de bord.
+  def set_navigation
     @projects_view = true
-    @menu_presenter = Components::MenuPresenter.new(
-      active_primary: "dashboard",
-      controller_name: controller_name,
-      action_name: action_name,
-      view_context: view_context
-    )
   end
 end

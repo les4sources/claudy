@@ -3,7 +3,7 @@ require Rails.root.join("spec/support/finance_builders")
 
 # Mes notes de frais (Michael, 2026-12-09) : chaque membre retrouve les notes
 # dont il est le bénéficiaire, leur statut, et corrige celles que la compta n'a
-# pas encore traitées — dans l'ancienne interface comme dans la nouvelle.
+# pas encore traitées. Écrans React.
 RSpec.describe "Mes notes de frais", type: :request do
   include Devise::Test::IntegrationHelpers
   include FinanceBuilders
@@ -41,25 +41,14 @@ RSpec.describe "Mes notes de frais", type: :request do
       get my_expense_reports_path
 
       expect(response).to have_http_status(:ok)
-      expect(response.body).to include(my_expense_report_path(mienne))
-      expect(response.body).to include(my_expense_report_path(traitee))
-      expect(response.body).to include("Enregistrée").and include("En traitement")
-      expect(response.body).to include("107,40")
-      expect(response.body).to include(edit_my_expense_report_path(mienne))
-      expect(response.body).not_to include(edit_my_expense_report_path(traitee))
-      expect(ExpenseReport.where(human: autre).pluck(:id).map { |id| my_expense_report_path(id) })
-        .to all(satisfy { |path| !response.body.include?(%("#{path}")) })
-    end
-
-    it "se lit aussi dans la nouvelle interface" do
-      user.update!(new_interface: true)
-      build_report
-
-      get my_expense_reports_path
-
-      expect(response).to have_http_status(:ok)
-      expect(response.body).to include("ui-phead").and include("Mes notes de frais")
-      expect(response.body).to include("encore à te rembourser")
+      expect_inertia.to render_component("my_expense_reports/index")
+      reports = inertia.props[:openReports].index_by { |report| report["id"] }
+      expect(reports.keys).to contain_exactly(mienne.id, traitee.id)
+      expect(reports[mienne.id]).to include("status" => { "kind" => "wait", "label" => "Enregistrée" }, "totalCents" => 8_740,
+                                            "editUrl" => edit_my_expense_report_path(mienne))
+      expect(reports[traitee.id]).to include("status" => { "kind" => "pre", "label" => "En traitement" }, "editUrl" => nil)
+      expect(inertia.props[:closedReports]).to be_empty
+      expect(inertia.props[:newUrls]).to be_present
     end
 
     it "dit qu'un compte sans membre n'a pas de notes" do
@@ -68,7 +57,7 @@ RSpec.describe "Mes notes de frais", type: :request do
       get my_expense_reports_path
 
       expect(response).to have_http_status(:ok)
-      expect(response.body).to include("rattaché à aucun membre")
+      expect(inertia.props).to include(hasMember: false, openReports: [], newUrls: nil)
     end
 
     it "s'ouvre à un rôle qui ne saisit pas, sans bouton Modifier" do
@@ -79,8 +68,8 @@ RSpec.describe "Mes notes de frais", type: :request do
       get my_expense_reports_path
 
       expect(response).to have_http_status(:ok)
-      expect(response.body).to include(my_expense_report_path(note))
-      expect(response.body).not_to include(edit_my_expense_report_path(note))
+      expect(inertia.props[:openReports].first).to include("id" => note.id, "editUrl" => nil)
+      expect(inertia.props[:newUrls]).to be_nil
     end
   end
 
@@ -91,9 +80,13 @@ RSpec.describe "Mes notes de frais", type: :request do
       get my_expense_report_path(note)
 
       expect(response).to have_http_status(:ok)
-      expect(response.body).to include("Visserie")
-      expect(response.body).to include("Tes tickets papier")
-      expect(response.body).to include("tu peux encore la modifier")
+      expect_inertia.to render_component("my_expense_reports/show")
+      report = inertia.props[:report]
+      expect(report["lines"].first).to include("label" => "Visserie", "amountCents" => 8_740)
+      expect(report["paperTickets"].map { |ticket| ticket["number"] }).to eq(["#{note.id}-1"])
+      expect(report["hint"]).to include("tu peux encore la modifier")
+      expect(report["iban"]).to be_present
+      expect(response.body).not_to include("BE68539007547034")
     end
 
     it "ne montre pas la note d'un autre" do
@@ -108,7 +101,8 @@ RSpec.describe "Mes notes de frais", type: :request do
 
       get my_expense_report_path(note)
 
-      expect(response.body).to include("Rejetée").and include("Ticket illisible")
+      expect(inertia.props[:report]["status"]["label"]).to eq("Rejetée")
+      expect(inertia.props[:report]["hint"]).to include("Ticket illisible")
     end
   end
 
@@ -119,7 +113,8 @@ RSpec.describe "Mes notes de frais", type: :request do
 
       get edit_my_expense_report_path(note)
       expect(response).to have_http_status(:ok)
-      expect(response.body).to include(%(action="#{my_expense_report_path(note)}"))
+      expect(inertia.props[:url]).to eq(my_expense_report_path(note))
+      expect(inertia.props[:report]["lines"].first).to include("id" => line.id, "amount" => "87,40", "receiptOnPaper" => true)
 
       patch my_expense_report_path(note), params: {
         expense_report: {
@@ -133,6 +128,41 @@ RSpec.describe "Mes notes de frais", type: :request do
       expect(note.human).to eq(human)
       expect(note.expense_lines.first.label).to eq("Visserie inox")
       expect(note.total_cents).to eq(1_250)
+    end
+
+    it "dit sur quelle ligne ça coince, et ne garde rien" do
+      note = build_report
+      line = note.expense_lines.first
+
+      patch my_expense_report_path(note), params: {
+        expense_report: {
+          expense_lines_attributes: { "0" => { id: line.id, label: "Vis", amount_in_euros: "10,00" },
+                                      "1" => { spent_on: Date.current.to_s, label: "Graines", amount_in_euros: "" } }
+        }
+      }
+
+      expect(response).to redirect_to(edit_my_expense_report_path(note))
+      follow_redirect!
+      errors = inertia.props[:errors]
+      expect(errors.keys.map(&:to_s)).to contain_exactly("lines.1.amount", "lines.1.receipt")
+      expect(line.reload.label).to eq("Visserie")
+    end
+
+    it "retire une ligne et en ajoute une avec son ticket, comme l'envoie le formulaire" do
+      note = build_report
+      ticket = Rack::Test::UploadedFile.new(StringIO.new("%PDF-1.4"), "application/pdf", original_filename: "ticket.pdf")
+
+      patch my_expense_report_path(note), params: {
+        expense_report: {
+          expense_lines_attributes: {
+            "0" => { spent_on: Date.current.to_s, label: "Graines", amount_in_euros: "4,20", receipt_on_paper: "0", receipt: ticket },
+            "1" => { id: note.expense_lines.first.id, _destroy: "1" }
+          }
+        }
+      }
+
+      expect(response).to redirect_to(my_expense_report_path(note))
+      expect(note.reload.expense_lines.map { |line| [line.label, line.amount_cents, line.receipt.attached?] }).to eq([["Graines", 420, true]])
     end
 
     it "refuse une note déjà traitée" do
@@ -220,7 +250,7 @@ RSpec.describe "Mes notes de frais", type: :request do
 
       get today_path
 
-      expect(response.body).to include("1 note de frais en cours")
+      expect(inertia.props[:forMe]["items"]).to include(hash_including("title" => "1 note de frais en cours", "href" => my_expense_reports_path))
       expect(response.body).to include(%(href="#{my_expense_reports_path}"))
     end
   end
@@ -233,6 +263,27 @@ RSpec.describe "Mes notes de frais", type: :request do
         post comments_path, params: { comment: { commentable_type: "ExpenseReport", commentable_id: note.id, body: "Le ticket est dans le bac." } },
                             headers: { "Accept" => "text/vnd.turbo-stream.html" }
       }.to change(Comment, :count).by(1)
+    end
+
+    it "revient sur la fiche depuis l'écran React, et dit pourquoi un message vide est refusé" do
+      note = build_report
+      fiche = my_expense_report_url(note)
+      send_body = lambda do |body|
+        post comments_path, params: { comment: { commentable_type: "ExpenseReport", commentable_id: note.id, body: body } },
+                            headers: { "Referer" => fiche }
+      end
+
+      send_body.call("<p>Le ticket est dans le bac.</p>")
+      expect(response).to redirect_to(fiche)
+      expect(flash[:alert]).to be_nil
+      follow_redirect!
+      message = inertia.props[:thread]["comments"].first
+      expect(message).to include("mine" => true, "editable" => true)
+      expect(message["html"]).to include("Le ticket est dans le bac.")
+
+      send_body.call("")
+      expect(response).to redirect_to(fiche)
+      expect(flash[:alert]).to include("ne peut pas être vide")
     end
 
     it "ne laisse pas commenter la note d'un autre" do
