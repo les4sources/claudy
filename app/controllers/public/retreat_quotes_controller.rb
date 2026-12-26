@@ -6,27 +6,30 @@ module Public
     include RetreatChoices
 
     rate_limit to: 10, within: 10.minutes, only: :create, name: "quote", store: RATE_LIMIT_STORE, by: RATE_LIMIT_KEY,
-               with: -> { redirect_with_errors(base: "Trop de devis d'affilée. Réessayez dans quelques minutes, ou appelez Malau.") }
+               with: -> { redirect_with_errors(base: too_many) }
 
     rescue_from ActiveRecord::RecordNotFound, with: :render_404
 
     def create
-      saving = Retreats::SaveQuote.new(selection, choices: choices.to_h.except("quote"))
+      saving = services::SaveQuote.new(selection, choices: choices.to_h.except("quote"))
       return redirect_with_errors(**saving.errors) unless saving.run
 
-      ReservationMailer.retreat_quote(saving.quote).deliver_later
-      redirect_to public_retreat_quote_document_path(saving.quote)
+      deliver_email(saving.quote)
+      redirect_to document_path(saving.quote)
     end
 
     def show
-      quote = RetreatQuote.find_by!(token: params[:token])
+      quote = quotes.find_by!(token: params[:token])
       respond_to do |format|
-        format.pdf { send_data Retreats::QuotePdf.new(quote).render, filename: quote.filename, type: :pdf, disposition: "inline" }
-        format.html { render inertia: "public/retreats/quote", props: page_props(quote) }
+        format.pdf { send_data services::QuotePdf.new(quote).render, filename: quote.filename, type: :pdf, disposition: "inline" }
+        format.html { render inertia: "#{controller_path.sub('_quotes', 's')}/quote", props: page_props(quote) }
       end
     end
 
     private
+
+    def document_path(...) = public_retreat_quote_document_path(...)
+    def deliver_email(quote) = ReservationMailer.retreat_quote(quote).deliver_later
 
     def page_props(quote)
       document = quote.document.deep_symbolize_keys
@@ -36,8 +39,8 @@ module Public
         title: document[:title], dates: document[:dates], group: document[:group],
         estimate: document.slice(:total_cents, :per_person_cents, :deposit_cents, :caution_cents)
                           .merge(lines: document[:lines].map { |line| line.slice(:label, :amount_cents) }),
-        pdf_path: public_retreat_quote_document_path(quote, format: :pdf),
-        request_path: public_retreat_path(etape: "coordonnees", devis: quote.token)
+        pdf_path: document_path(quote, format: :pdf),
+        request_path: form_path(etape: "coordonnees", devis: quote.token)
       }
     end
   end

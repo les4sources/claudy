@@ -17,20 +17,16 @@ module Retreats
         moments: Catalog::MOMENTS.map { |id, label| { id: id, label: label } },
         meals: PublicFoodOffer.visible? ? Catalog::MEALS.map { |id, label| { id: id, label: label } } : [],
         organization_types: Catalog::ORGANIZATION_TYPES,
-        countries: Reservations::BillingCheck::COUNTRIES.map { |code, name| { value: code, label: name } }
+        countries: countries
       }
     end
 
-    private
-
+    # Repris par le formulaire des stages (`Workshops::FormProps`).
     def lodging_props(lodging)
       { id: lodging.id, name: lodging.name, busy: @availability.nights(lodging), closed: @availability.closed(lodging) }
     end
 
-    def tiny_props
-      tiny = Catalog.tiny_house
-      tiny && lodging_props(tiny).merge(night_cents: Pricing::Catalog.lodging_from_night_cents(tiny.name))
-    end
+    def countries = Reservations::BillingCheck::COUNTRIES.map { |code, name| { value: code, label: name } }
 
     # La clé absente = l'activité n'existe pas (encore) dans Claudy.
     def experiences
@@ -42,6 +38,13 @@ module Retreats
                 fixed_cents: experience.fixed_price_cents.to_i,
                 minimum_cents: experience.minimum_price_cents.to_i, caution_cents: (Catalog::DISC_CAUTION_CENTS if key == :disc) }]
       }.to_h
+    end
+
+    private
+
+    def tiny_props
+      tiny = Catalog.tiny_house
+      tiny && lodging_props(tiny).merge(night_cents: Pricing::Catalog.lodging_from_night_cents(tiny.name))
     end
   end
 end

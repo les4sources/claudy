@@ -4,21 +4,23 @@ module Stays
   #
   # 72h ouvrées = trois jours ouvrés après la demande, à la même heure. Une
   # demande arrivée un week-end ou un jour férié compte dès le jour ouvré
-  # suivant, 0h. Ne concerne que les mises au vert demandées en ligne et encore
-  # en attente ; ailleurs, `for` rend nil.
+  # suivant, 0h. Ne concerne que les mises au vert et les stages demandés en ligne
+  # et encore en attente ; ailleurs, `for` rend nil.
   class ResponseDeadline
     WORKING_DAYS = 3
+    # Les mises au vert, puis les stages et formations (Michael, 2026-12-26).
+    CATEGORIES = %w[retreat workshop_retreat].freeze
     # On prévient quand il reste un jour ouvré ou moins.
     WARNING_DAYS = 1
 
     def self.for(stay)
-      new(stay.created_at) if stay.status == "pending" && stay.category == "retreat" && stay.source == "reservation"
+      new(stay.created_at) if stay.status == "pending" && CATEGORIES.include?(stay.category) && stay.source == "reservation"
     end
 
     # Demandes en attente dont l'échéance approche ou est passée, la plus
     # urgente d'abord : [[séjour, échéance]].
     def self.urgent(scope = Stay.all, now: Time.current)
-      scope.where(status: "pending", category: "retreat", source: "reservation").order(:created_at)
+      scope.where(status: "pending", category: CATEGORIES, source: "reservation").order(:created_at)
            .filter_map { |stay| [stay, new(stay.created_at)] if new(stay.created_at).near?(now) }
     end
 

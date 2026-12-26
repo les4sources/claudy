@@ -71,6 +71,9 @@ export type ContactFields = {
   email: string
   phone: string
   project: string
+} & BillingFields
+
+export type BillingFields = {
   invoiceRequested: boolean
   billingName: string
   billingVat: string

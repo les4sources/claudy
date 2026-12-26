@@ -29,10 +29,11 @@ RSpec.describe Stays::ResponseDeadline do
     expect(deadline.label(Time.zone.parse("2027-03-12 09:00"))).to include("délai dépassé")
   end
 
-  it "ne concerne que les mises au vert en ligne encore en attente" do
+  it "ne concerne que les mises au vert et les stages en ligne encore en attente" do
     retreat = { status: "pending", category: "retreat", source: "reservation", created_at: Time.current }
 
     expect(described_class.for(Stay.new(retreat))).to be_present
+    expect(described_class.for(Stay.new(retreat.merge(category: "workshop_retreat")))).to be_present
     [{ status: "confirmed" }, { category: "family" }, { source: "manual" }].each do |other|
       expect(described_class.for(Stay.new(retreat.merge(other)))).to be_nil
     end

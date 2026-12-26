@@ -35,8 +35,12 @@ module Reservations
 
     attr_reader :errors
 
-    def initialize(draft, vies: Vies::Client.new)
+    # `tu` : le formulaire des stages tutoie, comme le site.
+    TUTOIEMENT = { "Indiquez" => "Indique", "Vérifiez" => "Vérifie", "cochez" => "coche", "précisez" => "précise" }.freeze
+
+    def initialize(draft, vies: Vies::Client.new, tu: false)
       @draft = draft
+      @tu = tu
       @vies = vies
       @errors = {}
     end
@@ -48,6 +52,7 @@ module Reservations
       REQUIRED.each { |field, message| @errors[field] = message if @draft.public_send(field).blank? }
       @draft.billing_country = "BE" unless COUNTRIES.key?(@draft.billing_country.to_s)
       check_vat
+      @errors.transform_values! { |message| message.gsub(Regexp.union(TUTOIEMENT.keys), TUTOIEMENT) } if @tu
       @errors.empty?
     end
 

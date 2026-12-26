@@ -3,7 +3,7 @@ require "prawn/table"
 
 module Retreats
   # Le devis en PDF, une page A4 à la charte des 4 Sources, d'après le document
-  # figé du `RetreatQuote`. Au VOUVOIEMENT, comme tout le formulaire.
+  # figé du `RetreatQuote`. `Workshops::QuotePdf` en reprend la mise en page. Au VOUVOIEMENT, comme tout le formulaire.
   class QuotePdf
     # L'émetteur, tel qu'à la Banque-Carrefour des Entreprises : les séjours sont
     # ceux de la Fondation, exemptée de TVA.

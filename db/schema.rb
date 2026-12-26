@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_22_220000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_26_150000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "citext"
   enable_extension "pg_catalog.plpgsql"
@@ -2420,6 +2420,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_220000) do
     t.string "token", null: false
     t.datetime "updated_at", null: false
     t.date "valid_until", null: false
+    t.string "kind", default: "retreat", null: false
     t.index ["number"], name: "index_retreat_quotes_on_number", unique: true
     t.index ["stay_id"], name: "index_retreat_quotes_on_stay_id"
     t.index ["token"], name: "index_retreat_quotes_on_token", unique: true

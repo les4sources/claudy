@@ -15,6 +15,8 @@ Une exception (Michael, 2026-12-22) : le formulaire public des mises au vert,
 coquille v2 : contrôleur `Public::RetreatsController`, layout `retreat`, point
 d'entrée `entrypoints/retreat.tsx` et charte du funnel (`retreat.css`, préfixe
 `mav-`). Les pages de `pages/public/` ne sont pas dans le bundle d'`inertia.tsx`.
+Le formulaire des stages, `/reservation/stage` (Michael, 2026-12-26), suit le même
+chemin et partage ses blocs (`components/retreats`), au tutoiement.
 
 ## La stack
 

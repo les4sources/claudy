@@ -325,17 +325,23 @@ module Today
       " La cuisine n’a pas encore répondu pour #{to_sentence(names)}."
     end
 
-    # Mises au vert demandées en ligne dont les 72h ouvrées touchent à leur fin
+    # Mises au vert et stages demandés en ligne dont les 72h ouvrées touchent à leur fin
     # (Michael 2026-12-22). La plus urgente s'ouvre d'un clic.
     def retreats_todo
       urgent = Stays::ResponseDeadline.urgent(Stay.where("departure_date IS NULL OR departure_date >= ?", @date).includes(:customer))
       return nil if urgent.empty?
 
       stay, deadline = urgent.first
-      { title: urgent.size == 1 ? "1 mise au vert à confirmer" : "#{urgent.size} mises au vert à confirmer",
+      one, many = REQUEST_NAMES.fetch(urgent.map { |request, _| request.category }.uniq.then { |kinds| kinds.one? ? kinds.first : nil })
+      { title: "#{urgent.size} #{urgent.size == 1 ? one : many} à confirmer",
         detail: "#{stay.decorate.display_name} : #{deadline.label.downcase_first}",
         path: [:stays, { status: "pending", open_stay: stay.id }] }
     end
+
+    REQUEST_NAMES = {
+      "retreat" => ["mise au vert", "mises au vert"], "workshop_retreat" => %w[stage stages], nil => %w[demande demandes]
+    }.freeze
+    private_constant :REQUEST_NAMES
 
     # Cautions encore chez nous alors que le groupe est parti.
     def cautions_todo

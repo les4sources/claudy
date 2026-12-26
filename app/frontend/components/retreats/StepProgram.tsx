@@ -226,13 +226,13 @@ function Activities({ catalog, choices, update }: Part) {
 }
 
 // « 120 € », « 10 € / pers. », ou les deux : une activité peut avoir un prix fixe (les ânes), un prix par personne, ou rien.
-function rate({ fixedCents, priceCents, minimumCents }: ActivityOffer): string | null {
+export function rate({ fixedCents, priceCents, minimumCents }: ActivityOffer): string | null {
   const parts = [fixedCents > 0 && euros(fixedCents), priceCents > 0 && `${euros(priceCents)} / pers.`].filter(Boolean)
   if (parts.length > 0) return parts.join(' + ')
   return minimumCents > 0 ? euros(minimumCents) : null
 }
 
-function Activity({
+export function Activity({
   title, detail, price, on, onToggle, children,
 }: {
   title: string
@@ -276,4 +276,4 @@ function Meals({ catalog, choices, update }: Part) {
 }
 
 // « 95 € » plutôt que « 95,00 € » sur les cartes.
-const euros = (cents: number) => formatCents(cents).replace(/,00(?=\s)/, '')
+export const euros = (cents: number) => formatCents(cents).replace(/,00(?=\s)/, '')

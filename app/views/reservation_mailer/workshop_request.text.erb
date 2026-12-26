@@ -1,0 +1,36 @@
+<% euros = ->(cents) { number_to_currency(cents.to_i / 100.0, unit: "€", format: "%n %u", precision: 2) } %>
+Bonjour <%= @stay.customer.first_name.presence || "" %>,
+
+Merci pour ta demande de stage aux 4 Sources. Nous la vérifions et te confirmons ta réservation sous 72h ouvrées.
+
+<% if @flexible %>
+Dates : à convenir ensemble. Nous te proposons des dates libres.
+<% elsif @stay.arrival_date %>
+Dates : <%= [@stay.arrival_date, @stay.departure_date].uniq.map { |date| l(date, format: :long) }.join(" -> ") %>
+<% end %>
+
+Ton budget :
+<% @estimate[:lines].each do |line| %>
+- <%= line[:label] %> : <%= euros.(line[:amount_cents]) %>
+<% end %>
+Total TVAC (TVA 0 %) : <%= euros.(@estimate[:total_cents]) %>
+Par personne : <%= euros.(@estimate[:per_person_cents]) %>
+<% if @flexible %>
+Ce prix est une estimation, le temps de fixer tes dates.
+<% end %>
+
+À la confirmation, tu verses un acompte de <%= euros.(@estimate[:deposit_cents]) %> pour bloquer tes dates. Rien n'est prélevé aujourd'hui.
+<% if @stay.activity_wishes.any? %>
+Nous calons l'horaire de tes activités avec toi.
+<% end %>
+<% if @estimate[:caution_cents].to_i.positive? %>
+Caution pour le matériel de disc-golf : <%= euros.(@estimate[:caution_cents]) %>, hors total.
+<% end %>
+<% if @stay_url %>
+
+Ta réservation se consulte à tout moment ici : <%= @stay_url %>
+<% end %>
+
+Dans le rush ? Appelle Malau au +32 (0)490 46 77 10 pour savoir quand elle pourra traiter ta demande.
+
+L'équipe des 4 Sources

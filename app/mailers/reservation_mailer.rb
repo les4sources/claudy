@@ -55,6 +55,26 @@ class ReservationMailer < ApplicationMailer
     mail(to: quote.email, bcc: TEAM_EMAIL, subject: "Votre devis #{quote.number} pour une mise au vert aux 4 Sources", tag: "retreat_quote")
   end
 
+  # Les mêmes pour un stage ou une formation (Michael, 2026-12-26), au tutoiement.
+  def workshop_request(stay, estimate, flexible: false)
+    @stay = stay.decorate
+    @estimate = estimate.with_indifferent_access
+    @flexible = flexible
+    @stay_url = public_stay_url(stay.token, host: application_host) unless flexible
+    return if stay.customer&.email.blank?
+
+    mail(to: stay.customer.email, subject: "Ta demande de stage aux 4 Sources", tag: "workshop_request")
+  end
+
+  def workshop_quote(quote)
+    @quote = quote
+    @document = quote.document.deep_symbolize_keys
+    @quote_url = public_workshop_quote_document_url(quote, host: application_host)
+    attachments[quote.filename] = { mime_type: "application/pdf", content: Workshops::QuotePdf.new(quote).render }
+
+    mail(to: quote.email, bcc: TEAM_EMAIL, subject: "Ton devis #{quote.number} pour un stage aux 4 Sources", tag: "workshop_quote")
+  end
+
   # Email d'ÉQUIPE à CHAQUE nouvelle demande du funnel (décision Michael du
   # 2026-09-08). Jusqu'ici sejours@ ne recevait qu'une COPIE CACHÉE de l'accusé
   # de réception client : un email écrit POUR le client, sans la composition
