@@ -16,22 +16,19 @@ RSpec.describe "Experiences — sélection du porteur", type: :request do
       get new_experience_path
 
       expect(response).to have_http_status(:ok)
-      # On cible les cases du champ porteur : le layout (avatars/tooltips) peut
-      # légitimement afficher tous les humans ailleurs sur la page.
-      carrier_box = ->(human) { %(id="experience_carrier_#{human.id}") }
-      expect(response.body).to include(carrier_box.call(with_email))
-      expect(response.body).not_to include(carrier_box.call(without_email))
-      expect(response.body).to include("compte à créer")
+      people = inertia.props[:people]
+      expect(people.pluck("id")).to include(with_email.id)
+      expect(people.pluck("id")).not_to include(without_email.id)
+      expect(people.find { |person| person["id"] == with_email.id }).to include("account" => false)
     end
 
-    it "affiche « compte actif » pour un porteur disposant déjà d'un compte" do
+    it "sait qui dispose déjà d'un compte" do
       human = Human.create!(name: "Porteur Connecté", email: "connecte@example.com")
       User.create!(email: "connecte@example.com", password: "password123", human: human)
 
       get new_experience_path
 
-      expect(response.body).to include("Porteur Connecté")
-      expect(response.body).to include("compte actif")
+      expect(inertia.props[:people]).to include(include("name" => "Porteur Connecté", "account" => true))
     end
   end
 end

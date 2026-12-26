@@ -51,15 +51,16 @@ RSpec.describe "ExperienceBookings — canal admin", type: :request, queue_adapt
       admin = User.create!(email: "staff@les4sources.be", password: "password123")
       sign_in admin
       get experience_bookings_path
-      expect(response.body).to include("Porteuse A")
-      expect(response.body).to include("tenue par Magali Remplaçante")
-      expect(response.body).not_to include("tenue par Porteur B")
+      groups = inertia.props[:groups].index_by { |group| group["name"] }
+      expect(groups["Balade ânes"]["carriers"].pluck("name")).to eq(["Porteuse A"])
+      expect(groups["Balade ânes"]["bookings"].sole["performer"]).to be_nil
+      expect(groups["Poterie"]["bookings"].sole["performer"]).to eq("Magali Remplaçante")
     end
   end
 
   # Michael 2026-12-22 : grouper par activité, distinguer l'à venir du passé.
-  describe "GET /experience_bookings (nouvelle interface)" do
-    let(:admin) { User.create!(email: "staff@les4sources.be", password: "password123", new_interface: true) }
+  describe "GET /experience_bookings, une carte par activité" do
+    let(:admin) { User.create!(email: "staff@les4sources.be", password: "password123") }
 
     def book(experience, date, name, **attrs)
       slot = ExperienceAvailability.create!(experience: experience, available_on: date, starts_at: "10:00")
@@ -68,8 +69,14 @@ RSpec.describe "ExperienceBookings — canal admin", type: :request, queue_adapt
       ExperienceBooking.create!(experience_availability: slot, stay: sejour, participants: 2, **attrs)
     end
 
-    def cards = Nokogiri::HTML(response.body).css(".ui-xb .ui-card").map { |card| card.text.squish }
-    def counts = Nokogiri::HTML(response.body).css(".ui-seg-n").map(&:text)
+    # [[activité, [[client, statut, à trancher ?], …]], …]
+    def cards
+      inertia.props[:groups].map do |group|
+        [group["name"], group["bookings"].map { |row| [row["client"], row["status"]["label"], row["confirmUrl"].present?] }]
+      end
+    end
+
+    def counts = inertia.props[:views].pluck("count")
 
     before do
       book(exp_a, Date.current + 9, "Zoe", status: "confirmed")
@@ -84,32 +91,28 @@ RSpec.describe "ExperienceBookings — canal admin", type: :request, queue_adapt
       sign_in admin
       get experience_bookings_path
 
-      expect(cards.size).to eq(2)
-      expect(cards.first).to match(/Balade ânes.*Ada.*Lea.*Annulée.*Zoe/)
-      expect(cards.last).to match(/Poterie.*Ines.*À valider.*Valider.*Refuser/)
-      expect(cards.join).not_to match(/Tom|Max/)
-      expect(counts).to eq(%w[3 2])
+      expect(cards).to eq([["Balade ânes", [["Ada", "Confirmée", false], ["Lea", "Annulée", false], ["Zoe", "Confirmée", false]]],
+                           ["Poterie", [["Ines", "À valider", true]]]])
+      expect(counts).to eq([3, 2])
+      expect(inertia.props[:pendingCount]).to eq(1)
     end
 
     it "range le passé à part, la plus récente d'abord" do
       sign_in admin
       get experience_bookings_path(vue: "passees")
 
-      expect(cards.size).to eq(1)
-      expect(cards.first).to match(/Max.*A eu lieu.*Tom/)
-      expect(cards.first).not_to include("Ada")
+      expect(cards).to eq([["Balade ânes", [["Max", "A eu lieu", false], ["Tom", "A eu lieu", false]]]])
     end
 
     it "reste cloisonné pour un porteur" do
-      user_a.update!(new_interface: true, access_roles: %w[porteur])
+      user_a.update!(access_roles: %w[porteur])
       book(exp_a, Date.current + 12, "Eva")
       sign_in user_a
       get experience_bookings_path
 
-      expect(cards.join).to include("Balade ânes")
-      expect(cards.join).not_to include("Poterie")
-      expect(cards.join).to match(/Eva.*Valider.*Refuser/)
-      expect(counts).to eq(%w[3 2])
+      expect(cards.map(&:first)).to eq(["Balade ânes"])
+      expect(cards.sole.last.last).to eq(["Eva", "À valider", true])
+      expect(counts).to eq([3, 2])
     end
   end
 
@@ -163,7 +166,7 @@ RSpec.describe "ExperienceBookings — canal admin", type: :request, queue_adapt
       sign_in user_a
       get new_refusal_experience_booking_path(booking_a)
       expect(response).to have_http_status(:ok)
-      expect(response.body).to include("Raison du refus")
+      expect(inertia.props[:booking]).to include("name" => "Balade ânes", "time" => "10h", "participants" => 2)
     end
 
     it "PATCH refuse avec raison refuse et notifie le client" do
@@ -178,7 +181,9 @@ RSpec.describe "ExperienceBookings — canal admin", type: :request, queue_adapt
     it "PATCH refuse SANS raison ré-affiche le formulaire et ne refuse pas" do
       sign_in user_a
       patch refuse_experience_booking_path(booking_a), params: { experience_booking: { refusal_reason: "" } }
-      expect(response).to have_http_status(:unprocessable_entity)
+      expect(response).to redirect_to(new_refusal_experience_booking_path(booking_a))
+      follow_redirect!
+      expect(inertia.props[:errors]).to include("refusalReason")
       expect(booking_a.reload).to be_pending
     end
 
@@ -198,7 +203,7 @@ RSpec.describe "ExperienceBookings — canal admin", type: :request, queue_adapt
 
       expect(booking_a.reload).to have_attributes(performed_by: porteur_b, carrier_fee_cents: 4_550)
       get experience_booking_path(booking_a)
-      expect(response.body).to include("Tenue par", "Porteur B")
+      expect(inertia.props).to include("performer" => "Porteur B", "feeCents" => 4_550)
     end
 
     it "un porteur ne fixe pas sa rémunération" do

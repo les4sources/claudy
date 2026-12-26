@@ -20,9 +20,9 @@ RSpec.describe "Activités — pôle et tarif porteur", type: :request do
       get new_experience_path
 
       expect(response).to have_http_status(:ok)
-      expect(response.body).to include("Transmission")
-      expect(response.body).to include("Tarif horaire du porteur")
-      expect(response.body).to include("40,00 €/h")
+      expect(inertia.props[:teams]).to include("value" => team.id.to_s, "label" => "Transmission")
+      expect(inertia.props[:experience]).to include("carrierHourlyRateCents" => nil)
+      expect(inertia.props[:generalHourlyCents]).to eq(4_000)
     end
 
     it "enregistre le pôle et le tarif saisi en euros" do
@@ -56,10 +56,8 @@ RSpec.describe "Activités — pôle et tarif porteur", type: :request do
       get experience_path(experience)
 
       expect(response).to have_http_status(:ok)
-      expect(response.body).to include("Transmission")
-      expect(response.body).to include("40,00 €/h")
-      expect(response.body).to include("tarif général")
-      expect(response.body).to include("80,00 € par prestation")
+      expect(inertia.props[:team]).to eq("Transmission")
+      expect(inertia.props[:pay]).to eq("hourlyCents" => 4_000, "ownRate" => false, "feeCents" => 8_000, "hours" => "2 h")
     end
 
     it "annonce un tarif propre à l'activité quand il y en a un" do
@@ -67,8 +65,7 @@ RSpec.describe "Activités — pôle et tarif porteur", type: :request do
 
       get experience_path(experience)
 
-      expect(response.body).to include("60,00 €/h")
-      expect(response.body).to include("tarif propre à cette activité")
+      expect(inertia.props[:pay]).to include("hourlyCents" => 6_000, "ownRate" => true)
     end
 
     it "prévient qu'aucune rémunération n'est calculable sans durée" do
@@ -76,8 +73,7 @@ RSpec.describe "Activités — pôle et tarif porteur", type: :request do
 
       get experience_path(experience)
 
-      expect(response.body).to include("aucune rémunération n'est calculable")
-      expect(response.body).to include("Compléter la durée")
+      expect(inertia.props[:pay]).to include("feeCents" => nil)
     end
 
     it "dit quand aucun pôle ne portera la charge" do
@@ -85,7 +81,7 @@ RSpec.describe "Activités — pôle et tarif porteur", type: :request do
 
       get experience_path(experience)
 
-      expect(response.body).to include("Aucun pôle")
+      expect(inertia.props[:team]).to be_nil
     end
   end
 

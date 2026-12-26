@@ -34,7 +34,7 @@ RSpec.describe "Activité portée à plusieurs", type: :request do
     it "demande qui l'a animée dans « À confirmer »" do
       resa = booking
       get outcomes_experience_bookings_path
-      expect(response.body).to include("dis qui l&#39;a animée")
+      expect(inertia.props[:bookings].sole["carriers"].pluck("name")).to eq(%w[Béné Colin])
 
       patch record_outcome_experience_booking_path(resa, outcome: "held")
       expect(flash[:alert]).to include("Béné et Colin")

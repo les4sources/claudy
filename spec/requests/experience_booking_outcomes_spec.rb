@@ -87,17 +87,17 @@ RSpec.describe "Tenue des activités", type: :request do
 
       sign_in user_porteuse
       get outcomes_experience_bookings_path
-      expect(response.body).not_to include("Sélection multiple")
+      expect(inertia.props[:bulkUrl]).to be_nil
 
       sign_in admin
       get outcomes_experience_bookings_path
-      expect(response.body).to include("Sélection multiple")
+      expect(inertia.props[:bulkUrl]).to eq(bulk_outcome_experience_bookings_path)
     end
 
     it "le dit quand il n'y a rien à confirmer" do
       sign_in admin
       get outcomes_experience_bookings_path
-      expect(response.body).to include("Rien à confirmer")
+      expect(inertia.props[:bookings]).to be_empty
     end
   end
 
@@ -155,7 +155,7 @@ RSpec.describe "Tenue des activités", type: :request do
 
       get experience_bookings_path
 
-      expect(response.body).to include("Dire si elles ont eu lieu (1)")
+      expect(inertia.props[:awaitingOutcomeCount]).to eq(1)
     end
 
     it "disparaît quand tout est tranché" do
@@ -164,7 +164,7 @@ RSpec.describe "Tenue des activités", type: :request do
 
       get experience_bookings_path
 
-      expect(response.body).not_to include("À confirmer (")
+      expect(inertia.props[:awaitingOutcomeCount]).to eq(0)
     end
   end
 

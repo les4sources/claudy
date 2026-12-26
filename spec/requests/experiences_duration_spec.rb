@@ -7,12 +7,10 @@ RSpec.describe "Experiences — durée en heures", type: :request do
   let(:user) { User.create!(email: "agent@les4sources.be", password: "password123") }
   before { sign_in user }
 
-  describe "GET /experiences/new" do
-    it "affiche le champ « Durée en heures »" do
-      get new_experience_path
-      expect(response).to have_http_status(:ok)
-      expect(response.body).to include("Durée en heures")
-      expect(response.body).to include("experience[duration_hours]")
+  describe "GET /experiences/:id/edit" do
+    it "rouvre la durée comme on l'écrit" do
+      get edit_experience_path(Experience.create!(name: "Balade nature", duration_hours: 2.5))
+      expect(inertia.props[:experience]).to include("durationHours" => "2,5")
     end
   end
 

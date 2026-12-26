@@ -39,7 +39,7 @@ RSpec.describe "ExperienceBookings — séjour supprimé", type: :request do
     get experience_bookings_path
 
     expect(response).to have_http_status(:ok)
-    expect(response.body).to include("Activités réservées")
+    expect(inertia.props[:groups].flat_map { |group| group["bookings"] }.pluck("id")).to eq([vivant.id])
   end
 
   it "écarte l'orpheline de la portée d'un porteur comme d'un admin" do

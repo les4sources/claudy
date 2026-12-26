@@ -53,6 +53,6 @@ RSpec.describe "Statistiques du site — événements et activités", type: :req
                                      "1 formulaire envoyé")
 
     get experience_path(experience)
-    expect(response.body).to include("1 visite", "de la fiche ces 30 derniers jours")
+    expect(inertia.props[:site]["visits"]).to include("recent" => 1, "days" => 30)
   end
 end

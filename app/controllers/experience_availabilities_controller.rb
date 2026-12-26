@@ -4,41 +4,26 @@ class ExperienceAvailabilitiesController < ApplicationController
   access_section :events
   before_action :set_experience
 
-  # Dépôt d'un bloc depuis le calendrier mensuel : un clic sur une case suffit —
-  # la durée vient de l'activité, le non-chevauchement et les bornes 8h-22h sont
-  # validés par le modèle. Réponse en turbo_stream (le frame + le récap latéral
-  # se remplacent en place, la position de scroll est conservée) avec repli HTML
-  # (redirect) pour le no-JS.
+  # Poser un bloc depuis la grille mensuelle : un clic sur une case suffit. La
+  # durée vient de l'activité ; le non-chevauchement et les bornes 8h-22h sont
+  # validés par le modèle. On revient au mois affiché, où la case a changé :
+  # seul un refus se dit en toutes lettres.
   def create
-    @availability = @experience.experience_availabilities.build(availability_params)
+    availability = @experience.experience_availabilities.build(availability_params)
     # Poser un créneau dans le passé est un rattrapage d'équipe ; un porteur
     # restreint ne gère que ce qui vient (sa grille ne lui propose pas ces cases).
-    if current_user&.restricted_to_experiences? && @availability.available_on&.past?
-      return redirect_to experience_month_path, alert: "Impossible de poser un créneau à une date passée."
-    end
-
-    if @availability.save
-      @calendar = build_month_calendar
-      respond_to do |format|
-        format.turbo_stream
-        format.html { redirect_to experience_month_path, notice: "Disponibilité ajoutée." }
-      end
+    if current_user&.restricted_to_experiences? && availability.available_on&.past?
+      redirect_to experience_month_path, alert: "Impossible de poser un créneau à une date passée."
+    elsif availability.save
+      redirect_to experience_month_path
     else
-      # Sur échec (chevauchement, hors bornes…) on repasse par un redirect qui
-      # porte le flash : Turbo suit la redirection et recharge le frame. Rare, et
-      # ça garde le message d'erreur visible.
-      redirect_to experience_month_path, alert: @availability.errors.full_messages.to_sentence
+      redirect_to experience_month_path, alert: availability.errors.full_messages.to_sentence
     end
   end
 
   def destroy
-    @availability = @experience.experience_availabilities.find(params[:id])
-    @availability.destroy
-    @calendar = build_month_calendar
-    respond_to do |format|
-      format.turbo_stream
-      format.html { redirect_to experience_month_path, notice: "Disponibilité supprimée." }
-    end
+    @experience.experience_availabilities.find(params[:id]).destroy
+    redirect_to experience_month_path
   end
 
   private
@@ -54,12 +39,7 @@ class ExperienceAvailabilitiesController < ApplicationController
     end
   end
 
-  # Grille du mois que le porteur regardait (pas le mois courant) : sans ça,
-  # poser un bloc deux mois plus loin ramènerait au mois en cours à chaque clic.
-  def build_month_calendar
-    Experiences::MonthCalendar.new(experience: @experience, month: params[:month])
-  end
-
+  # Le mois que le porteur regardait, pas le mois courant.
   def experience_month_path
     month = params[:month].presence
     month ? experience_path(@experience, month: month) : experience_path(@experience)

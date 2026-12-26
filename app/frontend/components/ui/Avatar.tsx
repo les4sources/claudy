@@ -24,8 +24,8 @@ export function AvatarStack({ people, small = false }: { people: AvatarPerson[];
   if (people.length === 0) return null
   return (
     <span className={`ui-avs${small ? ' ui-avs-s' : ''}`}>
-      {people.map((person) => (
-        <Avatar key={person.name} person={person} small={small} />
+      {people.map((person, index) => (
+        <Avatar key={index} person={person} small={small} />
       ))}
       <span className="ui-sr">{people.map((person) => person.name).join(', ')}</span>
     </span>

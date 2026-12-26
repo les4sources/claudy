@@ -1,4 +1,0 @@
-/ Remplace le frame du calendrier (créneau retiré) ET le récap latéral
-/ (compteur + liste), sans recharger la page ni perdre le scroll.
-= turbo_stream.replace "experience_availabilities" do
-  = render "experiences/month_calendar", calendar: @calendar

@@ -29,11 +29,12 @@ RSpec.describe "Pages admin de la publication", type: :request do
   it "rend la fiche et le formulaire d'une activité publiée avec son adresse figée" do
     get experience_path(experience)
     expect(response).to have_http_status(:ok)
-    expect(response.body).to include("Publiée", "www.les4sources.be/catalogue/bain-d-anes", "Dépublier")
+    expect(inertia.props[:site]).to include("url" => "https://www.les4sources.be/catalogue/bain-d-anes", "publishUrl" => nil,
+                                            "unpublishUrl" => unpublish_experience_path(experience))
 
     get edit_experience_path(experience)
     expect(response).to have_http_status(:ok)
-    expect(response.body).to include("/catalogue/bain-d-anes", "figée depuis la publication")
+    expect(inertia.props[:publishedPath]).to eq("/catalogue/bain-d-anes")
   end
 
   it "publie et dépublie une activité" do
