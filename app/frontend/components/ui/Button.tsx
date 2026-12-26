@@ -23,6 +23,7 @@ export function Button({
   loading = false,
   icon,
   href,
+  external = false,
   children,
   className = '',
   onClick,
@@ -34,6 +35,8 @@ export function Button({
   // Un nom du design system, ou un tracé à soi (`<Glyph … />`).
   icon?: IconName | ReactElement
   href?: string
+  // Un lien qui s'ouvre dans un autre onglet (une page publique, un PDF).
+  external?: boolean
   children: ReactNode
 } & ComponentPropsWithRef<'button'>) {
   const classes = ['ui-btn', VARIANT[variant], small && 'ui-btn-s', loading && !icon && 'is-covered', className].filter(Boolean).join(' ')
@@ -48,6 +51,7 @@ export function Button({
       <a
         className={classes}
         href={href}
+        {...(external && { target: '_blank', rel: 'noopener' })}
         onClick={onClick as unknown as AnchorHTMLAttributes<HTMLAnchorElement>['onClick']}
         {...(rest as AnchorHTMLAttributes<HTMLAnchorElement>)}
       >

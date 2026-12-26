@@ -82,7 +82,7 @@ export default function Index({ calendar, experiences, newUrl }: Props) {
           )}
         </section>
 
-        <section className="ui-card ui-xp-list" aria-label="Les activités">
+        <section className="ui-card ui-list-card" aria-label="Les activités">
           <Table
             caption="Les activités"
             rows={experiences}

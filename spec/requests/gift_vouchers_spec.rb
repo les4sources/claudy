@@ -17,10 +17,23 @@ RSpec.describe "Bons cadeaux (admin)", type: :request, queue_adapter: :test do
 
     get gift_vouchers_path
 
-    expect(response).to have_http_status(:ok)
-    expect(response.body).to include(payé.code)
-    expect(response.body).to include("Paiement en attente")
-    expect(response.body).to include("489100")
+    expect_inertia.to render_component("gift_vouchers/index")
+    expect(inertia.props).to include("outstandingCents" => 100_00, "activeCount" => 1, "pendingCount" => 1)
+    expect(inertia.props[:vouchers].pluck("code", "status")).to include([payé.code, { "kind" => "ok", "label" => "Valable" }])
+  end
+
+  it "montre sur la fiche à quoi le bon a servi" do
+    bon = GiftVoucher.create!(amount_cents: 100_00, buyer_name: "Camille", buyer_email: "camille@example.com")
+    bon.mark_paid!
+    pack = CoworkingPack.create!(customer: Customer.create!(first_name: "Ana", email: "ana@example.com"), days_total: 5, payment_method: "card")
+    GiftVoucherRedemption.new(gift_voucher: bon, coworking_pack: pack, amount_cents: 30_00, redeemed_on: Date.current).save!(validate: false)
+
+    get gift_voucher_path(bon)
+
+    expect_inertia.to render_component("gift_vouchers/show")
+    expect(inertia.props[:voucher]).to include("amountCents" => 100_00, "balanceCents" => 70_00)
+    expect(inertia.props[:redemptions].sole).to include("amount" => "30 €", "url" => coworking_pack_path(pack), "stay" => false)
+    expect(inertia.props[:urls]).to include("markPaid" => nil, "print" => public_gift_voucher_path(bon.token))
   end
 
   it "vend un bon payé en liquide : valable tout de suite et envoyé par email" do
@@ -50,7 +63,9 @@ RSpec.describe "Bons cadeaux (admin)", type: :request, queue_adapter: :test do
     post gift_vouchers_path, params: { gift_voucher: { amount_euros: "60", buyer_name: "Jo", buyer_email: "jo@example.com",
                                                        payment_method: "card", paid_now: "1" } }
 
-    expect(response).to have_http_status(:unprocessable_entity)
+    expect(response).to redirect_to(new_gift_voucher_path)
+    follow_redirect!
+    expect(inertia.props[:errors]).to include("paymentMethod")
     expect(GiftVoucher.count).to eq(0)
   end
 

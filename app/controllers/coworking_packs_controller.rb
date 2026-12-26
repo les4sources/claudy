@@ -4,23 +4,20 @@
 # journées. Elle n'est PAS soumise aux règles du portail client (pas de limite
 # d'heure) : seules les règles de domaine (capacité 3, lun-ven, expiration,
 # crédits) s'appliquent.
-class CoworkingPacksController < BaseController
+class CoworkingPacksController < InertiaController
   before_action :get_pack, only: [:show, :destroy]
 
-  breadcrumb "Coworking", :coworking_packs_path, match: :exact
-
   def index
-    @packs = CoworkingPack.includes(:customer, :payments, :coworking_reservations).ordered
+    packs = CoworkingPack.includes(:customer, :payments, :coworking_reservations).ordered
+    render inertia: page_props.index(packs)
   end
 
   def show
-    breadcrumb @pack.customer.display_name, coworking_pack_path(@pack)
-    @reservations = @pack.coworking_reservations.ordered
-    @reservation = CoworkingReservation.new(coworking_pack: @pack)
+    render inertia: page_props.show(@pack)
   end
 
   def new
-    @pack = CoworkingPack.new
+    render inertia: page_props.new
   end
 
   def create
@@ -28,12 +25,9 @@ class CoworkingPacksController < BaseController
     if service.run(customer_id: pack_params[:customer_id],
                    days_total: pack_params[:days_total],
                    payment_method: pack_params[:payment_method])
-      redirect_to coworking_pack_path(service.pack),
-                  notice: "Le pack de #{service.pack.days_total} journée(s) a été créé."
+      redirect_to coworking_pack_path(service.pack), notice: "Le pack est créé."
     else
-      @pack = service.pack
-      flash.now[:alert] = service.error_message
-      render :new, status: :unprocessable_entity
+      redirect_to new_coworking_pack_path, inertia: { errors: { base: service.error_message } }
     end
   end
 
@@ -52,13 +46,5 @@ class CoworkingPacksController < BaseController
     params.require(:coworking_pack).permit(:customer_id, :days_total, :payment_method)
   end
 
-  def set_presenters
-    @menu_presenter = Components::MenuPresenter.new(
-      active_primary: "settings",
-      active_secondary: "coworking"
-    )
-    # Coworking vit sous « Accueil » (c'est de l'opérationnel quotidien), pas
-    # sous « Paramètres » où il pointait par héritage.
-    @home_view = true
-  end
+  def page_props = Coworking::PackProps.new(view: helpers)
 end
