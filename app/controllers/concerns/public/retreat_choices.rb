@@ -1,6 +1,7 @@
 module Public
   # Ce que partagent la demande et le devis d'une mise au vert : les choix
   # envoyés par la page, le frein aux envois en rafale, le retour des erreurs.
+  # `WorkshopChoices` en change les réglages pour les stages.
   module RetreatChoices
     extend ActiveSupport::Concern
 
@@ -19,7 +20,10 @@ module Public
       :billing_city, :billing_country, { months: [], meals: [] }
     ].freeze
 
-    included { layout "retreat" }
+    included do
+      layout "retreat"
+      helper_method :page_title
+    end
 
     private
 
@@ -31,15 +35,22 @@ module Public
       @choices ||= begin
         raw = params.fetch(:choices, {})
         raw = raw.respond_to?(:deep_transform_keys) ? raw.deep_transform_keys(&:underscore) : ActionController::Parameters.new
-        raw.permit(*CHOICES)
+        raw.permit(*permitted_choices)
       end
     end
 
-    def selection = @selection ||= Retreats::Selection.new(choices, availability: availability)
+    def permitted_choices = CHOICES
+    def services = Retreats
+    def page_title = "Mise au vert"
+    def too_many = "Trop d'envois d'affilée. Réessayez dans quelques minutes, ou appelez Malau."
+    def form_path(...) = public_retreat_path(...)
+    def quotes = RetreatQuote.where(kind: "retreat")
+
+    def selection = @selection ||= services::Selection.new(choices, availability: availability)
     def availability = @availability ||= Retreats::Availability.new
 
     def redirect_with_errors(**errors)
-      redirect_to public_retreat_path(etape: "coordonnees"), inertia: { errors: errors }
+      redirect_to form_path(etape: "coordonnees"), inertia: { errors: errors }
     end
 
     # La mesure ne doit jamais gêner une demande (cf. `ReservationsController`).

@@ -1,14 +1,11 @@
-import { useRef, useState, type InputHTMLAttributes, type ReactNode } from 'react'
-import IntlTelInput from 'intl-tel-input/react'
-import { countryTranslations, interfaceTranslations } from 'intl-tel-input/i18n/fr'
+import { useRef, useState, type InputHTMLAttributes } from 'react'
 
 import { formatCents } from '../../utils/money'
-import { SearchableSelect } from '../ui/SearchableSelect'
-import { checkVat, type VatStatus } from './api'
+import { FORM_PATH } from './api'
+import { Invoice, missingBilling, PhoneField, phoneWrong, TextField, type Errors } from './fields'
 import { Pill, Questions, SectionTitle } from './parts'
 import type { Catalog, ContactFields, Estimate } from './types'
 
-type Errors = Partial<Record<string, string>>
 type Props = {
   catalog: Catalog
   contact: ContactFields
@@ -22,7 +19,6 @@ type Props = {
 }
 
 const PHONE_MISSING = 'Indiquez un numéro de téléphone.'
-const PHONE_WRONG = 'Ce numéro ne semble pas complet. Vérifiez le pays et les chiffres.'
 // Les refus qui se règlent à une étape précédente.
 const EARLIER = { dates: 'dates', lodgingId: 'programme', tiny: 'programme', hall: 'programme' } as const
 
@@ -35,20 +31,12 @@ export function missingFields(contact: ContactFields): Errors {
   need('firstName', 'Indiquez votre prénom.')
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(contact.email.trim())) errors.email = 'Indiquez une adresse e-mail valide.'
   need('phone', PHONE_MISSING)
-  if (contact.invoiceRequested) {
-    need('billingName', 'Indiquez la raison sociale ou le nom à mettre sur la facture.')
-    if (!contact.billingNoVat) need('billingVat', 'Indiquez le numéro de TVA, ou cochez « Sans numéro de TVA ».')
-    need('billingAddress', "Indiquez l'adresse de facturation.")
-    need('billingZip', 'Indiquez le code postal.')
-    need('billingCity', 'Indiquez la localité.')
-  }
-  return errors
+  return { ...errors, ...missingBilling(contact) }
 }
 
 // Étape 3 : qui vous êtes, votre projet, la facture. Puis l'envoi.
 export function StepContact({ catalog, contact, update, errors: refused, estimate, overnight, sending, onSend, onBack }: Props) {
   const [found, setFound] = useState<Errors>({})
-  const [phoneState, setPhoneState] = useState<'' | 'ok' | 'wrong'>('')
   const phoneValid = useRef<boolean | null>(null)
   const form = useRef<HTMLFormElement>(null)
   const errors: Errors = { ...refused, ...found }
@@ -61,7 +49,7 @@ export function StepContact({ catalog, contact, update, errors: refused, estimat
 
   const send = (kind: 'request' | 'quote') => {
     const problems = missingFields(contact)
-    if (!problems.phone && phoneValid.current === false) problems.phone = PHONE_WRONG
+    if (!problems.phone && phoneValid.current === false) problems.phone = phoneWrong()
     setFound(problems)
     if (Object.keys(problems).length === 0) return onSend(kind)
     // Au premier champ à corriger, une fois les messages affichés.
@@ -73,7 +61,6 @@ export function StepContact({ catalog, contact, update, errors: refused, estimat
   )
 
   const earlier = Object.entries(EARLIER).filter(([key]) => errors[key])
-  const phoneError = errors.phone || (phoneState === 'wrong' ? PHONE_WRONG : '')
 
   return (
     <>
@@ -118,34 +105,7 @@ export function StepContact({ catalog, contact, update, errors: refused, estimat
           </div>
           <div className="mav-two">
             {field('email', 'E-mail *', { type: 'email', autoComplete: 'email' })}
-            <div>
-              <label className="mav-lab" htmlFor="phone">Téléphone *</label>
-              <IntlTelInput
-                initialValue={contact.phone}
-                usePreciseValidation
-                // Rappelé à chaque rendu par la bibliothèque : seul un vrai
-                // changement compte, sinon la page tourne en boucle.
-                onChangeNumber={(number) => {
-                  if (number === contact.phone) return
-                  set({ phone: number })
-                  setPhoneState('')
-                }}
-                onChangeValidity={(valid) => {
-                  phoneValid.current = valid
-                }}
-                initOptions={{
-                  initialCountry: 'be', countryOrder: ['be', 'fr', 'nl', 'lu', 'de'], strictMode: true, formatAsYouType: true,
-                  i18n: { ...countryTranslations, ...interfaceTranslations }, loadUtils: () => import('intl-tel-input/utils'),
-                }}
-                inputProps={{
-                  id: 'phone', className: 'mav-in', autoComplete: 'tel', 'aria-describedby': 'phone-msg', 'aria-invalid': phoneError ? true : undefined,
-                  onBlur: () => setPhoneState(!contact.phone || phoneValid.current === null ? '' : phoneValid.current ? 'ok' : 'wrong'),
-                }}
-              />
-              <p id="phone-msg" role="status" className={phoneError ? 'mav-error' : phoneState === 'ok' ? 'mav-ok' : 'mav-hint'}>
-                {phoneError || (phoneState === 'ok' ? '✓ Numéro valide' : 'Pour vous joindre facilement avant la confirmation.')}
-              </p>
-            </div>
+            <PhoneField value={contact.phone} onChange={(phone) => set({ phone })} onValidity={(valid) => (phoneValid.current = valid)} error={errors.phone} />
           </div>
         </section>
 
@@ -159,35 +119,7 @@ export function StepContact({ catalog, contact, update, errors: refused, estimat
           <p className="mav-hint">{catalog.meals.length > 0 ? 'Régimes alimentaires, besoins' : 'Besoins'} d'accessibilité, besoin de navette depuis la gare d'Yvoir : dites-le ici.</p>
         </section>
 
-        <section className="mav-fields">
-          <SectionTitle>Facture</SectionTitle>
-          <div className="mav-two">
-            <label className="mav-opt">
-              <input type="radio" name="invoice" checked={!contact.invoiceRequested} onChange={() => set({ invoiceRequested: false })} />
-              Pas besoin de facture
-            </label>
-            <label className="mav-opt">
-              <input
-                type="radio" name="invoice" checked={contact.invoiceRequested}
-                onChange={() => set({ invoiceRequested: true, billingName: contact.billingName || contact.organization })}
-              />
-              Oui, une facture
-            </label>
-          </div>
-          {contact.invoiceRequested && (
-            <>
-              <p className="mav-hint">La facture sera émise après votre venue.</p>
-              {field('billingName', 'Raison sociale *')}
-              <VatField contact={contact} set={set} error={errors.billingVat} />
-              {field('billingAddress', 'Adresse *', { placeholder: 'Rue et numéro', autoComplete: 'street-address' })}
-              <div className="mav-three">
-                {field('billingZip', 'Code postal *', { autoComplete: 'postal-code' })}
-                {field('billingCity', 'Localité *', { autoComplete: 'address-level2' })}
-                <SearchableSelect label="Pays" options={catalog.countries} value={contact.billingCountry} onChange={(billingCountry) => set({ billingCountry })} />
-              </div>
-            </>
-          )}
-        </section>
+        <Invoice contact={contact} set={set} errors={errors} countries={catalog.countries} path={FORM_PATH} defaultName={contact.organization} />
 
         <div role="note" className="mav-after">
           <p className="mav-f">Et ensuite ?</p>
@@ -220,72 +152,5 @@ export function StepContact({ catalog, contact, update, errors: refused, estimat
       </form>
       <Questions />
     </>
-  )
-}
-
-function TextField({ id, label, error, children, ...input }: { id: string; label: string; error?: string; children?: ReactNode } & InputHTMLAttributes<HTMLInputElement>) {
-  return (
-    <div>
-      <label className="mav-lab" htmlFor={id}>{label}</label>
-      <input id={id} type="text" className="mav-in" aria-invalid={error ? true : undefined} aria-describedby={error || children ? `${id}-msg` : undefined} {...input} />
-      {error ? <p id={`${id}-msg`} className="mav-error">{error}</p> : children}
-    </div>
-  )
-}
-
-const VAT_TEXT: Partial<Record<VatStatus | 'checking', string>> = {
-  valid: '✓ Numéro vérifié dans le registre européen',
-  not_applicable: 'Ce pays ne figure pas dans le registre européen : nous vérifierons le numéro.',
-  unavailable: 'Le registre européen ne répond pas : nous vérifierons le numéro.',
-  checking: 'Vérification en cours…',
-}
-const VAT_ERRORS: Partial<Record<VatStatus, string>> = {
-  format: 'Ce numéro de TVA ne semble pas correct. Vérifiez les chiffres (ex. : BE0123456749).',
-  invalid: 'Ce numéro est inconnu du registre européen. Vérifiez-le, ou cochez « Sans numéro de TVA ».',
-}
-
-// Vérifié dès qu'on quitte le champ (Michael, 2026-12-22).
-function VatField({ contact, set, error }: { contact: ContactFields; set: (patch: Partial<ContactFields>) => void; error?: string }) {
-  const [status, setStatus] = useState<VatStatus | 'checking' | ''>('')
-  const typed = useRef(contact.billingVat)
-
-  const verify = async () => {
-    const number = contact.billingVat.trim()
-    if (!number || status === 'checking') return
-    typed.current = number
-    setStatus('checking')
-    const result = await checkVat(number, contact.billingCountry)
-    // Retapé entre-temps : cette réponse ne vaut plus rien.
-    if (typed.current !== number) return
-    typed.current = result.number
-    if (result.number !== number) set({ billingVat: result.number })
-    setStatus(result.status)
-  }
-
-  const problem = contact.billingNoVat ? '' : error || (status && status !== 'checking' ? VAT_ERRORS[status] : '')
-  const text = contact.billingNoVat ? 'Pas de numéro à vérifier.' : (status && VAT_TEXT[status]) || 'Vérifié en ligne dans le registre européen.'
-
-  return (
-    <div>
-      <label className="mav-lab" htmlFor="billingVat">Numéro de TVA *</label>
-      <input
-        id="billingVat" type="text" className="mav-in" autoCapitalize="characters" spellCheck={false} placeholder="BE0123456749"
-        value={contact.billingNoVat ? '' : contact.billingVat} disabled={contact.billingNoVat}
-        aria-invalid={problem ? true : undefined} aria-describedby="billingVat-msg"
-        onChange={(event) => {
-          typed.current = event.target.value
-          setStatus('')
-          set({ billingVat: event.target.value })
-        }}
-        onBlur={verify}
-      />
-      <p id="billingVat-msg" role="status" className={problem ? 'mav-error' : status === 'valid' && !contact.billingNoVat ? 'mav-ok' : 'mav-hint'}>
-        {problem || text}
-      </p>
-      <label className="mav-check">
-        <input type="checkbox" checked={contact.billingNoVat} onChange={(event) => set({ billingNoVat: event.target.checked, billingVat: contact.billingVat })} />
-        Sans numéro de TVA (école, ASBL non assujettie)
-      </label>
-    </div>
   )
 }

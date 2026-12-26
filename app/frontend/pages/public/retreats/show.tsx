@@ -1,7 +1,7 @@
 import { router, usePage } from '@inertiajs/react'
 import { useEffect, useState } from 'react'
 
-import { FORM_PATH, loadSaved, save, useEstimate } from '../../../components/retreats/api'
+import { camelKeys, FORM_PATH, splitQuote, storage, useEstimate } from '../../../components/retreats/api'
 import { change, datesReady, EMPTY_CONTACT, findFormula, initialChoices, settle } from '../../../components/retreats/choices'
 import { Stepper } from '../../../components/retreats/parts'
 import { StepContact } from '../../../components/retreats/StepContact'
@@ -28,8 +28,8 @@ export default function RetreatForm({ catalog, referral, saved: fromQuote }: Pro
   // Un devis qu'on rouvre remplace la saisie de l'onglet, une seule fois : ce
   // qu'on corrige ensuite survit au rechargement.
   const [start] = useState(() => {
-    const kept = loadSaved()
-    return fromQuote && kept.quote !== fromQuote.token ? splitQuote(fromQuote.token, fromQuote.choices) : kept
+    const kept = storage.load()
+    return fromQuote && kept.quote !== fromQuote.token ? splitQuote<StayChoices, ContactFields>(fromQuote.token, fromQuote.choices, EMPTY_CONTACT) : kept
   })
   const quote = start.quote ?? null
   const [stay, setStay] = useState<StayChoices>(() => {
@@ -40,12 +40,12 @@ export default function RetreatForm({ catalog, referral, saved: fromQuote }: Pro
   const [contact, setContact] = useState<ContactFields>(() => ({ ...EMPTY_CONTACT, ...start.contact }))
   const [sending, setSending] = useState<'' | 'request' | 'quote'>('')
   const [lost, setLost] = useState(false)
-  useEffect(() => save({ stay, contact, quote }), [stay, contact, quote])
+  useEffect(() => storage.save({ stay, contact, quote }), [stay, contact, quote])
 
   const ready = datesReady(stay)
   const asked = new URLSearchParams(page.url.split('?')[1]).get('etape') ?? 'dates'
   const step = ready && STEPS.includes(asked) ? asked : 'dates'
-  const { estimate, state } = useEstimate(stay, step, step !== 'dates')
+  const { estimate, state } = useEstimate(FORM_PATH, stay, step, step !== 'dates')
 
   const goTo = (next: string) => {
     const query = new URLSearchParams({ ...(next !== 'dates' && { etape: next }), ...(referral && { ref: referral }) }).toString()
@@ -96,18 +96,3 @@ export default function RetreatForm({ catalog, referral, saved: fromQuote }: Pro
     </main>
   )
 }
-
-// Rails garde les choix à plat ; la page sépare le séjour des coordonnées.
-function splitQuote(quote: string, choices: Partial<StayChoices & ContactFields>) {
-  const isContact = ([key]: [string, unknown]) => key in EMPTY_CONTACT
-  const given = Object.entries(choices).filter(([, value]) => value !== null)
-  return {
-    quote,
-    contact: Object.fromEntries(given.filter(isContact)) as ContactFields,
-    stay: Object.fromEntries(given.filter((entry) => !isContact(entry))) as StayChoices,
-  }
-}
-
-// Rails nomme ses champs en snake_case (`billing_vat`), la page en camelCase.
-const camelKeys = (errors: Record<string, string> = {}) =>
-  Object.fromEntries(Object.entries(errors).map(([key, message]) => [key.replace(/_(\w)/g, (_, letter: string) => letter.toUpperCase()), message]))

@@ -1,4 +1,5 @@
-/* Formulaire public des mises au vert (maquette validée par Michael, 2026-12-22).
+/* Formulaires publics des mises au vert (maquette validée par Michael, 2026-12-22)
+   et des stages (2026-12-26).
    Écran React hors de la coquille v2 : la charte du funnel, préfixe `mav-`. */
 .retreat {
   --mav-ink: #1C2620; --mav-soft: #5C6659; --mav-forest: #0B3D3A; --mav-tint: #E4EEEA; --mav-sand: #F7F2E9;
@@ -21,6 +22,7 @@
 .mav-ok { margin: 6px 0 0; font-size: 14px; color: var(--mav-forest); }
 .mav-lab { display: block; margin: 0 0 6px; font-size: 15px; font-weight: 600; }
 .mav-lab.is-small { font-size: 14px; }
+.mav-lab.is-spaced, .mav-spaced { margin-top: 18px; }
 .mav-questions { margin: 22px 0 0; text-align: center; font-size: 14px; color: var(--mav-soft); }
 .mav :is(button, a, input, textarea):focus-visible { outline: 3px solid var(--mav-ember); outline-offset: 2px; }
 
@@ -84,6 +86,14 @@ div.mav-opt { cursor: default; }
 .mav-notes { list-style: none; display: grid; gap: 8px; margin: 16px 0 0; padding: 14px 16px; border-radius: 14px; background: var(--mav-sand); }
 .mav-notes li { display: flex; gap: 10px; align-items: center; }
 .mav-notes svg { flex: none; color: var(--mav-forest); }
+
+/* Une question dans la question, un conseil de prix. */
+.mav-nest { margin-top: 20px; padding: 16px 18px; border-radius: 14px; background: var(--mav-sand); }
+.mav-nest > .mav-lab { margin-bottom: 12px; }
+.mav-nest .mav-lab { font-size: 14px; }
+.mav-offer { margin-top: 16px; padding: 16px 18px; border-radius: 12px; background: var(--mav-tint); color: var(--mav-forest); }
+.mav-offer p { margin: 4px 0 12px; font-size: 14px; }
+.mav .mav-offer .mav-btn { width: 100%; min-height: 44px; font-size: 15px; }
 
 /* Compteur */
 .mav-count { display: flex; align-items: center; gap: 8px; }

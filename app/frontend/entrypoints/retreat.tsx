@@ -1,4 +1,5 @@
-// Point d'entrée du formulaire public des mises au vert (Michael, 2026-12-22).
+// Point d'entrée des formulaires publics des mises au vert (Michael, 2026-12-22)
+// et des stages et formations (2026-12-26).
 //
 // À part d'`inertia.tsx` : ces pages sont publiques, à la charte du funnel, sans
 // la coquille de la nouvelle interface, ni Turbo, ni Stimulus. Elles ne chargent
@@ -12,7 +13,7 @@ import '~/stylesheets/retreat.css'
 
 type PageModule = { default: ComponentType<any> }
 
-const pages = import.meta.glob<PageModule>(['../pages/public/retreats/*.tsx', '!../pages/**/*.test.tsx'], { eager: true })
+const pages = import.meta.glob<PageModule>(['../pages/public/{retreats,workshops}/*.tsx', '!../pages/**/*.test.tsx'], { eager: true })
 
 createInertiaApp({
   resolve: (name: string) => pages[`../pages/${name}.tsx`],

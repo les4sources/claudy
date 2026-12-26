@@ -3,7 +3,8 @@ import { addDays, capitalize, hour, longDay, monthName } from './dates'
 import type { Catalog, StayChoices } from './types'
 
 export type ProgramItem = { time: string; title: string; detail?: string; kind: 'stay' | 'work' | 'activity' }
-export type ProgramDay = { rank: number; date: string | null; items: ProgramItem[] }
+// `lastRank` : plusieurs jours identiques qui se suivent, réunis en un.
+export type ProgramDay = { rank: number; lastRank?: number; date: string | null; items: ProgramItem[] }
 
 const persons = (count: number) => `${count} ${count > 1 ? 'personnes' : 'personne'}`
 

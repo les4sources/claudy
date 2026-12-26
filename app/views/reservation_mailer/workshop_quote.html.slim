@@ -1,0 +1,34 @@
+- euros = ->(cents) { number_to_currency(cents.to_i / 100.0, unit: "€", format: "%n %u", precision: 2) }
+p Bonjour #{@document[:client][:contact]},
+
+p
+  | Voici ton devis #{@quote.number} pour un stage aux 4 Sources, en
+    pièce jointe.
+
+table
+  tbody
+    tr
+      td Stage
+      td = @document[:title]
+    tr
+      td Dates
+      td = @document[:dates]
+    tr
+      td Groupe
+      td = @document[:group]
+    tr
+      td
+        strong Total TVAC (TVA 0 %)
+      td
+        strong = euros.(@document[:total_cents])
+
+p
+  | Il est valable jusqu'au #{l(@quote.valid_until, format: "%-d %B %Y")}. Un devis
+    ne bloque pas de dates : dès que c'est décidé, envoie ta demande de
+    réservation depuis cette page, elle est déjà remplie.
+  br
+  = link_to @quote_url, @quote_url
+
+p Une question ? Appelle Malau au +32 (0)490 46 77 10.
+
+= render "shared/email_signature"

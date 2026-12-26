@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 
 import { formatCents } from '../../utils/money'
-import { buildProgram } from './program'
+import { buildProgram, type ProgramDay } from './program'
 import { capitalize, longDay } from './dates'
 import type { Catalog, Estimate, StayChoices } from './types'
 
@@ -10,6 +10,7 @@ import type { Catalog, Estimate, StayChoices } from './types'
 const ICONS = {
   sparkles: 'M9.813 15.904 9 18.75l-.813-2.846a4.5 4.5 0 0 0-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 0 0 3.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 0 0 3.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 0 0-3.09 3.09ZM18.259 8.715 18 9.75l-.259-1.035a3.375 3.375 0 0 0-2.455-2.456L14.25 6l1.036-.259a3.375 3.375 0 0 0 2.455-2.456L18 2.25l.259 1.035a3.375 3.375 0 0 0 2.456 2.456L21.75 6l-1.035.259a3.375 3.375 0 0 0-2.456 2.456Z',
   calendar: 'M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 0 1 2.25-2.25h13.5A2.25 2.25 0 0 1 21 7.5v11.25m-18 0A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75m-18 0v-7.5A2.25 2.25 0 0 1 5.25 9h13.5A2.25 2.25 0 0 1 21 11.25v7.5',
+  clock: 'M12 6v6h4.5m4.5 0a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z',
   users: 'M15 19.128a9.38 9.38 0 0 0 2.625.372 9.337 9.337 0 0 0 4.121-.952 4.125 4.125 0 0 0-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 0 1 8.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0 1 11.964-3.07M12 6.375a3.375 3.375 0 1 1-6.75 0 3.375 3.375 0 0 1 6.75 0Zm8.25 2.25a2.625 2.625 0 1 1-5.25 0 2.625 2.625 0 0 1 5.25 0Z',
   house: 'm2.25 12 8.954-8.955c.44-.439 1.152-.439 1.591 0L21.75 12M4.5 9.75v10.125c0 .621.504 1.125 1.125 1.125H9.75v-4.875c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21h4.125c.621 0 1.125-.504 1.125-1.125V9.75',
   hall: 'M3 21h18M5.5 21V10.5m6.5 10.5V10.5m6.5 10.5V10.5M3 10.5h18L12 4 3 10.5Z',
@@ -46,10 +47,12 @@ export function SectionTitle({ icon, children }: { icon?: IconName; children: Re
   )
 }
 
-export function Stepper({ current }: { current: number }) {
+const STEPS = ['Votre mise au vert', 'Votre programme', 'Coordonnées']
+
+export function Stepper({ current, labels = STEPS }: { current: number; labels?: string[] }) {
   return (
     <nav aria-label="Étapes" className="mav-steps">
-      {['Votre mise au vert', 'Votre programme', 'Coordonnées'].map((label, index) => {
+      {labels.map((label, index) => {
         const rank = index + 1
         const state = rank < current ? 'is-done' : rank === current ? 'is-on' : ''
         return (
@@ -96,23 +99,28 @@ export function Pill({ on, onClick, children, disabled }: { on: boolean; onClick
   )
 }
 
-export function Questions() {
+// `tu` : le formulaire des stages tutoie, celui des mises au vert vouvoie.
+export function Questions({ tu = false }: { tu?: boolean }) {
   return (
     <p className="mav-questions">
-      Une question ? Appelez Malau au <a href="tel:+32490467710"><b>+32 (0)490 46 77 10</b></a> ou écrivez à{' '}
+      Une question ? {tu ? 'Appelle' : 'Appelez'} Malau au <a href="tel:+32490467710"><b>+32 (0)490 46 77 10</b></a> ou {tu ? 'écris' : 'écrivez'} à{' '}
       <a href="mailto:sejours@les4sources.be">sejours@les4sources.be</a>
     </p>
   )
 }
 
 export function Programme({ choices, catalog }: { choices: StayChoices; catalog: Catalog }) {
+  return <Timeline days={buildProgram(choices, catalog)} />
+}
+
+export function Timeline({ days }: { days: ProgramDay[] }) {
   return (
     <ol className="mav-prog">
-      {buildProgram(choices, catalog).map((day) => (
+      {days.map((day) => (
         <li key={day.rank}>
           <div className="mav-prog-d">
-            <span>Jour {day.rank + 1}</span>
-            {day.date && <span className="mav-f">{capitalize(longDay(day.date))}</span>}
+            <span>{day.lastRank ? `Jours ${day.rank + 1} à ${day.lastRank + 1}` : `Jour ${day.rank + 1}`}</span>
+            {day.date && !day.lastRank && <span className="mav-f">{capitalize(longDay(day.date))}</span>}
           </div>
           <ul>
             {day.items.map((item) => (

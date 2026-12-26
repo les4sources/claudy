@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
 
-import { clearSaved } from '../../../components/retreats/api'
+import { storage } from '../../../components/retreats/api'
 import { findFormula, initialChoices } from '../../../components/retreats/choices'
 import { addDays, capitalize, hour, longDay } from '../../../components/retreats/dates'
 import { Budget, Glyph, Programme } from '../../../components/retreats/parts'
@@ -18,7 +18,7 @@ type Props = {
 }
 
 export default function RetreatThanks({ catalog, choices: sent, estimate, firstName, email, billingName }: Props) {
-  useEffect(clearSaved, [])
+  useEffect(storage.clear, [])
 
   const formula = findFormula(catalog, sent.formula ?? '')
   // Ce qui a été envoyé, tel quel : jamais recalé sur les disponibilités, où

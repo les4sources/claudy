@@ -1127,6 +1127,15 @@ Rails.application.routes.draw do
   post "reservation/mise-au-vert/devis",        to: "public/retreat_quotes#create", as: :public_retreat_quotes
   get  "reservation/mise-au-vert/devis/:token", to: "public/retreat_quotes#show",   as: :public_retreat_quote_document
 
+  # Stages et formations (Michael, 2026-12-26) — le même formulaire, à leurs règles.
+  get  "reservation/stage",       to: "public/workshops#show",   as: :public_workshop
+  post "reservation/stage",       to: "public/workshops#create"
+  post "reservation/stage/prix",  to: "public/workshops#quote",  as: :public_workshop_quote
+  get  "reservation/stage/tva",   to: "public/workshops#vat",    as: :public_workshop_vat
+  get  "reservation/stage/merci", to: "public/workshops#thanks", as: :public_workshop_thanks
+  post "reservation/stage/devis",        to: "public/workshop_quotes#create", as: :public_workshop_quotes
+  get  "reservation/stage/devis/:token", to: "public/workshop_quotes#show",   as: :public_workshop_quote_document
+
   # Bons cadeaux (Michael, 2026-11-29) — page publique d'achat, retour de
   # Stripe, et le bon lui-même à imprimer (par jeton, sans compte).
   get  "bons-cadeaux",               to: "public/gift_vouchers#new",    as: :public_gift_vouchers

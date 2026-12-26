@@ -13,7 +13,7 @@ module Retreats
 
     def to_h
       {
-        title: formula.title, dates: dates, hours: "Arrivée à #{hour(formula.starts)}, départ à #{hour(formula.ends)}",
+        title: title, dates: dates, hours: hours,
         group: group, client: client, lines: lines, flexible: @selection.flexible?,
         overnight: @selection.overnight?, **@estimate.to_h.except(:lines)
       }
@@ -22,6 +22,8 @@ module Retreats
     private
 
     def formula = @selection.formula
+    def title = formula.title
+    def hours = "Arrivée à #{hour(formula.starts)}, départ à #{hour(formula.ends)}"
 
     def client
       invoiced = @billing.invoice_requested

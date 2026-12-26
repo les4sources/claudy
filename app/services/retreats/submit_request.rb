@@ -14,7 +14,7 @@ module Retreats
 
     def run
       draft = @selection.draft
-      billing = Reservations::BillingCheck.new(draft)
+      billing = Reservations::BillingCheck.new(draft, tu: tu?)
       billing.valid?
       @errors = @selection.errors.merge(billing.errors)
       return false if @errors.any?
@@ -36,9 +36,14 @@ module Retreats
 
     private
 
+    def tu? = false
+
+    # La série de devis où chercher (`RetreatQuote#kind`).
+    def kind = "retreat"
+
     # La demande qui suit un devis : Malau doit savoir quel prix a été remis.
     def quote
-      @quote ||= RetreatQuote.find_by(token: @selection.text("quote")) if @selection.text("quote")
+      @quote ||= RetreatQuote.find_by(kind: kind, token: @selection.text("quote")) if @selection.text("quote")
     end
 
     def quote_note

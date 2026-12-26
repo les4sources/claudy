@@ -8,8 +8,8 @@ const csrf = () => document.querySelector<HTMLMetaElement>('meta[name="csrf-toke
 
 // Le prix vient toujours du serveur (barème de Claudy), recalculé à chaque
 // choix. L'ancien reste affiché, estompé, le temps que le nouveau arrive.
-export function useEstimate(choices: StayChoices, step: string, enabled: boolean) {
-  const [estimate, setEstimate] = useState<Estimate | null>(null)
+export function useEstimate<Price extends Estimate = Estimate>(path: string, choices: object, step: string, enabled: boolean) {
+  const [estimate, setEstimate] = useState<Price | null>(null)
   const [state, setState] = useState<'loading' | 'ready' | 'failed'>('loading')
   const body = useMemo(() => JSON.stringify({ step, choices }), [step, choices])
 
@@ -19,7 +19,7 @@ export function useEstimate(choices: StayChoices, step: string, enabled: boolean
     setState('loading')
     const timer = window.setTimeout(async () => {
       try {
-        const response = await fetch(`${FORM_PATH}/prix`, {
+        const response = await fetch(`${path}/prix`, {
           method: 'POST', body, signal: abort.signal, credentials: 'same-origin',
           headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-Token': csrf() },
         })
@@ -34,16 +34,16 @@ export function useEstimate(choices: StayChoices, step: string, enabled: boolean
       window.clearTimeout(timer)
       abort.abort()
     }
-  }, [body, enabled])
+  }, [path, body, enabled])
 
   return { estimate, state }
 }
 
 export type VatStatus = 'valid' | 'invalid' | 'unavailable' | 'format' | 'not_applicable'
 
-export async function checkVat(number: string, country: string): Promise<{ status: VatStatus; number: string }> {
+export async function checkVat(path: string, number: string, country: string): Promise<{ status: VatStatus; number: string }> {
   try {
-    const response = await fetch(`${FORM_PATH}/tva?${new URLSearchParams({ number, country })}`, { headers: { Accept: 'application/json' } })
+    const response = await fetch(`${path}/tva?${new URLSearchParams({ number, country })}`, { headers: { Accept: 'application/json' } })
     if (!response.ok) throw new Error(String(response.status))
     return { number, ...(await response.json()) }
   } catch {
@@ -52,31 +52,49 @@ export async function checkVat(number: string, country: string): Promise<{ statu
 }
 
 // La saisie survit à un rechargement et au bouton Précédent, dans cet onglet
-// seulement ; elle disparaît une fois la demande envoyée.
-const KEY = 'mise-au-vert'
+// seulement ; elle disparaît une fois la demande envoyée. Chaque formulaire a sa clé.
 // `quote` : le devis d'où vient la saisie, s'il y en a un.
-type Saved = { stay: StayChoices; contact: ContactFields; quote: string | null }
+type Saved<Stay, Contact> = { stay: Stay; contact: Contact; quote: string | null }
 
-export function loadSaved(): Partial<Saved> {
-  try {
-    return JSON.parse(window.sessionStorage.getItem(KEY) ?? '{}') as Partial<Saved>
-  } catch {
-    return {}
+export function formStorage<Stay, Contact>(key: string) {
+  return {
+    load(): Partial<Saved<Stay, Contact>> {
+      try {
+        return JSON.parse(window.sessionStorage.getItem(key) ?? '{}') as Partial<Saved<Stay, Contact>>
+      } catch {
+        return {}
+      }
+    },
+    save(state: Saved<Stay, Contact>) {
+      try {
+        window.sessionStorage.setItem(key, JSON.stringify(state))
+      } catch {
+        // Stockage refusé (navigation privée) : on garde la saisie en mémoire.
+      }
+    },
+    clear() {
+      try {
+        window.sessionStorage.removeItem(key)
+      } catch {
+        // Rien à effacer.
+      }
+    },
   }
 }
 
-export function save(state: Saved) {
-  try {
-    window.sessionStorage.setItem(KEY, JSON.stringify(state))
-  } catch {
-    // Stockage refusé (navigation privée) : on garde la saisie en mémoire.
+export const storage = formStorage<StayChoices, ContactFields>('mise-au-vert')
+
+// Rails garde les choix d'un devis à plat ; la page sépare le séjour des coordonnées.
+export function splitQuote<Stay, Contact extends object>(quote: string, choices: object, emptyContact: Contact) {
+  const isContact = ([key]: [string, unknown]) => key in emptyContact
+  const given = Object.entries(choices).filter(([, value]) => value !== null)
+  return {
+    quote,
+    contact: Object.fromEntries(given.filter(isContact)) as Contact,
+    stay: Object.fromEntries(given.filter((entry) => !isContact(entry))) as Stay,
   }
 }
 
-export function clearSaved() {
-  try {
-    window.sessionStorage.removeItem(KEY)
-  } catch {
-    // Rien à effacer.
-  }
-}
+// Rails nomme ses champs en snake_case (`billing_vat`), la page en camelCase.
+export const camelKeys = (errors: Record<string, string> = {}) =>
+  Object.fromEntries(Object.entries(errors).map(([key, message]) => [key.replace(/_(\w)/g, (_, letter: string) => letter.toUpperCase()), message]))
