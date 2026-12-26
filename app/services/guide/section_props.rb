@@ -25,7 +25,7 @@ module Guide
           id: @chapter.id,
           title: @chapter.title,
           description: @chapter.description.to_s,
-          readers: (readers_label if @writer)
+          readers: (@chapter.readers_sentence if @writer)
         },
         chapters: @chapter.pages.includes(last_editor: :human).each_with_index.map do |page, index|
           chapter_props(page, index, readable)
@@ -49,11 +49,6 @@ module Guide
     end
 
     private
-
-    def readers_label
-      labels = @chapter.reader_labels
-      labels.any? ? "Lue par les Sourciers et : #{labels.join(', ')}" : "Lue par les Sourciers seulement"
-    end
 
     def chapter_props(page, index, readable)
       editor = page.last_editor

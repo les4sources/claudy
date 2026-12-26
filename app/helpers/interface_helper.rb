@@ -269,7 +269,7 @@ module InterfaceHelper
       elsif %w[gatherings gathering_categories].include?(controller_name) then :gatherings
       elsif %w[projects tasks bundles].include?(controller_name) then :projects
       elsif @map_view then :map
-      elsif @guide_view then :guide
+      elsif controller_path.start_with?("guide/") then :guide
       elsif @documents_view then :documents
       elsif @accounting_view then :accounting
       elsif @finance_view then :accounts

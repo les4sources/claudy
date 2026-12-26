@@ -20,9 +20,9 @@
 .guide-editor ul[data-type="taskList"] { padding-left: 0.25rem; }
 .guide-content li > input[type="checkbox"] { margin: 0 0.5rem 0 0; vertical-align: middle; }
 .guide-editor ul[data-type="taskList"] li { display: flex; gap: 0.5rem; align-items: flex-start; }
-.guide-editor ul[data-type="taskList"] li > label { margin-top: 0.3rem; }
+.guide-editor ul[data-type="taskList"] li > label { display: inline-flex; margin-top: 0.4rem; }
 .guide-editor ul[data-type="taskList"] li > div { flex: 1; }
-.guide-editor ul[data-type="taskList"] li > div > p { margin: 0; }
+.guide-editor.ui-ed ul[data-type="taskList"] li > div > p { margin: 0; }
 
 /* Tableaux : des bordures, sinon une grille de coordonnées ne se lit pas. */
 .guide-content table, .guide-editor table { border-collapse: collapse; width: 100%; }
@@ -96,20 +96,13 @@
 .guide-link-menu button {
   display: block; width: 100%; padding: 0.375rem 0.75rem; text-align: left; color: rgb(41 37 36);
 }
-.guide-link-menu button[aria-selected="true"] { background: rgb(236 253 245); color: rgb(4 120 87); }
-.guide-link-menu small { display: block; color: rgb(120 113 108); font-size: 0.75rem; }
+.guide-link-menu button[aria-selected="true"] { background: var(--ui-surface); color: var(--ui-ink); }
+.guide-link-menu small { display: block; color: var(--ui-ink3); font-size: var(--ui-t-small); }
 
 /* --- Nouvelle interface (Michael, 2026-11-12) ---------------------------------
    Accueil = les sections en cartes (`.ui-gd-card`) ; une section = ses
    chapitres lus d'affilée (`.ui-gd-chap`) avec, à droite, le menu collant
    (`.ui-gd-menu`) qui sert aussi sur un chapitre seul. Jetons de `ui_v2.css`. */
-.ui-gd-intro { font-size: var(--ui-t-read); line-height: 1.55; color: var(--ui-ink2); max-width: 62ch; text-wrap: pretty; }
-.ui-gd-kicker { font-size: var(--ui-t-label); font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--ui-green-ink); }
-
-.ui-gd-search { position: relative; max-width: 640px; margin-bottom: 8px; }
-.ui-gd-search > .ui-ico { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: var(--ui-ink3); pointer-events: none; }
-.ui-gd-search .ui-input { padding-left: 42px; }
-.ui-gd-results { margin-top: 24px; }
 
 .ui-gd-home { grid-template-columns: minmax(0, 1fr) 340px; }
 .ui-gd-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 16px; align-content: start; }
@@ -199,3 +192,58 @@
   .ui-gd-layout > .ui-gd-menu { position: static; max-height: none; order: -1; }
   .ui-gd-chap { padding: 20px 18px 24px; }
 }
+
+/* Ranger : la carte ou le chapitre qu'on glisse pâlit, la place visée se marque. */
+[data-place="dragged"] { opacity: .45; }
+[data-place="over"] { outline: 2px dashed var(--ui-teal); outline-offset: 2px; border-radius: 10px; }
+.ui-gd-card[data-place="over"] { border-radius: 18px; }
+
+/* Au pied d'un chapitre : ce qui y mène, et ses voisins. */
+.ui-gd-refs, .ui-gd-next { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
+.ui-gd-refs h2 { margin-top: 0; }
+.ui-gd-refs li > span { display: block; padding: 6px 10px; font-size: var(--ui-t-body); color: var(--ui-ink2); }
+.ui-gd-next a {
+  display: flex; flex-direction: column; gap: 2px; padding: 12px 18px; border: 1.5px solid var(--ui-line); border-radius: 14px;
+  background: #fff; color: var(--ui-ink); font-weight: 600; text-decoration: none;
+}
+.ui-gd-next a:hover { border-color: var(--ui-control); }
+.ui-gd-next small { font-size: var(--ui-t-small); font-weight: 400; color: var(--ui-ink3); }
+.ui-gd-next .is-next { grid-column: -2 / -1; text-align: right; }
+
+/* Le formulaire d'un chapitre, et son éditeur (`MarkdownEditor`). */
+.ui-gd-form-top { display: grid; grid-template-columns: minmax(0, 2fr) minmax(220px, 1fr); gap: 16px; align-items: start; }
+.ui-ed { border: 1.5px solid var(--ui-control); border-radius: 12px; background: #fff; }
+.ui-ed:focus-within { border-color: var(--ui-teal); }
+.ui-ed-wait { min-height: 28rem; }
+.ui-ed-t {
+  position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 0; padding: 6px 8px;
+  background: var(--ui-surface); border-bottom: 1.5px solid var(--ui-line); border-radius: 11px 11px 0 0;
+}
+.ui-ed-g { display: flex; align-items: center; gap: 2px; }
+.ui-ed-g + .ui-ed-g { margin-left: 6px; padding-left: 6px; border-left: 1.5px solid var(--ui-line); }
+.ui-ed-t button {
+  display: inline-flex; align-items: center; justify-content: center; min-width: 32px; height: 32px; padding: 0 7px;
+  border: 0; border-radius: 8px; background: transparent; color: var(--ui-ink2); font-size: var(--ui-t-small); cursor: pointer;
+}
+.ui-ed-t button:hover { background: #fff; color: var(--ui-ink); }
+.ui-ed-t button:focus-visible { outline: 2px solid var(--ui-teal); outline-offset: 1px; }
+.ui-ed-t button[aria-pressed="true"] { background: var(--ui-teal); color: #fff; }
+.ui-ed-t .is-last { margin-left: auto; font-weight: 600; }
+.ui-ed-b { padding: 20px 24px; }
+/* Le cadre entier dit déjà le focus. */
+.ui-ed-b .tiptap:focus-visible { outline: none; }
+.ui-ed-raw {
+  display: block; width: 100%; min-height: 24rem; padding: 20px 24px; border: 0; background: transparent; resize: vertical;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: var(--ui-t-small); line-height: 1.6; color: var(--ui-ink);
+}
+.ui-ed-raw:focus { outline: none; box-shadow: none; }
+.ui-ed-f {
+  display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 16px; padding: 8px 14px;
+  border-top: 1.5px solid var(--ui-line-soft); font-size: var(--ui-t-small); color: var(--ui-ink3);
+}
+
+@media (max-width: 720px) {
+  .ui-gd-form-top { grid-template-columns: minmax(0, 1fr); }
+}
+
+.ui-gd-versions { padding: 6px 20px; }

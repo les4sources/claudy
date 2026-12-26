@@ -1,5 +1,5 @@
 // L'éditeur du Guide (Tiptap) avec les mêmes extensions que
-// `guide_editor_controller.js`. Garde-fou du 2026-12-17 : depuis la mise à
+// `MarkdownEditor`. Garde-fou du 2026-12-17 : depuis la mise à
 // jour de Tiptap du 2026-10-26, yarn installait DEUX `prosemirror-model`
 // (1.25.7 et 1.25.12). Entrée ne passait plus à la ligne, « - » ne faisait
 // plus de liste (« Can not convert <> to a Fragment (looks like multiple
@@ -12,7 +12,6 @@ import { TableKit } from '@tiptap/extension-table'
 import { TaskList, TaskItem } from '@tiptap/extension-list'
 import { Markdown } from '@tiptap/markdown'
 import { afterEach, describe, expect, it } from 'vitest'
-// @ts-expect-error contrôleur Stimulus en JS, sans déclaration de types
 import { GuideLink } from './guide_link'
 
 let editor: Editor | null = null

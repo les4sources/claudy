@@ -36,17 +36,4 @@ class GuideScreenLink < ApplicationRecord
 
   validates :screen, presence: true, uniqueness: true, format: { with: %r{\A[a-z0-9_/]+#[a-z0-9_]+\z} }
   validates :path, format: { with: %r{\A/(?!/)}, allow_blank: true }
-
-  # Les gestes qui rendent un formulaire en erreur montrent le même écran.
-  ACTION_ALIASES = { "create" => "new", "update" => "edit" }.freeze
-
-  def self.screen_key(controller_path, action_name)
-    "#{controller_path}##{ACTION_ALIASES.fetch(action_name.to_s, action_name.to_s)}"
-  end
-
-  # Le lien de l'écran, si sa page est toujours au Guide.
-  def self.for_screen(screen)
-    link = find_by(screen: screen)
-    link if link&.page
-  end
 end

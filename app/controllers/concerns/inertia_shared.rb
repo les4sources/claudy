@@ -1,7 +1,7 @@
 # Les données que chaque écran React reçoit (`usePage().props`), typées dans
 # app/frontend/types/inertia.d.ts. Incluses par `InertiaController`, et par un
-# contrôleur existant dont une seule action passe en React (la section du
-# Guide, `Guide::ChaptersController#show`).
+# contrôleur existant dont une partie des écrans est encore en Slim (la fiche
+# séjour, `StaysController#show`).
 module InertiaShared
   extend ActiveSupport::Concern
 

@@ -111,7 +111,7 @@ Exemple complet à recopier : `ReactExampleController` + `app/frontend/pages/rea
 - **Données partagées** (`usePage().props`) : concern `InertiaShared` (inclus par
   `InertiaController`), typées dans `app/frontend/types/inertia.d.ts`. Garder les
   deux alignés. Un contrôleur qui ne peut pas hériter d'`InertiaController` (ex.
-  `Guide::ChaptersController`, qui garde ses droits du Guide) inclut `InertiaShared`.
+  `StaysController`, dont une partie des écrans est encore en Slim) inclut `InertiaShared`.
 - **Liens** : `<Link>` d'Inertia entre écrans React d'une MÊME section (visite
   JSON, sans rechargement) ; un simple `<a href>` vers un écran Slim ou vers une
   autre section (chargement complet). La coquille v2 (barre latérale, onglets

@@ -1,4 +1,4 @@
-import { Node, mergeAttributes, nodeInputRule } from "@tiptap/core"
+import { InputRule, Node, mergeAttributes } from "@tiptap/core"
 
 // Un lien vers une autre page du Guide, dans l'éditeur (Michael, 2026-10-19).
 // En Markdown : `[[Titre]]` ou `[[Titre|texte affiché]]`, que le serveur
@@ -7,7 +7,7 @@ import { Node, mergeAttributes, nodeInputRule } from "@tiptap/core"
 const SOURCE = /^\[\[([^[\]|\n]+?)(?:\|([^[\]\n]+?))?\]\]/
 const TYPED = /\[\[([^[\]|\n]+?)(?:\|([^[\]\n]+?))?\]\]$/
 
-const attributesFrom = (match) => ({ title: match[1].trim(), label: match[2]?.trim() || null })
+const attributesFrom = (match: RegExpMatchArray) => ({ title: match[1].trim(), label: match[2]?.trim() || null })
 
 export const GuideLink = Node.create({
   name: "guideLink",
@@ -72,14 +72,22 @@ export const GuideLink = Node.create({
     return label ? `[[${title}|${label}]]` : `[[${title}]]`
   },
 
-  // `[[Titre]]` tapé en entier devient l'étiquette.
+  // `[[Titre]]` tapé en entier devient l'étiquette, crochets compris
+  // (`nodeInputRule` ne remplace que le titre et laisse les crochets).
   addInputRules() {
-    return [nodeInputRule({ find: TYPED, type: this.type, getAttributes: attributesFrom })]
+    return [
+      new InputRule({
+        find: TYPED,
+        handler: ({ state, range, match }) => {
+          state.tr.replaceWith(range.from, range.to, this.type.create(attributesFrom(match)))
+        },
+      }),
+    ]
   },
 })
 
 // « Note de Frais » trouve « note de frais » : ni majuscules ni accents.
-export const normalizeTitle = (text) =>
+export const normalizeTitle = (text: string) =>
   text
     .replace(/[’‘]/g, "'")
     .replace(/[“”]/g, '"')

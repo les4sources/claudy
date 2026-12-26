@@ -117,8 +117,6 @@ Rails.application.routes.draw do
         member { post :restore }
       end
     end
-    # « Voir la procédure » : l'écran qui renvoie à une page.
-    resources :screen_links, only: %i[new create destroy]
   end
   # Les Documents du collectif (Michael, 2026-11-12) : dossiers emboîtés,
   # fichiers de tout type, corbeille. Section d'accès `:documents`.

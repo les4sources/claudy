@@ -21,24 +21,35 @@ RSpec.describe "Le Guide des 4 Sources", type: :request do
     it "lit le sommaire et la page, sans les gestes d'écriture" do
       get guide_root_path
       expect(response).to have_http_status(:ok)
-      expect(response.body).to include("Procédures", "Soumettre une note de frais")
-      expect(response.body).not_to include(new_guide_page_path)
+      expect_inertia.to render_component("guide/pages/index")
+      expect(inertia.props[:sections].sole).to include("title" => "Procédures", "chapters" => ["Soumettre une note de frais"],
+                                                       "count" => 1, "readers" => nil)
+      expect(inertia.props[:canWrite]).to be(false)
 
       get guide_page_path(page)
       expect(response).to have_http_status(:ok)
-      expect(response.body).to include("<strong>Admin</strong>", "Dernière modification", "michael@les4sources.be")
-      expect(response.body).not_to include(edit_guide_page_path(page))
+      expect_inertia.to render_component("guide/pages/show")
+      expect(inertia.props[:chapter]["html"]).to include("<strong>Admin</strong>")
+      expect(inertia.props[:chapter]["signature"]["by"]).to include("name" => "michael@les4sources.be")
+      expect(inertia.props[:canWrite]).to be(false)
     end
 
     it "cherche dans le Guide" do
       get guide_root_path(q: "ticket admin")
-      expect(response.body).to include("1 chapitre trouvé", "Soumettre une note de frais")
+      expect(inertia.props[:results].sole).to include("title" => "Soumettre une note de frais", "section" => "Procédures",
+                                                      "url" => guide_page_path(page))
     end
 
     it "lit l'historique, mais ne modifie rien" do
       get guide_page_revisions_path(page)
       expect(response).to have_http_status(:ok)
-      expect(response.body).not_to include("Revenir à cette version")
+      expect_inertia.to render_component("guide/revisions/index")
+      expect(inertia.props[:canWrite]).to be(false)
+      expect(inertia.props[:revisions].sole).to include("number" => 1, "current" => true)
+
+      get guide_page_revision_path(page, page.revisions.first)
+      expect_inertia.to render_component("guide/revisions/show")
+      expect(inertia.props[:revision]).to include("title" => "Soumettre une note de frais", "html" => include("<strong>Admin</strong>"))
 
       get edit_guide_page_path(page)
       expect(response).to redirect_to(guide_root_path)
@@ -68,7 +79,9 @@ RSpec.describe "Le Guide des 4 Sources", type: :request do
 
       get new_guide_page_path(chapter_id: arriver.id)
       expect(response).to have_http_status(:ok)
-      expect(response.body).to include('data-controller="guide-editor"')
+      expect_inertia.to render_component("guide/pages/new")
+      expect(inertia.props[:chapter]).to eq("title" => "", "guideChapterId" => arriver.id.to_s, "body" => "")
+      expect(inertia.props[:linkable]).to include("title" => "Soumettre une note de frais", "section" => "Procédures")
 
       post guide_pages_path, params: { guide_page: { guide_chapter_id: arriver.id, title: "Les clés", body: "Au bureau." } }
       cles = GuidePage.find_by!(title: "Les clés")
@@ -79,7 +92,10 @@ RSpec.describe "Le Guide des 4 Sources", type: :request do
       expect(cles.revisions.map(&:summary)).to eq(["Précision", nil])
 
       get guide_page_revisions_path(cles)
-      expect(response.body).to include("Version 2", "Précision", "Revenir à cette version")
+      expect(inertia.props[:canWrite]).to be(true)
+      expect(inertia.props[:revisions].map { |version| version.slice("number", "summary", "current") })
+        .to eq([{ "number" => 2, "summary" => "Précision", "current" => true },
+                { "number" => 1, "summary" => nil, "current" => false }])
 
       post restore_guide_page_revision_path(cles, cles.revisions.last)
       expect(cles.reload.body).to eq("Au bureau.")
@@ -88,7 +104,18 @@ RSpec.describe "Le Guide des 4 Sources", type: :request do
 
     it "refuse une page sans titre" do
       post guide_pages_path, params: { guide_page: { guide_chapter_id: chapitre.id, title: "" } }
-      expect(response).to have_http_status(:unprocessable_content)
+      follow_redirect!
+      expect_inertia.to render_component("guide/pages/new")
+      expect(inertia.props[:errors]).to have_key(:title)
+      expect(GuidePage.count).to eq(1)
+    end
+
+    it "refuse une section sans titre" do
+      patch guide_chapter_path(chapitre), params: { guide_chapter: { title: "" } }
+      follow_redirect!
+      expect_inertia.to render_component("guide/chapters/edit")
+      expect(inertia.props[:errors]).to have_key(:title)
+      expect(chapitre.reload.title).to eq("Procédures")
     end
 
     it "range chapitres et pages au glisser-déposer" do
@@ -113,9 +140,9 @@ RSpec.describe "Le Guide des 4 Sources", type: :request do
     end
   end
 
-  # Nouvelle interface (Michael, 2026-11-12) : l'accueil montre les sections,
-  # une section ses chapitres à lire d'affilée avec le menu à droite.
-  describe "dans la nouvelle interface" do
+  # Michael, 2026-11-12 : l'accueil montre les sections, une section ses
+  # chapitres à lire d'affilée avec le menu à droite.
+  describe "une section" do
     let!(:deuxieme) do
       GuidePage.new.tap do |p|
         Guide::SavePage.new(p, user: sourcier).call(guide_chapter_id: chapitre.id, title: "Payer une facture",
@@ -123,13 +150,8 @@ RSpec.describe "Le Guide des 4 Sources", type: :request do
       end
     end
 
-    it "montre les sections, puis une section avec tous ses chapitres et le menu" do
-      kid.update!(new_interface: true)
+    it "montre tous ses chapitres et le menu" do
       sign_in kid
-
-      get guide_root_path
-      expect(response.body).to include("ui-gd-card", guide_chapter_path(chapitre), "2 chapitres", "Payer une facture")
-      expect(response.body).not_to include(new_guide_chapter_path)
 
       get guide_chapter_path(chapitre)
       expect(response).to have_http_status(:ok)
@@ -144,11 +166,12 @@ RSpec.describe "Le Guide des 4 Sources", type: :request do
       expect(inertia.props[:tables]).to eq([])
 
       get guide_page_path(deuxieme)
-      expect(response.body).to include("Toutes les sections", guide_page_path(page), "← Précédent")
+      expect(inertia.props[:menu]["chapters"].map { |c| c["url"] }).to eq([guide_page_path(page), guide_page_path(deuxieme)])
+      expect(inertia.props[:previous]).to include("title" => "Soumettre une note de frais", "url" => guide_page_path(page))
+      expect(inertia.props[:following]).to be_nil
     end
 
     it "donne aux rédacteurs de quoi modifier et ranger la section" do
-      sourcier.update!(new_interface: true)
       sign_in sourcier
 
       get guide_chapter_path(chapitre)
@@ -171,48 +194,13 @@ RSpec.describe "Le Guide des 4 Sources", type: :request do
     end
   end
 
-  describe "lien d'un écran vers une page du Guide" do
-    let(:communication) { User.create!(email: "com@les4sources.be", password: "password123", access_roles: %w[communication]) }
-
-    it "un rédacteur lie l'écran à une page ; la page le liste, l'en-tête de l'écran n'affiche rien" do
-      sign_in sourcier
-      get new_guide_screen_link_path(screen: "events#index", path: "/events", label: "Activités")
-      expect(response.body).to include("Procédures › Soumettre une note de frais")
-
-      post guide_screen_links_path, params: { screen: "events#index", path: "/events", label: "Activités", guide_page_id: page.id }
-      expect(response).to redirect_to("/events")
-      expect(GuideScreenLink.sole).to have_attributes(screen: "events#index", page: page, user: sourcier)
-
-      sign_in communication
-      get events_path
-      expect(response.body).not_to include("Voir la procédure")
-      expect(response.body).not_to include(guide_page_path(page))
-
-      get guide_page_path(page)
-      expect(response.body).to include("S'ouvre depuis les écrans", %(href="/events">Activités</a>))
-    end
-
-    it "le formulaire en erreur (create) garde la procédure de son écran (new)" do
-      expect(GuideScreenLink.screen_key("events", "create")).to eq("events#new")
-      expect(GuideScreenLink.screen_key("finance/expense_reports", "update")).to eq("finance/expense_reports#edit")
-    end
-
-    it "est refusé à qui lit seulement le Guide, et ne renvoie jamais hors de Claudy" do
-      sign_in communication
-      post guide_screen_links_path, params: { screen: "events#index", path: "/events", guide_page_id: page.id }
-      expect(GuideScreenLink.count).to eq(0)
-
-      sign_in sourcier
-      post guide_screen_links_path, params: { screen: "events#index", path: "//evil.example", guide_page_id: page.id }
-      expect(response).to redirect_to(guide_root_path)
-    end
-
-    it "se retire" do
-      link = GuideScreenLink.create!(screen: "events#index", page: page, path: "/events")
-      sign_in sourcier
-      delete guide_screen_link_path(link)
-      expect(GuideScreenLink.count).to eq(0)
-    end
+  # Les liens « Voir la procédure » posés jusqu'au 2026-12-22 ne s'ajoutent
+  # plus ; le chapitre qu'ils visent les liste encore.
+  it "liste au pied d'un chapitre les écrans qui y renvoient" do
+    GuideScreenLink.create!(screen: "events#index", page: page, path: "/events", label: "Activités")
+    sign_in kid
+    get guide_page_path(page)
+    expect(inertia.props[:screens]).to eq([{ "name" => "Activités", "url" => "/events" }])
   end
 
   describe "liens [[Titre]]" do
@@ -225,14 +213,14 @@ RSpec.describe "Le Guide des 4 Sources", type: :request do
       end
 
       get guide_page_path(page)
-      expect(response.body).to include("Chapitres qui renvoient ici", guide_page_path(accueil))
+      expect(inertia.props[:backlinks].sole).to include("title" => "Accueil", "url" => guide_page_path(accueil))
 
       get guide_page_path(accueil)
-      expect(response.body).to include(%(class="guide-wikilink">Soumettre une note de frais</a>),
-                                       new_guide_page_path(title: "Clés du gîte"))
+      expect(inertia.props[:chapter]["html"]).to include(%(class="guide-wikilink">Soumettre une note de frais</a>),
+                                                         new_guide_page_path(title: "Clés du gîte"))
 
       get new_guide_page_path(title: "Clés du gîte")
-      expect(response.body).to include(%(value="Clés du gîte"))
+      expect(inertia.props[:chapter]).to include("title" => "Clés du gîte")
     end
   end
 end

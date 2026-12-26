@@ -24,6 +24,11 @@ RSpec.describe "Chapitres du Guide par rôle", type: :request do
     end
   end
 
+  # Les sections de l'accueil, chacune avec ses chapitres.
+  def sections
+    inertia.props[:sections].to_h { |section| section.values_at("title", "chapters") }
+  end
+
   let!(:note) { page_dans(collectif, "Rentrer une note de frais", "Le ticket va dans le bac Admin.") }
   let!(:creneaux) { page_dans(activites, "Ouvrir ses créneaux", "Voir aussi [[Rentrer une note de frais]].") }
 
@@ -35,11 +40,11 @@ RSpec.describe "Chapitres du Guide par rôle", type: :request do
     sign_in kid
 
     get guide_root_path
-    expect(response.body).to include("Porter une activité", "Ouvrir ses créneaux")
+    expect(sections).to eq("Porter une activité" => ["Ouvrir ses créneaux"])
     expect(response.body).not_to include("Petits comptes", "Rentrer une note de frais")
 
     get guide_root_path(q: "ticket")
-    expect(response.body).to include("Rien ne correspond")
+    expect(inertia.props[:results]).to eq([])
 
     get guide_page_path(note)
     expect(response).to redirect_to(guide_root_path)
@@ -48,7 +53,7 @@ RSpec.describe "Chapitres du Guide par rôle", type: :request do
 
     # Le lien vers une page fermée n'en est plus un.
     get guide_page_path(creneaux)
-    expect(response.body).to include("Rentrer une note de frais")
+    expect(inertia.props[:chapter]["html"]).to include("Rentrer une note de frais")
     expect(response.body).not_to include(guide_page_path(note))
   end
 
@@ -57,8 +62,9 @@ RSpec.describe "Chapitres du Guide par rôle", type: :request do
 
     get guide_root_path
     expect(response).to have_http_status(:ok)
-    expect(response.body).to include("Ouvrir ses créneaux")
-    expect(response.body).not_to include("Rentrer une note de frais", new_guide_page_path)
+    expect(sections).to eq("Porter une activité" => ["Ouvrir ses créneaux"])
+    expect(response.body).not_to include("Rentrer une note de frais")
+    expect(inertia.props[:canWrite]).to be(false)
 
     get guide_page_path(creneaux)
     expect(response).to have_http_status(:ok)
@@ -90,8 +96,9 @@ RSpec.describe "Chapitres du Guide par rôle", type: :request do
     sign_in sourcier
 
     get guide_root_path
-    expect(response.body).to include("Rentrer une note de frais", "Lue par les Sourciers seulement",
-                                     "Lue par les Sourciers et : Kid, Porteur·euse")
+    expect(sections.values.flatten).to include("Rentrer une note de frais")
+    expect(inertia.props[:sections].map { |section| section["readers"] })
+      .to contain_exactly("Lue par les Sourciers seulement", "Lue par les Sourciers et : Kid, Porteur·euse")
     get guide_page_path(note)
     expect(response).to have_http_status(:ok)
   end
