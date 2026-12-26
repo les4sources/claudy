@@ -74,36 +74,34 @@ RSpec.describe "Rassemblements ↔ pôles", type: :request do
   end
 
   describe "le formulaire" do
-    it "propose les pôles en cases à cocher, cochées pour les pôles déjà liés" do
+    it "propose les pôles, cochés pour les pôles déjà liés" do
       gathering = build_gathering(teams: [accueil])
 
       get edit_gathering_path(gathering)
 
-      expect(response.body).to include("Pôles concernés", "Pôle Accueil", "Pôle Technique")
-      expect(response.body).to include("Aucun pôle coché = rassemblement transversal")
-      expect(response.body).to match(/gathering_team_ids_#{accueil.id}"[^>]*checked/)
+      expect(inertia.props[:teams].map { |team| team["label"] }).to eq(["Pôle Accueil", "Pôle Technique"])
+      expect(inertia.props[:gathering]["teamIds"]).to eq([accueil.id.to_s])
     end
   end
 
   describe "l'index" do
-    it "affiche les pôles en badges, et « Transversal » quand il n'y en a pas" do
+    it "dit les pôles de chaque rassemblement" do
       build_gathering(teams: [accueil], name: "Réunion du pôle")
       build_gathering(teams: [], name: "Assemblée générale")
 
-      get gatherings_path
+      get gatherings_path(vue: "passes")
 
-      expect(response.body).to include("Pôle Accueil")
-      expect(response.body).to include("Transversal")
+      expect(inertia.props[:gatherings].to_h { |row| [row["title"], row["teams"]] }).to eq("Réunion du pôle" => ["Pôle Accueil"], "Assemblée générale" => [])
     end
 
     it "se filtre par pôle" do
       build_gathering(teams: [accueil], name: "Réunion Accueil")
       build_gathering(teams: [technique], name: "Réunion Technique")
 
-      get gatherings_path(team_id: accueil.id)
+      get gatherings_path(team_id: accueil.id, vue: "passes")
 
-      expect(response.body).to include("Réunion Accueil")
-      expect(response.body).not_to include("Réunion Technique")
+      expect(inertia.props[:gatherings].map { |row| row["title"] }).to eq(["Réunion Accueil"])
+      expect(inertia.props[:teams].find { |team| team["current"] }).to include("label" => "Pôle Accueil", "href" => gatherings_path(team_id: accueil.id, vue: "passes"))
     end
   end
 

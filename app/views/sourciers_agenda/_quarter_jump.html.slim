@@ -1,5 +1,0 @@
-/ Le trimestre affiché, celui d'avant et celui d'après (Michael, 2026-12-22).
-nav.ui-seg.ui-ag-jump(aria-label="Aller au trimestre")
-  - (-1..1).each do |offset|
-    - target = first >> (3 * offset)
-    = link_to "#{l(target, format: '%b').capitalize} – #{l(target >> 2, format: '%b').capitalize}", sourciers_agenda_path(date: target.iso8601), class: "ui-seg-i", title: agenda_quarter_title(target), aria: { current: (offset.zero? ? "page" : nil) }

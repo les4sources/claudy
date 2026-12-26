@@ -70,8 +70,8 @@ module Gatherings
         id: gathering.id,
         title: decorated.display_name,
         category: category&.name,
-        status: status,
-        when: when_label,
+        status: moment.status,
+        when: moment.label,
         day_line: day_line,
         time_line: time_line,
         # Pour la bande du temps du mode réunion (heure du navigateur).
@@ -83,34 +83,7 @@ module Gatherings
       }
     end
 
-    # À venir / En cours / Terminé : la forme et le mot du design system.
-    def status
-      if now < gathering.starts_at
-        { kind: "wait", label: "À venir" }
-      elsif now <= gathering.ends_at
-        { kind: "pre", label: "En cours" }
-      else
-        { kind: "ok", label: "Terminé" }
-      end
-    end
-
-    # « Ce jeudi de 9h à 12h », « Jeudi 17 décembre de 9h à 12h »,
-    # « Du 3 au 5 mars ».
-    def when_label
-      starts = gathering.starts_at
-      unless decorated.single_day?
-        return "Du #{h.l(starts.to_date, format: '%-d %B')} au #{h.l(gathering.ends_at.to_date, format: '%-d %B')}"
-      end
-
-      day = if starts.to_date == now.to_date
-              "Ce #{h.l(starts.to_date, format: '%A')}"
-            elsif starts.to_date == now.to_date + 1
-              "Demain"
-            else
-              h.l(starts.to_date, format: "%A %-d %B").upcase_first
-            end
-      "#{day} de #{hour(starts)} à #{hour(gathering.ends_at)}"
-    end
+    def moment = @moment ||= Moment.new(gathering, now: now)
 
     def day_line
       if decorated.single_day?
@@ -291,7 +264,7 @@ module Gatherings
         index: h.gatherings_path,
         edit: h.edit_gathering_path(gathering),
         destroy: h.gathering_path(gathering),
-        agenda: h.sourciers_agenda_path(start_date: gathering.starts_at.to_date.iso8601),
+        agenda: h.sourciers_agenda_path(date: gathering.starts_at.to_date.iso8601, anchor: "jour-#{gathering.starts_at.to_date.iso8601}"),
         category: gathering.gathering_category && h.edit_gathering_category_path(gathering.gathering_category),
         create_point: h.gathering_agenda_items_path(gathering),
         reorder: h.reorder_gathering_agenda_items_path(gathering),

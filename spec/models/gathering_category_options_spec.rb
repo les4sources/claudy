@@ -37,10 +37,12 @@ RSpec.describe GatheringCategory, "options" do
     expect(gathering.shows?(:decisions)).to be(false)
   end
 
-  it "laisse tout visible sur un rassemblement dont la catégorie a été supprimée" do
+  it "garde les réglages de son type sur un rassemblement, même le type supprimé" do
     categorie.update!(agenda_enabled: false)
     categorie.soft_delete!(validate: false)
 
-    expect(Gathering.find(gathering.id).shows?(:agenda)).to be(true)
+    orphan = Gathering.find(gathering.id)
+    expect(orphan.gathering_category).to eq(categorie)
+    expect([orphan.shows?(:agenda), orphan.shows?(:notes)]).to eq([false, true])
   end
 end

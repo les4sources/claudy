@@ -716,6 +716,9 @@ button.ui-xp-slot:hover { background: var(--ui-surface); color: var(--ui-ink); }
 .ui-choice { min-width: 0; margin: 0; padding: 0; border: 0; }
 .ui-choice .ui-label { padding: 0; margin-bottom: 6px; }
 .ui-choice .ui-chip { position: relative; font-weight: 500; }
+.ui-dot { display: inline-block; flex: none; width: 11px; height: 11px; margin-right: 7px; border-radius: 50%; }
+.ui-chip .ui-dot { margin-right: 0; box-shadow: 0 0 0 2px #fff; }
+.ui-ag-add-l .ui-dot { margin-right: 0; }
 .ui-choice .ui-chip:focus-within { outline: 3px solid var(--ui-yellow); outline-offset: 2px; }
 
 .ui-ag-grid { display: flex; flex-direction: column; gap: 14px; }
@@ -919,6 +922,17 @@ button.ui-rib.is-dim:is(:hover, :focus-visible) { opacity: 1; }
 .ui-ag-st { margin-top: 6px; }
 .ui-ag-star { color: var(--ui-yellow); }
 
+/* Le registre des décisions. */
+.ui-nowrap { white-space: nowrap; }
+.ui-badges { display: inline-flex; flex-wrap: wrap; gap: 4px; }
+.ui-decs { display: flex; flex-direction: column; gap: 14px; margin: 0; padding: 0; list-style: none; }
+.ui-dec { display: flex; flex-direction: column; gap: 6px; padding: 16px 20px; }
+.ui-dec-t { font: 700 19px/1.25 var(--ui-f-d); }
+.ui-dec-t a { color: var(--ui-ink); text-decoration: none; }
+.ui-dec-t a:hover { color: var(--ui-teal); text-decoration: underline; text-underline-offset: 3px; }
+.ui-dec-x { font-size: 14px; color: var(--ui-ink3); }
+.ui-dec-m { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin-top: 4px; font-size: 14px; color: var(--ui-ink3); }
+
 /* Agenda des Sourciers (Michael, 2026-12-22) : un planning mural de trois
    mois, une ligne par jour. Le décor teinte la date, les périodes courent en
    filet, les moments d'un jour sont pleins. */
@@ -987,18 +1001,22 @@ button.ui-rib.is-dim:is(:hover, :focus-visible) { opacity: 1; }
   .ui-qd .ui-ag-add-b { opacity: 0; transition: opacity .15s; }
   .ui-qd:hover .ui-ag-add-b, .ui-qd .ui-ag-add-b:is(:focus-visible, [aria-expanded="true"]) { opacity: 1; }
 }
-.ui-ag-add-m {
-  position: absolute; right: 0; top: calc(100% + 8px); z-index: 30; width: 260px; max-height: 360px; overflow-y: auto; padding: 6px;
-  background: #fff; border: 1.5px solid var(--ui-line); border-radius: 14px; box-shadow: 0 16px 40px -12px rgba(24, 47, 50, .35);
-}
-.ui-ag-add-m.hidden { display: none; }
-.ui-ag-add-m p { padding: 6px 10px 4px; font-size: 12.5px; font-weight: 700; color: var(--ui-ink3); }
-.ui-ag-add-m p.ui-ag-add-k { margin-top: 4px; font-size: 11.5px; font-weight: 600; }
-.ui-ag-add-m button { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 38px; padding: 0 10px; border-radius: 9px; text-align: left; cursor: pointer; }
-.ui-ag-add-m button:hover { background: var(--ui-surface); }
-.ui-ag-add-m i { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--rib); }
-.ui-ag-add-m button span { flex: 1; min-width: 0; font-size: 14px; font-weight: 600; color: var(--ui-ink); }
-.ui-ag-add-m small { flex: none; font-size: 12px; font-weight: 500; color: var(--ui-ink3); }
+.ui-ag-add-l { padding: 6px; }
+.ui-ag-add-l p { padding: 6px 10px 4px; font-size: 12.5px; font-weight: 700; color: var(--ui-ink3); }
+.ui-ag-add-l p.ui-ag-add-k { margin-top: 4px; font-size: 11.5px; font-weight: 600; }
+.ui-ag-add-l button { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 38px; padding: 0 10px; border-radius: 9px; text-align: left; cursor: pointer; }
+.ui-ag-add-l button:hover { background: var(--ui-surface); }
+.ui-ag-add-l button span { flex: 1; min-width: 0; font-size: 14px; font-weight: 600; color: var(--ui-ink); }
+.ui-ag-add-l small { flex: none; font-size: 12px; font-weight: 500; color: var(--ui-ink3); }
+/* Le détail d'un moment, au survol : accroché à la ligne du jour, jamais plus
+   large que le mois. */
+.ui-ql-w { display: contents; }
+.ui-ql-pop { position: absolute; left: 60px; right: 8px; top: calc(100% + 2px); z-index: 25; display: none; max-width: 280px; padding: 10px 12px; pointer-events: none;
+  background: #fff; border: 1.5px solid var(--ui-line); border-radius: 12px; box-shadow: 0 16px 40px -12px rgba(24, 47, 50, .35); font-size: 13px; line-height: 1.4; color: var(--ui-ink2); }
+.ui-ql-pop b { display: block; font-size: 14px; color: var(--ui-ink); }
+.ui-ql-pop span { display: block; }
+.ui-ql-pop .ui-ql-n { margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--ui-line-soft); }
+@media (hover: hover) { .ui-ql:is(:hover, :focus-visible) + .ui-ql-pop { display: block; } }
 
 @media (max-width: 1100px) {
   .ui-ag-drawer-h { flex-wrap: wrap; padding-left: 18px; }

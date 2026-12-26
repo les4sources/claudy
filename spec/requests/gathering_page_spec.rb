@@ -112,8 +112,8 @@ RSpec.describe "Page d'un rassemblement (React)", type: :request do
                                                          "agendaItemId" => item.id)
     end
 
-    it "garde la fiche de la décision hors de la page React" do
-      post decisions_path, params: { decision: { title: "Ailleurs", summary: "Résumé", gathering_id: gathering.id } }
+    it "mène à la fiche de la décision depuis le formulaire complet" do
+      post decisions_path, params: { full_form: true, decision: { title: "Ailleurs", summary: "Résumé", gathering_id: gathering.id } }
 
       expect(response).to redirect_to(decision_path(Decision.last))
     end

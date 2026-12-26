@@ -1,73 +1,42 @@
-# La page d'un rassemblement est un écran React (Michael 2026-12-17) : `show`
-# rend `pages/gatherings/show.tsx` ; ses gestes (points, notes, actions,
-# décisions, commentaires) passent par les contrôleurs de toujours, qui
-# répondent par une redirection vers la page. Les autres écrans (liste,
-# formulaires) restent en Slim, avec leur barre de l'ancienne interface
-# (`set_presenters` ci-dessous, qui remplace celui, vide, d'InertiaController).
+# Les rassemblements, en React (Michael 2026-12-17, puis 2026-12-26) : la liste et
+# le formulaire (`Gatherings::ListProps`), la fiche (`Gatherings::PageProps`) dont
+# les gestes (points, notes, actions, décisions, commentaires) passent par leurs
+# contrôleurs, qui répondent par une redirection vers la page.
 class GatheringsController < InertiaController
-  before_action :get_gathering, only: [:show, :notes, :edit, :update, :destroy, :update_report, :update_notes]
+  before_action :get_gathering, only: %i[show edit update destroy update_report update_notes]
 
-  breadcrumb "Organisation", :root_path, match: :exact
-  breadcrumb "Rassemblements", :gatherings_path, match: :exact
-
+  # `?vue=passes` : ceux d'avant ; `?team_id=` : ceux d'un pôle.
   def index
-    @teams = Team.ordered
-    @team = Team.find_by(id: params[:team_id])
-
-    scope = Gathering.all.includes(:gathering_category, :teams).order(starts_at: :desc)
-    scope = scope.for_team(@team.id) if @team
-
-    @gatherings = GatheringDecorator.decorate_collection(scope)
+    render inertia: list_props.index(team: Team.find_by(id: params[:team_id]), past: params[:vue] == "passes", page: params[:page])
   end
 
   def show
-    render inertia: "gatherings/show",
-           props: Gatherings::PageProps.new(gathering: @gathering, view: view_context, current_user: current_user).to_h
-  end
-
-  # Note complète, mise en forme, dans la modale Turbo du layout : la fiche
-  # n'en montre qu'un extrait en texte brut.
-  def notes
-    @gathering = GatheringDecorator.new(@gathering)
-    render layout: "modal"
+    render inertia: Gatherings::PageProps.new(gathering: @gathering, view: view_context, current_user: current_user).to_h
   end
 
   def new
-    @gathering = Gathering.new
+    render inertia: list_props.form(Gathering.new)
   end
 
   def create
     service = Gatherings::CreateService.new
     if service.run(params)
-      redirect_to gathering_path(service.gathering),
-                  notice: "Le rassemblement a été ajouté."
+      redirect_to gathering_path(service.gathering), notice: "Le rassemblement a été ajouté."
     else
-      @gathering = service.gathering
-      set_error_flash(service.gathering, service.error_message)
-      render :new
+      refuse(service, new_gathering_path)
     end
   end
 
   def edit
-    @gathering.starts_at_date = @gathering.starts_at.to_date
-    @gathering.ends_at_date = @gathering.ends_at.to_date
-    @gathering.starts_at_time = @gathering.starts_at.to_time
-    @gathering.ends_at_time = @gathering.ends_at.to_time
+    render inertia: list_props.form(@gathering)
   end
 
   def update
-    service = Gatherings::UpdateService.new(
-      gathering: Gathering.find(params[:id])
-    )
+    service = Gatherings::UpdateService.new(gathering: @gathering)
     if service.run(params)
-      redirect_to gathering_path(service.gathering),
-                  notice: "Le rassemblement a été mis à jour."
+      redirect_to gathering_path(@gathering), notice: "Le rassemblement a été mis à jour."
     else
-      @gathering = service.gathering
-      set_error_flash(service.gathering, service.error_message)
-      render :edit,
-             status: :unprocessable_entity,
-             alert: service.error_message
+      refuse(service, edit_gathering_path(@gathering))
     end
   end
 
@@ -90,13 +59,14 @@ class GatheringsController < InertiaController
 
   def destroy
     if @gathering.soft_delete!(validate: false)
-      redirect_to gatherings_path,
-                  notice: "Le rassemblement a été supprimé."
+      redirect_to gatherings_path, notice: "Le rassemblement a été supprimé."
     else
       redirect_to gathering_path(@gathering), alert: "Une erreur est survenue."
     end
   end
 
+  # Depuis un jour de l'agenda : la catégorie donne les horaires. Le planning se
+  # relit en entier, sur le trimestre d'où l'on vient (`from`).
   def quick_create
     category = GatheringCategory.find(params[:category_id])
     date = Date.parse(params[:date])
@@ -104,19 +74,10 @@ class GatheringsController < InertiaController
     gathering.save!
 
     if category.variable_time?
-      redirect_to edit_gathering_path(gathering),
-                  notice: "Précisez les horaires de ce rassemblement."
-    elsif current_user&.new_interface?
-      # Le planning se relit en entier, sur le trimestre d'où l'on vient.
-      redirect_to sourciers_agenda_path(date: params[:from].presence || date.iso8601, anchor: "jour-#{date.iso8601}"), notice: "« #{category.name} » ajouté le #{I18n.l(date, format: '%-d %B')}."
+      redirect_to edit_gathering_path(gathering), notice: "Précise les horaires de ce rassemblement."
     else
-      respond_to do |format|
-        format.turbo_stream do
-          @gathering = GatheringDecorator.new(gathering)
-          @date = date
-        end
-        format.html { redirect_to sourciers_agenda_path(date: date.iso8601) }
-      end
+      redirect_to sourciers_agenda_path(date: params[:from].presence || date.iso8601, anchor: "jour-#{date.iso8601}"),
+                  notice: "« #{category.name} » ajouté le #{I18n.l(date, format: '%-d %B')}."
     end
   end
 
@@ -124,6 +85,18 @@ class GatheringsController < InertiaController
 
   def get_gathering
     @gathering = Gathering.find(params[:id])
+  end
+
+  def list_props = Gatherings::ListProps.new(view: helpers)
+
+  # Chaque refus sous son champ : début et fin se tapent en deux champs.
+  FORM_FIELDS = { starts_at: :starts_at_date, ends_at: :ends_at_date, gathering_category: :gathering_category_id }.freeze
+
+  def refuse(service, path)
+    errors = service.gathering.errors.to_hash.transform_values(&:first).transform_keys { |key| FORM_FIELDS.fetch(key, key) }
+    return redirect_to(path, alert: service.error_message) if errors.empty?
+
+    redirect_to path, inertia: { errors: errors }
   end
 
   def report_params
@@ -150,13 +123,6 @@ class GatheringsController < InertiaController
       gathering_category: category,
       starts_at: starts_at,
       ends_at: ends_at
-    )
-  end
-
-  def set_presenters
-    @menu_presenter = Components::MenuPresenter.new(
-      active_primary: "organisation",
-      active_secondary: "gatherings"
     )
   end
 end
