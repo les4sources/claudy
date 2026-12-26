@@ -17,10 +17,9 @@ module Workshops
     FREE_NIGHTS = (1..14)
     WEEKEND_MESSAGE = "Les nuits du vendredi et du samedi se louent ensemble. Ajoute une nuit ou change de jour.".freeze
 
-    # Un vendredi, le gîte se libère plus tard (Michael, 2026-12-26).
-    FRIDAY_START = "16:00".freeze
-    ARRIVAL_HOURS = "Gîte dès 13h le jour d'arrivée, à libérer pour 11h le jour du départ (18h le dimanche).".freeze
-    OVERNIGHT = { starts: "13:00", min: MIN_OVERNIGHT, max: MAX_OVERNIGHT, group: "8 à 50 personnes",
+    # Le gîte ouvre à 16h, quel que soit le jour (Michael, 2026-12-26).
+    ARRIVAL_HOURS = "Gîte dès 16h le jour d'arrivée, à libérer pour 11h le jour du départ (18h le dimanche).".freeze
+    OVERNIGHT = { starts: "16:00", min: MIN_OVERNIGHT, max: MAX_OVERNIGHT, group: "8 à 50 personnes",
                   capacity: "De 8 à 50 personnes, toi compris·e : 25 places en gîte et, d'avril à octobre, 25 places sous tente." }.freeze
 
     FORMULAS = [
@@ -39,7 +38,7 @@ module Workshops
                   hours: "#{ARRIVAL_HOURS} Salle dès 8h le lundi, jusqu'à 17h le vendredi.", **OVERNIGHT),
       Formula.new(id: "libre", title: "Une autre durée", nights: nil, arrivals: nil,
                   detail: "De 1 à 14 nuits, avec le jour d'arrivée de ton choix.",
-                  hours: "#{ARRIVAL_HOURS} Si tu arrives un vendredi : gîte dès 16h, salle dès 18h.", **OVERNIGHT)
+                  hours: "#{ARRIVAL_HOURS} Si tu arrives un vendredi, salle dès 18h.", **OVERNIGHT)
     ].freeze
 
     # Lits tels qu'annoncés sur le site, animateur·rice compris·e. Les 2 lits de la
