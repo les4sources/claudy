@@ -19,9 +19,7 @@ RSpec.describe "Calendrier — séjour sans réservable", type: :request do
     Stay.create!(customer: customer, source: "manual", status: status, arrival_date: arrival, departure_date: departure)
   end
 
-  def blocks_of(stay)
-    response.body.scan("data-stay-id=\"#{stay.id}\"").size
-  end
+  def blocks_of(stay) = agenda_ribbons_of(stay).size
 
   it "dessine un seul bloc pour un séjour d'une journée" do
     stay = bare_stay(departure: day)

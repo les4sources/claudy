@@ -39,15 +39,6 @@ RSpec.describe "Calendrier — séjours dans les cellules", type: :request do
     expect(response.body).to include(booking_path(booking))
   end
 
-  it "ne rend plus aucune barre hebdomadaire" do
-    from = Date.today.next_occurring(:friday)
-    confirmed_booking(from: from, to: from + 9)
-
-    get "/"
-
-    expect(response.body).not_to include("data-booking-segment")
-  end
-
   it "laisse la vue Sourciers inchangée (anti-régression)" do
     confirmed_booking(from: Date.today.next_occurring(:friday),
                       to: Date.today.next_occurring(:friday) + 2)

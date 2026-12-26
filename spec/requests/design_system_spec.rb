@@ -91,7 +91,7 @@ RSpec.describe "Design System", type: :request do
   end
 
   it "n'enlève pas les messages des écrans Slim" do
-    get root_path
+    get sourciers_agenda_path
 
     expect(Nokogiri::HTML(response.body).at_css("#messages")).to be_present
   end

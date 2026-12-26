@@ -2,8 +2,9 @@ require "rails_helper"
 
 # Agenda en rubans de la nouvelle interface (redesign, Michael 2026-10-24) :
 # une bande par séjour, de l'après-midi de l'arrivée au matin du départ, le
-# jour choisi dans un tiroir en bas, la liste des jours sur téléphone. L'ancienne interface
-# et la vue Sourciers gardent l'ancien calendrier.
+# jour choisi dans un tiroir en bas, la liste des jours sur téléphone. Écran React :
+# on lit ce que Rails lui envoie (`Agenda::PageProps`), son rendu est testé par
+# `app/frontend/pages/pages/calendar.test.tsx`.
 RSpec.describe "Agenda en rubans", type: :request do
   include Devise::Test::IntegrationHelpers
   include ActiveSupport::Testing::TimeHelpers
@@ -34,9 +35,7 @@ RSpec.describe "Agenda en rubans", type: :request do
     stay
   end
 
-  def ribbon_for(stay)
-    Nokogiri::HTML(response.body).css(".ui-ag-desk [data-stay-id='#{stay.id}']")
-  end
+  def cell(date) = inertia.props[:weeks].flat_map { |week| week["days"] }.find { |day| day["date"] == date }
 
   it "pose un séjour de l'après-midi de son arrivée au matin de son départ" do
     # Mercredi 21 → samedi 24 octobre 2026 : semaine du lundi 19.
@@ -46,13 +45,14 @@ RSpec.describe "Agenda en rubans", type: :request do
     get "/", params: { date: month.iso8601, jour: "2026-10-21" }
 
     expect(response).to have_http_status(:ok)
-    ribbons = ribbon_for(stay)
-    expect(ribbons.size).to eq(1)
-    # Mercredi après-midi = demi-journée 5 (grille 6), samedi matin inclus = 6 demis.
-    expect(ribbons.first["style"]).to include("grid-column: 6 / span 6")
-    expect(ribbons.first["class"]).to include("ui-rib-pre")
-    expect(ribbons.first["aria-label"]).to include("Famille Dubois", "Pré-confirmé", "du 21 octobre au 24 octobre")
-    expect(ribbons.first["data-action"]).to eq("stay-details#open")
+    expect_inertia.to render_component("pages/calendar")
+    pieces = agenda_ribbons_of(stay)
+    expect(pieces.size).to eq(1)
+    # Mercredi après-midi = demi-journée 5, samedi matin inclus = 6 demis.
+    expect(pieces.first).to include("start" => 5, "span" => 6, "status" => "pre", "href" => "/stays/#{stay.id}")
+    expect(pieces.first["label"]).to include("Famille Dubois", "Pré-confirmé", "du 21 octobre au 24 octobre")
+    # Ce que lit le mode fusion.
+    expect(pieces.first["stay"]).to include("label" => "Famille Dubois", "dates" => be_present)
   end
 
   it "pose un badge sur les réservations venues d'Airbnb, pas sur les autres" do
@@ -63,13 +63,13 @@ RSpec.describe "Agenda en rubans", type: :request do
 
     get "/", params: { date: month.iso8601 }
 
-    expect(ribbon_for(airbnb).css(".ui-rib-ota.is-airbnb svg").size).to eq(1)
-    expect(ribbon_for(airbnb).first["aria-label"]).to include("via Airbnb")
-    expect(ribbon_for(direct).css(".ui-rib-ota")).to be_empty
+    expect(agenda_ribbons_of(airbnb).first["platform"]).to eq("airbnb")
+    expect(agenda_ribbons_of(airbnb).first["label"]).to include("via Airbnb")
+    expect(agenda_ribbons_of(direct).first["platform"]).to be_nil
   end
 
   describe "couleur du lieu" do
-    def family_of(ribbons) = ribbons.first["class"][/ui-rib-k-(\w+)/, 1]
+    def family_of(pieces) = pieces.first["family"]
 
     def space_ribbon(title, *space_names)
       date = Date.new(2026, 10, 21)
@@ -77,7 +77,7 @@ RSpec.describe "Agenda en rubans", type: :request do
       space_names.each do |name|
         SpaceReservation.create!(space_booking: booking, space: Space.find_or_create_by!(name: name), date: date)
       end
-      -> { Nokogiri::HTML(response.body).css(".ui-ag-desk .ui-rib").select { |node| node.text.include?(title) } }
+      -> { agenda_ribbons.select { |ribbon| ribbon["title"].include?(title) } }
     end
 
     it "distingue la Tiny house, les hébergements, la cuisine et les salles" do
@@ -92,11 +92,11 @@ RSpec.describe "Agenda en rubans", type: :request do
 
       get "/", params: { date: month.iso8601 }
 
-      expect(family_of(ribbon_for(gite))).to eq("lodging")
-      expect(family_of(ribbon_for(cabane))).to eq("tiny")
-      expect(family_of(ribbon_for(les_deux))).to eq("lodging")
+      expect(family_of(agenda_ribbons_of(gite))).to eq("lodging")
+      expect(family_of(agenda_ribbons_of(cabane))).to eq("tiny")
+      expect(family_of(agenda_ribbons_of(les_deux))).to eq("lodging")
       expect(family_of(cuisine.call)).to eq("kitchen")
-      expect(cuisine.call.first.at_css("small").text).to eq("Cuisine")
+      expect(cuisine.call.first["detail"]).to eq("Cuisine")
       expect(family_of(salle.call)).to eq("room")
       expect(family_of(salle_et_cuisine.call)).to eq("room")
     end
@@ -105,12 +105,12 @@ RSpec.describe "Agenda en rubans", type: :request do
   it "saute d'un clic jusqu'à trois mois avant ou après le mois affiché" do
     get "/", params: { date: Date.new(2026, 11, 1).iso8601 }
 
-    expect(Nokogiri::HTML(response.body).at_css("h1").text).to eq("Novembre 2026")
-    jump = Nokogiri::HTML(response.body).css(".ui-ag-jump a")
-    expect(jump.map(&:text)).to eq(["Août", "Sept.", "Oct.", "Nov.", "Déc.", "Jan.", "Fév."])
+    expect(inertia.props[:title]).to eq("Novembre 2026")
+    jump = inertia.props[:jump]
+    expect(jump.map { |month| month["label"] }).to eq(["Août", "Sept.", "Oct.", "Nov.", "Déc.", "Jan.", "Fév."])
     expect(jump.first["href"]).to include("date=2026-08-01")
     expect(jump.last["href"]).to include("date=2027-02-01")
-    expect(jump[3]["aria-current"]).to eq("page")
+    expect(jump.map { |month| month["current"] }).to eq([false, false, false, true, false, false, false])
   end
 
   it "coupe une bande au changement de semaine et range deux séjours qui se suivent sur la même ligne" do
@@ -119,13 +119,13 @@ RSpec.describe "Agenda en rubans", type: :request do
 
     get "/", params: { date: month.iso8601 }
 
-    pieces = ribbon_for(first)
+    pieces = agenda_ribbons_of(first)
     expect(pieces.size).to eq(2)
-    expect(pieces.first["class"]).to include("is-cr")
-    expect(pieces.last["class"]).to include("is-cl")
+    expect(pieces.first).to include("contLeft" => false, "contRight" => true)
+    expect(pieces.last).to include("contLeft" => true, "contRight" => false)
     # Le mardi 27 : départ le matin, arrivée l'après-midi, même ligne.
-    expect(pieces.last["style"]).to include("grid-column: 1 / span 3", "grid-row: 1")
-    expect(ribbon_for(second).first["style"]).to include("grid-column: 4 / span 4", "grid-row: 1")
+    expect(pieces.last).to include("start" => 0, "span" => 3, "lane" => 0)
+    expect(agenda_ribbons_of(second).first).to include("start" => 3, "span" => 4, "lane" => 0)
   end
 
   it "ouvre le jour choisi dans le panneau : arrivées, départs, cuisine et chambres libres, sans montant" do
@@ -137,30 +137,34 @@ RSpec.describe "Agenda en rubans", type: :request do
 
     get "/", params: { date: month.iso8601, jour: "2026-10-24" }
 
-    panel = Nokogiri::HTML(response.body).at_css("turbo-frame#agenda_day")
-    text = panel.text.squish
-    expect(text).to include("Samedi 24", "Arrivées", "Les Scouts de Namur", "Départs", "Atelier Céramique")
-    expect(text).to match(/Midi\s*12/)
+    day = inertia.props[:day]
+    expect(day["title"]).to eq("Samedi 24 octobre")
+    expect(day["groups"].map { |group| group["title"] }).to eq(%w[Arrivées Départs])
+    expect(day["groups"].first["entries"].first).to include("label" => a_string_including("Les Scouts de Namur"), "people" => 24)
+    expect(day["groups"].last["entries"].first["label"]).to include("Atelier Céramique")
+    expect(day["meals"]).to eq([{ "label" => "Midi", "covers" => 12 }])
     # Romarin est pris par les Scouts, Balsamine s'est libérée le matin.
-    expect(panel.at_css(".ui-ag-free b").text.squish).to eq("Balsamine")
-    expect(text).not_to include("€")
+    expect(day["free"]).to eq("Balsamine")
+    expect(day.to_json).not_to include("€")
   end
 
-  it "prend toute la largeur et range le jour choisi dans un tiroir, ouvert quand l'adresse nomme un jour" do
+  it "n'ouvre le tiroir d'office que quand l'adresse nomme un jour" do
     get "/", params: { date: month.iso8601 }
-
-    doc = Nokogiri::HTML(response.body)
-    drawer = doc.at_css(".ui-ag-desk aside.ui-ag-drawer[data-controller='agenda-drawer']")
-    expect(drawer).to be_present
-    expect(drawer["class"]).not_to include("is-open")
-    expect(drawer.at_css("turbo-frame#agenda_day .ui-ag-drawer-h .ui-ag-free")).to be_present
-    expect(drawer.at_css("button[aria-controls='ag-day-body']")).to be_present
+    expect(inertia.props[:opened]).to be(false)
 
     get "/", params: { date: month.iso8601, jour: "2026-10-21" }
+    expect(inertia.props).to include(opened: true, selected: "2026-10-21")
+    expect(inertia.props[:day]["title"]).to eq("Mercredi 21 octobre")
+  end
 
-    drawer = Nokogiri::HTML(response.body).at_css(".ui-ag-drawer")
-    expect(drawer["class"]).to include("is-open")
-    expect(drawer.at_css("#ag-day-title").text).to eq("Mercredi 21 octobre")
+  it "ne renvoie pas la grille quand on choisit un jour" do
+    get "/", params: { date: month.iso8601, jour: "2026-10-21" },
+             headers: { "X-Inertia" => "true", "X-Inertia-Version" => InertiaRails.configuration.version.to_s,
+                        "X-Inertia-Partial-Component" => "pages/calendar", "X-Inertia-Partial-Except" => "weeks,merge" }
+
+    props = response.parsed_body["props"]
+    expect(props["day"]["date"]).to eq("2026-10-21")
+    expect(props.keys).not_to include("weeks", "merge")
   end
 
   it "montre le veilleur du jour en avatar, les renforts empilés derrière lui" do
@@ -172,11 +176,10 @@ RSpec.describe "Agenda en rubans", type: :request do
 
     get "/", params: { date: month.iso8601, jour: "2026-10-24" }
 
-    watch = Nokogiri::HTML(response.body).at_css("turbo-frame#agenda_day .ui-ag-watch")
-    expect(watch["aria-label"]).to eq("Veille : Olivier · en renfort : Steph et Lily")
-    expect(watch.css(".ui-ag-backup").size).to eq(2)
-    # Le veilleur en dernier : il passe devant les renforts.
-    expect(watch.element_children.last["class"]).not_to include("ui-ag-backup")
+    watch = inertia.props[:day]["watch"]
+    expect(watch["label"]).to eq("Veille : Olivier · en renfort : Steph et Lily")
+    expect(watch["watchers"].map { |person| person["name"] }).to eq(["Olivier"])
+    expect(watch["backups"].size).to eq(2)
   end
 
   it "pose sous chaque jour ses notes et, à côté de la date, qui veille" do
@@ -186,13 +189,46 @@ RSpec.describe "Agenda en rubans", type: :request do
 
     get "/", params: { date: month.iso8601 }
 
-    doc = Nokogiri::HTML(response.body)
-    note = doc.at_css(".ui-ag-desk .ui-ag-notes")
-    # Mercredi 21 : troisième jour de la semaine, demi-journées 5 et 6.
-    expect(note["style"]).to include("grid-column: 5 / span 2")
-    expect(note.at_css(".ui-postit-pink").text.squish).to eq("Matin : bain d’ânes pour un groupe de plaines")
-    day = doc.css(".ui-ag-desk .ui-ag-day").find { |link| link["aria-label"] == "Mercredi 21 octobre" }
-    expect(day.at_css(".ui-ag-day-w")["title"]).to eq("Veille : Steph")
+    day = cell("2026-10-21")
+    expect(day["notes"].sole).to include("color" => "pink", "type" => "Activités",
+                                         "body" => "Matin : bain d’ânes pour un groupe de plaines")
+    expect(day["watch"]).to eq("Veille : Steph")
+  end
+
+  describe "notes du jour" do
+    let(:from) { "http://www.example.com/?date=2026-10-01&jour=2026-10-21" }
+
+    it "s'écrivent, se corrigent et se retirent, puis on revient au même jour" do
+      post "/notes", params: { note: { body: "Clés au bar", color: "blue", date: "2026-10-21" } }, headers: { "Referer" => from }
+      expect(response).to redirect_to(from)
+      note = Note.last
+
+      patch "/notes/#{note.id}", params: { note: { body: "Clés à l'accueil" } }, headers: { "Referer" => from }
+      expect(note.reload.body).to eq("Clés à l'accueil")
+
+      delete "/notes/#{note.id}", headers: { "Referer" => from }
+      expect(response).to redirect_to(from)
+      expect(Note.exists?(note.id)).to be(false)
+    end
+
+    it "disent sous le champ ce qui manque" do
+      post "/notes", params: { note: { body: "", color: "blue", date: "2026-10-21" } }, headers: { "Referer" => from }
+      follow_redirect!
+
+      expect(Note.count).to eq(0)
+      expect(inertia.props[:errors]).to have_key("body").or have_key(:body)
+    end
+
+    it "se lisent sans se modifier pour qui n'est pas Sourcier" do
+      user.update!(access_roles: ["communication"])
+      Note.create!(date: Date.new(2026, 10, 21), body: "Clés au bar")
+
+      get "/", params: { date: month.iso8601, jour: "2026-10-21" }
+
+      expect(cell("2026-10-21")["notes"].sole).to include("body" => "Clés au bar", "url" => nil)
+      expect(inertia.props).to include(merge: nil, noteTypes: [])
+      expect(inertia.props[:day]["newStayUrl"]).to be_nil
+    end
   end
 
   it "propose d'ajouter un séjour aussi sur un jour passé" do
@@ -201,9 +237,7 @@ RSpec.describe "Agenda en rubans", type: :request do
       get "/", params: { date: month.iso8601, jour: "2026-10-21" }
     end
 
-    link = Nokogiri::HTML(response.body).css(".ui-ag-panel-act a").find { |a| a.text.squish == "Séjour ce jour-là" }
-    expect(link).to be_present
-    expect(link["href"]).to eq("/stays/new?date=2026-10-21")
+    expect(inertia.props[:day]["newStayUrl"]).to eq("/stays/new?date=2026-10-21")
   end
 
   it "montre les événements et les repas sans séjour" do
@@ -215,9 +249,8 @@ RSpec.describe "Agenda en rubans", type: :request do
 
     get "/", params: { date: month.iso8601 }
 
-    doc = Nokogiri::HTML(response.body)
-    expect(doc.at_css(".ui-rib-event").text).to include("Pizza Party", "19:00")
-    expect(doc.at_css(".ui-rib-meal").text).to include("B. Lambert", "midi, 12")
+    expect(agenda_ribbons.find { |ribbon| ribbon["status"] == "event" }).to include("title" => "Pizza Party", "detail" => a_string_including("19h"))
+    expect(agenda_ribbons.find { |ribbon| ribbon["status"] == "meal" }).to include("title" => "B. Lambert", "detail" => a_string_including("midi, 12"))
   end
 
   it "liste sur téléphone les sept jours à partir du jour choisi" do
@@ -225,12 +258,12 @@ RSpec.describe "Agenda en rubans", type: :request do
 
     get "/", params: { jour: "2026-10-26" }
 
-    mobile = Nokogiri::HTML(response.body).at_css(".ui-ag-mob")
-    headings = mobile.css(".ui-ag-lday-h").map(&:text)
-    expect(headings.size).to eq(7)
-    expect(headings.first).to include("lundi 26")
-    expect(mobile.text.squish).to include("Chorale du Bocq", "Arrivée", "Départ")
-    expect(mobile.at_css(".ui-ag-wd.is-sel").text).to include("26")
+    list = inertia.props[:list]
+    expect(list.size).to eq(7)
+    expect(list.first["title"]).to include("lundi 26")
+    entries = list.flat_map { |day| day["entries"] }
+    expect(entries.map { |entry| [entry["title"], entry["kind"]] }).to eq([["Chorale du Bocq", "Arrivée"], ["Chorale du Bocq", "Départ"]])
+    expect(inertia.props[:strip]["days"].find { |day| day["date"] == "2026-10-26" }).to include("number" => 26)
   end
 
   # Deux agendas séparés (Michael 2026-11-29) : plus de bascule « Accueil |
@@ -240,25 +273,18 @@ RSpec.describe "Agenda en rubans", type: :request do
   # les deux agendas, comme l'ancien. Le 29 novembre 2026 (un dimanche), les
   # semaines du 26 octobre au 22 novembre sont passées.
   describe "semaines passées du mois en cours" do
-    def folded(selector)
-      Nokogiri::HTML(response.body).css(selector).count { |node| node["class"].to_s.split.include?("hidden") }
-    end
-
-    it "sont repliées derrière un bouton sur l'agenda du Pôle Accueil" do
+    it "sont repliées sur l'agenda du Pôle Accueil" do
       travel_to(Date.new(2026, 11, 29)) { get "/" }
 
-      expect(folded(".ui-ag-desk .ui-ag-week")).to eq(4)
-      button = Nokogiri::HTML(response.body).at_css("[data-past-weeks-target='toggler'] button")
-      expect(button.text).to include("Afficher les semaines précédentes")
-      expect(button["type"]).to eq("button")
+      expect(inertia.props[:pastWeeks]).to eq(4)
     end
 
     it "restent dépliées sur un autre mois, ou quand l'adresse nomme un de leurs jours" do
       travel_to(Date.new(2026, 11, 29)) { get "/", params: { date: "2026-10-01" } }
-      expect(folded(".ui-ag-desk .ui-ag-week")).to eq(0)
+      expect(inertia.props[:pastWeeks]).to eq(0)
 
       travel_to(Date.new(2026, 11, 29)) { get "/", params: { jour: "2026-11-10" } }
-      expect(folded(".ui-ag-desk .ui-ag-week")).to eq(0)
+      expect(inertia.props[:pastWeeks]).to eq(0)
     end
   end
 

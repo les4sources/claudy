@@ -219,11 +219,6 @@ module Today
     def status(pair) = pair && { kind: pair[0].to_s, label: pair[1] }
 
     # « 16:00 » → « 16h », « 10:40 » → « 10h40 ».
-    def hour(time)
-      return if time.blank?
-
-      hours, minutes = time.split(":")
-      "#{hours.to_i}h#{minutes unless minutes == '00'}"
-    end
+    def hour(time) = ShortHour.call(time)
   end
 end

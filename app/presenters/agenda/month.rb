@@ -270,7 +270,7 @@ module Agenda
       to = [record.ends_at.presence || from, from].max
       key = "event-#{record.id}"
       item = Item.new(key: key, kind: :activity, status: :event, title: record.name, record: record,
-                      resources: [[from.strftime("%H:%M"), record.location.presence].compact.join(" · ")], halves: Set.new)
+                      resources: [[ShortHour.call(from.strftime("%H:%M")), record.location.presence].compact.join(" · ")], halves: Set.new)
       add_halves(item, 2 * (from.to_date - @first_day).to_i, (2 * (to.to_date - @first_day).to_i) + 2)
       by_key[key] = item
     end

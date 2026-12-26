@@ -1,6 +1,6 @@
 class PagesController < BaseController
-  # « Aujourd'hui » et « Activité récente » sont en React ; l'agenda et le
-  # tableau de bord d'un membre restent en Slim.
+  # L'agenda, « Aujourd'hui » et « Activité récente » sont en React ; la fiche du
+  # jour et le tableau de bord d'un membre restent en Slim.
   include InertiaShared
 
   access_section :calendar, only: %i[calendar today day month_details other_bookings other_space_bookings]
@@ -21,12 +21,9 @@ class PagesController < BaseController
     return redirect_to(sourciers_agenda_path(request.query_parameters.except("view"))) if params[:view] == "organisation"
 
     set_dates
-    @calendar_view = :bookings
-    # Pas de bandeaux de cycles sur l'agenda des séjours (Michael 2026-07-20).
-    @cycles = Cycle.none
-    agenda_window if current_user&.new_interface?
+    agenda_window
     load_occupation
-    render_agenda if current_user&.new_interface?
+    render_agenda
   end
 
   # « Aujourd'hui » (redesign, Michael 2026-10-24) : la journée du domaine en
@@ -413,14 +410,24 @@ class PagesController < BaseController
     # Les repas SANS séjour ont leur propre bande ; ceux d'un séjour vivent
     # dans la sienne.
     meals = MealOrder.where(stay_id: nil, date: @first.to_date..@last.to_date).where.not(status: "cancelled").to_a
-    @agenda = Agenda::Month.new(month: @date, sources: sources, events: @events, meals: meals)
+    agenda = Agenda::Month.new(month: @date, sources: sources, events: @events, meals: meals)
     day_for = lambda do |date|
       Agenda::Day.new(date: date, sources: sources, events: @events, user: current_user,
                       full_access: section_readable?(:full))
     end
-    @agenda_day = day_for.call(@agenda_date)
-    @agenda_week = (0..6).map { |offset| day_for.call(@agenda_date + offset) }
-    render "pages/v2/agenda"
+    render inertia: Agenda::PageProps.new(agenda: agenda, selected: @agenda_date, day_for: day_for, view: helpers,
+                                          opened: params[:jour].present?, merge: -> { agenda_merge }).to_h
+  end
+
+  # Le mode fusion vit encore en Slim et en Stimulus, partagé avec la fiche
+  # client : l'écran React pose ses fragments tels quels. nil = lecture seule.
+  def agenda_merge
+    return unless section_writable?(:full)
+
+    fragment = ->(partial) { helpers.render(partial: partial, formats: [:html]) }
+    { setup_url: merge_setup_stays_path, preview_url: merge_preview_stays_path, reset: params[:stay_merge_done].present?,
+      toolbar: fragment.call("pages/calendar/merge_toolbar"),
+      dialogs: fragment.call("stays/merge_dialog") + fragment.call("stays/merge_bottom_bar") }
   end
 
   def set_dates

@@ -68,6 +68,17 @@ export function FiltersDemo({ props }: { props: DsProps }) {
           </Rows>
         )}
       </Specimen>
+      <Specimen
+        title="Pastilles basses"
+        note="Pour une longue rangée dans un en-tête : le saut de mois de l’agenda. `title` précise au survol ce que l’étiquette abrège."
+        code={'<Segmented dense label="Aller au mois" items={mois} />'}
+      >
+        <Segmented
+          dense
+          label="Aller au mois"
+          items={['Novembre', 'Décembre', 'Janvier'].map((month, index) => ({ label: `${month.slice(0, 3)}.`, title: month, href: `${dsHref('filtres', base)}#${month}`, current: index === 1 }))}
+        />
+      </Specimen>
       <Rules
         dos={['Un seul choix : pastilles (Segmented). Plusieurs : cases (ChipFilter).', 'La structure (Fondation, SRL…) se choisit toujours en pastilles.', 'Les filtres actifs restent visibles, chacun avec sa croix.']}
         donts={['Un bouton « Filtrer » : la liste se met à jour seule.', 'Une liste déroulante pour choisir une structure.']}

@@ -711,7 +711,10 @@ body.ui-v2 .ui-seg-i[aria-current="page"]:focus-visible { outline-color: var(--u
   box-shadow: 0 1px 1px rgba(24, 47, 50, .08), 0 6px 12px -8px rgba(24, 47, 50, .45);
 }
 .ui-postit a, .ui-postit > span { color: var(--ui-ink); text-decoration: none; }
-a.ui-postit:hover, .ui-postit:has(a:hover) { box-shadow: 0 1px 1px rgba(24, 47, 50, .08), 0 10px 18px -8px rgba(24, 47, 50, .55); }
+/* Un post-it qui s'ouvre d'un clic (agenda React). */
+button.ui-postit, .ui-postit > button { width: 100%; text-align: left; color: var(--ui-ink); font: inherit; cursor: pointer; }
+button.ui-ag-dnote { font-size: 12.5px; line-height: 1.35; }
+:is(a, button).ui-postit:hover, .ui-postit:has(button:hover), .ui-postit:has(a:hover) { box-shadow: 0 1px 1px rgba(24, 47, 50, .08), 0 10px 18px -8px rgba(24, 47, 50, .55); }
 .ui-postit-yellow { background: #fff1a6; }
 .ui-postit-pink { background: #ffd9e7; }
 .ui-postit-green { background: #d3f0dc; }

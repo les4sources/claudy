@@ -144,7 +144,7 @@ un vrai écran ; formulaire et gestes postent vers `/design-system/essai` et
 bloc, toute nouvelle variante y entre (`catalog.ts`). Michael a relancé le
 portage des écrans existants le 2026-12-26 (« Il faut qu'on passe toute la
 nouvelle interface en React »), lot par lot ; lot 1 fait : Aujourd'hui, Mes notes
-de frais, Activité récente.
+de frais, Activité récente ; lot 2 en cours : Agenda fait.
 
 | Besoin | Composant | Remplace |
 | --- | --- | --- |
@@ -222,3 +222,11 @@ Dès qu'un `File` est dans l'envoi, Inertia passe en multipart et écrit un tabl
 d'objets `lignes[][id]`. Rails recolle alors l'`id` d'une ligne à sa voisine
 neuve. Envoyer les `*_attributes` en objet numéroté (`{ 0: …, 1: … }`), comme
 `pages/my_expense_reports/edit.tsx`.
+
+## Piège : une valeur calculée à la demande
+
+Une valeur lourde se donne en bloc (`weeks: -> { … }`) : Inertia ne la calcule que
+si la page la demande (`<Link except={['weeks']}>`). Inertia évalue ce bloc DANS le
+contrôleur (`instance_exec`) : depuis un présentateur, les méthodes appelées sans
+objet n'existent plus. Donner une méthode à la place, `weeks: method(:weeks).to_proc`
+(exemple : `Agenda::PageProps#lazy`).
