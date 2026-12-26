@@ -20,9 +20,9 @@ RSpec.describe "Finances > Fiches papier", type: :request do
     it "rend une ligne par article du canal et une colonne par compte actif" do
       get encode_finance_paper_sheet_path(sheet)
 
-      expect(response).to have_http_status(:ok)
-      expect(response.body).to include("Moinette")
-      expect(response.body).to include("cells[#{ada.id}][#{moinette.id}]")
+      expect_inertia.to render_component("finance/paper_sheets/encode")
+      expect(inertia.props[:items].sole).to include("id" => moinette.id, "name" => "Moinette", "priceCents" => 210)
+      expect(inertia.props[:accounts].sole).to include("id" => ada.id, "name" => "Ada")
     end
 
     it "n'affiche pas les articles d'un autre canal" do
@@ -33,27 +33,23 @@ RSpec.describe "Finances > Fiches papier", type: :request do
       expect(response.body).not_to include("Avoine")
     end
 
-    # La matrice desktop et l'accordéon mobile rendent DEUX champs par cellule,
-    # avec le même `name` — côté Rails, c'est le dernier qui gagne. Le contrôleur
-    # Stimulus désactive la mise en page inactive avant de soumettre, en se
-    # fiant à `data-layout`. Un champ non étiqueté échapperait à ce filtre et
-    # écraserait silencieusement la saisie : ce test garde l'étiquetage.
-    it "étiquette chaque cellule par sa mise en page" do
+    it "rouvre la grille sur ce qui est encodé, et dit ce qui est verrouillé" do
+      post save_encoding_finance_paper_sheet_path(sheet), params: {
+        entry_mode: "quantity", cells: { ada.id.to_s => { moinette.id.to_s => "1,5" } }
+      }
+      sheet.account_entries.sole.update!(locked_at: Time.current)
+
       get encode_finance_paper_sheet_path(sheet)
 
-      cellules = response.body.scan(/data-encoding-matrix-target="cell"[^>]*/)
-      expect(cellules).to be_present
-      expect(cellules.count { |c| c.include?('data-layout="desktop"') }).to eq(1)
-      expect(cellules.count { |c| c.include?('data-layout="mobile"') }).to eq(1)
-      expect(cellules.all? { |c| c.include?("data-layout=") }).to be(true)
+      expect(inertia.props[:cells]).to eq([{ "accountId" => ada.id, "itemId" => moinette.id, "value" => "1,5", "locked" => true }])
     end
 
-    it "annonce clairement l'absence de catalogue plutôt que d'afficher une grille vide" do
+    it "ne propose aucune ligne quand le canal n'a pas d'article" do
       vide = PaperSheet.create!(period_month: Date.new(2026, 8, 1), channel: "meal")
 
       get encode_finance_paper_sheet_path(vide)
 
-      expect(response.body).to include("Aucun article actif")
+      expect(inertia.props[:items]).to be_empty
     end
   end
 
@@ -94,6 +90,23 @@ RSpec.describe "Finances > Fiches papier", type: :request do
   end
 
   describe "CRUD" do
+    it "liste les fiches avec leur total" do
+      post save_encoding_finance_paper_sheet_path(sheet), params: {
+        entry_mode: "quantity", cells: { ada.id.to_s => { moinette.id.to_s => "3" } }
+      }
+
+      get finance_paper_sheets_path
+
+      expect(inertia.props[:sheets].sole).to include("month" => "Août 2026", "channel" => "Bar", "entriesCount" => 1, "totalCents" => 630)
+    end
+
+    it "refuse une fiche sans mois, et le dit" do
+      post finance_paper_sheets_path, params: { paper_sheet: { period_month: "", channel: "bar", entry_mode: "quantity" } }
+
+      follow_redirect!
+      expect(inertia.props[:errors].to_h.symbolize_keys).to have_key(:periodMonth)
+    end
+
     it "crée une fiche et redirige vers son encodage" do
       post finance_paper_sheets_path, params: {
         paper_sheet: { period_month: "2026-08-15", channel: "bar", entry_mode: "quantity" }
@@ -142,26 +155,17 @@ RSpec.describe "Finances > Fiches papier", type: :request do
       sheet.photo.attach(io: Rails.root.join("spec/fixtures/files/fiche.png").open, filename: "fiche.png", content_type: "image/png")
 
       get encode_finance_paper_sheet_path(sheet)
-      expect(response.body).to include("Photo de la fiche")
-      expect(response.body).to include(rails_blob_path(sheet.photo, only_path: true))
+      photo = { "url" => rails_blob_path(sheet.photo, only_path: true), "filename" => "fiche.png", "image" => true }
+      expect(inertia.props[:photo]).to eq(photo)
 
       get edit_finance_paper_sheet_path(sheet)
-      expect(response.body).to include(rails_blob_path(sheet.photo, only_path: true))
+      expect(inertia.props[:photo]).to eq(photo)
     end
 
     it "n'affiche rien de cassé quand la fiche n'a pas de photo" do
       get encode_finance_paper_sheet_path(sheet)
 
-      expect(response).to have_http_status(:ok)
-      expect(response.body).not_to include("rails/active_storage")
-    end
-
-    # Le formulaire doit être multipart de lui-même : les vues des fiches
-    # papier ne passent pas `multipart: true`.
-    it "rend le formulaire de création en multipart" do
-      get new_finance_paper_sheet_path
-
-      expect(response.body).to include('enctype="multipart/form-data"')
+      expect(inertia.props[:photo]).to be_nil
     end
   end
 

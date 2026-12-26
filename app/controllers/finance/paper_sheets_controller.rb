@@ -1,12 +1,13 @@
 module Finance
   # Fiches papier et écran d'encodage matriciel (issue #158).
-  class PaperSheetsController < Finance::BaseController
+  # Écrans React ; les données viennent de `PaperSheets::PageProps`.
+  class PaperSheetsController < ::InertiaController
+    include AccountsReactScreen
+
     before_action :get_sheet, only: [:show, :edit, :update, :destroy, :encode, :save_encoding]
 
-    breadcrumb "Fiches papier", :finance_paper_sheets_path, match: :exact
-
     def index
-      @sheets = PaperSheet.recent_first.includes(:account_entries)
+      render inertia: page_props.index(PaperSheet.recent_first.includes(:account_entries))
     end
 
     def show
@@ -14,7 +15,7 @@ module Finance
     end
 
     def new
-      @sheet = PaperSheet.new(period_month: Date.current.beginning_of_month, channel: "bar")
+      render inertia: page_props.form(PaperSheet.new(period_month: Date.current.beginning_of_month, channel: "bar"))
     end
 
     def create
@@ -23,19 +24,19 @@ module Finance
       if @sheet.save
         redirect_to encode_finance_paper_sheet_path(@sheet), notice: "Fiche créée — à toi de l'encoder."
       else
-        flash.now[:alert] = @sheet.errors.full_messages.to_sentence
-        render :new, status: :unprocessable_entity
+        redirect_to new_finance_paper_sheet_path, inertia: { errors: form_errors(@sheet) }
       end
     end
 
-    def edit; end
+    def edit
+      render inertia: page_props.form(@sheet)
+    end
 
     def update
       if @sheet.update(sheet_params)
         redirect_to encode_finance_paper_sheet_path(@sheet), notice: "Fiche mise à jour."
       else
-        flash.now[:alert] = @sheet.errors.full_messages.to_sentence
-        render :edit, status: :unprocessable_entity
+        redirect_to edit_finance_paper_sheet_path(@sheet), inertia: { errors: form_errors(@sheet) }
       end
     end
 
@@ -46,14 +47,11 @@ module Finance
 
     # La matrice : une ligne par article du canal, une colonne par compte actif.
     def encode
-      breadcrumb "Encodage", encode_finance_paper_sheet_path(@sheet), match: :exact
+      entries = AccountEntry.unscoped.where(paper_sheet_id: @sheet.id)
+                            .index_by { |entry| [entry.member_account_id, entry.catalog_item_id] }
 
-      @items = @sheet.catalog_items.to_a
-      @accounts = MemberAccount.ordered.where(active: true).to_a
-      @entries = @sheet.account_entries
-                       .unscoped
-                       .where(paper_sheet_id: @sheet.id)
-                       .index_by { |entry| [entry.member_account_id, entry.catalog_item_id] }
+      render inertia: page_props.encode(@sheet, items: @sheet.catalog_items.to_a,
+                                                accounts: MemberAccount.ordered.where(active: true).to_a, entries: entries)
     end
 
     def save_encoding
@@ -69,6 +67,8 @@ module Finance
 
     private
 
+    def page_props = PaperSheets::PageProps.new(view: helpers)
+
     def get_sheet
       @sheet = PaperSheet.find(params[:id])
     end
@@ -77,7 +77,5 @@ module Finance
       params.require(:paper_sheet).permit(:period_month, :channel, :status, :entry_mode,
                                           :member_account_id, :notes, :photo)
     end
-
-    def finance_secondary = "paper_sheets"
   end
 end

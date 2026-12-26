@@ -23,18 +23,18 @@ RSpec.describe "Finances > Décomptes", type: :request do
 
       get finance_statements_path(month: "2026-07")
 
-      expect(response.body).to include("Chevêche")
-      expect(response.body).to include("À émettre")
+      expect_inertia.to render_component("finance/statements/index")
+      expect(inertia.props[:candidates].sole).to include("name" => "Chevêche", "balanceCents" => 1500)
     end
 
     # Envoyer « tu dois 0,00 € » à quinze personnes chaque mois est le meilleur
     # moyen de faire ignorer le décompte de celui qui doit vraiment quelque chose.
     it "écarte les soldes nuls sauf demande explicite" do
       get finance_statements_path(month: "2026-07")
-      expect(response.body).not_to include("À émettre")
+      expect(inertia.props[:candidates]).to be_empty
 
       get finance_statements_path(month: "2026-07", include_zero: "1")
-      expect(response.body).to include("À émettre")
+      expect(inertia.props[:candidates].sole["name"]).to eq("Chevêche")
     end
 
     it "émet les décomptes sélectionnés" do
@@ -74,8 +74,7 @@ RSpec.describe "Finances > Décomptes", type: :request do
         add_entry(Date.new(2026, 7, 10), 1500)
 
         get finance_statements_path(month: "2026-07")
-        expect(response.body).to include("n&#39;est pas terminé").or include("n'est pas terminé")
-        expect(response.body).not_to include("Émettre les décomptes sélectionnés")
+        expect(inertia.props[:opensOn]).to eq("1er août")
 
         post issue_finance_statements_path(month: "2026-07"), params: { member_account_ids: [account.id] }
         expect(AccountStatement.count).to eq(0)
@@ -88,7 +87,7 @@ RSpec.describe "Finances > Décomptes", type: :request do
       add_entry(Date.new(2026, 7, 31), 700)
 
       get finance_statements_path(month: "2026-07")
-      expect(response.body).to include("Grand livre").and include("Régénérer")
+      expect(inertia.props[:statements].sole).to include("closingCents" => 1500, "ledgerCents" => 2200, "regenerable" => true)
 
       post regenerate_finance_statement_path(statement)
 
