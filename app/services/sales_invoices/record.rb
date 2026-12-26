@@ -24,16 +24,21 @@ module SalesInvoices
         ApplicationRecord.transaction do
           @invoice = SalesInvoice.new(@attributes.merge(posting_mode: "on_issue", status: "issued"))
           @invoice.save!
-          @invoice.document.attach(@document) if @document.present?
 
           Accounting::PostSalesInvoice.new(sales_invoice: @invoice, whodunnit: @whodunnit).run!
 
           RefreshPayment.new(sales_invoice: @invoice).run!
           RefreshPayment.new(sales_invoice: @invoice.credited_invoice).run! if @invoice.credited_invoice
         end
+
+        # En dernier : Active Storage n'envoie le fichier qu'une fois la
+        # transaction validée, et tout `reload` fait avant (recalcul du statut
+        # payé) lui faisait oublier le PDF, sans erreur.
+        @invoice.reload
+        @invoice.document.attach(@document) if @document.present?
       end
 
-      @invoice.reload
+      @invoice
     end
   end
 end

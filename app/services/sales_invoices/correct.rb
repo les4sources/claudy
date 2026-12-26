@@ -48,7 +48,6 @@ module SalesInvoices
           Unpost.new(sales_invoice: @invoice, whodunnit: @whodunnit).run! if repasser?
 
           @invoice.save!
-          @invoice.document.attach(@document) if @document.present?
 
           if @invoice.on_issue? && !@invoice.posted?
             Accounting::PostSalesInvoice.new(sales_invoice: @invoice, whodunnit: @whodunnit).run!
@@ -60,9 +59,15 @@ module SalesInvoices
             RefreshPayment.new(sales_invoice: facture).run!
           end
         end
+
+        # En dernier : Active Storage n'envoie le fichier qu'une fois la
+        # transaction validée, et tout `reload` fait avant (recalcul du statut
+        # payé) lui faisait oublier le PDF, sans erreur.
+        @invoice.reload
+        @invoice.document.attach(@document) if @document.present?
       end
 
-      @invoice.reload
+      @invoice
     end
 
     def repasser?

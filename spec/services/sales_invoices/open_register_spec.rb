@@ -29,6 +29,29 @@ RSpec.describe "Factures de vente sans réservation" do
     entry.journal_lines.map { |l| [l.general_account.code, l.debit_cents, l.credit_cents] }.sort
   end
 
+  # Active Storage n'écrit le fichier qu'après la transaction : une facture
+  # rechargée entre-temps gardait le nom du PDF, sans le PDF.
+  describe "le PDF joint" do
+    def pdf(contenu)
+      Rack::Test::UploadedFile.new(StringIO.new("%PDF-1.4 #{contenu}"), "application/pdf", original_filename: "#{contenu}.pdf")
+    end
+
+    def contenu_de(facture) = SalesInvoice.find(facture.id).document.download
+
+    it "est bien enregistré avec la facture, puis remplacé par une correction" do
+      facture = SalesInvoices::Record.new(
+        attributes: { legal_entity_id: srl.id, third_party_id: fabry.id, number: "2026-047", issued_on: Date.new(2026, 10, 1),
+                      total_cents: 121_000,
+                      sales_invoice_lines_attributes: [{ general_account_id: prestations.id, net_cents: 100_000, vat_rate: 21 }] },
+        document: pdf("premier")
+      ).run!
+      expect(contenu_de(facture)).to eq("%PDF-1.4 premier")
+
+      SalesInvoices::Correct.new(sales_invoice: facture, attributes: { notes: "Bon PDF" }, document: pdf("second")).run!
+      expect(contenu_de(facture)).to eq("%PDF-1.4 second")
+    end
+  end
+
   describe "l'enregistrement" do
     it "passe l'écriture au journal Ventes : 400000 sur le tiers, produit HTVA et 451000 pour une entité assujettie" do
       facture = enregistrer

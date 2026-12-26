@@ -155,6 +155,21 @@ RSpec.describe SalesInvoices::AttachEntry do
     expect(virement.reload.document).to be_nil
   end
 
+  it "garde le PDF joint, même quand un encaissement solde la facture dans la foulée" do
+    entry = Accounting::PostDocument.new(
+      legal_entity: fondation, journal: "sales", entry_date: Date.new(2026, 9, 1), label: "2026-048",
+      lines: [{ account: clients, debit_cents: 40_000, credit_cents: 0, third_party: saint_gilles },
+              { account: salles, debit_cents: 0, credit_cents: 40_000 }]
+    ).run!
+    encaissement(40_000)
+    pdf = Rack::Test::UploadedFile.new(StringIO.new("%PDF-1.4 vente"), "application/pdf", original_filename: "vente.pdf")
+
+    facture = described_class.new(journal_entry: entry, attributes: {}, document: pdf).run!
+
+    expect(facture).to be_paid
+    expect(SalesInvoice.find(facture.id).document.download).to eq("%PDF-1.4 vente")
+  end
+
   it "refuse de corriger ce qui fait l'écriture, accepte une note" do
     facture = rattacher(reprise("2026-100", 10_000)).invoice
 
