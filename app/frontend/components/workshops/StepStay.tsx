@@ -25,7 +25,7 @@ export function StepStay({ catalog, choices, update, onNext, ready }: Props) {
       <p className="mav-over">Stages et formations · réservation</p>
       <h1 className="mav-f mav-h1">Organise ton stage aux 4 Sources</h1>
       <p className="mav-intro">
-        Quelques questions pour commencer. Tu vois le prix au fil de tes choix, et rien n'est payé avant que nous ne confirmions.
+        Quelques questions pour commencer. Tu vois le prix au fil de tes choix, et rien n'est à payer avant que nous ne confirmions.
       </p>
       <p className="mav-callout">
         <Glyph name="info" />
