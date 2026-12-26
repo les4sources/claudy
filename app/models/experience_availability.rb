@@ -118,6 +118,9 @@ class ExperienceAvailability < ApplicationRecord
     spots&.zero?
   end
 
+  # L'heure comme on l'écrit ici : « 14h », « 14h30 ».
+  def time_label = starts_at.presence&.sub(/\A0?(\d+):(\d\d)\z/) { $2 == "00" ? "#{$1}h" : "#{$1}h#{$2}" }
+
   def label
     "#{experience.name} — #{available_on.strftime('%-d/%m')} à #{starts_at}"
   end

@@ -1,81 +1,46 @@
-class ExperiencesController < BaseController
+# Les activités : liste, fiche (avec la grille de ses créneaux) et formulaire.
+# Écrans React ; les données viennent de `Experiences::IndexProps`, `ShowProps`
+# et `FormProps`.
+class ExperiencesController < InertiaController
   access_section :events
   before_action :get_experience, only: [:show, :edit, :update, :destroy, :publish, :unpublish]
 
-  breadcrumb "Activités", :experiences_path, match: :exact
-
+  # Un porteur restreint ne voit QUE ses propres activités (son planning).
   def index
-    # Un porteur restreint ne voit QUE ses propres activités (son planning) ;
-    # l'admin global voit tout (comportement inchangé).
-    scope = restricted_human_id ? Experience.carried_by(restricted_human_id) : Experience.all
-    # Calendrier global MENSUEL des créneaux — borné aux activités du porteur
-    # restreint le cas échéant (`?month=YYYY-MM` navigue).
-    @global_calendar = Experiences::GlobalMonthCalendar.new(
-      month: params[:month],
-      human_id: restricted_human_id
-    )
-    @experiences = ExperienceDecorator
-      .decorate_collection(scope.order(name: :asc))
-    # Créneaux FUTURS par activité (une requête pour toute la liste).
-    @future_slot_counts = ExperienceAvailability
-      .where("available_on >= ?", Date.today)
-      .where(experience_id: scope.select(:id))
-      .group(:experience_id)
-      .count
+    render inertia: Experiences::IndexProps.new(month: params[:month], human_id: restricted_human_id,
+                                                can_edit: can_edit?, view: helpers).to_h
   end
 
+  # `?month=YYYY-MM` navigue dans la grille des créneaux, passé compris.
   def show
-    # Calendrier MENSUEL des disponibilités — démarre sur le mois en cours ;
-    # `?month=YYYY-MM` navigue, y compris dans le passé (l'historique des dispos
-    # reste consultable). Le rendu du calendrier vit dans un Turbo Frame, donc
-    # poser/retirer un créneau et changer de mois ne recharge jamais la page.
-    @calendar = Experiences::MonthCalendar.new(
-      experience: @experience,
-      month: params[:month]
-    )
-    # Prochaines réservations (bloc « Réservations » — remplace le récap des
-    # disponibilités, doublon du calendrier).
-    @upcoming_bookings = ExperienceBooking.active
-                                          .joins(:experience_availability)
-                                          .where(experience_availabilities: { experience_id: @experience.id })
-                                          .where("experience_availabilities.available_on >= ?", Date.today)
-                                          .includes(:stay, :experience_availability)
-                                          .order("experience_availabilities.available_on ASC, experience_availabilities.starts_at ASC")
-    @experience = ExperienceDecorator.new(@experience)
+    render inertia: Experiences::ShowProps.new(experience: @experience, month: params[:month],
+                                               restricted: current_user&.restricted_to_experiences? || false,
+                                               can_edit: can_edit?, view: helpers).to_h
   end
 
   def new
-    @experience = Experience.new
+    render_form(Experience.new)
   end
 
   def create
     service = Experiences::CreateService.new
     if service.run(params)
-      redirect_to experience_path(service.experience),
-                  notice: "Super! L'activité '#{service.experience.name}' a été ajoutée."
+      redirect_to experience_path(service.experience), notice: "« #{service.experience.name} » est ajoutée."
     else
-      @experience = service.experience
-      set_error_flash(service.experience, service.error_message)
-      render :new
+      redirect_to new_experience_path, inertia: { errors: form_errors(service) }
     end
   end
 
   def edit
+    render_form(@experience)
   end
 
   def update
-    service = Experiences::UpdateService.new(
-      experience: Experience.find(params[:id])
-    )
+    service = Experiences::UpdateService.new(experience: @experience)
     if service.run(params)
-      redirect_to experience_path(service.experience),
-                  notice: "L'activité a été mise à jour."
+      redirect_to experience_path(service.experience), notice: "L'activité est mise à jour."
     else
-      @experience = service.experience
-      set_error_flash(service.experience, service.error_message)
-      render :edit, 
-             status: :unprocessable_entity,
-             alert: service.error_message
+      redirect_to edit_experience_path(@experience), inertia: { errors: form_errors(service) }
     end
   end
 
@@ -104,8 +69,7 @@ class ExperiencesController < BaseController
       redirect_to experiences_path,
                   notice: "L'activité '#{@experience.name}' a été supprimée."
     else
-      flash.now[:alert] = "Une erreur est survenue."
-      render :show
+      redirect_to experience_path(@experience), alert: "L'activité n'a pas pu être supprimée."
     end
   end
 
@@ -126,11 +90,18 @@ class ExperiencesController < BaseController
     end
   end
 
-  def set_presenters
-    @menu_presenter = Components::MenuPresenter.new(
-      active_primary: "settings",
-      active_secondary: "experiences"
-    )
-    @settings_view = true
+  # Un compte restreint à ses activités les gère sans rôle d'accès.
+  def can_edit? = helpers.section_writable?(:events) || current_user.restricted_to_own_activities?
+
+  def render_form(experience)
+    render inertia: Experiences::FormProps.new(experience: experience, view: helpers).to_h
+  end
+
+  # Un message par champ, pour le poser sous le bon.
+  def form_errors(service)
+    errors = service.experience.errors
+    return { base: service.error_message } if errors.empty?
+
+    errors.messages.to_h { |field, messages| [field.to_s.delete_suffix("_cents"), messages.first.upcase_first] }
   end
 end

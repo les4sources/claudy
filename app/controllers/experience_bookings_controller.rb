@@ -9,7 +9,7 @@
 # charge TOUJOURS via ces portées, si bien qu'un porteur restreint qui cible
 # l'ID d'une réservation ou d'un créneau d'un autre porteur obtient un 404 / un
 # refus (jamais une action réussie hors périmètre).
-class ExperienceBookingsController < BaseController
+class ExperienceBookingsController < InertiaController
   include StaySheetResponse
 
   access_section :events
@@ -17,16 +17,13 @@ class ExperienceBookingsController < BaseController
                 only: [:show, :update, :destroy, :restore, :confirm, :new_refusal, :refuse, :record_outcome, :payout]
 
   def index
-    @awaiting_outcome_count = awaiting_outcome_scope.count
-    if current_user&.new_interface?
-      board = ExperienceBookings::Board.new(scope: ExperienceBooking.for_user(current_user), view: params[:vue])
-      return render "experience_bookings/v2/index", locals: { board: board }
-    end
-
-    @experience_bookings = ExperienceBooking.for_user(current_user)
-                                            .includes(:performed_by, experience_availability: { experience: :human }, stay: :customer)
-                                            .order(created_at: :desc)
-                                            .limit(100)
+    render inertia: ExperienceBookings::BoardProps.new(
+      board: ExperienceBookings::Board.new(scope: ExperienceBooking.for_user(current_user), view: params[:vue]),
+      awaiting_outcome_count: awaiting_outcome_scope.count,
+      # Un compte restreint à ses activités valide les siennes sans rôle d'accès.
+      can_decide: helpers.section_writable?(:events) || current_user.restricted_to_own_activities?,
+      view: helpers
+    ).to_h
   end
 
   # La fiche admin d'UNE réservation (epic #242, phase 4). Elle n'existait pas :
@@ -34,7 +31,9 @@ class ExperienceBookingsController < BaseController
   # rien à quoi accrocher un fil de commentaires, et aucune adresse vers laquelle
   # pointer une notification. Le scoping `for_user` s'applique comme partout —
   # un porteur ne voit que ses créneaux.
-  def show; end
+  def show
+    render inertia: ExperienceBookings::ShowProps.new(booking: @booking, current_user: current_user, view: helpers).to_h
+  end
 
   # « À confirmer » (epic #244, phase 2) : ce qui a été confirmé, est passé, et
   # n'a pas encore dit s'il a eu lieu.
@@ -43,11 +42,12 @@ class ExperienceBookingsController < BaseController
   # trancher en masse — après une saison, la file se solde en un geste, pas en
   # quarante clics.
   def outcomes
-    @bookings = awaiting_outcome_scope
-                .includes(experience_availability: :experience, stay: :customer)
-                .order("experience_availabilities.available_on ASC, experience_availabilities.starts_at ASC")
-                .to_a
-    @bulk_allowed = current_user&.global_admin?
+    bookings = awaiting_outcome_scope
+               .includes(experience_availability: :experience, stay: :customer)
+               .order("experience_availabilities.available_on ASC, experience_availabilities.starts_at ASC")
+               .to_a
+    render inertia: ExperienceBookings::OutcomesProps.new(bookings: bookings, bulk: current_user&.global_admin?,
+                                                          view: helpers).to_h
   end
 
   # Un verdict sur UNE réservation.
@@ -251,6 +251,12 @@ class ExperienceBookingsController < BaseController
 
   # Formulaire de refus (raison obligatoire).
   def new_refusal
+    slot = @booking.experience_availability
+    render inertia: {
+      booking: { name: @booking.experience.name, date: helpers.l(slot.available_on, format: "%-d %B %Y"),
+                 time: slot.time_label, participants: @booking.participants, client: @booking.stay.customer.name },
+      urls: { submit: refuse_experience_booking_path(@booking), board: experience_bookings_path }
+    }
   end
 
   # Application du refus (pending → refused) + notification au client avec la
@@ -261,8 +267,8 @@ class ExperienceBookingsController < BaseController
     redirect_to experience_bookings_path,
                 notice: "Activité « #{@booking.experience.name} » refusée. Le client est prévenu."
   rescue ActiveRecord::RecordInvalid
-    flash.now[:alert] = "Merci d'indiquer une raison pour le refus."
-    render :new_refusal, status: :unprocessable_entity
+    redirect_to new_refusal_experience_booking_path(@booking),
+                inertia: { errors: { refusal_reason: "Une raison est nécessaire pour refuser." } }
   end
 
   private
@@ -371,13 +377,5 @@ class ExperienceBookingsController < BaseController
       format.json { render_sheet(@stay, alert: "Créneau introuvable.", status: :not_found) }
       format.any  { head :not_found }
     end
-  end
-
-  def set_presenters
-    @menu_presenter = Components::MenuPresenter.new(
-      active_primary: "settings",
-      active_secondary: "experiences"
-    )
-    @settings_view = true
   end
 end

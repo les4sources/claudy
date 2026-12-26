@@ -49,12 +49,12 @@ module Pricing
       end
     end
 
-    # Rendu monétaire aligné sur la vue : "290 €" (unité suffixée, sans
-    # décimale). Passe par ActiveSupport pour rester utilisable hors contexte
+    # Rendu monétaire aligné sur la vue : "290 €" (unité suffixée,
+    # décimales seulement s'il y a des centimes : « 7,50 € »). Passe par ActiveSupport pour rester utilisable hors contexte
     # de vue (service, modèle).
     def format_eur(cents)
       ActiveSupport::NumberHelper.number_to_currency(
-        cents / 100.0, unit: "€", format: "%n %u", precision: 0
+        cents / 100.0, unit: "€", format: "%n %u", precision: (cents % 100).zero? ? 0 : 2
       )
     end
   end

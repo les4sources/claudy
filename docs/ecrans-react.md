@@ -145,7 +145,7 @@ bloc, toute nouvelle variante y entre (`catalog.ts`). Michael a relancé le
 portage des écrans existants le 2026-12-26 (« Il faut qu'on passe toute la
 nouvelle interface en React »), lot par lot ; lot 1 fait : Aujourd'hui, Mes notes
 de frais, Activité récente ; lot 2 fait :
-Agenda, Notifications, fiche séjour ; lot 3 en cours : Cuisine faite.
+Agenda, Notifications, fiche séjour ; lot 3 en cours : Cuisine et Activités faites.
 
 | Besoin | Composant | Remplace |
 | --- | --- | --- |

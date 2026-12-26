@@ -1,7 +1,0 @@
-/ Qui tient une activité portée à plusieurs (Michael, 2026-12-22) : une liste
-  cherchable des porteurs. `field` = le nom du champ, `experience`, `selected`,
-  `required`, `label` (« Qui l'anime ? ») facultatifs.
-.relative class=local_assigns.fetch(:class_name, "w-44") data-controller="searchable-select" data-searchable-select-placeholder-value=local_assigns.fetch(:label, "Qui l'anime ?") data-searchable-select-clearable-value=(!local_assigns[:required])
-  - people = (experience.carrier_people + [Human.including_inactive.find_by(id: local_assigns[:selected])]).compact.uniq
-  = select_tag field, options_from_collection_for_select(people, :id, :name, local_assigns[:selected]), id: nil, include_blank: local_assigns.fetch(:label, "Qui l'anime ?"), required: local_assigns[:required], aria: { label: "Qui l'anime" }, class: "block w-full rounded border-gray-300 text-sm py-1", data: { searchable_select_target: "select" }
-  = render "shared/searchable_select_search", label: "Chercher qui l'anime"
