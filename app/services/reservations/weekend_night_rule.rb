@@ -1,11 +1,11 @@
 module Reservations
-  # La règle de la nuit de week-end seule (epic #260, décision 3).
+  # La règle de la nuit de week-end seule (epic #260, décision 3, élargie par
+  # Michael le 2026-12-26).
   #
-  # Le site ne vend une nuit de vendredi ou de samedi à l'unité que du
-  # 15 novembre au 14 mars. Le reste de l'année, le week-end se loue par paire —
-  # et le funnel l'affiche déjà (« Les hébergements se louent pour 2 nuits
-  # minimum le week-end »). Il ne le REFUSAIT pas : le JS du calendrier cascade
-  # vendredi ↔ samedi, mais il ne peut rien sur un séjour d'une seule nuit.
+  # Le week-end, un gîte se loue par paire (vendredi + samedi), TOUTE L'ANNÉE. La
+  # vente à l'unité du 15 novembre au 14 mars n'existe plus. Le JS du calendrier
+  # cascade vendredi ↔ samedi, mais il ne peut rien sur un séjour d'une seule
+  # nuit : c'est ici que la demande est refusée.
   #
   # Un seul endroit dit la règle, pour que le refus du Builder, le message du
   # devis live et le bouton bloqué du funnel racontent exactement la même chose.
@@ -16,7 +16,7 @@ module Reservations
     def orphans(draft)
       return [] if draft.nil?
 
-      PricingModel.new(draft).unpriceable_lodging_nights.sort
+      PricingModel.new(draft).orphan_weekend_nights.sort
     end
 
     def violated?(draft) = orphans(draft).any?
@@ -32,11 +32,11 @@ module Reservations
     # appelle le samedi qui suit, un samedi orphelin le vendredi qui précède.
     def message(orphan_nights)
       missing = orphan_nights.map { |night|
-        night.wday == Pricing::LodgingGrid::FRIDAY ? night + 1 : night - 1
+        Pricing::LodgingGrid.weekend_partner(night)
       }.uniq.map { |night| night_label(night) }.to_sentence
 
-      "Le week-end, les gîtes se louent 2 nuits minimum (vendredi + samedi), " \
-        "sauf du 15 novembre au 14 mars. Ajoutez la nuit du #{missing} " \
+      "Le week-end, les gîtes se louent 2 nuits minimum (vendredi + samedi). " \
+        "Ajoutez la nuit du #{missing} " \
         "ou choisissez d'autres dates."
     end
 

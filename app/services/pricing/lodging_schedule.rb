@@ -17,8 +17,8 @@ module Pricing
   #   - le forfait 6 nuits = 4 nuits semaine + la paire week-end (lundi → dimanche).
   #
   # Hors saison basse, une nuit de vendredi ou de samedi SEULE n'a aucune brique :
-  # elle ressort dans `unpriceable`, et c'est ce qui fait refuser la composition
-  # au funnel public (décision 3). Le devis, lui, n'invente jamais un prix.
+  # elle ressort dans `unpriceable` : le devis n'invente jamais un prix. Le refus
+  # au public, valable toute l'année, vit dans `Reservations::WeekendNightRule`.
   #
   # Même moteur que `Pricing::HallSchedule` pour les salles : programmation
   # dynamique arrière sur les nuits triées, donc l'optimum global.

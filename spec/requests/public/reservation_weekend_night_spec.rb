@@ -1,7 +1,7 @@
 require "rails_helper"
 
-# Epic #260, phase 1, décision 3 — hors du 15 novembre au 14 mars, le funnel
-# public REFUSE une nuit de vendredi ou de samedi isolée.
+# Epic #260, phase 1, décision 3 — le funnel public REFUSE une nuit de vendredi
+# ou de samedi isolée, toute l'année depuis le 2026-12-26 (Michael).
 #
 # Le bug tel qu'il a été constaté au navigateur le 2026-09-08 : vendredi 16 →
 # samedi 17 octobre 2026, La Chevêche, devis 275 €. Le site ne vend cette nuit
@@ -82,10 +82,35 @@ RSpec.describe "Funnel — la nuit de week-end seule (epic #260)", type: :reques
   end
 
   describe "en saison basse" do
-    it "accepte la nuit du vendredi seule et la facture 260 €" do
-      expect { submit(vendredi_janvier, 1) }.to change(Stay, :count).by(1)
+    it "refuse aussi la nuit du vendredi seule" do
+      expect { submit(vendredi_janvier, 1) }.not_to change(Stay, :count)
 
-      expect(Stay.order(:created_at).last.total_amount_cents).to eq(26_000)
+      expect(response.body).to include("2 nuits minimum")
+      expect(response.body).to include("samedi 16 janvier 2027")
+      expect(response.body).not_to include("15 novembre")
+    end
+
+    it "refuse la nuit du samedi seule et demande celle du vendredi" do
+      expect { submit(vendredi_janvier + 1, 1) }.not_to change(Stay, :count)
+
+      expect(response.body).to include("vendredi 15 janvier 2027")
+    end
+
+    it "bloque le bouton « Continuer » du devis live" do
+      compose(vendredi_janvier, 1)
+
+      expect(response.body).to include("2 nuits minimum")
+      expect(response.body).to match(/<button[^>]*disabled/)
+    end
+
+    it "accepte la paire vendredi + samedi, au forfait" do
+      expect { submit(vendredi_janvier, 2) }.to change(Stay, :count).by(1)
+
+      expect(Stay.order(:created_at).last.total_amount_cents).to eq(48_000)
+    end
+
+    it "accepte une nuit de semaine seule" do
+      expect { submit(vendredi_janvier - 1, 1) }.to change(Stay, :count).by(1)
     end
   end
 end

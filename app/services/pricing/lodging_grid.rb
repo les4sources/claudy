@@ -26,6 +26,9 @@ module Pricing
       !date.nil? && !weekend_night?(date)
     end
 
+    # L'autre nuit du même week-end : le samedi d'un vendredi, et inversement.
+    def weekend_partner(night) = night.wday == FRIDAY ? night + 1 : night - 1
+
     # La paire du site : nuit du vendredi ET nuit du samedi, consécutives.
     def weekend_pair?(first, second)
       return false if first.nil? || second.nil?

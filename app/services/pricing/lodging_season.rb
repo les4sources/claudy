@@ -1,7 +1,9 @@
 module Pricing
   # Saison basse des gîtes (epic #260, décision 1) : **du 15 novembre au 14 mars
-  # inclus**. C'est la seule période où le site vend une nuit de week-end à
-  # l'unité — le reste de l'année, le week-end se loue par paire.
+  # inclus**. C'est la seule période où une nuit de week-end seule a un prix à
+  # l'unité. Le public ne peut plus la réserver (`Reservations::WeekendNightRule`,
+  # Michael 2026-12-26) : ce prix sert aux séjours existants et aux exceptions
+  # saisies par l'équipe.
   #
   # La saison s'évalue NUIT PAR NUIT, sur la date de chaque nuit : un séjour à
   # cheval sur le 14 mars a des nuits des deux côtés, et c'est voulu.
