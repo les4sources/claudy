@@ -30,11 +30,10 @@ RSpec.describe "Finances — payer un cuisinier", type: :request do
       get finance_batch_cooking_sessions_path
 
       expect(response).to have_http_status(:ok)
-      expect(response.body).to include("Cuisiniers à payer")
-      expect(response.body).to include("Zoé Renard")
-      expect(response.body).to include("BE68539007547034")
-      expect(response.body).to include(compte_zoe.code)
-      expect(response.body).to include("24,50")
+      dette = inertia.props[:payables].find { |payable| payable["id"] == compte_zoe.id }
+      expect(dette).to include("name" => "Zoé Renard", "iban" => "BE68539007547034", "dueCents" => 1_750)
+      expect(dette["communication"]).to include(compte_zoe.code)
+      expect(inertia.props[:payablesCents]).to eq(2_450)
     end
 
     # Masquer un compte sans IBAN ferait disparaître la dette parce qu'il manque
@@ -42,9 +41,8 @@ RSpec.describe "Finances — payer un cuisinier", type: :request do
     it "signale un compte sans IBAN sans le cacher" do
       get finance_batch_cooking_sessions_path
 
-      expect(response.body).to include("Lino Bastin")
-      expect(response.body).to include("IBAN manquant")
-      expect(response.body).to include(edit_human_path(lino))
+      dette = inertia.props[:payables].find { |payable| payable["name"] == "Lino Bastin" }
+      expect(dette).to include("iban" => nil, "fillUrl" => edit_human_path(lino))
     end
 
     it "disparaît quand plus personne n'attend d'argent" do
@@ -52,7 +50,7 @@ RSpec.describe "Finances — payer un cuisinier", type: :request do
 
       get finance_batch_cooking_sessions_path
 
-      expect(response.body).not_to include("Cuisiniers à payer")
+      expect(inertia.props[:payables]).to be_empty
     end
   end
 

@@ -1,0 +1,68 @@
+module BatchCooking
+  # Le batch cooking (`finance/batch_cooking_sessions/*`) : les sessions, ce qui
+  # est dû aux cuisiniers, et la saisie d'une session.
+  class PageProps
+    def initialize(view:)
+      @view = view
+    end
+
+    # `entries` : les écritures de chaque session, `{ id => [AccountEntry] }`.
+    def index(sessions, entries:, payables:)
+      {
+        sessions: sessions.map { |session| session_props(session, entries.fetch(session.id, [])) },
+        payables: payables.rows.map { |row| payable_props(row) },
+        payables_cents: payables.total_cents,
+        urls: { new: view.new_finance_batch_cooking_session_path, unallocated: view.finance_unallocated_cash_entries_path }
+      }
+    end
+
+    # `servings` : personnes par compte ; `cooks` : portions par membre de ménage.
+    def form(session, accounts:, members:, servings:, cooks:, prices:)
+      {
+        session: { cooked_on: session.cooked_on&.iso8601.to_s, meals_count: (session.meals_count || 5).to_s, notes: session.notes.to_s },
+        title: (title(session) if session.persisted?),
+        accounts: accounts.map { |account| { id: account.id, name: account.name, code: account.code, people: servings[account.id].to_s } },
+        members: members.map { |member| member_props(member, cooks) },
+        # Nuls quand aucun barème ne couvre la date.
+        serving_price_cents: prices[:serving],
+        cook_price_cents: prices[:cook],
+        urls: { index: view.finance_batch_cooking_sessions_path, update: (view.finance_batch_cooking_session_path(session) if session.persisted?) }
+      }
+    end
+
+    private
+
+    attr_reader :view
+
+    def session_props(session, entries)
+      billed, due = entries.map(&:amount_cents).partition(&:positive?).map(&:sum)
+      {
+        id: session.id, date: long_date(session.cooked_on), notes: session.notes.presence, meals: session.meals_count, portions: session.total_portions,
+        households: session.servings.size, cooks: session.cooks.size, billed_cents: billed, due_cents: -due,
+        edit_url: view.edit_finance_batch_cooking_session_path(session), url: view.finance_batch_cooking_session_path(session)
+      }
+    end
+
+    def payable_props(row)
+      {
+        id: row.member_account.id, name: row.member_account.name, url: view.finance_account_path(row.member_account), iban: row.iban.presence,
+        holder: (row.iban_holder if row.payable? && row.iban_holder != row.member_account.name),
+        fill_url: (view.edit_human_path(row.human) if row.human && !row.payable?),
+        communication: row.communication, due_cents: row.due_cents
+      }
+    end
+
+    # Un membre sans personne ne peut pas être payé : `create_url` dit quoi faire.
+    def member_props(member, cooks)
+      portions = cooks[member.id]
+      {
+        id: member.id, name: member.name, child: member.kind == "child", household: member.household&.name, selected: cooks.key?(member.id),
+        portions: portions ? view.number_with_precision(portions, precision: 3, strip_insignificant_zeros: true) : "",
+        create_url: (view.new_human_path(name: member.name) if member.human_id.blank?)
+      }
+    end
+
+    def title(session) = "Batch cooking du #{long_date(session.cooked_on)}"
+    def long_date(date) = I18n.l(date, format: "%-d %B %Y")
+  end
+end

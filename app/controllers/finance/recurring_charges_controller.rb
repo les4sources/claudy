@@ -5,39 +5,40 @@ module Finance
   # adaptateur `async` — un job posé en file disparaît au redémarrage — et sur
   # un sujet aussi social qu'une dette entre voisins, un automatisme silencieux
   # serait de toute façon une mauvaise idée. On prévisualise, on confirme.
-  class RecurringChargesController < Finance::BaseController
+  #
+  # Écrans React ; les données viennent de `RecurringCharges::PageProps`.
+  class RecurringChargesController < ::InertiaController
+    include AccountsReactScreen
+
     before_action :get_charge, only: [:edit, :update, :destroy]
 
-    breadcrumb "Charges récurrentes", :finance_recurring_charges_path, match: :exact
-
     def index
-      @charges = RecurringCharge.ordered.includes(member_account: :household)
-      @month = parsed_month
+      render inertia: page_props.index(RecurringCharge.ordered.includes(member_account: :household), month: parsed_month)
     end
 
     def new
-      @charge = RecurringCharge.new(basis: "flat", applies_to: "account", starts_on: Date.current.beginning_of_month, active: true)
+      render inertia: page_props.form(RecurringCharge.new(basis: "flat", applies_to: "account", starts_on: Date.current.beginning_of_month, active: true))
     end
 
     def create
-      @charge = RecurringCharge.new(charge_params)
+      charge = RecurringCharge.new(charge_params)
 
-      if @charge.save
-        redirect_to finance_recurring_charges_path, notice: "La charge « #{@charge.label} » a été créée."
+      if charge.save
+        redirect_to finance_recurring_charges_path, notice: "La charge « #{charge.label} » a été créée."
       else
-        flash.now[:alert] = @charge.errors.full_messages.to_sentence
-        render :new, status: :unprocessable_entity
+        redirect_to new_finance_recurring_charge_path, inertia: { errors: form_errors(charge) }
       end
     end
 
-    def edit; end
+    def edit
+      render inertia: page_props.form(@charge)
+    end
 
     def update
       if @charge.update(charge_params)
         redirect_to finance_recurring_charges_path, notice: "La charge a été mise à jour."
       else
-        flash.now[:alert] = @charge.errors.full_messages.to_sentence
-        render :edit, status: :unprocessable_entity
+        redirect_to edit_finance_recurring_charge_path(@charge), inertia: { errors: form_errors(@charge) }
       end
     end
 
@@ -49,20 +50,22 @@ module Finance
     # Aperçu : ce qui SERAIT créé, ce qui existe déjà, ce qui est ignoré et
     # pourquoi. Rien n'est écrit.
     def preview
-      @month = parsed_month
-      @report = Finance::GenerateRecurringCharges.new(month: @month, dry_run: true).run!
+      month = parsed_month
+      render inertia: page_props.preview(Finance::GenerateRecurringCharges.new(month: month, dry_run: true).run!, month: month)
     end
 
     def generate
-      @month = parsed_month
-      report = Finance::GenerateRecurringCharges.new(month: @month, whodunnit: current_user&.email).run!
+      month = parsed_month
+      report = Finance::GenerateRecurringCharges.new(month: month, whodunnit: current_user&.email).run!
 
-      redirect_to finance_recurring_charges_path(month: @month.strftime("%Y-%m")),
-                  notice: "#{report.created_count} écriture(s) créée(s) pour #{l(@month, format: '%B %Y')}, " \
+      redirect_to finance_recurring_charges_path(month: month.strftime("%Y-%m")),
+                  notice: "#{report.created_count} écriture(s) créée(s) pour #{l(month, format: '%B %Y')}, " \
                           "#{report.existing.size} déjà présente(s), #{report.skipped.size} ignorée(s)."
     end
 
     private
+
+    def page_props = RecurringCharges::PageProps.new(view: helpers)
 
     def get_charge
       @charge = RecurringCharge.find(params[:id])
@@ -93,7 +96,5 @@ module Finance
       permitted[:split_rate_key] = permitted[:split_rate_key].presence
       permitted
     end
-
-    def finance_secondary = "recurring_charges"
   end
 end

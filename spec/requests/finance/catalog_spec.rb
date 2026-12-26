@@ -31,9 +31,9 @@ RSpec.describe "Finances > Catalogue", type: :request do
     it "liste les articles avec leur prix courant" do
       get finance_catalog_index_path
 
-      expect(response).to have_http_status(:ok)
-      expect(response.body).to include("Moinette")
-      expect(response.body).to include("Avoine bio")
+      expect_inertia.to render_component("finance/catalog/index")
+      expect(inertia.props[:items].map { |item| [item["name"], item["memberCents"]] })
+        .to contain_exactly(["Moinette", 210], ["Avoine bio", 280])
     end
 
     it "filtre par canal" do
@@ -50,10 +50,11 @@ RSpec.describe "Finances > Catalogue", type: :request do
 
       expect(response.body).to include("Lessive biotop")
       expect(response.body).not_to include("Moinette")
-      expect(response.body).to include(">DPH<")
+      expect(inertia.props[:items].sole["channelLabel"]).to eq("DPH")
+      expect(inertia.props[:channels].find { |channel| channel["current"] }["label"]).to eq("DPH")
     end
 
-        it "cherche par nom" do
+    it "cherche par nom" do
       get finance_catalog_index_path(q: "moin")
 
       expect(response.body).to include("Moinette")
@@ -67,23 +68,8 @@ RSpec.describe "Finances > Catalogue", type: :request do
 
       get finance_catalog_index_path(channel: "bar")
 
-      body = response.body
-      expect(body).to include("Articles inactifs (1)")
-      expect(body.index("Moinette")).to be < body.index("Articles inactifs")
-      expect(body.index("Grosse Bertha")).to be > body.index("Articles inactifs")
-    end
-
-    it "n'affiche pas de section inactifs quand il n'y en a pas" do
-      get finance_catalog_index_path(channel: "bar")
-
-      expect(response.body).not_to include("Articles inactifs")
-    end
-
-    it "n'affiche pas le libellé « Q » au-dessus de la recherche" do
-      get finance_catalog_index_path
-
-      expect(response.body).not_to match(%r{<label[^>]*>\s*Q\s*</label>})
-      expect(response.body).to include('placeholder="Chercher un article…"')
+      expect(inertia.props[:items].map { |item| item["name"] }).to eq(["Moinette"])
+      expect(inertia.props[:inactiveItems].map { |item| item["name"] }).to eq(["Grosse Bertha"])
     end
   end
 
@@ -215,10 +201,8 @@ RSpec.describe "Finances > Catalogue", type: :request do
 
       get finance_catalog_path(avoine)
 
-      options = Nokogiri::HTML(response.body).css("select[name='catalog_price[third_party_id]'] option")
-      expect(options.map(&:text)).to include("Agricovert", "Interbio")
-      expect(options.map(&:text)).not_to include("Épicerie de la Gare")
-      expect(options.find { |o| o["selected"] }&.text).to eq("Interbio")
+      expect(inertia.props[:suppliers].map { |supplier| supplier["label"] }).to contain_exactly("Agricovert", "Interbio")
+      expect(inertia.props[:supplierId]).to eq(interbio.id.to_s)
     end
 
     it "refuse un tiers client" do
@@ -320,30 +304,19 @@ RSpec.describe "Finances > Catalogue", type: :request do
   # Marge sur coût : (public − achat) ÷ achat. Rouge sous 25 %, orange jusqu'à
   # 28 %, vert au-delà (Michael, 2026-09-30).
   describe "marge" do
-    it "affiche la marge colorée dans la liste" do
+    it "donne la marge et son niveau dans la liste" do
       get finance_catalog_index_path(channel: "grocery")
 
       # Avoine bio : achat 2,40, public 3,10 → 29 %, vert.
-      marge = Nokogiri::HTML(response.body).at_css("[data-margin-level]")
-      expect(marge.text).to eq("29 %")
-      expect(marge["data-margin-level"]).to eq("good")
-      expect(marge["class"]).to include("text-green-700")
+      expect(inertia.props[:items].sole["margin"]).to include("percent" => 29, "level" => "good")
     end
 
     it "affiche la marge dans l'en-tête et l'historique d'un article" do
       get finance_catalog_path(moinette)
 
       # Moinette : achat 1,91, public 4,00 → 109 %.
-      expect(Nokogiri::HTML(response.body).css("[data-margin-level]").map(&:text)).to all(eq("109 %"))
-    end
-
-    it "retire le champ Référence et rend le fournisseur cherchable" do
-      get finance_catalog_path(avoine)
-
-      doc = Nokogiri::HTML(response.body)
-      expect(doc.at_css("input[name='catalog_price[reference_price]']")).to be_nil
-      expect(doc.at_css("[data-controller~='searchable-select'] select[name='catalog_price[third_party_id]']")).to be_present
-      expect(response.body).to include("Prix de vente conseillé (marge 30 %)")
+      expect(inertia.props[:item]["margin"]["percent"]).to eq(109)
+      expect(inertia.props[:prices].sole["margin"]["percent"]).to eq(109)
     end
   end
 
@@ -370,25 +343,18 @@ RSpec.describe "Finances > Catalogue", type: :request do
       expect(entry.reload.label).to eq("Moinette")
       expect(entry.amount_cents).to eq(210)
     end
-
-    it "propose la suppression depuis la fiche de l'article" do
-      get finance_catalog_path(moinette)
-
-      expect(response.body).to include("Supprimer")
-      expect(response.body).to include("turbo-confirm")
-    end
   end
 
   # Epic #359, phase 1 — le canal « Artisanat » et son artisan.
   describe "un article d'artisanat" do
     let!(:eline) { Consignor.create!(name: "Eline", settlement_mode: "invoice") }
 
-    it "offre les cinq canaux et le sélecteur d'artisan au formulaire" do
+    it "offre tous les canaux et le sélecteur d'artisan au formulaire" do
       get new_finance_catalog_path
 
-      expect(response.body).to include("Artisanat", "Pain")
-      expect(response.body).to include("catalog_item_consignor_id")
-      expect(response.body).to include("Eline")
+      expect(inertia.props[:channels].size).to eq(CatalogItem::CHANNELS.size)
+      expect(inertia.props[:channels].map { |channel| channel["label"] }).to include("Artisanat", "Pain")
+      expect(inertia.props[:consignors]).to eq([{ "value" => eline.id.to_s, "label" => "Eline" }])
     end
 
     it "se crée rattaché à son artisan" do
@@ -404,7 +370,8 @@ RSpec.describe "Finances > Catalogue", type: :request do
       post finance_catalog_index_path,
            params: { catalog_item: { name: "Savon", channel: "craft", unit: "piece" } }
 
-      expect(response).to have_http_status(:unprocessable_entity)
+      follow_redirect!
+      expect(inertia.props[:errors].to_h.symbolize_keys).to have_key(:consignorId)
       expect(CatalogItem.find_by(name: "Savon")).to be_nil
     end
 
@@ -412,10 +379,10 @@ RSpec.describe "Finances > Catalogue", type: :request do
       article = CatalogItem.create!(name: "Savon", channel: "craft", unit: "piece", consignor: eline)
 
       get finance_catalog_index_path(channel: "craft")
-      expect(response.body).to include("Eline")
+      expect(inertia.props[:items].sole["consignorName"]).to eq("Eline")
 
       get finance_catalog_path(article)
-      expect(response.body).to include("Eline", "commission 20 %")
+      expect(inertia.props[:item]["consignor"]).to include("name" => "Eline", "commission" => 20)
     end
   end
 
