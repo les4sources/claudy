@@ -30,10 +30,9 @@ RSpec.describe "Comptabilité > Boite de réception — factures UBL", type: :re
 
     get new_finance_purchase_invoice_path(mail_attachment_id: piece_ubl(message).id)
 
-    body = response.body
-    expect(body).to include(%(<option selected="selected" value="#{bruyerre.id}">Bruyerre</option>))
-    expect(body).to include('value="TVA 0 %"', 'value="100.00"', 'value="TVA 6 %"', 'value="318.00"', 'value="418.00"')
-    expect(body).not_to include("Payée d&#39;avance")
+    invoice = inertia.props[:invoice]
+    expect(invoice).to include("thirdPartyId" => bruyerre.id.to_s, "totalCents" => 41_800, "notes" => "")
+    expect(invoice["lines"].map { |line| line.values_at("label", "amountCents") }).to eq([["TVA 0 %", 10_000], ["TVA 6 %", 31_800]])
   end
 
   it "ne crée pas de ligne pour un taux déclaré à zéro euro" do
@@ -42,8 +41,7 @@ RSpec.describe "Comptabilité > Boite de réception — factures UBL", type: :re
 
     get new_finance_purchase_invoice_path(mail_attachment_id: piece_ubl(message).id)
 
-    expect(response.body).not_to include('value="TVA 0 %"')
-    expect(response.body).to include('value="TVA 6 %"', 'value="416.06"')
+    expect(inertia.props[:invoice]["lines"].map { |line| line.values_at("label", "amountCents") }).to eq([["TVA 6 %", 41_606]])
   end
 
 it "pré-remplit la communication, l'enregistre, et « À payer » la propose à copier" do
@@ -51,7 +49,7 @@ it "pré-remplit la communication, l'enregistre, et « À payer » la propose à
   message = relever_et_analyser(raw_ubl_mail(message_id: "comm@okioki.be", xml: xml)).first
 
   get new_finance_purchase_invoice_path(mail_attachment_id: piece_ubl(message).id)
-  expect(response.body).to include('value="+++000/0024/11862+++"')
+  expect(inertia.props[:invoice]["paymentReference"]).to eq("+++000/0024/11862+++")
 
   post finance_purchase_invoices_path(mail_attachment_id: piece_ubl(message).id), params: {
     purchase_invoice: { legal_entity_id: entity.id, third_party_id: bruyerre.id, number: "WIE45/2026/11492",
@@ -66,10 +64,12 @@ end
     message = relever_et_analyser(raw_ubl_mail(message_id: "b@okioki.be", xml: ubl_xml(prepaid: "278.95", payable: "0.00", pdf: pdf))).first
 
     get finance_mail_message_path(message)
-    expect(response.body).to include("Déjà payée selon la facture électronique", "facture électronique")
+    piece = inertia.props[:attachments].find { |attachment| attachment["viewer"] == "pdf" }
+    expect(piece["prepaid"]).to be(true)
+    expect(piece["kindTrust"]["label"]).to eq("facture électronique")
 
     get new_finance_purchase_invoice_path(mail_attachment_id: piece_ubl(message).id)
-    expect(response.body).to include("Payée d&#39;avance selon la facture électronique (UBL).")
+    expect(inertia.props[:invoice]["notes"]).to eq("Payée d'avance selon la facture électronique (UBL).")
   end
 
   it "classe aussi le mail jumeau (le PDF envoyé avant l'UBL) quand la facture est encodée" do

@@ -12,69 +12,66 @@ RSpec.describe "Comptabilité — Tiers", type: :request do
   before { sign_in user }
 
   describe "la liste" do
+    def names = inertia.props[:thirdParties].map { |row| row["name"] }
+
     it "affiche les tiers actifs avec leur code" do
       get finance_third_parties_path
 
       expect(response).to have_http_status(:ok)
-      expect(response.body).to include("Antargaz Belgium")
-      expect(response.body).to include("ANTARGAZBE")
-      expect(response.body).to include("Groupe Dupont")
+      expect_inertia.to render_component("finance/third_parties/index")
+      expect(names).to contain_exactly("Antargaz Belgium", "Groupe Dupont")
+      expect(inertia.props[:thirdParties].map { |row| row["code"] }).to include("ANTARGAZBE")
     end
 
     it "cherche par nom" do
       get finance_third_parties_path(q: "Antargaz")
 
-      expect(response.body).to include("Antargaz Belgium")
-      expect(response.body).not_to include("Groupe Dupont")
+      expect(names).to eq(["Antargaz Belgium"])
     end
 
     it "cherche par code" do
       get finance_third_parties_path(q: "GROUPEDUPO")
 
-      expect(response.body).to include("Groupe Dupont")
-      expect(response.body).not_to include("Antargaz Belgium")
+      expect(names).to eq(["Groupe Dupont"])
     end
 
     it "filtre par type" do
       get finance_third_parties_path(kind: "customer")
 
-      expect(response.body).to include("Groupe Dupont")
-      expect(response.body).not_to include("Antargaz Belgium")
+      expect(names).to eq(["Groupe Dupont"])
     end
 
     it "masque les inactifs, sauf demande explicite" do
       supplier.update!(active: false)
 
       get finance_third_parties_path
-      expect(response.body).not_to include("Antargaz Belgium")
+      expect(names).to eq(["Groupe Dupont"])
 
       get finance_third_parties_path(active: "all")
-      expect(response.body).to include("Antargaz Belgium")
+      expect(names).to include("Antargaz Belgium")
     end
 
     it "signale un tiers sans numéro de TVA" do
       get finance_third_parties_path
 
-      expect(response.body).to include("Pas de n° de TVA")
+      expect(inertia.props[:thirdParties]).to all(include("vatNumber" => nil))
     end
   end
 
   describe "les formulaires" do
-    # Une vue qui ne se rend jamais en spec casse au navigateur : le `new` de
-    # cet écran a d'abord planté sur un `Customer#full_name` inexistant.
     it "rend le formulaire de création" do
       get new_finance_third_party_path
 
       expect(response).to have_http_status(:ok)
-      expect(response.body).to include("Nouveau tiers")
-      expect(response.body).to include("N° de TVA")
+      expect_inertia.to render_component("finance/third_parties/new")
+      expect(inertia.props[:thirdParty]).to include("name" => "", "vatNumber" => "")
     end
 
     it "rend le formulaire d'édition" do
       get edit_finance_third_party_path(supplier)
 
       expect(response).to have_http_status(:ok)
-      expect(response.body).to include("ANTARGAZBE")
+      expect(inertia.props).to include(code: "ANTARGAZBE", title: "Antargaz Belgium")
     end
 
     it "propose les clients et les membres, et affiche le rattachement dans la liste" do
@@ -82,10 +79,10 @@ RSpec.describe "Comptabilité — Tiers", type: :request do
       client.update!(customer: customer)
 
       get new_finance_third_party_path
-      expect(response.body).to include(customer.name)
+      expect(inertia.props[:customers]).to include("value" => customer.id.to_s, "label" => customer.name)
 
       get finance_third_parties_path
-      expect(response.body).to include("Client : #{customer.name}")
+      expect(inertia.props[:thirdParties].map { |row| row["linkedTo"] }).to include("Client : #{customer.name}")
     end
   end
 
@@ -115,7 +112,8 @@ RSpec.describe "Comptabilité — Tiers", type: :request do
              params: { third_party: { name: "Faux compte", kind: "supplier", iban: "BE00 0000" } }
       }.not_to change(ThirdParty, :count)
 
-      expect(response).to have_http_status(:unprocessable_entity)
+      follow_redirect!
+      expect(inertia.props[:errors]).to have_key("iban")
     end
   end
 
@@ -137,11 +135,11 @@ RSpec.describe "Comptabilité — Tiers", type: :request do
       supplier.update!(iban: "BE68 5390 0754 7034")
 
       get finance_third_parties_path
-      expect(response.body).to include("•••• 7034")
+      expect(inertia.props[:thirdParties].map { |row| row["iban"] }).to include(end_with("•••• 7034"))
       expect(response.body).not_to include("BE68539007547034")
 
       get edit_finance_third_party_path(supplier)
-      expect(response.body).to include("BE68539007547034")
+      expect(inertia.props[:thirdParty]["iban"]).to eq("BE68539007547034")
     end
   end
 

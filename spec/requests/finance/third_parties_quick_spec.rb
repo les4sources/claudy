@@ -1,7 +1,7 @@
 require "rails_helper"
 
 # Créer un fournisseur depuis le formulaire d'une facture (2026-09-30) : le
-# contrôleur `supplier-quick-create` poste ici et attend du JSON.
+# `SupplierDialog` poste ici et attend du JSON.
 RSpec.describe "Comptabilité — Tiers, création express", type: :request do
   include Devise::Test::IntegrationHelpers
 

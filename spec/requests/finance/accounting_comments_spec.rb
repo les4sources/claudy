@@ -184,7 +184,7 @@ RSpec.describe "Comptabilité — commentaires et notifications", type: :request
 
       get finance_purchase_invoice_path(invoice)
 
-      expect(response.body).to include(Comment.thread_dom_id(invoice))
+      expect(inertia.props[:thread]["domId"]).to eq(Comment.thread_dom_id(invoice))
     end
 
     it "notifie les membres du pôle QUI ONT UN COMPTE au passage en « À valider »" do

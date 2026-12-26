@@ -209,13 +209,12 @@ RSpec.describe "Comptabilité > Achats — validation par le pôle", type: :requ
 
       sign_in sourcier_user
       get finance_purchase_invoice_path(invoice)
-      expect(response.body).to include("Je valide cette facture")
+      expect(inertia.props[:invoice]).to include("canValidate" => true, "stage" => "to_validate")
 
       sign_out sourcier_user
       sign_in autre_user
       get finance_purchase_invoice_path(invoice)
-      expect(response.body).not_to include("Je valide cette facture")
-      expect(CGI.unescapeHTML(response.body)).to include("En attente du pôle Pôle Technique")
+      expect(inertia.props[:invoice]).to include("canValidate" => false, "validationTeam" => "Pôle Technique")
     end
   end
 

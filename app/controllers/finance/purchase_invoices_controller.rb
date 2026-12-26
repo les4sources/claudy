@@ -5,7 +5,12 @@ module Finance
   # sont. Jusqu'ici elles vivaient dans une boîte mail : la validation était un
   # blocage implicite, donc invisible, et on découvrait au moment de payer que
   # personne n'avait dit oui.
-  class PurchaseInvoicesController < Finance::AccountingBaseController
+  #
+  # Écrans React : `Bookkeeping::PurchaseInvoiceProps` (liste, formulaire) et
+  # `Bookkeeping::PurchaseInvoiceSheetProps` (fiche).
+  class PurchaseInvoicesController < ::InertiaController
+    include AccountingReactScreen
+
     # La validation par le pôle reste l'affaire des membres du pôle (Michael,
     # 2026-11-12) : la Comptabilité est aux Administratifs, mais un Sourcier
     # ouvre la fiche d'une facture (lien du récapitulatif, page du pôle), la
@@ -14,77 +19,42 @@ module Finance
 
     before_action :get_invoice, only: %i[show edit update submit dispute reopen validate_by_team pay_in_cash paid_by_member
                                               replace_document unpost link_payment record_bank_payment unsettle declare_settlement]
-    before_action :get_form_collections, only: %i[new create edit update]
-
-    breadcrumb "Achats", :finance_purchase_invoices_path, match: :exact
 
     def index
-      @scope = filtered
-      @sort = params[:sort] == "due_on" ? "due_on" : "issued_on"
-      @invoices = (@sort == "due_on" ? @scope.by_due_date : @scope.ordered)
-                  .includes(:third_party, :legal_entity, :purchase_invoice_lines)
-      # Les échues du filtre courant : c'est ce qu'il faut voir en premier.
-      @today = Date.current
-      @overdue = @invoices.select { |invoice| invoice.overdue?(@today) }
-      # Les totaux par statut portent sur TOUTES les factures, pas sur le filtre :
-      # c'est une boussole, et une boussole qui suit le filtre ne sert à rien.
-      # Les FACTURES par statut ; « À payer » dit ce qui reste à sortir, notes
-      # de crédit imputées et paiements partiels déduits. Les notes de crédit
-      # qui attendent le remboursement du fournisseur ont leur propre encart.
-      @totals = PurchaseInvoice::STATUSES.index_with do |status|
-        base = PurchaseInvoice.invoices.with_status(status)
-        { count: base.count, cents: base.sum(:total_cents) }
-      end
-      @totals["to_pay"][:cents] = PurchaseInvoice.payable.includes(:cash_allocations).sum(&:remaining_cents)
-      @awaiting_refund = PurchaseInvoice.awaiting_refund.includes(:third_party, :cash_allocations, :credited_invoice).to_a
-      @third_parties = ThirdParty.actives.suppliers.ordered
-      @entities = LegalEntity.actives.ordered
-      @teams = Team.ordered
+      load_entity_filter
+      sort = params[:sort] == "due_on" ? "due_on" : "issued_on"
+      invoices = (sort == "due_on" ? filtered.by_due_date : filtered.ordered)
+                 .includes(:third_party, :legal_entity, purchase_invoice_lines: :team).to_a
+      render inertia: props.index(invoices, params: params, sort: sort).merge(entities: entity_segments, guide: guide_props)
     end
 
     def show
-      breadcrumb(@invoice.reference.presence || "Facture ##{@invoice.id}",
-                 finance_purchase_invoice_path(@invoice), match: :exact)
-      @journal_entry = JournalEntry.find_by(source: @invoice, journal: "purchases")
-      # Les caisses de l'entité : quand il y en a plusieurs, c'est à l'humain de
-      # dire de laquelle l'argent sort — la première venue serait un choix muet.
-      @cash_accounts = CashAccount.actives.where(kind: "cash", legal_entity_id: @invoice.legal_entity_id).ordered
-      @versions = @invoice.versions.reorder(created_at: :desc).limit(20)
-      # « Payée par un membre » : qui a payé, ou la dépense qu'il a déjà
-      # déclarée sur sa note (même montant).
-      if PurchaseInvoices::PaidByMember::OPEN_STATUSES.include?(@invoice.status) && !@invoice.credit_note?
-        @humans = Human.ordered_all
-        @candidate_lines = PurchaseInvoices::PaidByMember.candidate_lines(@invoice).limit(20)
-      end
-      @settling_reports = @invoice.settling_expense_reports.includes(:human).to_a if @invoice.member_paid?
-      # Encodée deux fois ? Déjà payée par une ligne passée au 440000 sans
-      # elle ? (Michael, 2026-11-05, VOO.)
-      @duplicates = @invoice.probable_duplicates.includes(:third_party).to_a
-      return unless @invoice.to_pay?
-
-      # Déjà réglée par la banque : la ligne du relevé est peut-être déjà là.
-      @bank_line_candidates = PurchaseInvoices::BankLineCandidates.new(@invoice).entries.to_a if @invoice.expects_bank_line?
-      @orphan_payments = Finance::OrphanSupplierPayments.new(invoices: [@invoice]).for(@invoice)
-      @unpost_refusal = PurchaseInvoices::Unpost.refusal_for(@invoice)
+      render inertia: Bookkeeping::PurchaseInvoiceSheetProps.new(view: helpers, invoice: @invoice, user: current_user).to_h.merge(
+        thread: Comments::ThreadProps.new(commentable: @invoice, current_user: current_user, view: helpers).to_h,
+        existing: existing_invoice, guide: guide_props
+      )
     end
 
     # Depuis une échéance de paiement de l'échéancier (« Encoder la facture ») :
     # l'entité et l'échéance viennent de l'échéance, et la facture s'y lie à
     # l'enregistrement — c'est ce lien qui la soldera quand elle sera payée.
     def new
-      @deadline = linked_deadline
-      @invoice = PurchaseInvoice.new(legal_entity: @deadline&.legal_entity || default_entity,
-                                     issued_on: Date.current, due_on: @deadline&.due_on,
-                                     kind: params[:kind] == "credit_note" ? "credit_note" : "invoice")
-      @mail_attachment = linked_mail_attachment
-      prefill_from_mail(@invoice, @mail_attachment) if @mail_attachment
-      @invoice.purchase_invoice_lines.build if @invoice.purchase_invoice_lines.empty?
+      deadline = linked_deadline
+      invoice = PurchaseInvoice.new(legal_entity: deadline&.legal_entity || default_entity,
+                                    issued_on: Date.current, due_on: deadline&.due_on,
+                                    kind: params[:kind] == "credit_note" ? "credit_note" : "invoice")
+      attachment = linked_mail_attachment
+      prefill_from_mail(invoice, attachment) if attachment
+      render inertia: form_props(invoice, url: finance_purchase_invoices_path(origin_params)).merge(
+        source: (mail_source(attachment) if attachment), supplier_draft: attachment&.supplier_draft,
+        deadline: (deadline && { title: deadline.display_title, entity: deadline.legal_entity.name })
+      )
     end
 
     def edit
       return redirect_to finance_purchase_invoice_path(@invoice), alert: gel_message if @invoice.locked_for_edit?
 
-      @invoice.purchase_invoice_lines.build if @invoice.purchase_invoice_lines.empty?
+      render inertia: form_props(@invoice, url: finance_purchase_invoice_path(@invoice))
     end
 
     def create
@@ -101,9 +71,7 @@ module Finance
         settle_by_member(@invoice, payer)
         redirect_after_create
       else
-        @invoice.purchase_invoice_lines.build if @invoice.purchase_invoice_lines.empty?
-        flash.now[:alert] = doublon_message(@invoice) || @invoice.errors.full_messages.to_sentence
-        render :new, status: :unprocessable_entity
+        refuse_form new_finance_purchase_invoice_path(origin_params.merge(kind: @invoice.kind))
       end
     end
 
@@ -118,8 +86,7 @@ module Finance
         settle_by_member(@invoice, payer)
         redirect_to finance_purchase_invoice_path(@invoice), notice: saved_notice(@invoice, "Facture mise à jour.")
       else
-        flash.now[:alert] = doublon_message(@invoice) || @invoice.errors.full_messages.to_sentence
-        render :edit, status: :unprocessable_entity
+        refuse_form edit_finance_purchase_invoice_path(@invoice)
       end
     end
 
@@ -137,7 +104,7 @@ module Finance
         redirect_to finance_purchase_invoice_path(@invoice), notice: "Pièce remplacée."
       else
         redirect_to finance_purchase_invoice_path(@invoice),
-                    alert: doublon_message(@invoice) || @invoice.errors.full_messages.to_sentence
+                    alert: remember_existing(@invoice) || @invoice.errors.full_messages.to_sentence
       end
     end
 
@@ -261,7 +228,7 @@ module Finance
       result = Finance::LinkOrphanPayment.new(purchase_invoice: @invoice, allocation: allocation,
                                               whodunnit: current_user&.email).run!
       redirect_to finance_purchase_invoice_path(@invoice),
-                  notice: "Paiement du #{l(result.cash_entry.entry_date, format: :short)} relié : facture #{result.invoice.status_label.downcase}."
+                  notice: "Paiement du #{long_date(result.cash_entry.entry_date)} relié : facture #{result.invoice.status_label.downcase}."
     rescue Finance::LinkOrphanPayment::Refused, ActiveRecord::RecordInvalid => e
       redirect_to finance_purchase_invoice_path(@invoice), alert: e.message
     end
@@ -277,7 +244,7 @@ module Finance
 
       Finance::RecordInvoicePayment.new(purchase_invoice: @invoice, cash_entry: entry, whodunnit: current_user&.email).run!
       redirect_to finance_purchase_invoice_path(@invoice),
-                  notice: "Ligne du #{l(entry.entry_date, format: :short)} rapprochée : facture #{@invoice.reload.status_label.downcase}."
+                  notice: "Ligne du #{long_date(entry.entry_date)} rapprochée : facture #{@invoice.reload.status_label.downcase}."
     rescue Finance::RecordInvoicePayment::NotPayable, Finance::RecordInvoicePayment::WrongDirection,
            Finance::RecordInvoicePayment::TooMuch, Finance::RecordInvoicePayment::MissingAccount,
            ActiveRecord::RecordInvalid => e
@@ -301,7 +268,7 @@ module Finance
       @invoice.update!(attributes)
       notice = if @invoice.direct_debit?
                  "Facture domiciliée : plus de virement à faire, elle reste attendue en trésorerie au " \
-                   "#{l(@invoice.settled_on, format: :short)}."
+                   "#{long_date(@invoice.settled_on)}."
                elsif @invoice.settled_by_offset?
                  "Facture réglée par compensation : elle sort de « À payer » et de la trésorerie. " \
                    "La dette reste au 440000 jusqu'à l'écriture de compensation."
@@ -325,6 +292,36 @@ module Finance
     end
 
     private
+
+    def props = Bookkeeping::PurchaseInvoiceProps.new(view: helpers)
+
+    def form_props(invoice, url:)
+      props.form(invoice).merge(url: url, cancel_url: invoice.persisted? ? finance_purchase_invoice_path(invoice) : finance_purchase_invoices_path,
+                                existing: existing_invoice, guide: guide_props)
+    end
+
+    # D'où vient la facture qu'on encode : l'échéance qu'elle solde, le mail qui
+    # l'apporte, la file filtrée où revenir. Le formulaire les porte jusqu'à
+    # l'enregistrement, et un refus les garde.
+    def origin_params
+      { compliance_deadline_id: linked_deadline&.id, mail_attachment_id: linked_mail_attachment&.id, from_inbox: (1 if from_inbox?),
+        inbox_status: inbox_filters[:status], inbox_q: inbox_filters[:q] }.compact
+    end
+
+    def mail_source(attachment)
+      mail = attachment.mail_message
+      { sender: mail.sender_label, received: long_date(mail.received_at.to_date), filename: attachment.filename,
+        url: finance_mail_message_path(mail, inbox_filters) }
+    end
+
+    # Un formulaire refusé : les erreurs sous leurs champs, ce qui était tapé
+    # reste à l'écran.
+    def refuse_form(url)
+      errors = form_errors(@invoice)
+      existing = remember_existing(@invoice)
+      errors[@invoice.errors[:pdf_sha256].any? ? :document : :number] = existing if existing
+      redirect_to url, inertia: { errors: errors.except(:pdf_sha256) }
+    end
 
     # « Payée par un membre » choisi dans le formulaire : le geste de la fiche
     # (`PaidByMember`), joué juste après l'enregistrement. Le membre est lu
@@ -452,13 +449,11 @@ module Finance
     end
 
     def from_inbox? = params[:from_inbox].present?
-    helper_method :from_inbox?
 
     # L'onglet et la recherche de la boîte de réception d'où l'on vient.
     def inbox_filters
       MailMessage.inbox_filters(status: params[:inbox_status], q: params[:inbox_q])
     end
-    helper_method :inbox_filters
 
     # Depuis « Boite de réception » (messagerie, phase 1) : une pièce pas encore
     # encodée. Une pièce déjà liée ne se relie pas, sinon un lien rejoué
@@ -498,18 +493,6 @@ module Finance
       @invoice = PurchaseInvoice.find(params[:id])
     end
 
-    def get_form_collections
-      @third_parties = ThirdParty.actives.suppliers.ordered
-      @entities = LegalEntity.actives.ordered
-      @teams = Team.ordered
-      @general_accounts = GeneralAccount.actives.ordered
-      # « Payée par un membre » se choisit aussi dans le formulaire.
-      @humans = Human.ordered_all
-      # Les factures qu'une note de crédit peut corriger. Le fournisseur se tape
-      # dans la recherche ; le modèle refuse un autre fournisseur.
-      @creditable_invoices = PurchaseInvoice.invoices.includes(:third_party).ordered.limit(500)
-    end
-
     # Le sha256 est calculé À L'ARRIVÉE de la pièce (décision 5) : c'est la seule
     # couche qui rattrape une facture renvoyée sous un autre nom de fichier.
     def attach_document(invoice)
@@ -525,22 +508,24 @@ module Finance
       invoice.document.attach(file)
     end
 
-    def doublon_message(invoice)
-      if invoice.errors[:pdf_sha256].any?
-        existante = PurchaseInvoice.find_by(pdf_sha256: invoice.pdf_sha256)
-        return "Cette pièce a déjà été déposée#{lien(existante)}." if existante
-      end
+    # La même pièce, ou le même numéro chez ce fournisseur, est déjà encodée :
+    # on le dit, et la page suivante mène à cette facture.
+    def remember_existing(invoice)
+      by_file = invoice.errors[:pdf_sha256].any?
+      return unless by_file || invoice.errors[:number].any?
 
-      return unless invoice.errors[:number].any?
+      existing = if by_file then PurchaseInvoice.find_by(pdf_sha256: invoice.pdf_sha256)
+                 else PurchaseInvoice.find_by(third_party_id: invoice.third_party_id, kind: invoice.kind, number: invoice.number)
+                 end
+      return unless existing
 
-      existante = PurchaseInvoice.find_by(third_party_id: invoice.third_party_id, kind: invoice.kind, number: invoice.number)
-      "Ce numéro existe déjà pour ce tiers#{lien(existante)}." if existante
+      flash[:existing_invoice_id] = existing.id
+      by_file ? "Cette pièce a déjà été déposée sur la facture ##{existing.id}." : "Ce numéro existe déjà pour ce tiers : facture ##{existing.id}."
     end
 
-    def lien(invoice)
-      return "" if invoice.blank?
-
-      " — voir #{view_context.link_to("la facture ##{invoice.id}", finance_purchase_invoice_path(invoice), class: 'underline')}"
+    def existing_invoice
+      existing = PurchaseInvoice.find_by(id: flash[:existing_invoice_id])
+      existing && { label: "Facture ##{existing.id}", url: finance_purchase_invoice_path(existing) }
     end
 
     def invoice_params
@@ -564,7 +549,7 @@ module Finance
         # la facture est saisie « TVA comprise » : la facture en tire le reste
         # (`PurchaseInvoice#compute_vat`).
         tvac = ActiveModel::Type::Boolean.new.cast(permitted[:amounts_include_vat])
-        lines.each_value do |line|
+        (lines.respond_to?(:values) ? lines.values : lines).each do |line|
           montant = line.delete(:amount_euros)
           line[:amount_cents] = to_cents(montant) if montant.present?
           net = line.delete(:net_euros)
@@ -576,7 +561,5 @@ module Finance
     end
 
     def to_cents(raw) = (raw.to_s.tr(",", ".").to_f * 100).round
-
-    def accounting_secondary = "purchase_invoices"
   end
 end

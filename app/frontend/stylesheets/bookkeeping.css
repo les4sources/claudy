@@ -157,3 +157,21 @@ p.ui-bk-gestures { margin: 12px 0 0; }
 /* Traiter une note de frais : la date et les gestes sous ses lignes. */
 .ui-bk-process { margin: 18px 0 12px; }
 .ui-bk-process > .ui-field { flex: 0 1 200px; min-width: 0; }
+
+/* Encoder une facture d'achat : la saisie à gauche, la pièce à droite, qui reste
+   à l'écran pendant qu'on descend dans la ventilation. */
+.ui-bk-encode { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px; align-items: start; }
+/* La pièce prend la moitié de l'écran : le titre d'une section passe au-dessus de ses champs. */
+.ui-bk-encode .ui-fsec { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+.ui-bk-piece { position: sticky; top: 16px; display: flex; flex-direction: column; gap: 14px; }
+.ui-bk-drop { display: flex; flex-direction: column; gap: 8px; padding: 14px 16px; border: 1.5px dashed var(--ui-control); border-radius: 14px; background: var(--ui-surface); }
+.ui-bk-drop.is-over { border-color: var(--ui-teal); background: var(--ui-paper-2); }
+.ui-bk-sum { margin: 0; padding: 0; list-style: none; }
+.ui-bk-sum li { display: flex; justify-content: space-between; gap: 16px; padding: 6px 0; font-size: var(--ui-t-body); font-variant-numeric: tabular-nums; }
+.ui-bk-sum li:last-child { border-top: 1px solid var(--ui-line); font-weight: 600; }
+.ui-bk-found { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 0; border-top: 1px solid var(--ui-line); }
+
+@media (max-width: 1000px) {
+  .ui-bk-encode { grid-template-columns: minmax(0, 1fr); }
+  .ui-bk-piece { position: static; }
+}

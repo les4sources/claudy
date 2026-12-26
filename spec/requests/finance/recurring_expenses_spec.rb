@@ -65,10 +65,8 @@ RSpec.describe "Comptabilité > Charges fixes", type: :request do
     invoice.purchase_invoice_lines.create!(general_account: charges, amount_cents: 6_776)
 
     get finance_purchase_invoice_path(invoice)
-    link = Nokogiri::HTML(response.body).css("a").find { |a| a.text.include?("Cette charge revient") }
-    expect(link).to be_present
 
-    get link["href"]
+    get inertia.props[:urls]["recurring"]
     expect(inertia.props[:expense]).to include("label" => "Orange Belgium", "amountCents" => 6_776, "firstDueOn" => "2026-10-27",
                                                "thirdPartyId" => orange.id.to_s, "generalAccountId" => charges.id.to_s)
   end
