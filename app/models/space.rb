@@ -23,15 +23,16 @@ class Space < ApplicationRecord
   validates :capacity,
             numericality: { only_integer: true, greater_than_or_equal_to: 1 }
 
-  def available_on?(date)
-    !booked_on?(date)
+  # `sharing` : ne pas compter les clients internes (`Workshops::FridayKitchen`).
+  def available_on?(date, sharing: false)
+    !booked_on?(date, sharing: sharing)
   end
 
   # Occupé = le nombre de groupes BLOQUANTS ce jour atteint la capacité.
   # capacity 1 (défaut) → un seul groupe, comportement historique des salles.
   # capacity >1 → espace multi-groupe (camping : Bois, Pâture est/ouest).
-  def booked_on?(date)
-    blocking_reservations_on(date) >= capacity
+  def booked_on?(date, sharing: false)
+    blocking_reservations_on(date, sharing: sharing) >= capacity
   end
 
   # Places (groupes) encore disponibles ce jour-là.
@@ -50,12 +51,14 @@ class Space < ApplicationRecord
   # compte plus les seuls `confirmed` mais tous les `Stay::BLOCKING_STATUSES`,
   # `pre_confirmed` compris. Garder l'ancien nom aurait été un mensonge à
   # chaque relecture.
-  def blocking_reservations_on(date)
-    SpaceReservation.includes(:space_booking)
-                    .where(
-                      date: date,
-                      space: self.id,
-                      space_booking: { status: Stay::BLOCKING_STATUSES }
-                    ).count
+  def blocking_reservations_on(date, sharing: false)
+    reservations = SpaceReservation.includes(:space_booking)
+                                   .where(
+                                     date: date,
+                                     space: self.id,
+                                     space_booking: { status: Stay::BLOCKING_STATUSES }
+                                   )
+    reservations = Workshops::FridayKitchen.without_internal(reservations) if sharing
+    reservations.count
   end
 end

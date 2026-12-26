@@ -14,7 +14,7 @@ module Workshops
         "Durée : #{@selection.duration}, #{hour(@selection.starts)} → #{hour(@selection.ends)}",
         quote_note, dates_note,
         ("Organisé en tant que : #{@selection.organizer_type}" if @selection.organizer_type),
-        group_note, children_note, hall_note,
+        group_note, children_note, hall_note, kitchen_note,
         ("Repas : #{@selection.catering}" if @selection.catering),
         ("Navette depuis la gare d'Yvoir souhaitée" if @selection.shuttle?),
         ("Revient chaque année : #{@selection.recurring}" if @selection.recurring),
@@ -42,6 +42,10 @@ module Workshops
     def hall_note
       parts = [*@selection.setups, ("utilisée aussi en soirée" if @selection.evenings?)].compact
       "Salle : #{parts.join(', ')}" if parts.any?
+    end
+
+    def kitchen_note
+      "Cuisine pro : à partir de 18h le vendredi, occupée en journée" if @selection.kitchen? && @selection.kitchen_from_evening?
     end
   end
 end

@@ -17,7 +17,7 @@ module Workshops
         tiny: @retreats.tiny_props&.merge(beds: Catalog::TINY_BEDS),
         full_package_lodging: Catalog::FULL_PACKAGE_LODGING,
         halls: Catalog::HALLS.map { |key, hall| hall.merge(id: key, busy: @availability.hall_days(key)) },
-        kitchen: { busy: @availability.hall_days(Catalog::KITCHEN) },
+        kitchen: { busy: @availability.hall_days(Catalog::KITCHEN), friday_evenings: @availability.kitchen_friday_evenings },
         setups: Catalog::SETUPS, catering: choices(Catalog::CATERING), recurring: Catalog::RECURRING,
         experiences: @retreats.experiences, moments: choices(Retreats::Catalog::MOMENTS),
         organizer_types: Catalog::ORGANIZER_TYPES,

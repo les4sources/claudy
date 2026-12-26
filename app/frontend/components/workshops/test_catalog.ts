@@ -24,7 +24,7 @@ export function testCatalog(): Catalog {
     tiny: { id: 4, name: 'Tiny house', busy: [], closed: [], nightCents: 9500, beds: 2 },
     fullPackageLodging: 'Le Grand-Duc',
     halls: halls.map((hall) => ({ ...hall, max: hall.id === 'petite_salle' ? 20 : 80 })),
-    kitchen: { busy: [] },
+    kitchen: { busy: [], fridayEvenings: [] },
     setups: ['Au sol'],
     catering: [{ id: 'autonomie', label: 'On cuisine nous-mêmes' }, { id: 'traiteur', label: 'Un traiteur' }],
     recurring: ['Oui', 'Non'],

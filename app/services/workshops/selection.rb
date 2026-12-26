@@ -144,6 +144,9 @@ module Workshops
              .merge("kitchen" => kitchen?, "arrival" => flexible? ? nil : arrival&.iso8601)
     end
 
+    # Tranches de Vie cuisine encore ce vendredi-là : la cuisine est libre dès 18h.
+    def kitchen_from_evening?(day = arrival) = overnight? && day.present? && availability.kitchen_friday_evenings.include?(day)
+
     def spaces_free?(day = arrival) = space_keys(kitchen?).all? { |key| space_free?(key, day) }
 
     private
@@ -171,7 +174,12 @@ module Workshops
 
     def space_keys(kitchen, hall = self.hall) = Retreats::Catalog.hall_spaces(hall) + (kitchen ? [Catalog::KITCHEN] : [])
 
-    def space_free?(key, day = arrival) = availability.hall_free?(key, (day..day + nights).to_a)
+    # Le jour d'arrivée d'un vendredi, la cuisine ne se prend que le soir.
+    def space_free?(key, day = arrival)
+      days = (day..day + nights).to_a
+      days.shift if key == Catalog::KITCHEN && kitchen_from_evening?(day)
+      availability.hall_free?(key, days)
+    end
 
     # Les espaces se louent du premier au dernier jour, jusqu'à 17h ce jour-là.
     # En soirée : si le groupe le demande, et toujours quand il arrive un

@@ -8,7 +8,7 @@ import { fits, placeFree } from '../retreats/choices'
 import { addDays, longDay } from '../retreats/dates'
 import { Activity, euros, rate } from '../retreats/StepProgram'
 import { Budget, Counter, Glyph, Pill, SectionTitle, Timeline } from '../retreats/parts'
-import { fridayArrival, fullPackage, hallFits, hallFree, kitchenFree, lodgingGuests, nightsOf, tinyFree } from './choices'
+import { fridayArrival, fullPackage, hallFits, hallFree, kitchenFree, kitchenFromEvening, lodgingGuests, nightsOf, tinyFree } from './choices'
 import { buildProgram, durationText, persons, stayLine } from './program'
 import type { Catalog, StayChoices, WorkshopEstimate } from './types'
 
@@ -222,6 +222,7 @@ function Catering({ catalog, choices, update }: Part) {
           <b>La cuisine professionnelle</b>
           <small>Matériel horeca, four au gaz, frigo, lave-vaisselle à cycle court et monte-plats vers la Grande Salle.</small>
           {!free && <small>Occupée à tes dates</small>}
+          {free && kitchenFromEvening(catalog, choices) && <small><b>À toi dès 18h le vendredi</b>, elle est occupée en journée</small>}
           {included && <small><b>Comprise dans La totale</b>, avec Le Grand-Duc et les 2 salles</small>}
         </span>
       </label>

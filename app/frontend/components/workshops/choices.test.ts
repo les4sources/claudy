@@ -87,6 +87,16 @@ describe('les choix qui se suivent', () => {
     expect(fullPackage(catalog, pick({ formula: 'libre', nights: 1, lodgingId: 3, hall: 'deux_salles' }))).toBe(false)
   })
 
+  it('laisse la cuisine dès le vendredi soir quand elle n’est prise qu’en journée', () => {
+    const at = (busy: string[], fridayEvenings: string[]) => {
+      const within = { ...catalog, kitchen: { busy, fridayEvenings } }
+      return fullPackage(within, pick({ arrival: '2027-04-16', lodgingId: 3, hall: 'deux_salles' }, start, within))
+    }
+    expect(at(['2027-04-16'], ['2027-04-16'])).toBe(true)
+    expect(at(['2027-04-16'], [])).toBe(false)
+    expect(at(['2027-04-16', '2027-04-17'], ['2027-04-16'])).toBe(false)
+  })
+
   it('oublie la nuit pour une journée', () => {
     const day = pick({ formula: 'jour', campers: 5, linen: true })
     expect([day.lodgingId, day.campers, day.linen, day.donkeysDay]).toEqual([null, 0, false, 0])
