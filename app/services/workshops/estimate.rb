@@ -9,7 +9,7 @@ module Workshops
 
     def lines
       @lines ||= [
-        *(@selection.full_package? ? [full_package_line] : [lodging_line, hall_line, kitchen_line]),
+        *(@selection.full_package? ? full_package_lines : [lodging_line, hall_line, kitchen_line]),
         camping_line, *linen_lines, *@selection.wishes.map { |wish| wish_line(wish) }
       ].compact
     end
@@ -42,20 +42,37 @@ module Workshops
     def nights = "#{@selection.nights} #{'nuit'.pluralize(@selection.nights)}"
 
     # Chaque ligne dit aussi d'où elle vient (`key`), pour le détail du devis.
-    def full_package_line
-      { key: :full_package, label: "La totale · #{nights}", amount_cents: quote.lodging_only_cents + quote.spaces_cents }
+    # Le Grand-Duc, les 2 salles et la cuisine au prix à l'unité, puis la réduction
+    # de « La totale » : elle s'applique d'office et se voit (Michael, 2026-12-26).
+    # Si le forfait ne fait rien gagner, il tient en une ligne.
+    def full_package_lines
+      package_cents = quote.lodging_only_cents + quote.spaces_cents
+      items = [lodging_line(unit_quote), hall_line(unit_quote.spaces_cents), kitchen_line(unit_kitchen_cents)]
+      saving = items.sum { |line| line[:amount_cents] } - package_cents
+      return [{ key: :full_package, label: "La totale · #{nights}", amount_cents: package_cents }] unless saving.positive?
+
+      [*items, { key: :full_package_discount, label: "Réduction « La totale »", amount_cents: -saving }]
     end
 
-    def lodging_line
+    # Sans la cuisine, l'ensemble n'est plus La totale : chacun à son prix.
+    def unit_quote = @unit_quote ||= draft(kitchen: false).quote
+
+    # Avec une seule salle, pour la même raison.
+    def unit_kitchen_cents
+      with, without = [true, false].map { |kitchen| draft(kitchen: kitchen, hall: "petite_salle").quote.spaces_cents }
+      with - without
+    end
+
+    def lodging_line(quote = self.quote)
       return unless @selection.lodging
 
       { key: :lodging, label: "#{@selection.lodging.name} · #{nights}", amount_cents: quote.lodging_only_cents }
     end
 
-    def hall_line = { key: :hall, label: Catalog::HALLS[@selection.hall][:name], amount_cents: hall_cents }
+    def hall_line(cents = hall_cents) = { key: :hall, label: Catalog::HALLS[@selection.hall][:name], amount_cents: cents }
 
-    def kitchen_line
-      { key: :kitchen, label: "Cuisine professionnelle", amount_cents: quote.spaces_cents - hall_cents } if @selection.kitchen?
+    def kitchen_line(cents = quote.spaces_cents - hall_cents)
+      { key: :kitchen, label: "Cuisine professionnelle", amount_cents: cents } if @selection.kitchen?
     end
 
     def camping_line

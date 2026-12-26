@@ -110,13 +110,13 @@ module Workshops
     end
 
     # Le panier que lisent le devis et l'enregistrement, comme /reservation.
-    # `kitchen: false` : le même sans la cuisine, pour détailler le prix.
-    def draft(arrival: self.arrival, kitchen: kitchen?)
+    # `kitchen: false` ou une autre salle : le même panier, pour détailler le prix.
+    def draft(arrival: self.arrival, kitchen: kitchen?, hall: self.hall)
       structure = text("organization")
       Reservations::Draft.new(
         arrival_date: arrival, departure_date: arrival && arrival + nights, arrival_time: starts, departure_time: ends,
         lodging_id: lodging&.id, adults: people - children, children: children, dogs_count: 0,
-        space_slots: space_keys(kitchen).index_with { periods(arrival) },
+        space_slots: space_keys(kitchen, hall).index_with { periods(arrival) },
         campings: (campers.positive? ? [{ kind: "tente", people: campers, nights: nights }] : []),
         linen_single: linen_single, linen_double: linen_double,
         category: "workshop_retreat", referral: referral,
@@ -162,7 +162,7 @@ module Workshops
     # En flexible, la date dépend de ce qui est libre : ne pas tourner en rond.
     def arrival_unknown? = flexible? || arrival.nil?
 
-    def space_keys(kitchen) = Retreats::Catalog.hall_spaces(hall) + (kitchen ? [Catalog::KITCHEN] : [])
+    def space_keys(kitchen, hall = self.hall) = Retreats::Catalog.hall_spaces(hall) + (kitchen ? [Catalog::KITCHEN] : [])
 
     def space_free?(key, day = arrival) = availability.hall_free?(key, (day..day + nights).to_a)
 

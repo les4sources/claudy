@@ -36,6 +36,7 @@ module Workshops
       nights = @selection.nights
       case line[:key]
       when :full_package then [nights, "nuit", "Le Grand-Duc, les 2 salles et la cuisine professionnelle.\n#{included}"]
+      when :full_package_discount then [1, "forfait", "Le Grand-Duc, les 2 salles et la cuisine professionnelle ensemble"]
       when :lodging then [nights, "nuit", "Gîte entier, charges et nettoyage compris"]
       when :hall then [1, "forfait", hall_detail]
       when :kitchen then [1, "forfait", "Matériel horeca, à toi du premier au dernier jour"]

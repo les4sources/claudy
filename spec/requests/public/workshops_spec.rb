@@ -80,7 +80,9 @@ RSpec.describe "Formulaire public des stages", type: :request do
       it "loue La totale pour #{situation}, cuisine comprise d'office" do
         full = { formula: formula, lodgingId: grand_duc.id, hall: "deux_salles", kitchen: false }
         quote = price(**full, arrival: high)
-        expect(quote["lines"].sole["label"]).to start_with("La totale")
+        expect(quote["lines"].pluck("label")).to match([a_string_starting_with("Le Grand-Duc"), "Les 2 salles", "Cuisine professionnelle", "Réduction « La totale »"])
+        expect(quote["lines"].pluck("amountCents")).to match([be_positive, be_positive, be_positive, be_negative])
+        expect(quote["lines"].sum { |line| line["amountCents"] }).to eq(high_cents)
         expect(quote["totalCents"]).to eq(high_cents)
         expect(price(**full, arrival: low)["totalCents"]).to eq(low_cents)
       end
