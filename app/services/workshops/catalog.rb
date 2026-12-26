@@ -8,7 +8,8 @@ module Workshops
     # `nights` nil : la durée se choisit (`FREE_NIGHTS`).
     Formula = Data.define(:id, :title, :group, :detail, :hours, :nights, :arrivals, :starts, :min, :max, :capacity)
 
-    MAX_BEDS = 23
+    # Le Grand-Duc avec les 2 lits de la mezzanine (Michael, 2026-12-26).
+    MAX_BEDS = 25
     MAX_CAMPERS = 25
     MAX_OVERNIGHT = MAX_BEDS + MAX_CAMPERS
     MIN_OVERNIGHT = 8
@@ -17,8 +18,8 @@ module Workshops
     WEEKEND_MESSAGE = "Les nuits du vendredi et du samedi se louent ensemble. Ajoute une nuit ou change de jour.".freeze
 
     ARRIVAL_HOURS = "Gîte dès 13h le jour d'arrivée, à libérer pour 11h le jour du départ (18h le dimanche).".freeze
-    OVERNIGHT = { starts: "13:00", min: MIN_OVERNIGHT, max: MAX_OVERNIGHT, group: "8 à 48 personnes",
-                  capacity: "De 8 à 48 personnes, toi compris·e : 23 lits en gîte et, d'avril à octobre, 25 places sous tente." }.freeze
+    OVERNIGHT = { starts: "13:00", min: MIN_OVERNIGHT, max: MAX_OVERNIGHT, group: "8 à 50 personnes",
+                  capacity: "De 8 à 50 personnes, toi compris·e : 25 en gîte et, d'avril à octobre, 25 sous tente." }.freeze
 
     FORMULAS = [
       Formula.new(id: "jour", title: "Une journée", nights: 0, arrivals: nil,
@@ -28,8 +29,8 @@ module Workshops
       Formula.new(id: "weekend", title: "Le week-end", nights: 2, arrivals: [5],
                   detail: "Du vendredi au dimanche, 2 nuits.",
                   hours: "Gîte dès 13h le vendredi, salle dès 18h30. Tout est à toi jusqu'au dimanche 18h.", **OVERNIGHT),
-      Formula.new(id: "trois_jours", title: "Trois jours en semaine", nights: 2, arrivals: [1, 2, 3],
-                  detail: "Entre le lundi et le vendredi, 2 nuits.",
+      Formula.new(id: "trois_jours", title: "Trois jours en semaine", nights: 2, arrivals: [1, 2],
+                  detail: "Entre le lundi et le jeudi, 2 nuits.",
                   hours: "#{ARRIVAL_HOURS} Salle dès 8h le premier jour, jusqu'à 17h le dernier.", **OVERNIGHT),
       Formula.new(id: "semaine", title: "La semaine", nights: 4, arrivals: [1],
                   detail: "Du lundi au vendredi, 4 nuits à prix réduit.",
@@ -44,7 +45,7 @@ module Workshops
     LODGINGS = {
       "La Chevêche"  => { beds: 8,  detail: "8 lits · 2 chambres" },
       "La Hulotte"   => { beds: 15, detail: "15 lits · 5 chambres" },
-      "Le Grand-Duc" => { beds: MAX_BEDS, detail: "23 lits · 7 chambres" }
+      "Le Grand-Duc" => { beds: MAX_BEDS, detail: "25 lits, mezzanine comprise · 7 chambres" }
     }.freeze
     FULL_PACKAGE_LODGING = Pricing::FullPackage::LODGING_NAME
 

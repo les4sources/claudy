@@ -15,6 +15,9 @@ describe('les jours d’arrivée', () => {
     expect(dayState(catalog, start, '2027-04-16')).toBe('free')
     expect(dayState(catalog, start, '2027-04-17')).toBe('off')
     expect(dayState(catalog, pick({ formula: 'semaine' }), '2027-04-19')).toBe('free')
+    // Trois jours en semaine : départ le jeudi au plus tard.
+    const three = pick({ formula: 'trois_jours' })
+    expect(['2027-04-19', '2027-04-20', '2027-04-21'].map((day) => dayState(catalog, three, day))).toEqual(['free', 'free', 'off'])
     expect(dayState(catalog, pick({ formula: 'jour' }), '2027-04-17')).toBe('free')
   })
 
@@ -32,7 +35,7 @@ describe('les jours d’arrivée', () => {
   })
 
   it('n’ouvre les tentes que d’avril à octobre', () => {
-    const tents = pick({ people: 33, campers: 10 })
+    const tents = pick({ people: 35, campers: 10 })
     expect(tents.campers).toBe(10)
     expect(dayState(catalog, tents, '2027-02-05')).toBe('off')
     expect(dayState(catalog, tents, '2027-04-16')).toBe('free')
@@ -43,7 +46,7 @@ describe('les choix qui se suivent', () => {
   it('propose le gîte et la salle à la taille du groupe', () => {
     expect([start.lodgingId, start.hall]).toEqual([2, 'petite_salle'])
     const larger = pick({ people: 30 })
-    expect([larger.sleepers, larger.lodgingId, larger.hall]).toEqual([23, 3, 'grande_salle'])
+    expect([larger.sleepers, larger.lodgingId, larger.hall]).toEqual([25, 3, 'grande_salle'])
     const back = pick({ people: 12 }, larger)
     expect([back.sleepers, back.lodgingId, back.hall]).toEqual([12, 2, 'petite_salle'])
   })

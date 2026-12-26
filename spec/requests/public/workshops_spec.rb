@@ -132,6 +132,11 @@ RSpec.describe "Formulaire public des stages", type: :request do
       expect(SpaceReservation.distinct.pluck(:space_id)).to contain_exactly(petite_salle.id, grande_salle.id, cuisine.id)
     end
 
+    it "accepte 50 personnes, 25 en gîte et 25 sous tente" do
+      expect { submit(people: 60, sleepers: 30, campers: 30, lodgingId: grand_duc.id, hall: "grande_salle") }.to change(Stay, :count).by(1)
+      expect(last_stay.internal_notes.to_plain_text).to include("50 personnes, dont 2 pour l'animation, 25 au gîte, 25 sous tente")
+    end
+
     it "pose une journée sans gîte, avec la soirée si on la demande" do
       submit(formula: "jour", arrival: "2027-04-17", people: 60, hall: "grande_salle", evenings: true)
       expect(Booking.count).to eq(0)
@@ -169,6 +174,7 @@ RSpec.describe "Formulaire public des stages", type: :request do
     {
       "un stage sans type" => [{ type: "" }, :type],
       "un week-end qui commence un samedi" => [{ arrival: "2027-04-17" }, :dates],
+      "trois jours en semaine qui finissent un vendredi" => [{ formula: "trois_jours", arrival: "2027-04-14" }, :dates],
       "un vendredi sans son samedi" => [{ formula: "libre", nights: 1 }, :dates],
       "des tentes en février" => [{ arrival: "2027-02-05", people: 16, campers: 2 }, :campers],
       "la Petite Salle pour 30" => [{ people: 30, campers: 16 }, :hall],
