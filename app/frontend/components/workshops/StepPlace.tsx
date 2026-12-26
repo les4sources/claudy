@@ -122,7 +122,7 @@ function Sleep({ catalog, choices, update }: Part) {
           <input type="checkbox" checked={choices.tiny} disabled={!tinyOpen} onChange={(event) => update({ tiny: event.target.checked })} />
           <span className="mav-opt-b">
             <b>La tiny house, pour l'animation</b>
-            <small>Un lit double, à l'écart du groupe. Facultatif : sans elle, l'animation dort avec le groupe.</small>
+            <small>Un logement insolite avec un lit double. Facultatif : sinon, l'animation dort avec le groupe.</small>
           </span>
           <b className="mav-price">{tinyOpen ? `${euros(catalog.tiny.nightCents)} / nuit` : 'Indisponible à tes dates'}</b>
         </label>
