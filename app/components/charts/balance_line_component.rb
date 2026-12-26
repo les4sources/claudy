@@ -1,6 +1,6 @@
 # La courbe d'un solde dans le temps : l'historique en trait plein, la
 # projection en pointillé, un repère « aujourd'hui » entre les deux. Rendu en SVG
-# côté serveur, comme `StackedBarsComponent`, et pour la même raison : pas de
+# côté serveur : pas de
 # librairie de graphes pour tracer deux lignes.
 #
 #   = render Charts::BalanceLineComponent.new(history: treasury.history,

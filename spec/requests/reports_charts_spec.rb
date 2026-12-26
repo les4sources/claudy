@@ -20,33 +20,27 @@ RSpec.describe "Reporting — graphes de l'année", type: :request do
                     adults: 2, children: 0)
   end
 
-  it "affiche les deux graphes sur une année qui porte des réservations" do
+  it "donne aux graphes une série par hébergement et les parts de l'accueil" do
     booking(year: 2026, month: 4, price_cents: 120_000)
 
     get reports_path(year: 2026)
 
     expect(response).to have_http_status(:ok)
-    expect(response.body).to include("Hébergements — répartition sur l&#39;année")
-    expect(response.body).to include("Chiffre d&#39;affaires Accueil — répartition")
-    expect(response.body).to include("La Chevêche test")
-  end
-
-  it "affiche un état vide lisible sur une année sans aucune donnée" do
-    get reports_path(year: 2019)
-
-    expect(response).to have_http_status(:ok)
-    expect(response.body).to include("Aucun revenu d'hébergement enregistré")
-    expect(response.body).to include("Aucun chiffre d'affaires enregistré")
+    expect_inertia.to render_component("reports/index")
+    serie = inertia.props[:lodgingSeries].sole
+    expect(serie).to include("label" => "La Chevêche test")
+    expect(serie["monthlyCents"][3]).to eq(120_000)
+    expect(inertia.props[:activitySlices].first).to include("label" => "Hébergements", "amountCents" => 120_000)
   end
 
   it "suit l'année de la navigation" do
     booking(year: 2025, month: 2, price_cents: 50_000)
 
     get reports_path(year: 2025)
-    expect(response.body).to include("Total 2025")
+    expect(inertia.props[:months][1]).to include("lodgingCents" => 50_000)
 
     get reports_path(year: 2024)
-    expect(response.body).to include("Aucun chiffre d'affaires enregistré")
+    expect(inertia.props[:months].sum { |month| month["lodgingCents"] }).to eq(0)
   end
 
   it "dit que le bar n'est pas encore encodé plutôt que d'afficher zéro" do
@@ -56,20 +50,46 @@ RSpec.describe "Reporting — graphes de l'année", type: :request do
 
     get reports_path(year: 2026)
 
-    expect(response.body).to include("pas encore encodé en comptabilité")
+    bar = inertia.props[:activitySlices].find { |slice| slice["label"] == "Bar" }
+    expect(bar).to include("amountCents" => 0, "note" => "pas encore encodé en comptabilité")
   end
 
-  it "fait retomber le graphe sur le total « Hébergements » du tableau" do
+  it "fait retomber le graphe et les revenus par lieu sur le total « Hébergements » du tableau" do
     booking(year: 2026, month: 4, price_cents: 120_000)
     booking(year: 2026, month: 9, price_cents: 80_000)
 
-    breakdown = Reports::AnnualBreakdown.new(year: 2026)
-    table_total = Booking.where(status: "confirmed",
-                                from_date: Date.new(2026, 1, 1)..Date.new(2026, 12, 31)).sum(:price_cents)
+    get reports_path(year: 2026)
 
-    expect(breakdown.lodging_total_cents).to eq(table_total)
+    expect(inertia.props[:months].sum { |month| month["lodgingCents"] }).to eq(200_000)
+    expect(inertia.props[:lodgingSeries].sum { |serie| serie["monthlyCents"].sum }).to eq(200_000)
+    expect(inertia.props[:lodgings].sole["months"].sum { |month| month["revenueCents"] }).to eq(200_000)
+  end
+
+  it "compte les lits à la nuit et réunit l'origine web" do
+    booking(year: 2026, month: 4, price_cents: 120_000).update!(platform: "airbnb")
+    booking(year: 2026, month: 5, price_cents: 10_000).update!(platform: "web")
 
     get reports_path(year: 2026)
-    expect(response.body).to include(ActiveSupport::NumberHelper.number_to_currency(2_000.0, unit: "€"))
+
+    expect(inertia.props[:months][3]).to include("beds" => 4)
+    expect(inertia.props[:origins].map { |origin| origin.values_at("label", "amountCents") }).to eq([["Airbnb", 120_000], ["Web", 10_000]])
+  end
+
+  it "donne l'occupation d'un hébergement, au même chiffre dans la vue d'ensemble et sur sa page" do
+    stay = booking(year: 2026, month: 4, price_cents: 120_000)
+    room = Room.create!(name: "Chambre test", level: 1)
+    [10, 11].each { |day| Reservation.create!(booking: stay, room: room, date: Date.new(2026, 4, day)) }
+
+    get reports_path(year: 2026)
+    overview = inertia.props[:lodgings].sole["months"][3]
+    expect(overview["days"].count { |day| day["busy"] }).to eq(2)
+    expect(overview["rate"]).to eq(6)
+
+    get lodging_reports_path(lodging, year: 2026)
+    expect_inertia.to render_component("reports/lodging")
+    april = inertia.props[:months][3]
+    expect(april["days"]).to eq(overview["days"])
+    expect(april["figures"]).to include("bookings" => 1, "people" => 2, "rate" => 6, "revenueCents" => 120_000, "nightCents" => 60_000, "beds" => 4)
+    expect(inertia.props[:totals]).to include("revenueCents" => 120_000)
   end
 end

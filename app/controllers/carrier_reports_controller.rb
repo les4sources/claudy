@@ -6,10 +6,10 @@
 #
 # Pas d'`access_section` : réservé aux Sourciers, comme tout le Reporting.
 class CarrierReportsController < InertiaController
-  before_action :set_reporting_navigation
+  include ReportingScreen
 
   def show
-    year = params.fetch(:year, Date.current.year).to_i
+    year = report_year
     report = Reports::CarrierYear.new(year: year)
     statements_readable = helpers.section_readable?(:accounting)
 
@@ -26,13 +26,6 @@ class CarrierReportsController < InertiaController
   end
 
   private
-
-  # La barre « Reporting » et l'onglet courant de la coquille v2, comme les
-  # autres écrans du reporting (`ReportsController#set_presenters`).
-  def set_reporting_navigation
-    @reports_view = true
-    @home_view = true
-  end
 
   def sums_props(sums)
     {

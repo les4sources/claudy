@@ -30,13 +30,9 @@ RSpec.describe "Reporting — Coworking", type: :request do
     get reports_path(year: year)
 
     expect(response).to have_http_status(:ok)
-    expect(response.body).to include("Coworking")
-    expect(response.body).to include("Packs actifs")
-    # CA = prix du pack de 10 journées.
-    expected_ca = ActiveSupport::NumberHelper.number_to_currency(
-      Pricing::Catalog.coworking_pack_cents(10) / 100.0, unit: "€"
-    )
-    expect(response.body).to include(expected_ca)
+    march = inertia.props[:coworking]["months"][2]
+    expect(march).to include("days" => 2, "revenueCents" => Pricing::Catalog.coworking_pack_cents(10))
+    expect(inertia.props[:coworking]).to include("activePacks" => CoworkingPack.active.count)
   end
 
   it "exclut les packs remboursés (soft-delete) du CA et des packs actifs" do
@@ -47,7 +43,7 @@ RSpec.describe "Reporting — Coworking", type: :request do
     get reports_path(year: year)
 
     expect(response).to have_http_status(:ok)
-    # Aucun pack actif ni crédit : le libellé « 0 journée en réserve » apparaît.
-    expect(response.body).to include("0 journées en réserve")
+    expect(inertia.props[:coworking]).to include("activePacks" => 0, "daysRemaining" => 0)
+    expect(inertia.props[:coworking]["months"].sum { |month| month["revenueCents"] }).to eq(0)
   end
 end

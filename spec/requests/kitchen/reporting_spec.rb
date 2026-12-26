@@ -249,9 +249,8 @@ RSpec.describe "Cuisine > Reporting", type: :request do
       get reports_path(year: 2026)
 
       expect(response).to have_http_status(:ok)
-      expect(response.body).to include("Cuisine")
-      # 150 € de cuisine en octobre, repris dans le total du mois.
-      expect(response.body).to include("150,00 €")
+      # 150 € de cuisine en octobre.
+      expect(inertia.props[:months][9]).to include("kitchenCents" => 15_000)
       expect(Reports::KitchenRevenue.revenue_by_month(2026)[10]).to eq(15_000)
     end
 

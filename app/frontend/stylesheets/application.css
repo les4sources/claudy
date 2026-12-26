@@ -59,6 +59,7 @@
 /* Les Documents du collectif (2026-11-12), dans les deux interfaces. */
 @import 'documents.css';
 @import 'member_accounts.css';
+@import 'reports.css';
 /* Fiche du bar à imprimer (Catalogue), au Design System des 4 Sources. */
 @import 'bar_sheet.css';
 /* Bon cadeau à imprimer, même Design System. */

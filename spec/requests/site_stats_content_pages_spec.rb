@@ -44,7 +44,8 @@ RSpec.describe "Statistiques du site — événements et activités", type: :req
     get site_stats_path(period: "7")
 
     expect(response).to have_http_status(:ok)
-    expect(response.body).to include("Pizza party d&#39;octobre", "Grimpe dans les arbres", event_path(event))
+    expect(inertia.props[:eventPages].first).to include("label" => "Pizza party d'octobre", "url" => event_path(event), "visits" => 2)
+    expect(inertia.props[:experiencePages].sole).to include("label" => "Grimpe dans les arbres")
   end
 
   it "montre les visites de la fiche sur la page de l'événement et de l'activité" do

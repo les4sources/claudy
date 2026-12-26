@@ -23,10 +23,20 @@ RSpec.describe "Ligne de garde (admin)", type: :request do
     get on_call_path
 
     expect(response).to have_http_status(:ok)
-    now = Nokogiri::HTML(response.body).at_css("#on-call-now").text
-    expect(now).to include("Ana", "+32 470 11 11 11")
-    calls = Nokogiri::HTML(response.body).at_css("#on-call-calls").text
-    expect(calls).to include("+32 478 00 00 00", "Répondu par le veilleur", "Veilleur (Ana) : completed · 42 s")
+    expect_inertia.to render_component("on_call/show")
+    expect(inertia.props[:now]["onCall"]).to include("phone" => "+32 470 11 11 11", "person" => include("name" => "Ana"))
+    expect(inertia.props[:days].first["watchers"]).to contain_exactly(include("ringing" => true, "reachable" => true))
+    expect(inertia.props[:calls]).to contain_exactly(
+      include("from" => "+32 478 00 00 00", "outcomeLabel" => "Répondu par le veilleur", "attempts" => ["Veilleur (Ana) : completed · 42 s"])
+    )
+  end
+
+  it "reste lisible sans veilleur ni appel" do
+    get on_call_path
+
+    expect(inertia.props[:now]).to include("onCall" => nil, "backup" => nil)
+    expect(inertia.props[:days].size).to eq(14)
+    expect(inertia.props[:calls]).to eq([])
   end
 
   it "désigne le veilleur qui tient le téléphone" do

@@ -116,15 +116,15 @@
           li
             = link_to "Espace tentes",
                       lodging_reports_path(4),
-                      class: "px-2.5 py-1 rounded transition-colors #{(controller_name == 'reports' && action_name == 'lodging' && @lodging.id == 1) ? 'text-4s-main bg-teal-100 font-medium' : 'text-gray-500 hover:text-4s-main hover:bg-teal-50/60'}"
+                      class: "px-2.5 py-1 rounded transition-colors #{(controller_name == 'reports' && action_name == 'lodging' && @lodging.id == 4) ? 'text-4s-main bg-teal-100 font-medium' : 'text-gray-500 hover:text-4s-main hover:bg-teal-50/60'}"
           li
             = link_to "Espace camping-cars",
                       lodging_reports_path(5),
-                      class: "px-2.5 py-1 rounded transition-colors #{(controller_name == 'reports' && action_name == 'lodging' && @lodging.id == 1) ? 'text-4s-main bg-teal-100 font-medium' : 'text-gray-500 hover:text-4s-main hover:bg-teal-50/60'}"
+                      class: "px-2.5 py-1 rounded transition-colors #{(controller_name == 'reports' && action_name == 'lodging' && @lodging.id == 5) ? 'text-4s-main bg-teal-100 font-medium' : 'text-gray-500 hover:text-4s-main hover:bg-teal-50/60'}"
           li
             = link_to "Tiny house",
                       lodging_reports_path(6),
-                      class: "px-2.5 py-1 rounded transition-colors #{(controller_name == 'reports' && action_name == 'lodging' && @lodging.id == 1) ? 'text-4s-main bg-teal-100 font-medium' : 'text-gray-500 hover:text-4s-main hover:bg-teal-50/60'}"
+                      class: "px-2.5 py-1 rounded transition-colors #{(controller_name == 'reports' && action_name == 'lodging' && @lodging.id == 6) ? 'text-4s-main bg-teal-100 font-medium' : 'text-gray-500 hover:text-4s-main hover:bg-teal-50/60'}"
 
 
 - if !@settings_view.nil? && !skip.include?(:settings)
