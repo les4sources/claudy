@@ -5,29 +5,27 @@ module Finance
   # faire. On y vient pour vider la file : chaque mail en sort soit par une
   # facture enregistrée (« Créer la facture »), soit par « Ignorer ». Rien n'en
   # sort tout seul — la proposition de Jev prépare le geste, elle ne le fait pas.
-  class MailMessagesController < Finance::AccountingBaseController
+  # Écrans React ; les données viennent de `Bookkeeping::MailProps`.
+  class MailMessagesController < ::InertiaController
+    include AccountingReactScreen
+
     before_action :get_message, only: %i[show ignore restore]
 
-    breadcrumb "Boite de réception", :finance_mail_messages_path, match: :exact
-
     def index
-      @status = MailMessage::STATUSES.include?(params[:status]) ? params[:status] : "pending"
-      @query = params[:q].to_s.strip
+      status = MailMessage::STATUSES.include?(params[:status]) ? params[:status] : "pending"
+      query = params[:q].to_s.strip
       # Les compteurs des onglets suivent la recherche : un mail cherché dans
       # « À traiter » qu'on a déjà ignoré se voit dans le compteur d'à côté.
-      searched = MailMessage.matching(@query)
-      @messages = searched.where(status: @status).recent_first
-                          .includes(:mail_account, mail_attachments: :purchase_invoice).limit(200)
-      @counts = searched.group(:status).count
-      @accounts = MailAccount.actives.order(:address)
-      @third_parties = ThirdParty.where(id: proposed_ids("third_party_id")).index_by(&:id)
+      searched = MailMessage.matching(query)
+      messages = searched.where(status: status).recent_first
+                         .includes(:mail_account, mail_attachments: :purchase_invoice).limit(200)
+      render inertia: page_props.index(messages: messages.to_a, counts: searched.group(:status).count,
+                                       accounts: MailAccount.actives.order(:address), status: status, query: query)
+                                .merge(guide: guide_props)
     end
 
     def show
-      breadcrumb(@message.subject.presence || "Mail ##{@message.id}", finance_mail_message_path(@message), match: :exact)
-      @third_parties = ThirdParty.where(id: @message.mail_attachments.filter_map { |a| a.proposed(:third_party_id) }).index_by(&:id)
-      @entities = LegalEntity.all.index_by(&:id)
-      @reading = MailIntake::Body.for(@message)
+      render inertia: page_props.show(@message)
     end
 
     def ignore
@@ -47,21 +45,16 @@ module Finance
 
     private
 
+    def page_props = Bookkeeping::MailProps.new(view: helpers, filters: inbox_filters)
+
     # L'onglet et la recherche de la file, portés par le mail ouvert puis par la
     # facture créée depuis lui : on revient à la file là où on l'a laissée.
     def inbox_filters
       MailMessage.inbox_filters(status: params[:status], q: params[:q])
     end
-    helper_method :inbox_filters
 
     def get_message
       @message = MailMessage.find(params[:id])
     end
-
-    def proposed_ids(field)
-      @messages.flat_map(&:mail_attachments).filter_map { |a| a.proposed(field) }
-    end
-
-    def accounting_secondary = "mail_messages"
   end
 end

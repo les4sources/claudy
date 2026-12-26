@@ -128,3 +128,28 @@ p.ui-bk-gestures { margin: 12px 0 0; }
   .ui-bk-entry-m { flex-basis: calc(100% - 40px); }
   .ui-bk-settle, .ui-bk-pick, .ui-bk-filters > :first-child, .ui-bk-part > :first-child { grid-template-columns: minmax(0, 1fr); grid-column: auto; }
 }
+
+/* À payer : une dette, ses étiquettes, son IBAN à copier ; le fichier SEPA. */
+.ui-bk-due { align-items: flex-start; }
+.ui-bk-due > .ui-bk-box { margin-top: 3px; }
+.ui-bk-tags { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
+.ui-bk-entry-p.is-late { font-weight: 600; color: var(--ui-red-ink); }
+.ui-bk-copy { display: flex; flex-wrap: wrap; gap: 6px 20px; margin-top: 6px; }
+.ui-bk-copy > span { display: inline-flex; align-items: center; gap: 8px; }
+.ui-bk-sepa { display: grid; grid-template-columns: minmax(0, 1fr) 180px; gap: 16px; align-items: end; }
+.ui-bk-sepa-f { align-items: center; margin-top: 16px; }
+
+@media (max-width: 767px) {
+  .ui-bk-sepa { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* Une pièce comptable affichée à côté de ce qu'on en a lu. */
+.ui-bk-doc { display: block; width: 100%; height: 76vh; border: 1px solid var(--ui-line); border-radius: 12px; background: var(--ui-paper-2); }
+.ui-bk-doc.is-short { height: 440px; }
+.ui-bk-doc-img { display: block; max-width: 100%; max-height: 76vh; border: 1px solid var(--ui-line); border-radius: 12px; }
+.ui-bk-mail { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 20px; align-items: start; }
+.ui-bk-start { justify-content: flex-start; }
+
+@media (max-width: 1000px) {
+  .ui-bk-mail { grid-template-columns: minmax(0, 1fr); }
+}
