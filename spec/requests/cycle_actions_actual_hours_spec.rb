@@ -1,4 +1,5 @@
 require "rails_helper"
+require Rails.root.join("spec/support/cycle_page_helpers")
 
 # Epic #330, phase 2 — confronter le pari au réel.
 #
@@ -6,6 +7,7 @@ require "rails_helper"
 # additionnent. `actual_hours` vit à côté et ne bouge qu'au clic.
 RSpec.describe "Actions de cycle — heures réelles (epic #330, phase 2)", type: :request do
   include Devise::Test::IntegrationHelpers
+  include CyclePageHelpers
 
   let(:user)  { User.create!(email: "agent-reel@les4sources.be", password: "password123") }
   let(:human) { Human.create!(name: "Chloé", cycle_active: true, roles_enabled: true) }
@@ -60,13 +62,9 @@ RSpec.describe "Actions de cycle — heures réelles (epic #330, phase 2)", type
       expect(a.reload.actual_hours).to eq(0)
     end
 
-    it "répond en Turbo Stream avec la ligne et le bloc de charge" do
-      a = action(hours: 4)
-      patch add_actual_hour_cycle_action_path(a), headers: { "Accept" => "text/vnd.turbo-stream.html" }
-
-      expect(response).to have_http_status(:ok)
-      expect(response.body).to include("cycle_action_#{a.id}")
-      expect(response.body).to include("hours_total")
+    it "ramène à la page du membre" do
+      patch add_actual_hour_cycle_action_path(action(hours: 4))
+      expect(response).to redirect_to(organisation_member_path(human.id, cycle_id: cycle.id))
     end
 
     it "refuse sur un cycle clos" do
@@ -78,31 +76,16 @@ RSpec.describe "Actions de cycle — heures réelles (epic #330, phase 2)", type
   end
 
   describe "la page membre" do
-    it "montre le réel à côté de l'estimé dès qu'une heure est notée" do
+    it "donne le réel à côté de l'estimé dès qu'une heure est notée" do
       a = action(label: "Tondre", hours: 4)
-      a.add_actual_hour!
-      a.add_actual_hour!
-      a.add_actual_hour!
+      3.times { a.add_actual_hour! }
 
-      get organisation_member_path(human.id, cycle_id: cycle.id)
-      expect(response.body).to include("3h réel")
-      expect(response.body).to include("4h estimé")
-      expect(response.body).to include("Réalisées")
+      expect(live_row(member_page(human, cycle), a)).to include("actualHours" => 3.0, "hours" => 4.0)
     end
 
-    it "ne montre rien de plus quand aucune heure réelle n'est notée" do
-      action(label: "Tondre", hours: 4)
-      get organisation_member_path(human.id, cycle_id: cycle.id)
-
-      expect(response.body).to include("4h")
-      # Aucun chiffre de réel sur la ligne : l'affichage est celui d'avant.
-      expect(response.body).not_to include("h réel")
-      expect(response.body).not_to include("h estimé")
-    end
-
-    it "nomme le champ du formulaire « Estimé (h) »" do
-      get organisation_member_path(human.id, cycle_id: cycle.id)
-      expect(response.body).to include("Estimé (h)")
+    it "donne zéro quand aucune heure réelle n'est notée" do
+      a = action(label: "Tondre", hours: 4)
+      expect(live_row(member_page(human, cycle), a)).to include("actualHours" => 0.0, "hours" => 4.0)
     end
 
     it "somme les heures réelles des actions vivantes non reportées et non économiques" do
@@ -111,9 +94,8 @@ RSpec.describe "Actions de cycle — heures réelles (epic #330, phase 2)", type
       action(label: "Reportée", hours: 10, category: :reportee).add_actual_hour!
       action(label: "Éco", hours: 8, economic: true).add_actual_hour!
 
-      get organisation_member_path(human.id, cycle_id: cycle.id)
       # 1 + 2 = 3 h réalisées ; la reportée et l'économique n'y sont pas.
-      expect(response.body).to match(/Réalisées.*?>3</m)
+      expect(member_page(human, cycle)[:load]).to include("actual" => 3.0, "economicActual" => 1.0)
     end
   end
 

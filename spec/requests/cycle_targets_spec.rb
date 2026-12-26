@@ -1,4 +1,5 @@
 require "rails_helper"
+require Rails.root.join("spec/support/cycle_page_helpers")
 
 # Epic #330, phase 3 — les targets du cycle.
 #
@@ -7,6 +8,7 @@ require "rails_helper"
 # possibilité de dire à la clôture qui a atteint quoi.
 RSpec.describe "Targets de cycle (epic #330, phase 3)", type: :request do
   include Devise::Test::IntegrationHelpers
+  include CyclePageHelpers
 
   let(:user)  { User.create!(email: "agent-targets@les4sources.be", password: "password123") }
   let(:human) { Human.create!(name: "Chloé", cycle_active: true, roles_enabled: true) }
@@ -56,23 +58,16 @@ RSpec.describe "Targets de cycle (epic #330, phase 3)", type: :request do
   end
 
   describe "le bloc sur la page membre" do
-    it "s'affiche au-dessus des actions, avec un état vide explicite" do
-      get organisation_member_path(human.id, cycle_id: cycle.id)
-
-      expect(response).to have_http_status(:ok)
-      expect(response.body).to include("Mes targets")
-      expect(response.body).to include("Aucune target pour ce cycle.")
+    it "part vide" do
+      expect(member_page(human, cycle)[:targets]).to eq([])
     end
 
-    it "liste les targets du membre avec leur compteur d'atteintes" do
+    it "liste les targets du membre, atteintes ou pas" do
       target(label: "Finir le potager", achieved_at: Time.current)
       target(label: "Reprendre le compost")
 
-      get organisation_member_path(human.id, cycle_id: cycle.id)
-
-      expect(response.body).to include("Finir le potager")
-      expect(response.body).to include("Reprendre le compost")
-      expect(response.body).to include("1 / 2 atteinte")
+      expect(member_page(human, cycle)[:targets].map { |row| row.values_at("label", "achieved") })
+        .to eq([["Finir le potager", true], ["Reprendre le compost", false]])
     end
 
     # Les targets d'un autre membre ne sont pas les miennes.
@@ -80,59 +75,45 @@ RSpec.describe "Targets de cycle (epic #330, phase 3)", type: :request do
       autre = Human.create!(name: "Marc", cycle_active: true, roles_enabled: true)
       CycleTarget.create!(human: autre, cycle: cycle, label: "Target de Marc")
 
-      get organisation_member_path(human.id, cycle_id: cycle.id)
-
-      expect(response.body).not_to include("Target de Marc")
+      expect(member_page(human, cycle)[:targets]).to be_empty
     end
   end
 
   describe "POST /cycle_targets" do
-    it "crée la target et renvoie le bloc en Turbo Stream" do
-      post cycle_targets_path, params: { human_id: human.id, cycle_id: cycle.id, label: "Planter 30 arbres" },
-                               headers: { "Accept" => "text/vnd.turbo-stream.html" }
+    it "crée la target et ramène à la page du membre" do
+      post cycle_targets_path, params: { human_id: human.id, cycle_id: cycle.id, label: "Planter 30 arbres" }
 
-      expect(response).to have_http_status(:ok)
-      expect(response.body).to include("cycle_targets_block")
-      expect(response.body).to include("Planter 30 arbres")
-      expect(human.cycle_targets.count).to eq(1)
+      expect(response).to redirect_to(organisation_member_path(human.id, cycle_id: cycle.id))
+      expect(human.cycle_targets.sole.label).to eq("Planter 30 arbres")
     end
 
     # Un champ vide n'est pas une erreur à afficher : c'est Entrée dans le vide.
     it "ne crée rien sur un libellé vide, sans crier" do
-      post cycle_targets_path, params: { human_id: human.id, cycle_id: cycle.id, label: "  " },
-                               headers: { "Accept" => "text/vnd.turbo-stream.html" }
+      post cycle_targets_path, params: { human_id: human.id, cycle_id: cycle.id, label: "  " }
 
-      expect(response).to have_http_status(:ok)
+      expect(flash[:alert]).to be_nil
       expect(human.cycle_targets.count).to eq(0)
-    end
-
-    it "redirige vers la page membre en HTML" do
-      post cycle_targets_path, params: { human_id: human.id, cycle_id: cycle.id, label: "Planter" }
-
-      expect(response).to redirect_to(organisation_member_path(human.id, cycle_id: cycle.id))
     end
   end
 
   describe "PATCH /cycle_targets/:id/toggle_achieved" do
-    it "coche puis décoche, en renvoyant le bloc" do
+    it "coche puis décoche" do
       t = target
 
-      patch toggle_achieved_cycle_target_path(t), headers: { "Accept" => "text/vnd.turbo-stream.html" }
-      expect(response.body).to include("cycle_targets_block")
+      patch toggle_achieved_cycle_target_path(t)
       expect(t.reload).to be_achieved
 
-      patch toggle_achieved_cycle_target_path(t), headers: { "Accept" => "text/vnd.turbo-stream.html" }
+      patch toggle_achieved_cycle_target_path(t)
       expect(t.reload).not_to be_achieved
     end
   end
 
   describe "DELETE /cycle_targets/:id" do
-    it "supprime la target et renvoie le bloc" do
+    it "supprime la target" do
       t = target
 
-      delete cycle_target_path(t), headers: { "Accept" => "text/vnd.turbo-stream.html" }
+      delete cycle_target_path(t)
 
-      expect(response.body).to include("cycle_targets_block")
       expect(CycleTarget.where(id: t.id)).to be_empty
     end
   end
@@ -145,20 +126,19 @@ RSpec.describe "Targets de cycle (epic #330, phase 3)", type: :request do
     end
 
     it "refuse la création" do
-      post cycle_targets_path, params: { human_id: human.id, cycle_id: clos.id, label: "Trop tard" },
-                               headers: { "Accept" => "text/vnd.turbo-stream.html" }
+      post cycle_targets_path, params: { human_id: human.id, cycle_id: clos.id, label: "Trop tard" }
 
-      expect(response.body).to include("ne se modifient plus")
+      expect(flash[:alert]).to include("ne se modifient plus")
       expect(CycleTarget.count).to eq(0)
     end
 
     it "refuse la bascule et la suppression" do
       t = CycleTarget.create!(human: human, cycle: clos, label: "Ancienne target")
 
-      patch toggle_achieved_cycle_target_path(t), headers: { "Accept" => "text/vnd.turbo-stream.html" }
+      patch toggle_achieved_cycle_target_path(t)
       expect(t.reload).not_to be_achieved
 
-      delete cycle_target_path(t), headers: { "Accept" => "text/vnd.turbo-stream.html" }
+      delete cycle_target_path(t)
       expect(CycleTarget.where(id: t.id)).to be_present
     end
 
@@ -166,10 +146,9 @@ RSpec.describe "Targets de cycle (epic #330, phase 3)", type: :request do
     it "affiche les targets en lecture seule sur la page membre" do
       CycleTarget.create!(human: human, cycle: clos, label: "Ancienne target", achieved_at: Time.current)
 
-      get organisation_member_path(human.id, cycle_id: clos.id)
-
-      expect(response.body).to include("Ancienne target")
-      expect(response.body).not_to include("Ajouter une target")
+      props = member_page(human, clos)
+      expect(props[:targets].sole["label"]).to eq("Ancienne target")
+      expect(props[:readonly]).to be(true)
     end
   end
 
@@ -194,7 +173,7 @@ RSpec.describe "Targets de cycle (epic #330, phase 3)", type: :request do
       expect(rapports.first.targets.map(&:label)).to eq(["Préchargée"])
     end
 
-    it "montre les targets sur l'écran de clôture, sans bouton" do
+    it "montre les targets sur l'écran de clôture" do
       # La clôture ne liste que les membres qui ont des actions : une target
       # seule ne fait pas apparaître quelqu'un sur cet écran.
       CycleAction.create!(human: human, cycle: cycle, label: "Tondre", category: :ponctuelle, hours: 2)
@@ -202,9 +181,7 @@ RSpec.describe "Targets de cycle (epic #330, phase 3)", type: :request do
 
       get closing_cycle_path(cycle)
 
-      expect(response).to have_http_status(:ok)
-      expect(response.body).to include("Finir le potager")
-      expect(response.body).to include("1 / 1 atteinte")
+      expect(inertia.props[:members].sole["targets"].sole).to include("label" => "Finir le potager", "achieved" => true)
     end
 
     it "montre les targets sur le bilan du cycle" do
@@ -214,8 +191,7 @@ RSpec.describe "Targets de cycle (epic #330, phase 3)", type: :request do
 
       get cycle_path(cycle)
 
-      expect(response).to have_http_status(:ok)
-      expect(response.body).to include("Finir le potager")
+      expect(inertia.props[:members].flat_map { |member| member["targets"] }.pluck("label")).to eq(["Finir le potager"])
     end
   end
 end

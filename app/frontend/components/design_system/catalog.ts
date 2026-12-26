@@ -39,7 +39,7 @@ export const CATALOG: DsEntry[] = [
   { slug: 'avatars', group: 'Données', title: 'Avatars', summary: 'Photo ou initiales, toujours ronds ; piles.', components: ['Avatar', 'AvatarStack'], Demo: AvatarsDemo },
   { slug: 'etats', group: 'Données', title: 'Vide, chargement, erreur', summary: 'Ce qu’on montre quand il n’y a rien, pas encore, ou un souci.', replaces: '« Aucun… » écrit à la main (204 écrans)', components: ['Empty', 'Skeleton', 'Notice'], Demo: StatesDemo },
   { slug: 'pagination', group: 'Données', title: 'Pagination', summary: 'Les pages d’une longue liste, chacune une adresse.', replaces: 'pagy / will_paginate (7 écrans)', components: ['Pagination'], Demo: PaginationDemo },
-  { slug: 'avancement', group: 'Données', title: 'Avancement', summary: 'Barre d’une part d’un tout, étapes.', replaces: 'ui-bar, ui-prog (5 écrans)', components: ['ProgressBar', 'Steps'], Demo: ProgressDemo },
+  { slug: 'avancement', group: 'Données', title: 'Avancement', summary: 'Barre d’une part d’un tout, répartition, étapes.', replaces: 'ui-bar, ui-prog (5 écrans)', components: ['ProgressBar', 'SplitBar', 'Steps'], Demo: ProgressDemo },
   { slug: 'galerie', group: 'Données', title: 'Galerie', summary: 'Vignettes, une photo en grand.', replaces: 'galeries de la carte et des plantes (4 écrans)', components: ['Gallery'], Demo: GalleryDemo },
 
   { slug: 'boutons', group: 'Actions', title: 'Boutons', summary: 'Principal, contour, discret, danger ; tailles et bouton-icône.', components: ['Button', 'IconButton'], Demo: ButtonsDemo },

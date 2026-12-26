@@ -1,21 +1,9 @@
 class CycleDecorator < ApplicationDecorator
   delegate_all
 
-  def formatted_dates
-    "#{h.l(object.start_date, format: :long)} — #{h.l(object.end_date, format: :long)}"
-  end
-
+  # Premier et dernier jour compris : du 26 janvier au 8 mars, « 6 sem. ».
   def duration_in_weeks
-    days = (object.end_date - object.start_date).to_i
-    weeks = days / 7
-    remaining = days % 7
-    parts = []
-    parts << "#{weeks} sem." if weeks > 0
-    parts << "#{remaining} j." if remaining > 0
-    parts.join(" ")
-  end
-
-  def active?
-    Date.today.between?(object.start_date, object.end_date)
+    weeks, days = ((object.end_date - object.start_date).to_i + 1).divmod(7)
+    [("#{weeks} sem." if weeks.positive?), ("#{days} j." if days.positive?)].compact.join(" ")
   end
 end

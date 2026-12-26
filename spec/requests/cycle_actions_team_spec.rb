@@ -1,4 +1,5 @@
 require "rails_helper"
+require Rails.root.join("spec/support/cycle_page_helpers")
 
 # Epic #330, phase 5 — lier une action à un pôle.
 #
@@ -6,6 +7,7 @@ require "rails_helper"
 # facultatif et ne sert qu'à afficher : aucune agrégation d'heures par pôle.
 RSpec.describe "Actions de cycle — pôle (epic #330, phase 5)", type: :request do
   include Devise::Test::IntegrationHelpers
+  include CyclePageHelpers
 
   let(:user)  { User.create!(email: "agent-team@les4sources.be", password: "password123") }
   let(:human) { Human.create!(name: "Chloé", cycle_active: true, roles_enabled: true) }
@@ -14,7 +16,6 @@ RSpec.describe "Actions de cycle — pôle (epic #330, phase 5)", type: :request
   end
   let!(:cuisine) { Team.create!(name: "Pôle Cuisine", kind: "analytic") }
   let!(:accueil) { Team.create!(name: "Pôle Accueil", kind: "economic") }
-  let(:turbo) { { "Accept" => "text/vnd.turbo-stream.html" } }
 
   before { sign_in user }
 
@@ -38,18 +39,16 @@ RSpec.describe "Actions de cycle — pôle (epic #330, phase 5)", type: :request
       post cycle_actions_path, params: {
         cycle_action: { label: "Commander la farine", category: "ponctuelle", unit_hours: 2,
                         human_id: human.id, cycle_id: cycle.id }.merge(extra)
-      }, headers: turbo
+      }
     end
 
     it "crée une action liée à un pôle" do
       create_action(team_id: cuisine.id)
-      expect(response).to have_http_status(:ok)
       expect(CycleAction.last.team).to eq(cuisine)
     end
 
     it "crée une action sans pôle quand l'option vide est choisie" do
       create_action(team_id: "")
-      expect(response).to have_http_status(:ok)
       expect(CycleAction.last.team).to be_nil
     end
   end
@@ -58,13 +57,13 @@ RSpec.describe "Actions de cycle — pôle (epic #330, phase 5)", type: :request
     it "lie, change puis retire le pôle" do
       a = action
 
-      patch cycle_action_path(a), params: { cycle_action: { team_id: cuisine.id } }, headers: turbo
+      patch cycle_action_path(a), params: { cycle_action: { team_id: cuisine.id } }
       expect(a.reload.team).to eq(cuisine)
 
-      patch cycle_action_path(a), params: { cycle_action: { team_id: accueil.id } }, headers: turbo
+      patch cycle_action_path(a), params: { cycle_action: { team_id: accueil.id } }
       expect(a.reload.team).to eq(accueil)
 
-      patch cycle_action_path(a), params: { cycle_action: { team_id: "" } }, headers: turbo
+      patch cycle_action_path(a), params: { cycle_action: { team_id: "" } }
       expect(a.reload.team).to be_nil
     end
 
@@ -80,35 +79,19 @@ RSpec.describe "Actions de cycle — pôle (epic #330, phase 5)", type: :request
   end
 
   describe "les formulaires" do
-    it "proposent le pôle, option vide en premier, groupé par nature" do
-      get organisation_member_path(human.id, cycle_id: cycle.id)
-
-      select = Nokogiri::HTML(response.body).at_css("#new_cycle_action_form select[name='cycle_action[team_id]']")
-      expect(select).to be_present
-      expect(response.body).to include("Pôle (optionnel)")
-      expect(select.css("option").first["value"]).to eq("")
-      expect(select.css("optgroup").map { |g| g["label"] }).to eq(["Pôle analytique", "Pôle économique"])
-    end
-
-    it "préselectionne le pôle à l'édition" do
-      a = action(team: accueil)
-
-      get edit_cycle_action_path(a), headers: turbo
-
-      select = Nokogiri::HTML(response.body).at_css("select[name='cycle_action[team_id]']")
-      expect(select.at_css("option[selected]")["value"]).to eq(accueil.id.to_s)
+    it "proposent tous les pôles" do
+      expect(member_page(human, cycle)[:teams]).to contain_exactly({ "value" => cuisine.id.to_s, "label" => "Pôle Cuisine" },
+                                                                   { "value" => accueil.id.to_s, "label" => "Pôle Accueil" })
     end
   end
 
   describe "la ligne d'action" do
-    it "affiche le badge du pôle quand il y en a un, et rien sinon" do
+    it "porte le nom du pôle quand il y en a un, et rien sinon" do
       action(label: "Liée", team: cuisine)
       action(label: "Libre")
 
-      get organisation_member_path(human.id, cycle_id: cycle.id)
-
-      badges = Nokogiri::HTML(response.body).css(".team-badge")
-      expect(badges.map { |b| b.text.strip }).to eq(["Pôle Cuisine"])
+      rows = live_rows(member_page(human, cycle))
+      expect(rows.map { |row| row.values_at("label", "team", "teamId") }).to eq([["Liée", "Pôle Cuisine", cuisine.id.to_s], ["Libre", nil, ""]])
     end
   end
 
@@ -119,13 +102,13 @@ RSpec.describe "Actions de cycle — pôle (epic #330, phase 5)", type: :request
 
     it "la copie reprend le pôle" do
       a = action(team: cuisine)
-      patch copy_next_cycle_action_path(a), headers: turbo
+      patch copy_next_cycle_action_path(a)
       expect(a.reload.copy_in_next_cycle.team).to eq(cuisine)
     end
 
     it "le report garde le pôle" do
       a = action(team: accueil)
-      patch defer_next_cycle_action_path(a), headers: turbo
+      patch defer_next_cycle_action_path(a)
       expect(a.reload.deferred_to.team).to eq(accueil)
     end
   end

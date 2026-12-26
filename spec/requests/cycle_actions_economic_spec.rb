@@ -1,4 +1,5 @@
 require "rails_helper"
+require Rails.root.join("spec/support/cycle_page_helpers")
 
 # Epic #330, phase 1 — l'activité économique.
 #
@@ -8,6 +9,7 @@ require "rails_helper"
 # tout en restant visible et comptée à part.
 RSpec.describe "Actions de cycle — activité économique (epic #330, phase 1)", type: :request do
   include Devise::Test::IntegrationHelpers
+  include CyclePageHelpers
 
   let(:user)  { User.create!(email: "agent-economic@les4sources.be", password: "password123") }
   let(:human) { Human.create!(name: "Chloé", cycle_active: true, roles_enabled: true) }
@@ -39,23 +41,12 @@ RSpec.describe "Actions de cycle — activité économique (epic #330, phase 1)"
     it "bascule le mode, puis le retire" do
       ca = action(hours: 3)
 
-      patch toggle_economic_cycle_action_path(ca), headers: { "Accept" => "text/vnd.turbo-stream.html" }
-      expect(response).to have_http_status(:ok)
+      patch toggle_economic_cycle_action_path(ca)
+      expect(response).to redirect_to(organisation_member_path(human.id, cycle_id: cycle.id))
       expect(ca.reload).to be_economic
 
-      patch toggle_economic_cycle_action_path(ca), headers: { "Accept" => "text/vnd.turbo-stream.html" }
+      patch toggle_economic_cycle_action_path(ca)
       expect(ca.reload).not_to be_economic
-    end
-
-    it "répond en Turbo Stream avec la ligne, le bloc de charge et le compteur" do
-      ca = action(hours: 3)
-
-      patch toggle_economic_cycle_action_path(ca), headers: { "Accept" => "text/vnd.turbo-stream.html" }
-
-      expect(response.media_type).to eq("text/vnd.turbo-stream.html")
-      expect(response.body).to include("cycle_action_#{ca.id}")
-      expect(response.body).to include("hours_total")
-      expect(response.body).to include("category_ponctuelle_count")
     end
 
     it "exige une session" do
@@ -75,43 +66,27 @@ RSpec.describe "Actions de cycle — activité économique (epic #330, phase 1)"
       action(label: "Tondre", hours: 2)
       action(label: "Chantier participatif", hours: 3, economic: true)
 
-      get organisation_member_path(human.id, cycle_id: cycle.id)
-
-      expect(response).to have_http_status(:ok)
-      doc = Nokogiri::HTML(response.body)
-      expect(doc.css(".ca-engaged-value").text.strip).to eq("2")
-      expect(response.body).to include("Économiques")
-      expect(response.body).to include("Hors budget d'heures du cycle")
+      expect(member_page(human, cycle)[:load]).to include("engaged" => 2.0, "economic" => 3.0)
     end
 
-    it "n'affiche aucun compteur économique quand il n'y en a pas" do
+    it "ne compte aucune heure économique quand il n'y en a pas" do
       action(label: "Tondre", hours: 2)
 
-      get organisation_member_path(human.id, cycle_id: cycle.id)
-
-      expect(response.body).not_to include("Hors budget d'heures du cycle")
+      expect(member_page(human, cycle)[:load]["economic"]).to eq(0)
     end
 
     it "sort les heures économiques de la répartition par catégorie" do
       action(label: "Rituel", hours: 4, category: :rituelle)
       action(label: "Prestation rituelle", hours: 6, category: :rituelle, economic: true)
 
-      get organisation_member_path(human.id, cycle_id: cycle.id)
-
-      doc = Nokogiri::HTML(response.body)
-      expect(doc.css(".ca-engaged-value").text.strip).to eq("4")
-      # 4 h en rituelles, pas 10 : la légende de la barre de répartition le dit.
-      expect(response.body).to include("Rituelles")
+      # 4 h en rituelles, pas 10.
+      expect(member_page(human, cycle)[:load]).to include("engaged" => 4.0, "rituals" => 4.0)
     end
 
-    it "pose data-economic sur la ligne, pour le recalcul après glisser-déposer" do
+    it "marque la ligne de l'action" do
       eco = action(label: "Chantier", hours: 3, economic: true)
 
-      get organisation_member_path(human.id, cycle_id: cycle.id)
-
-      row = Nokogiri::HTML(response.body).at_css("#cycle_action_#{eco.id}")
-      expect(row["data-economic"]).to eq("true")
-      expect(row["class"]).to include("ring-amber-400")
+      expect(live_row(member_page(human, cycle), eco)["economic"]).to be(true)
     end
   end
 

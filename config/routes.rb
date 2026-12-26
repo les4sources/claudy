@@ -848,7 +848,7 @@ Rails.application.routes.draw do
       post :close
     end
   end
-  resources :cycle_actions, except: [:show] do
+  resources :cycle_actions, only: %i[create update destroy] do
     member do
       patch :toggle_completed
       # Occurrences cochées une par une (issue #338).
