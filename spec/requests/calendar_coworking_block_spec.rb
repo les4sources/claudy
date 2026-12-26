@@ -19,6 +19,6 @@ RSpec.describe "Calendrier — bloc coworking", type: :request do
 
     get "/", params: { start_date: day.to_s }
 
-    expect(response.body).not_to include("💻 Coworking")
+    expect(agenda_ribbons.to_json).not_to include("Coworking")
   end
 end

@@ -5,13 +5,31 @@
 //
 // `data-turbo="true"` : la page React coupe Turbo, la fiche en a besoin (ses
 // formulaires répondent en Turbo Stream).
-import { memo, type AnchorHTMLAttributes, type ReactNode } from 'react'
+import { router } from '@inertiajs/react'
+import { memo, useLayoutEffect, useRef, type AnchorHTMLAttributes, type ReactNode } from 'react'
 
 export const OPEN_STAY = { 'data-action': 'stay-details#open' } as AnchorHTMLAttributes<HTMLAnchorElement>
 
 export function StayModal({ children }: { children: ReactNode }) {
+  const root = useRef<HTMLDivElement>(null)
+
+  // Au retour d'un formulaire, `?open_stay=12` rouvre la fiche (Stimulus) et
+  // quitte l'adresse par Inertia : écrite à côté de lui, elle reviendrait.
+  // Avant la peinture : Stimulus se branche juste après.
+  useLayoutEffect(() => {
+    const host = root.current
+    const clean = (event: Event) => {
+      event.preventDefault()
+      const { url } = (event as CustomEvent<{ url: string }>).detail
+      // Une fois la page posée : Inertia ne redessine pas en plein montage.
+      setTimeout(() => router.replace({ url, preserveState: true, preserveScroll: true }))
+    }
+    host?.addEventListener('stay-details:reopen', clean)
+    return () => host?.removeEventListener('stay-details:reopen', clean)
+  }, [])
+
   return (
-    <div data-controller="stay-details">
+    <div data-controller="stay-details" ref={root}>
       {children}
       <StayDialog />
     </div>

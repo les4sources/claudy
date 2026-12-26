@@ -38,7 +38,9 @@ html(lang="fr")
     = render "humans/tooltips"
 
     / = turbo_frame_tag "modal", target: "_top"
-    = turbo_frame_tag "modal"
+    / Rallumé sur un écran React, qui coupe Turbo sur le body : une fenêtre
+      Slim ouverte dedans garde ses liens et ses formulaires.
+    = turbo_frame_tag "modal", data: { turbo: (true if inertia_rendering?) }
 
     - if new_interface?
       .ui-app(data-controller="command-palette")

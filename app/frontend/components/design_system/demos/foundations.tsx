@@ -1,4 +1,4 @@
-import { Code, Icon } from '../../ui'
+import { Code, Icon, PLATFORMS, PlatformIcon, type Platform } from '../../ui'
 import { ICONS, type IconName } from '../../ui/glyphs'
 import { Rules, Specimen } from '../Specimen'
 
@@ -167,20 +167,37 @@ export function Typography() {
 export function Pictograms() {
   const names = Object.keys(ICONS) as IconName[]
   return (
-    <Specimen
-      title={`Les ${names.length} pictogrammes`}
-      note="Trait de 1,75 px, 24 × 24, copies exactes de ceux des vues Slim (InterfaceHelper::ICONS, vérifiées par un test). Un pictogramme accompagne un mot ; seul, il lui faut un nom (aria-label) et une infobulle."
-      code={'<Icon name="calendar" size={18} />'}
-      plain
-    >
-      <ul className="ds-icons">
-        {names.map((name) => (
-          <li key={name}>
-            <Icon name={name} size={22} />
-            <code>{name}</code>
-          </li>
-        ))}
-      </ul>
-    </Specimen>
+    <>
+      <Specimen
+        title={`Les ${names.length} pictogrammes`}
+        note="Trait de 1,75 px, 24 × 24, copies exactes de ceux des vues Slim (InterfaceHelper::ICONS, vérifiées par un test). Un pictogramme accompagne un mot ; seul, il lui faut un nom (aria-label) et une infobulle."
+        code={'<Icon name="calendar" size={18} />'}
+        plain
+      >
+        <ul className="ds-icons">
+          {names.map((name) => (
+            <li key={name}>
+              <Icon name={name} size={22} />
+              <code>{name}</code>
+            </li>
+          ))}
+        </ul>
+      </Specimen>
+      <Specimen
+        title="Les plateformes"
+        note="D’où vient une réservation (bande de l’agenda, fiche séjour). Le logo est décoratif : le nom se dit à côté ou dans l’intitulé."
+        code={'<PlatformIcon platform="airbnb" />'}
+        plain
+      >
+        <ul className="ds-icons">
+          {(Object.keys(PLATFORMS) as Platform[]).map((platform) => (
+            <li key={platform}>
+              <PlatformIcon platform={platform} />
+              <code>{platform}</code>
+            </li>
+          ))}
+        </ul>
+      </Specimen>
+    </>
   )
 }

@@ -1,0 +1,141 @@
+import { fireEvent, render, screen, within } from '@testing-library/react'
+import { afterEach, expect, it, vi } from 'vitest'
+
+import type { AgendaProps, Cell, RibbonData, Week } from '../../components/agenda/types'
+import Calendar from './calendar'
+
+const { visit, link } = vi.hoisted(() => ({ visit: vi.fn(), link: vi.fn() }))
+
+vi.mock('@inertiajs/react', async (original) => ({
+  ...(await original<object>()),
+  Head: () => null,
+  // On garde ce que la page demande à Inertia, et un clic aboutit tout de suite.
+  Link: ({ children, except, onSuccess, preserveState: _state, preserveScroll: _scroll, ...rest }: Record<string, unknown>) => (
+    <a
+      {...rest}
+      onClick={(event) => {
+        event.preventDefault()
+        link(rest.href, except)
+        ;(onSuccess as (() => void) | undefined)?.()
+      }}
+    >
+      {children as string}
+    </a>
+  ),
+  router: { visit },
+}))
+
+afterEach(() => vi.clearAllMocks())
+
+const NOTE = { id: 7, body: 'Clés au bar', color: 'pink', type: 'Activités', date: '2026-10-21', dayLabel: 'mercredi 21 octobre', url: '/notes/7' }
+const STAY: RibbonData = {
+  key: 'stay-12-5', title: 'Famille Exemple', detail: '4 pers.', status: 'pre', family: 'lodging', icon: 'bed', platform: 'airbnb',
+  start: 5, span: 6, lane: 0, contLeft: false, contRight: true, label: 'Famille Exemple, via Airbnb, Pré-confirmé', href: '/stays/12',
+  stay: { id: 12, label: 'Famille Exemple', dates: '21 → 24 oct.' },
+}
+
+const week = (first: number, ribbons: RibbonData[] = []): Week => ({
+  label: `Semaine du ${first} octobre`,
+  lanes: ribbons.length,
+  ribbons,
+  days: Array.from({ length: 7 }, (_, index): Cell => {
+    const number = first + index
+    const date = `2026-10-${String(number).padStart(2, '0')}`
+    return { date, number, short: 'Lun', label: `Jour ${number}`, today: false, out: false, href: `/?jour=${date}`, watch: null, watchers: [], notes: number === 21 ? [NOTE] : [] }
+  }),
+})
+
+const props = (over: Partial<AgendaProps> = {}): AgendaProps => ({
+  month: '2026-10-01',
+  title: 'Octobre 2026',
+  jump: [{ label: 'Oct.', title: 'Octobre 2026', href: '/?date=2026-10-01', current: true }],
+  weeks: [week(12), week(19, [STAY])],
+  pastWeeks: 0,
+  selected: '2026-10-21',
+  opened: false,
+  day: {
+    date: '2026-10-21', title: 'Mercredi 21 octobre', tag: null, free: 'Balsamine',
+    watch: { label: 'Veille : personne', watchers: [], backups: [], more: 0 },
+    groups: [{ title: 'Arrivées', entries: [{ label: 'Famille Exemple · 16h', stayUrl: '/stays/12', people: 4 }] }],
+    spaces: [], meals: [], notes: [NOTE], sheetUrl: '/jour', newStayUrl: '/stays/new?date=2026-10-21',
+  },
+  strip: { title: 'Octobre 2026', previous: '/?jour=2026-10-14', next: '/?jour=2026-10-28', days: [] },
+  list: [],
+  noteTypes: [{ value: 'pink', label: 'Activités' }, { value: 'yellow', label: 'Nettoyages' }],
+  urls: { newNote: '/notes' },
+  merge: { setupUrl: '/a', previewUrl: '/b', reset: false, toolbar: '<button>Fusionner des séjours</button>', dialogs: '' },
+  ...over,
+})
+
+const drawer = () => screen.getByRole('complementary', { name: 'Le jour choisi' })
+const isOpen = () => drawer().classList.contains('is-open')
+
+it('pose la bande sur ses demi-journées, ouvre la fiche et se laisse choisir en mode fusion', () => {
+  render(<Calendar {...props()} />)
+
+  const ribbon = screen.getByRole('link', { name: /via Airbnb/ })
+  expect(ribbon.style.gridColumn).toBe('6 / span 6')
+  expect([...ribbon.classList]).toEqual(['ui-rib', 'ui-rib-pre', 'ui-rib-k-lodging', 'is-cr'])
+  expect(ribbon.dataset.action).toBe('stay-details#open')
+  expect(ribbon.dataset.stayId).toBe('12')
+  expect(ribbon.closest('[data-controller="stay-merge"]')).not.toBeNull()
+})
+
+it('ouvre le tiroir quand on choisit un jour, sans redemander la grille, et le ferme par Échap', () => {
+  render(<Calendar {...props()} />)
+  expect(isOpen()).toBe(false)
+
+  fireEvent.click(screen.getByRole('link', { name: 'Jour 22' }))
+  expect(link).toHaveBeenCalledWith('/?jour=2026-10-22', ['weeks', 'merge'])
+  expect(isOpen()).toBe(true)
+
+  fireEvent.keyDown(window, { key: 'Escape' })
+  expect(isOpen()).toBe(false)
+})
+
+it('ouvre et replie le tiroir par sa barre, une seule fois par clic', () => {
+  render(<Calendar {...props()} />)
+
+  fireEvent.click(screen.getByRole('button', { name: 'Montrer le détail du jour' }))
+  expect(isOpen()).toBe(true)
+  fireEvent.click(within(drawer()).getByRole('heading', { name: 'Mercredi 21 octobre' }))
+  expect(isOpen()).toBe(false)
+})
+
+it('replie les semaines passées derrière un bouton', () => {
+  render(<Calendar {...props({ pastWeeks: 1 })} />)
+  expect(screen.queryByRole('region', { name: 'Semaine du 12 octobre' })).toBeNull()
+
+  fireEvent.click(screen.getByRole('button', { name: 'Afficher la semaine précédente' }))
+  expect(screen.getByRole('region', { name: 'Semaine du 12 octobre' })).toBeTruthy()
+})
+
+it('corrige une note depuis son post-it', () => {
+  const { container } = render(<Calendar {...props()} />)
+
+  fireEvent.click(container.querySelector('button.ui-ag-dnote')!)
+  const dialog = screen.getByRole('dialog', { name: 'Note du jour' })
+  expect(within(dialog).getByRole<HTMLTextAreaElement>('textbox', { name: 'Note' }).value).toBe('Clés au bar')
+  expect(within(dialog).getByRole('button', { name: 'Supprimer' })).toBeTruthy()
+})
+
+it('en lecture seule, montre les notes sans rien proposer', () => {
+  const readOnly = { ...NOTE, url: null }
+  const base = props()
+  const { container } = render(
+    <Calendar
+      {...base}
+      noteTypes={[]}
+      urls={{ newNote: null }}
+      merge={null}
+      day={{ ...base.day, notes: [readOnly], newStayUrl: null }}
+      weeks={[{ ...week(19), days: week(19).days.map((day) => ({ ...day, notes: day.notes.length > 0 ? [readOnly] : [] })) }]}
+    />,
+  )
+
+  expect(container.querySelector('.ui-ag-dnote')!.textContent).toBe('Clés au bar')
+  expect(container.querySelector('button.ui-postit, .ui-postit button')).toBeNull()
+  expect(screen.queryByRole('button', { name: 'Note' })).toBeNull()
+  expect(screen.queryByRole('link', { name: 'Séjour ce jour-là' })).toBeNull()
+  expect(screen.queryByText('Fusionner des séjours')).toBeNull()
+})

@@ -44,7 +44,7 @@ RSpec.describe "Stays — annulation d'un séjour", type: :request do
     expect(hulotte.available_between?(arrival, departure)).to be(false)
 
     get "/", params: { date: arrival.iso8601 }
-    expect(response.body).to include(%(data-stay-id="#{stay.id}"))
+    expect(agenda_ribbons_of(stay)).to be_present
 
     ActionMailer::Base.deliveries.clear
     cancel!(stay, headers: { "Accept" => "text/vnd.turbo-stream.html" })
@@ -68,7 +68,7 @@ RSpec.describe "Stays — annulation d'un séjour", type: :request do
     # Le bloc a disparu de l'agenda.
     get "/", params: { date: arrival.iso8601 }
     expect(response).to have_http_status(:ok)
-    expect(response.body).not_to include(%(data-stay-id="#{stay.id}"))
+    expect(agenda_ribbons_of(stay)).to be_empty
   end
 
   it "reste silencieux même avec un espace rattaché (SpaceBooking sans email client)" do

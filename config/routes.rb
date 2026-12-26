@@ -164,7 +164,7 @@ Rails.application.routes.draw do
   resource :on_call, only: [:show, :update], controller: "on_call" do
     patch :phone_holder
   end
-  resources :notes
+  resources :notes, only: %i[create update destroy]
   resources :payments, only: [:index, :show, :destroy]
   resources :products
   # Commentaires polymorphes (epic #242) : le fil vit sur la page de l'objet,

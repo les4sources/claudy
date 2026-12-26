@@ -41,6 +41,10 @@ export default class extends Controller {
     if (!/^\d+$/.test(id || "")) return
 
     url.searchParams.delete("open_stay")
+    // Sur un écran React, l'historique est à Inertia : `StayModal` s'en charge.
+    const reopen = this.dispatch("reopen", { detail: { url: url.pathname + url.search + url.hash }, cancelable: true })
+    if (reopen.defaultPrevented) return void this.openUrl(`/stays/${id}`)
+
     const turboHistory = window.Turbo?.session?.history
     if (turboHistory) {
       turboHistory.replace(url, turboHistory.restorationIdentifier)

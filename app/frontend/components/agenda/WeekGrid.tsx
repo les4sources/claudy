@@ -1,0 +1,137 @@
+// Une semaine de l'agenda : sept colonnes (le fond), l'en-tête des jours, puis
+// les bandes sur une grille de quatorze demi-journées, et les notes du jour sur
+// une dernière ligne.
+import { Link } from '@inertiajs/react'
+import type { CSSProperties } from 'react'
+
+import { Avatar, Icon, OPEN_STAY, PlatformIcon } from '../ui'
+import type { Cell, Note, RibbonData, Week } from './types'
+
+const classes = (...names: (string | false | null)[]) => names.filter(Boolean).join(' ')
+
+export function WeekGrid({
+  week,
+  selected,
+  onDay,
+  onNote,
+}: {
+  week: Week
+  selected: string
+  // Le jour cliqué vient d'arriver dans le tiroir.
+  onDay: () => void
+  onNote: (note: Note) => void
+}) {
+  const state = (day: Cell) => classes(day.today && 'is-today', day.out && 'is-out', day.date === selected && 'is-sel')
+  const notesRow = week.ribbons.length > 0 ? week.lanes + 1 : 1
+  return (
+    <section className="ui-ag-week" aria-label={week.label} style={{ '--lanes': week.lanes } as CSSProperties}>
+      <div className="ui-ag-cols" aria-hidden="true">
+        {week.days.map((day) => (
+          <i key={day.date} className={state(day)} />
+        ))}
+      </div>
+      <div className="ui-ag-days">
+        {week.days.map((day) => (
+          // Choisir un jour ne redemande pas la grille à Rails.
+          <Link
+            key={day.date}
+            href={day.href}
+            except={['weeks', 'merge']}
+            preserveState
+            preserveScroll
+            onSuccess={onDay}
+            className={classes('ui-ag-day', state(day))}
+            aria-current={day.today ? 'date' : undefined}
+            aria-label={classes(day.label, day.watch && `· ${day.watch}`)}
+          >
+            <b>{day.number}</b>
+            <span>{day.short}</span>
+            {day.watch && (
+              <span className="ui-ag-day-w" title={day.watch}>
+                {day.watchers.map((person) => (
+                  <Avatar key={person.name} person={person} small />
+                ))}
+              </span>
+            )}
+          </Link>
+        ))}
+      </div>
+      <div className="ui-ag-lanes">
+        {week.ribbons.map((ribbon) => (
+          <Ribbon key={ribbon.key} ribbon={ribbon} />
+        ))}
+        {week.days.map(
+          (day, index) =>
+            day.notes.length > 0 && (
+              <div key={day.date} className="ui-ag-notes" style={{ gridColumn: `${2 * index + 1} / span 2`, gridRow: notesRow }}>
+                {day.notes.map((note) => (
+                  <PostIt key={note.id} note={note} onOpen={onNote} />
+                ))}
+              </div>
+            ),
+        )}
+      </div>
+    </section>
+  )
+}
+
+// Une bande. Couleur = le lieu ; statut = forme (plein, hachuré, pointillé) et
+// mot dans l'intitulé lu ; coupée par la semaine, elle perd son arrondi du côté
+// où elle continue. Un séjour ouvre sa fiche (et se sélectionne en mode fusion,
+// `data-stay-id`) ; le reste mène à sa page quand le rôle la lit.
+function Ribbon({ ribbon }: { ribbon: RibbonData }) {
+  const { stay, href } = ribbon
+  const common = {
+    className: classes(
+      'ui-rib',
+      `ui-rib-${ribbon.status}`,
+      `ui-rib-k-${ribbon.family}`,
+      ribbon.contLeft && 'is-cl',
+      ribbon.contRight && 'is-cr',
+      ribbon.span <= 2 && 'is-short',
+      ribbon.span === 1 && 'is-tiny',
+    ),
+    style: { gridColumn: `${ribbon.start + 1} / span ${ribbon.span}`, gridRow: ribbon.lane + 1 },
+    title: ribbon.label,
+    ...(stay && { 'data-stay-id': stay.id, 'data-stay-label': stay.label ?? '', 'data-stay-dates': stay.dates ?? '' }),
+  }
+  const content = (
+    <>
+      {ribbon.icon && <Icon name={ribbon.icon} size={15} />}
+      <span className="ui-rib-t">
+        <b>{ribbon.title}</b>
+        {ribbon.detail && <small>{ribbon.detail}</small>}
+      </span>
+      {ribbon.platform && (
+        <span className={`ui-rib-ota is-${ribbon.platform}`} aria-hidden="true">
+          <PlatformIcon platform={ribbon.platform} />
+        </span>
+      )}
+    </>
+  )
+  if (!href) return <span {...common}>{content}</span>
+  return (
+    <a {...common} href={href} aria-label={ribbon.label} {...(stay && OPEN_STAY)}>
+      {content}
+    </a>
+  )
+}
+
+function PostIt({ note, onOpen }: { note: Note; onOpen: (note: Note) => void }) {
+  const props = {
+    className: `ui-ag-dnote ui-postit ui-postit-${note.color}`,
+    title: [note.type, note.body].filter(Boolean).join(' · '),
+  }
+  if (!note.url) {
+    return (
+      <span {...props}>
+        <span>{note.body}</span>
+      </span>
+    )
+  }
+  return (
+    <button type="button" {...props} onClick={() => onOpen(note)}>
+      <span>{note.body}</span>
+    </button>
+  )
+}

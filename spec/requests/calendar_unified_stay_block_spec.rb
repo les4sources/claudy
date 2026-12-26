@@ -21,10 +21,6 @@ RSpec.describe "Calendrier — bloc séjour unifié", type: :request do
   # milieu de mois garde ce vendredi dans le mois affiché.
   around { |example| travel_to(Time.zone.local(2026, 10, 14, 10)) { example.run } }
 
-  def hue_for(stay_id)
-    ((stay_id * CalendarHelper::GOLDEN_ANGLE) % 360).round
-  end
-
   # Revue Forge F3 — les cas subtils du split avec/sans séjour, verrouillés.
   it "rend UN bloc pour un séjour espaces-seuls (sans hébergement)" do
     from = Date.today.next_occurring(:friday)
@@ -39,9 +35,9 @@ RSpec.describe "Calendrier — bloc séjour unifié", type: :request do
 
     get "/"
 
-    expect(response.body.scan("data-stay-id=\"#{stay.id}\"").size).to eq(1)
-    # Pas de double rendu : l'espace AVEC séjour ne sort plus en bloc espace legacy.
-    expect(response.body).not_to include("data-space-booking-day-entry=\"#{space_booking.id}\"")
+    expect(agenda_ribbons_of(stay).size).to eq(1)
+    # Pas de double rendu : l'espace AVEC séjour n'a pas sa propre bande.
+    expect(agenda_ribbons.size).to eq(1)
   end
 
   it "rend le bloc séjour un jour où seul l'ESPACE occupe (aucune chambre ce jour-là)" do
@@ -63,9 +59,7 @@ RSpec.describe "Calendrier — bloc séjour unifié", type: :request do
     get "/"
 
     # Deux jours rendus pour ce séjour : la nuit chambre ET le jour espace-seul.
-    expect(response.body.scan("data-stay-id=\"#{stay.id}\"").size).to eq(2)
-    # Compteur borné (Forge F1) : le jour du départ n'affiche jamais (3/2).
-    expect(response.body).not_to include("(3/2)")
+    expect(agenda_ribbons_of(stay).size).to eq(2)
   end
 
 end
