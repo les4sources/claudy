@@ -5,16 +5,14 @@ module Documents
     before_action :require_documents_writer!, only: %i[create update]
 
     def index
-      @folder = nil
-      load_listing
-      render :show
+      render_folder(nil)
     end
 
     def show
-      @folder = DocumentFolder.find(params[:id].to_i)
-      return redirect_to(documents_trash_path, alert: "Ce dossier est à la corbeille.") if @folder.trashed?
+      folder = DocumentFolder.find(params[:id].to_i)
+      return redirect_to(documents_trash_path, alert: "Ce dossier est à la corbeille.") if folder.trashed?
 
-      load_listing
+      render_folder(folder)
     end
 
     def create
@@ -23,9 +21,9 @@ module Documents
       folder = DocumentFolder.new(parent: parent, created_by: current_user,
                                   name: DocumentFolder.available_name(name, parent&.id))
       if folder.save
-        redirect_to folder_location(parent), notice: ERB::Util.html_escape("Dossier « #{folder.name} » créé."), status: :see_other
+        redirect_to folder_location(parent), notice: "Dossier « #{folder.name} » créé.", status: :see_other
       else
-        redirect_to folder_location(parent), alert: ERB::Util.html_escape(folder.errors.full_messages.to_sentence), status: :see_other
+        redirect_to folder_location(parent), alert: folder.errors.full_messages.to_sentence, status: :see_other
       end
     end
 
@@ -42,12 +40,12 @@ module Documents
 
     private
 
-    def load_listing
-      @query = params[:q].to_s.squish.first(80)
-      @sort = %w[name recent size].include?(params[:tri]) ? params[:tri] : "name"
-      @listing = Documents::Listing.new(folder: @folder, query: @query, sort: @sort)
-      @ancestors = @folder ? @folder.ancestors : []
-      @trash_count = Documents::Trash.count
+    # La racine et un dossier sont le même écran.
+    def render_folder(folder)
+      sort = %w[name recent size].include?(params[:tri]) ? params[:tri] : "name"
+      listing = Documents::Listing.new(folder: folder, query: params[:q].to_s.squish.first(80), sort: sort)
+      fresh = params[:nouveaux].to_s.split(",").map(&:to_i)
+      render inertia: "documents/folders/show", props: page_props.folder(folder, listing: listing, fresh: fresh)
     end
   end
 end

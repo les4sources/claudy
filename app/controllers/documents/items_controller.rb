@@ -21,8 +21,8 @@ module Documents
       label = folders.empty? && files.one? ? "« #{files.first.name} »" : plural(count, "élément")
       location = back_location
       # Jeter le fichier ou le dossier qu'on regarde : retour au dossier parent.
-      location = folder_location(files.first.folder) if files.one? && location.include?(documents_file_path(files.first))
-      location = folder_location(folders.first.parent) if folders.one? && location.include?(documents_folder_path(folders.first))
+      location = folder_location(files.first.folder) if files.one? && location.match?(%r{/fichiers/#{files.first.id}\b})
+      location = folder_location(folders.first.parent) if folders.one? && location.match?(%r{/dossiers/#{folders.first.id}\b})
       respond_done("#{label} mis à la corbeille.", location: location)
     end
   end

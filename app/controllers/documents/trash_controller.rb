@@ -4,9 +4,9 @@ module Documents
     before_action :require_documents_writer!, only: %i[restore destroy]
 
     def index
-      @folders = Documents::Trash.top_folders.includes(:parent).order(deleted_at: :desc).to_a
-      @files = Documents::Trash.top_files.includes(:folder, file_attachment: :blob).order(deleted_at: :desc).to_a
-      @trash_count = @folders.size + @files.size
+      folders = Documents::Trash.top_folders.includes(:parent).order(deleted_at: :desc).to_a
+      files = Documents::Trash.top_files.includes(:folder, file_attachment: :blob).order(deleted_at: :desc).to_a
+      render inertia: page_props.trash(folders: folders, files: files)
     end
 
     def restore
