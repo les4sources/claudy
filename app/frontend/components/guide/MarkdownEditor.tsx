@@ -1,0 +1,299 @@
+// L'éditeur visuel du Guide (Tiptap, 2026-10-19). Ce qu'il écrit est du
+// MARKDOWN : la chaîne donnée à `onChange` est ce qui est enregistré, et c'est
+// elle qu'on édite telle quelle en mode « Markdown ».
+//
+// Les images partent tout de suite (envoi direct Active Storage) et s'insèrent
+// par leur adresse permanente ; à l'enregistrement, `Guide::SavePage` les
+// rattache au chapitre. `[[` ouvre la liste des chapitres du Guide.
+//
+// `onChange` n'est appelé qu'après une vraie modification : ouvrir un chapitre
+// et l'enregistrer sans y toucher ne crée pas de version fantôme, même si
+// l'éditeur aurait normalisé le Markdown autrement.
+import { DirectUpload } from '@rails/activestorage'
+import { Editor } from '@tiptap/core'
+import Image from '@tiptap/extension-image'
+import { TaskItem, TaskList } from '@tiptap/extension-list'
+import Placeholder from '@tiptap/extension-placeholder'
+import { TableKit } from '@tiptap/extension-table'
+import { Markdown } from '@tiptap/markdown'
+import StarterKit from '@tiptap/starter-kit'
+import { useEffect, useReducer, useRef, useState } from 'react'
+
+import { GuideLink, normalizeTitle } from '../../utils/guide_link'
+import { Button, Dialog, TextField } from '../ui'
+import { EditorToolbar } from './EditorToolbar'
+
+export type Linkable = { title: string; section: string }
+type LinkMenu = { items: Linkable[]; from: number; to: number; left: number; top?: number; bottom?: number }
+
+type Props = { label: string; initial: string; onChange: (markdown: string) => void; linkable: Linkable[]; uploadUrl: string }
+
+export function MarkdownEditor({ label, initial, onChange, linkable, uploadUrl }: Props) {
+  const host = useRef<HTMLDivElement>(null)
+  const source = useRef<HTMLTextAreaElement>(null)
+  const file = useRef<HTMLInputElement>(null)
+  const [editor, setEditor] = useState<Editor | null>(null)
+  const [markdown, setMarkdown] = useState(initial)
+  const [raw, setRaw] = useState(false)
+  const [status, setStatus] = useState<{ text: string; failed?: boolean } | null>(null)
+  const [dragging, setDragging] = useState(false)
+  const [address, setAddress] = useState<string | null>(null)
+  const [menu, setMenu] = useState<LinkMenu | null>(null)
+  const [choice, setChoice] = useState(0)
+  // La barre d'outils suit le curseur : chaque transaction la redessine.
+  const [, refresh] = useReducer((count: number) => count + 1, 0)
+
+  const write = (text: string) => {
+    setMarkdown(text)
+    onChange(text)
+  }
+
+  const chooseLink = (item: Linkable | undefined) => {
+    if (!item || !menu || !editor) return
+    setMenu(null)
+    editor
+      .chain()
+      .focus()
+      .insertContentAt({ from: menu.from, to: menu.to }, [
+        { type: 'guideLink', attrs: { title: item.title } },
+        { type: 'text', text: ' ' },
+      ])
+      .run()
+  }
+
+  // `true` : il y avait des images, l'éditeur n'a rien d'autre à faire du
+  // collage ou du dépôt.
+  const takeImages = (files: FileList | null | undefined) => {
+    const images = Array.from(files ?? []).filter((item) => item.type.startsWith('image/'))
+    images.forEach(upload)
+    return images.length > 0
+  }
+
+  const upload = (image: File) => {
+    setStatus({ text: `Envoi de « ${image.name} »…` })
+    new DirectUpload(image, uploadUrl).create((error, blob) => {
+      if (error) return setStatus({ text: `L’image « ${image.name} » n’a pas pu être envoyée.`, failed: true })
+      const src = `/rails/active_storage/blobs/redirect/${blob.signed_id}/${encodeURIComponent(blob.filename)}`
+      const alt = image.name.replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' ')
+      live.current.insertImage(src, alt)
+      setStatus({ text: `Image « ${image.name} » ajoutée.` })
+    })
+  }
+
+  const insertImage = (src: string, alt: string) => {
+    if (!raw) return void editor?.chain().focus().setImage({ src, alt }).run()
+    const field = source.current
+    const at = field?.selectionStart ?? markdown.length
+    write(`${markdown.slice(0, at)}\n![${alt}](${src})\n${markdown.slice(at)}`)
+  }
+
+  // Flèches, Entrée ou Tab pour choisir, Échap pour garder `[[` tel quel.
+  const dismissed = useRef<number | null>(null)
+  const menuKey = (event: KeyboardEvent) => {
+    if (!menu) return false
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      setChoice((choice + (event.key === 'ArrowDown' ? 1 : menu.items.length - 1)) % menu.items.length)
+      return true
+    }
+    if (event.key === 'Enter' || event.key === 'Tab') {
+      chooseLink(menu.items[choice])
+      return true
+    }
+    if (event.key === 'Escape') {
+      dismissed.current = menu.from
+      setMenu(null)
+      return true
+    }
+    return false
+  }
+
+  // La liste des chapitres, sous le curseur, tant que le texte qui le précède
+  // est un `[[` pas encore refermé.
+  const lookForLink = (current: Editor) => {
+    const { $from, empty } = current.state.selection
+    const before = empty ? $from.parent.textBetween(Math.max(0, $from.parentOffset - 80), $from.parentOffset, null, '\ufffc') : ''
+    const typed = /\[\[([^[\]|\n\ufffc]{0,60})$/.exec(before)
+    const from = typed ? $from.pos - typed[0].length : null
+    if (!typed || from === null || from === dismissed.current) return setMenu(null)
+    const items = suggestions(typed[1], linkable)
+    if (items.length === 0) return setMenu(null)
+    const { left, top, bottom } = current.view.coordsAtPos($from.pos)
+    const below = bottom + 6 + items.length * MENU_ROW < window.innerHeight
+    setChoice((index) => Math.min(index, items.length - 1))
+    setMenu({ items, from, to: $from.pos, left: Math.max(8, Math.min(left, window.innerWidth - 336)), ...(below ? { top: bottom + 6 } : { bottom: window.innerHeight - top + 6 }) })
+  }
+
+  // L'éditeur est monté une fois ; ses rappels lisent toujours les gestes du
+  // dernier rendu.
+  const live = useRef({ write, takeImages, insertImage, menuKey, lookForLink })
+  live.current = { write, takeImages, insertImage, menuKey, lookForLink }
+
+  useEffect(() => {
+    const created = new Editor({
+      element: host.current!,
+      extensions: [
+        StarterKit.configure({
+          heading: { levels: [2, 3, 4] },
+          // Le soulignement n'existe pas en Markdown : il serait perdu.
+          underline: false,
+          link: { openOnClick: false, autolink: true, defaultProtocol: 'https' },
+        }),
+        Placeholder.configure({ placeholder: 'Écris ici… Un titre, une liste, une image glissée depuis ton ordinateur.' }),
+        Image.configure({ inline: false, allowBase64: false }),
+        TableKit.configure({ table: { resizable: false } }),
+        TaskList,
+        TaskItem.configure({ nested: true }),
+        GuideLink,
+        Markdown,
+      ],
+      content: initial,
+      contentType: 'markdown',
+      editorProps: {
+        attributes: { class: 'prose prose-stone max-w-none focus:outline-none prose-a:text-emerald-700', role: 'textbox', 'aria-multiline': 'true', 'aria-label': label },
+        handleKeyDown: (_view, event) => live.current.menuKey(event),
+        handlePaste: (_view, event) => live.current.takeImages(event.clipboardData?.files),
+        handleDrop: (view, event, _slice, moved) => {
+          if (moved) return false
+          const position = view.posAtCoords({ left: event.clientX, top: event.clientY })
+          if (position) created.commands.setTextSelection(position.pos)
+          return live.current.takeImages(event.dataTransfer?.files)
+        },
+      },
+      onUpdate: () => live.current.write(created.getMarkdown()),
+      onTransaction: ({ editor: current }) => {
+        refresh()
+        live.current.lookForLink(current)
+      },
+      onBlur: () => setMenu(null),
+    })
+    setEditor(created)
+    return () => created.destroy()
+    // Monté une fois : le texte de départ ne doit pas écraser la frappe.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  // De retour du Markdown, l'éditeur se recharge SANS le réécrire : ce qui a
+  // été tapé à la main est ce qui sera enregistré.
+  const toggleRaw = () => {
+    if (raw) editor?.commands.setContent(markdown, { contentType: 'markdown', emitUpdate: false })
+    setMenu(null)
+    setRaw(!raw)
+  }
+
+  const saveLink = () => {
+    const chain = editor?.chain().focus().extendMarkRange('link')
+    if (address?.trim()) chain?.setLink({ href: address.trim() }).run()
+    else chain?.unsetLink().run()
+    setAddress(null)
+  }
+
+  return (
+    <div className="ui-field">
+      <span className="ui-label">{label}</span>
+      <div
+        className={`guide-editor ui-ed${dragging ? ' is-dragging' : ''}`}
+        onDragOver={(event) => {
+          if (!event.dataTransfer.types.includes('Files')) return
+          event.preventDefault()
+          setDragging(true)
+        }}
+        onDragLeave={() => setDragging(false)}
+        onDrop={(event) => {
+          setDragging(false)
+          // Déposée sur le Markdown : l'éditeur visuel ne la voit pas passer.
+          if (raw && takeImages(event.dataTransfer.files)) event.preventDefault()
+        }}
+      >
+        {editor && (
+          <EditorToolbar
+            editor={editor}
+            raw={raw}
+            onToggleRaw={toggleRaw}
+            onLink={() => setAddress((editor.getAttributes('link').href as string | undefined) ?? '')}
+            onImage={() => file.current?.click()}
+          />
+        )}
+        <div className="ui-ed-b" ref={host} hidden={raw} />
+        {raw && (
+          <textarea ref={source} className="ui-ed-raw" aria-label={`${label}, en Markdown`} rows={24} autoFocus value={markdown} onChange={(event) => write(event.target.value)} />
+        )}
+        <input
+          ref={file}
+          type="file"
+          accept="image/*"
+          multiple
+          hidden
+          aria-label="Ajouter une image"
+          onChange={(event) => {
+            takeImages(event.target.files)
+            event.target.value = ''
+          }}
+        />
+        <div className="ui-ed-f">
+          <span role="status" className={status?.failed ? 'ui-error' : undefined}>
+            {status?.text ?? 'Glisse ou colle une image directement dans le texte.'}
+          </span>
+          <span>Tape [[ pour lier un autre chapitre du Guide.</span>
+        </div>
+      </div>
+      {menu && (
+        <div className="guide-link-menu" role="listbox" aria-label="Chapitres du Guide" style={{ left: menu.left, top: menu.top, bottom: menu.bottom }} onMouseDown={(event) => event.preventDefault()}>
+          {menu.items.map((item, index) => (
+            <button key={`${item.section}-${item.title}`} type="button" role="option" aria-selected={index === choice} onClick={() => chooseLink(item)}>
+              {item.title}
+              <small>{item.section}</small>
+            </button>
+          ))}
+        </div>
+      )}
+      <Dialog
+        open={address !== null}
+        onClose={() => setAddress(null)}
+        title="Lien"
+        dirty={false}
+        footer={
+          <>
+            <Button small variant="primary" onClick={saveLink}>
+              {!address?.trim() && editor?.isActive('link') ? 'Retirer le lien' : 'Poser le lien'}
+            </Button>
+            <Button small onClick={() => setAddress(null)}>
+              Annuler
+            </Button>
+          </>
+        }
+      >
+        <TextField
+          label="Adresse"
+          type="url"
+          placeholder="https://"
+          hint={editor?.isActive('link') ? 'Vide : le lien est retiré.' : undefined}
+          data-autofocus
+          autoComplete="off"
+          value={address ?? ''}
+          onChange={(event) => setAddress(event.target.value)}
+          // La fenêtre vit dans le formulaire du chapitre : Entrée ne doit pas l'envoyer.
+          onKeyDown={(event) => {
+            if (event.key !== 'Enter') return
+            event.preventDefault()
+            saveLink()
+          }}
+        />
+      </Dialog>
+    </div>
+  )
+}
+
+const SUGGESTIONS = 8
+// La hauteur d'une ligne de la liste : sans la place en dessous, elle s'ouvre au-dessus.
+const MENU_ROW = 56
+
+// Les chapitres dont le titre contient ce qui est tapé, et le titre lui-même
+// s'il n'existe pas encore : le lien attendra la page.
+export function suggestions(typed: string, linkable: Linkable[]): Linkable[] {
+  const wanted = normalizeTitle(typed)
+  const found = linkable.filter((page) => normalizeTitle(page.title).includes(wanted)).slice(0, SUGGESTIONS)
+  if (typed.trim() && !linkable.some((page) => normalizeTitle(page.title) === wanted)) {
+    found.push({ title: typed.trim(), section: 'Chapitre pas encore écrit : le lien l’attendra' })
+  }
+  return found
+}

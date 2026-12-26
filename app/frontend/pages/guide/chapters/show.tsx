@@ -5,6 +5,10 @@
 import { Head } from '@inertiajs/react'
 import { useCallback, useState } from 'react'
 
+import { GuideText } from '../../../components/guide/GuideText'
+import { useReading } from '../../../components/guide/reading'
+import { useReorder } from '../../../components/guide/reorder'
+import { SectionMenu } from '../../../components/guide/SectionMenu'
 import { api } from '../../../components/guide_tables/api'
 import { Glyph } from '../../../components/guide_tables/Glyph'
 import { ImportDialog } from '../../../components/guide_tables/ImportDialog'
@@ -45,6 +49,11 @@ export default function Show({ section, chapters, otherSections, tables: initial
   const [wide, setWide] = useState(false)
   const [dialog, setDialog] = useState<null | { kind: 'new' } | { kind: 'import'; target: Table | null }>(null)
   const [toast, setToast] = useState<Message | null>(null)
+  const reading = useReading(chapters.map((chapter) => `chapitre-${chapter.id}`))
+  const reorder = useReorder(
+    chapters.map((chapter) => chapter.id),
+    urls.reorderPages,
+  )
 
   const notify = useCallback((message: string, undo?: () => void) => {
     setToast({ id: Date.now(), message, undo })
@@ -111,7 +120,7 @@ export default function Show({ section, chapters, otherSections, tables: initial
         }
       />
 
-      <div className={`ui-gd-layout${wide ? ' gt-wide' : ''}`} data-controller="guide-toc">
+      <div className={`ui-gd-layout${wide ? ' gt-wide' : ''}`}>
         <div className="ui-gd-read">
           {chapters.length === 0 && tables.length === 0 && (
             <Empty
@@ -132,7 +141,6 @@ export default function Show({ section, chapters, otherSections, tables: initial
               key={chapter.id}
               className="ui-gd-chap"
               id={`chapitre-${chapter.id}`}
-              data-guide-toc-target="section"
               aria-labelledby={`chapitre-${chapter.id}-t`}
             >
               <header className="ui-gd-chap-h">
@@ -161,11 +169,7 @@ export default function Show({ section, chapters, otherSections, tables: initial
                 </div>
               </header>
               {chapter.html ? (
-                <div
-                  className="guide-content prose prose-stone max-w-none prose-headings:font-semibold prose-a:text-emerald-700 prose-img:rounded-lg prose-img:shadow-sm"
-                  // HTML rendu par Guide::Markdown (CommonMark, HTML brut interdit).
-                  dangerouslySetInnerHTML={{ __html: chapter.html }}
-                />
+                <GuideText html={chapter.html} />
               ) : (
                 <p className="ui-muted ui-small">Ce chapitre n’a pas encore de contenu.</p>
               )}
@@ -196,67 +200,19 @@ export default function Show({ section, chapters, otherSections, tables: initial
         </div>
 
         {!wide && (
-          <nav className="ui-gd-menu" aria-label="Dans cette section">
-            <a href={urls.root} className="ui-gd-back">
-              <Glyph d="m15 18-6-6 6-6" size={16} />
-              Toutes les sections
-            </a>
-            <div className="ui-gd-menu-box">
-              <p className="ui-gd-menu-l">Dans cette section</p>
-              <a href="#" className="ui-gd-menu-sec" onClick={(event) => (event.preventDefault(), window.scrollTo({ top: 0, behavior: 'smooth' }))}>
-                {section.title}
-              </a>
-              {chapters.length === 0 && sectionPages.length === 0 ? (
-                <p className="ui-muted ui-small">Aucun chapitre pour l’instant.</p>
-              ) : (
-                <div
-                  data-controller={canWrite && chapters.length > 1 ? 'guide-sortable' : undefined}
-                  data-guide-sortable-reload-value={canWrite && chapters.length > 1 ? 'true' : undefined}
-                >
-                  <ol
-                    className="ui-gd-menu-list"
-                    data-guide-sortable-target={canWrite && chapters.length > 1 ? 'pages' : undefined}
-                    data-url={canWrite && chapters.length > 1 ? urls.reorderPages : undefined}
-                  >
-                    {chapters.map((chapter) => (
-                      <li key={chapter.id} data-id={chapter.id}>
-                        {canWrite && chapters.length > 1 && (
-                          <button
-                            type="button"
-                            className="ui-gd-grip"
-                            data-guide-sortable-handle="page"
-                            title="Glisser pour déplacer le chapitre"
-                            aria-label={`Déplacer « ${chapter.title} »`}
-                          >
-                            <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                              {[6, 12, 18].flatMap((y) => [9, 15].map((x) => <circle key={`${x}-${y}`} cx={x} cy={y} r="1.8" />))}
-                            </svg>
-                          </button>
-                        )}
-                        <a href={`#chapitre-${chapter.id}`} className="ui-gd-menu-a" data-guide-toc-target="link">
-                          <span className="ui-gd-menu-n">{chapter.number}</span>
-                          <span>{chapter.title}</span>
-                          {!chapter.html && <span className="gt-chip gt-t-yellow gt-chip-s">À écrire</span>}
-                        </a>
-                      </li>
-                    ))}
-                  </ol>
-                  {sectionPages.map((page) => (
-                    <a key={page.id} href={page.url} className="ui-gd-menu-a">
-                      <span>{page.title}</span>
-                      <span className="gt-chip gt-t-yellow gt-chip-s">À écrire</span>
-                    </a>
-                  ))}
-                </div>
-              )}
-              {canWrite && (
-                <a href={urls.newPage} className="ui-gd-menu-add">
-                  <Glyph d="M12 5v14M5 12h14" size={15} />
-                  Ajouter un chapitre
-                </a>
-              )}
-            </div>
-
+          <SectionMenu
+            root={urls.root}
+            section={{ title: section.title }}
+            chapters={[
+              ...chapters.map((chapter) => ({ id: chapter.id, number: chapter.number, title: chapter.title, url: `#chapitre-${chapter.id}`, empty: !chapter.html })),
+              // Créés depuis une cellule d'un tableau, pas encore dans la page.
+              ...sectionPages.map((page) => ({ id: page.id, title: page.title, url: page.url, empty: true })),
+            ]}
+            current={reading && `#${reading}`}
+            reorder={canWrite && chapters.length > 1 ? reorder : undefined}
+            newPage={canWrite ? urls.newPage : null}
+            otherSections={otherSections}
+          >
             {(tables.length > 0 || canWrite) && (
               <div className="ui-gd-menu-box">
                 <p className="ui-gd-menu-l">Tableaux</p>
@@ -281,20 +237,7 @@ export default function Show({ section, chapters, otherSections, tables: initial
                 )}
               </div>
             )}
-
-            {otherSections.length > 0 && (
-              <div className="ui-gd-menu-box">
-                <p className="ui-gd-menu-l">Autres sections</p>
-                <ul className="ui-gd-menu-others">
-                  {otherSections.map((other) => (
-                    <li key={other.url}>
-                      <a href={other.url}>{other.title}</a>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
-          </nav>
+          </SectionMenu>
         )}
       </div>
 

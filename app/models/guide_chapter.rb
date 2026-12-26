@@ -70,7 +70,10 @@ class GuideChapter < ApplicationRecord
   # « Communication, Kid » : qui, en plus des Sourciers, lit ce chapitre.
   def reader_labels = READER_ROLES.select { |role| access_roles.include?(role) }.map { |role| Access.label(role) }
 
-  def to_param = [id, title.to_s.parameterize.presence].compact.join("-")
+  # Qui le lit, pour celles et ceux qui l'écrivent.
+  def readers_sentence
+    reader_labels.any? ? "Lue par les Sourciers et : #{reader_labels.join(', ')}" : "Lue par les Sourciers seulement"
+  end
 
   # Un chapitre qui a encore des pages ne se supprime pas : ses pages
   # disparaîtraient du sommaire sans qu'on l'ait voulu.

@@ -3,19 +3,10 @@ module Guide
   # (`access_section :guide`, en lecture pour tous sauf les Sourciers) ; seuls
   # ceux qui l'ont en écriture ouvrent ses formulaires — y compris en GET, sinon
   # un rôle en lecture verrait un formulaire qu'il ne pourrait pas soumettre.
-  class BaseController < ::BaseController
+  class BaseController < ::InertiaController
     access_section :guide
 
-    helper_method :guide_writer?
-
-    breadcrumb "Le Guide", :guide_root_path, match: :exact
-
     private
-
-    # Allume « Guide » dans la barre du haut.
-    def set_presenters
-      @guide_view = true
-    end
 
     # Jamais un compte restreint à ses activités, même Sourcier sur le papier.
     def guide_writer? = current_user&.guide_writer? || false
@@ -26,10 +17,26 @@ module Guide
 
     def readable_pages = GuidePage.readable_by(current_user)
 
+    # La page demandée. Dans un chapitre fermé à ce compte : retour au sommaire.
+    def set_readable_page(id)
+      @page = readable_pages.find_by(id: id.to_i)
+      return if @page
+      raise ActiveRecord::RecordNotFound unless GuidePage.exists?(id.to_i)
+
+      redirect_to guide_root_path, alert: "Ce chapitre n'est pas ouvert à ton rôle."
+    end
+
+    def page_props = Guide::PageProps.new(@page, view: helpers, chapters: readable_chapters, pages: readable_pages, writer: guide_writer?)
+
     def require_guide_writer!
       return if guide_writer?
 
       redirect_to guide_root_path, alert: "Seuls les Sourciers modifient le Guide."
+    end
+
+    # Un refus revient sur le formulaire, chaque raison sous son champ.
+    def refuse_form(record, path)
+      redirect_to path, inertia: { errors: record.errors.to_hash.transform_values(&:first) }
     end
   end
 end
