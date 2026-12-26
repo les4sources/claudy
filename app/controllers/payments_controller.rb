@@ -1,24 +1,19 @@
-class PaymentsController < BaseController
+# Le journal des paiements et la fiche d'un paiement, en React
+# (`Payments::PageProps`). `new`, `edit` et leurs réponses Turbo servent encore
+# la page d'une ancienne réservation (`bookings#show`), en fenêtre.
+class PaymentsController < InertiaController
   before_action :get_booking, except: [:index, :show, :destroy]
   before_action :get_payment, only: [:show, :edit, :update, :destroy]
   before_action :ensure_frame_response, only: [:new, :edit]
 
-  layout "modal"
+  layout -> { %w[index show].include?(action_name) ? "application" : "modal" }
 
   def index
-    # `journalable` (cf. Payment) écarte le bruit : les séjours encore en
-    # attente, et les paiements jamais encaissés des séjours annulés.
-    payments = Payment.journalable
-                      .includes(:booking, stay: :customer, coworking_pack: :customer)
-                      .order(Arel.sql("COALESCE(payments.paid_on, payments.created_at::date) DESC, payments.created_at DESC"))
-    @payments = PaymentDecorator.decorate_collection(payments)
-    render layout: "application"
+    render inertia: page_props.index(year: params[:annee])
   end
 
   def show
-    breadcrumb "Paiements", :payments_path, match: :exact
-    @payment = PaymentDecorator.decorate(@payment)
-    render layout: "application"
+    render inertia: page_props.show(@payment)
   end
 
   def new
@@ -102,11 +97,5 @@ class PaymentsController < BaseController
       )
   end
 
-  def set_presenters
-    @menu_presenter = Components::MenuPresenter.new(
-      active_primary: "accounting",
-      active_secondary: "payments"
-    )
-    @home_view = true
-  end
+  def page_props = Payments::PageProps.new(view: helpers)
 end

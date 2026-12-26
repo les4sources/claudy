@@ -109,10 +109,7 @@ RSpec.describe "Comptabilité — factures de vente (epic #240, phase 6)", type:
       get invoicing_path
 
       expect(response).to have_http_status(:ok)
-      expect(response.body).to include("Enregistrer la facture")
-      # Le `&` de la query string est échappé dans le HTML : on compare donc
-      # sur la forme échappée, pas sur celle que rend le helper.
-      expect(response.body).to include(CGI.escapeHTML(new_finance_sales_invoice_path(kind: "stay", source_id: stay.id)))
+      expect(inertia.props[:past].first["invoiceUrl"]).to eq(new_finance_sales_invoice_path(kind: "stay", source_id: stay.id))
     end
 
     it "pré-remplit le montant depuis le séjour" do

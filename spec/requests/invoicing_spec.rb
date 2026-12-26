@@ -10,6 +10,12 @@ RSpec.describe "Facturation (/invoicing)", type: :request do
   let(:user) { User.create!(email: "admin-factu@les4sources.be", password: "password123") }
   before { sign_in user }
 
+  def props = inertia.props
+
+  def labels(list) = props[list].pluck("label")
+
+  def queued = labels(:past) + labels(:upcoming)
+
   def booking(invoice_status:, group: "Groupe héb.", price_cents: 15_000, tier: nil,
               status: "confirmed", from_date: Date.today + 3)
     Booking.create!(firstname: "T", group_name: group, adults: 2,
@@ -48,29 +54,21 @@ RSpec.describe "Facturation (/invoicing)", type: :request do
 
       get invoicing_path
       expect(response).to have_http_status(:ok)
-      expect(response.body).to include("Chorale de Dinant")
-      expect(response.body).to include("Fanfare communale")
-      # Le compteur et son libellé sont deux éléments distincts (chiffre en gros,
-      # libellé en dessous) : on vérifie les deux, pas une chaîne accolée.
-      expect(response.body).to include(">2</span>")
-      expect(response.body).to include("factures à fournir")
-    end
-
-    it "annonce une file vide plutôt que d'afficher un tableau vide" do
-      get invoicing_path
-      expect(response.body).to include("Aucune facture en attente")
+      expect_inertia.to render_component("invoicing/index")
+      expect(queued).to contain_exactly("Chorale de Dinant", "Fanfare communale")
+      expect(props[:upcoming].pluck("kind")).to contain_exactly("Hébergement", "Espaces")
     end
 
     it "n'affiche pas les factures non requises" do
       booking(invoice_status: "on", group: "Pas concerné")
       get invoicing_path
-      expect(response.body).not_to include("Pas concerné")
+      expect(queued).to be_empty
     end
 
     it "signale une ligne sans montant — la facture ne peut pas être émise" do
       booking(invoice_status: "requested", group: "Sans prix", price_cents: 0)
       get invoicing_path
-      expect(response.body).to include("montant à définir")
+      expect(props[:upcoming].first["amountCents"]).to be_nil
     end
 
     # Une réservation annulée ne se facture pas (Michael 2026-09-06) : la file
@@ -82,16 +80,15 @@ RSpec.describe "Facturation (/invoicing)", type: :request do
       stay(invoice_status: "requested", status: "canceled", first_name: "Annulée")
 
       get invoicing_path
-      expect(response.body).not_to include("Hébergement annulé")
-      expect(response.body).not_to include("Espace annulé")
-      expect(response.body).not_to include("Annulée Séjour")
-      expect(response.body).to include("Aucune facture en attente")
+      expect(queued).to be_empty
     end
 
     it "garde dans la file un séjour vivant et sa demande de facture" do
       stay(invoice_status: "requested", status: "confirmed", first_name: "Vivante")
       get invoicing_path
-      expect(response.body).to include("Vivante Séjour")
+      expect(queued).to eq(["Vivante Séjour"])
+      expect(props[:upcoming].first).to include("kind" => "Séjour", "amountCents" => 45_000)
+      expect(props[:upcoming].first["invoiceUrl"]).to include(new_finance_sales_invoice_path, "kind=stay")
     end
   end
 
@@ -108,24 +105,8 @@ RSpec.describe "Facturation (/invoicing)", type: :request do
       space_booking(invoice_status: "requested", group: "Fanfare à venir", from_date: Date.today + 7)
 
       get invoicing_path
-      doc = Nokogiri::HTML(response.body)
-      past = doc.at_css("#a-fournir-passes")
-      upcoming = doc.at_css("#a-fournir-a-venir")
-
-      expect(past.text).to include("Séjours passés", "Chorale passée")
-      expect(past.text).not_to include("Scouts en cours", "Fanfare à venir")
-      expect(upcoming.text).to include("Séjours à venir", "Scouts en cours", "Fanfare à venir")
-      expect(upcoming.text).not_to include("Chorale passée")
-      expect(response.body.index("a-fournir-passes")).to be < response.body.index("a-fournir-a-venir")
-      expect(response.body).to include("1 pour des séjours passés, 2 pour des séjours à venir.")
-    end
-
-    it "n'affiche pas un bloc vide" do
-      booking(invoice_status: "requested", group: "Seulement à venir")
-
-      get invoicing_path
-      expect(response.body).to include("a-fournir-a-venir")
-      expect(response.body).not_to include("a-fournir-passes")
+      expect(labels(:past)).to eq(["Chorale passée"])
+      expect(labels(:upcoming)).to eq(["Scouts en cours", "Fanfare à venir"])
     end
   end
 
@@ -133,14 +114,14 @@ RSpec.describe "Facturation (/invoicing)", type: :request do
     it "liste les factures déjà envoyées, à part de la file" do
       space_booking(invoice_status: "sent", group: "Déjà facturé")
       get invoicing_path
-      expect(response.body).to include("Factures envoyées")
-      expect(response.body).to include("Déjà facturé")
+      expect(labels(:sent)).to eq(["Déjà facturé"])
+      expect(queued).to be_empty
     end
 
     it "montre TOUTE l'année, sans se limiter aux 15 dernières" do
       16.times { |i| space_booking(invoice_status: "sent", group: "Envoi n°#{i + 1} clos") }
       get invoicing_path
-      16.times { |i| expect(response.body).to include("Envoi n°#{i + 1} clos") }
+      expect(labels(:sent)).to match_array(Array.new(16) { |i| "Envoi n°#{i + 1} clos" })
     end
 
     it "range l'historique par année, la plus récente d'abord" do
@@ -148,24 +129,22 @@ RSpec.describe "Facturation (/invoicing)", type: :request do
       space_booking(invoice_status: "sent", group: "Facture récente")
 
       get invoicing_path
-      expect(response.body).to include("Facture récente")
-      expect(response.body).not_to include("Facture de 2024")
-      expect(response.body).to include(invoicing_path(year: 2024))
+      expect(labels(:sent)).to eq(["Facture récente"])
+      expect(props[:sentYears].last).to eq("label" => "2024", "href" => invoicing_path(year: 2024), "current" => false, "count" => 1)
 
       get invoicing_path(year: 2024)
-      expect(response.body).to include("Facture de 2024")
-      expect(response.body).not_to include("Facture récente")
+      expect(labels(:sent)).to eq(["Facture de 2024"])
     end
 
     it "retombe sur l'année la plus récente pour une année inconnue" do
       space_booking(invoice_status: "sent", group: "Facture récente")
       get invoicing_path(year: 1999)
-      expect(response.body).to include("Facture récente")
+      expect(labels(:sent)).to eq(["Facture récente"])
     end
 
     it "n'affiche pas la section quand rien n'a jamais été envoyé" do
       get invoicing_path
-      expect(response.body).not_to include("Factures envoyées")
+      expect(props[:sentYears]).to be_empty
     end
 
     # Michael 2026-09-06 : la file affichait « Sébastien Laoureux » là où le
@@ -183,8 +162,7 @@ RSpec.describe "Facturation (/invoicing)", type: :request do
       s.stay_items.create!(bookable: sb)
 
       get invoicing_path
-      expect(response.body).to include("Université de Namur")
-      expect(response.body).not_to include("Sébastien Laoureux")
+      expect(labels(:sent)).to eq(["Université de Namur"])
     end
 
     it "garde le nom de groupe du réservable en sous-titre quand il diffère du client" do
@@ -195,8 +173,7 @@ RSpec.describe "Facturation (/invoicing)", type: :request do
       s.stay_items.create!(bookable: b)
 
       get invoicing_path
-      expect(response.body).to include("Jean Dupont")
-      expect(response.body).to include("Chorale de Dinant")
+      expect(props[:sent].first).to include("label" => "Jean Dupont", "group" => "Chorale de Dinant")
     end
   end
 
@@ -204,13 +181,12 @@ RSpec.describe "Facturation (/invoicing)", type: :request do
     it "les signale : impossible de facturer sans montant décidé" do
       booking(invoice_status: "", group: "Tarif à trancher", tier: "non défini")
       get invoicing_path
-      expect(response.body).to include("sans tarif défini")
-      expect(response.body).to include("Tarif à trancher")
+      expect(labels(:unpriced)).to eq(["Tarif à trancher"])
     end
 
     it "n'affiche pas le bloc quand il n'y a rien à trancher" do
       get invoicing_path
-      expect(response.body).not_to include("sans tarif défini")
+      expect(props[:unpriced]).to be_empty
     end
   end
 
@@ -225,6 +201,14 @@ RSpec.describe "Facturation (/invoicing)", type: :request do
     it "remet une facture d'espace dans la file" do
       sb = space_booking(invoice_status: "sent")
       patch invoicing_status_path(kind: "space_booking", id: sb.id), params: { invoice_status: "requested" }
+      expect(sb.reload.invoice_status).to eq("requested")
+    end
+
+    it "reste sur l'année d'envois qu'on regardait" do
+      sb = space_booking(invoice_status: "sent", from_date: Date.new(2024, 5, 10))
+      get invoicing_path(year: 2024)
+      patch props[:sent].first["reopenUrl"]
+      expect(response).to redirect_to(invoicing_path(year: 2024))
       expect(sb.reload.invoice_status).to eq("requested")
     end
 

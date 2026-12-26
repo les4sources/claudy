@@ -7,35 +7,32 @@ module Finance
   # Réservée aux Sourciers (`Access::EXCLUSIVE`) :
   # tous les chiffres viennent de `Finance::Overview`, qui lit les briques
   # existantes ; cette page n'en calcule aucun.
-  class SituationController < ::BaseController
+  class SituationController < ::InertiaController
+    include PageGuideProps
+
     access_section :situation
     breadcrumb "Situation financière", :finance_situation_path, match: :exact
 
+    # `detail` (la liste derrière un montant) ne se charge qu'au clic, avec
+    # `?detail=incoming&structure=1`.
     def show
-      @loans = Finance::Loans.new
-      @verdicts = Finance::SpendingVerdict.for_all(loans: @loans)
-      @overview = Finance::Overview.new(loans: @loans, verdicts: @verdicts)
-      @focus = @overview.find(params[:entity]) if params[:entity].present?
-      @healths = @focus ? [@focus] : @overview.entities
-      @signals = @overview.signals(only: @focus)
-      @reliability = Finance::Reliability.new
-      @page_guide_inline = true
-    end
+      @situation_view = true
+      loans = Finance::Loans.new
+      overview = Finance::Overview.new(loans: loans, verdicts: Finance::SpendingVerdict.for_all(loans: loans))
+      focus = overview.find(params[:entity]) if params[:entity].present?
 
-    # Le détail d'un montant de « Peut-on dépenser ? », en fenêtre : la même
-    # vue que celle de la Comptabilité, dont les liens vers les écrans de
-    # compta ne s'ouvrent qu'à qui peut les lire (`situation_link_to`).
-    def verdict_detail
-      @part = params[:part]
-      @verdict = Finance::SpendingVerdict.new(legal_entity: LegalEntity.actives.find(params[:legal_entity_id]))
-      render "finance/accounting/verdict_detail", layout: "modal"
+      render inertia: Situation::PageProps.new(view: helpers, overview: overview, focus: focus).show
+                                          .merge(guide: guide_props, detail: InertiaRails.optional { verdict_detail })
     end
 
     private
 
-    def set_presenters
-      @menu_presenter = Components::MenuPresenter.new(active_primary: "situation")
-      @situation_view = true
+    def verdict_detail
+      part = params[:detail].presence_in(Situation::VerdictDetail::PARTS)
+      return if part.nil?
+
+      verdict = Finance::SpendingVerdict.new(legal_entity: LegalEntity.actives.find(params[:structure]))
+      Situation::VerdictDetail.new(view: helpers, verdict: verdict, part: part).to_props
     end
   end
 end

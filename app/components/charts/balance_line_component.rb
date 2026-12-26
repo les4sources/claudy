@@ -37,6 +37,7 @@ class Charts::BalanceLineComponent < ViewComponent::Base
   RIGHT_MARGIN = 12
   GRID_LINES   = 4
   PROJECTION_SHARE = 0.4
+  MIN_TICK_GAP = 34
   # Au-delà, la bulle de survol résume : un jour chargé ne doit pas couvrir
   # tout le graphique.
   HOVER_MOVEMENTS = 8
@@ -63,6 +64,17 @@ class Charts::BalanceLineComponent < ViewComponent::Base
   attr_reader :title, :today
 
   def empty? = points.empty?
+
+  # Le même tracé pour un écran React (`components/finance/BalanceLine`) : la
+  # géométrie se calcule ici, une seule fois.
+  def to_props
+    return { empty: true, title: title, description: description } if empty?
+
+    { empty: false, title: title, description: description, width: width, height: height, axis: axis_width,
+      baseline: baseline, zero: (zero_y if dips_below_zero?), today_x: today_x, history: history_path,
+      projection: projection_path, grid: grid_lines, months: month_ticks.map { |tick| tick.slice(:x, :label) },
+      points: hover_points, lowest: lowest_marker }
+  end
 
   def axis_width = AXIS_WIDTH
 
@@ -123,7 +135,8 @@ class Charts::BalanceLineComponent < ViewComponent::Base
 
     past = ticks.select { |tick| tick[:past] }
     past.reverse.each_with_index.select { |_, index| index.odd? }.each { |tick, _| ticks.delete(tick) }
-    ticks
+    # À la charnière d'aujourd'hui, deux mois peuvent se toucher : le second reste.
+    ticks.reject.with_index { |tick, index| ticks[index + 1] && ticks[index + 1][:x] - tick[:x] < MIN_TICK_GAP }
   end
 
   # Ce que la bulle de survol affiche, un objet par point, de gauche à droite.

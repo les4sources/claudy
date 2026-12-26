@@ -4,6 +4,7 @@
 # d'`InertiaController`.
 module AccountingReactScreen
   extend ActiveSupport::Concern
+  include PageGuideProps
 
   included do
     access_section :accounting
@@ -15,14 +16,6 @@ module AccountingReactScreen
   def set_accounting_shell
     @accounting_view = true
     @page_guide_inline = true
-  end
-
-  def guide_props
-    page = Finance::Guide.page(controller_path, action_name)
-    return nil unless page
-
-    { purpose: page.purpose, steps: page.steps,
-      terms: page.terms.map { |key| Finance::Guide.term(key) }.compact.map { |t| { word: t.word, definition: t.definition } } }
   end
 
   def long_date(date) = I18n.l(date, format: "%-d %B %Y")
