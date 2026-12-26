@@ -1,7 +1,7 @@
 require "rails_helper"
 
 # Fiche client → carte « Emails envoyés » : date/heure + sujet, le sujet ouvrant
-# le contenu du message dans la modale Turbo.
+# le contenu du message dans une fenêtre (`?email=12`).
 RSpec.describe "Customers#show — historique des emails envoyés", type: :request do
   include Devise::Test::IntegrationHelpers
 
@@ -22,6 +22,11 @@ RSpec.describe "Customers#show — historique des emails envoyés", type: :reque
 
   before { sign_in admin }
 
+  def opened(email)
+    get customer_path(customer, email: email.id)
+    inertia.props[:email]
+  end
+
   describe "la liste sur la fiche" do
     it "affiche le sujet et la date/heure de chaque email, du plus récent au plus ancien" do
       SentEmail.create!(customer: customer, to_email: customer.email, subject: "Plus ancien",
@@ -29,18 +34,13 @@ RSpec.describe "Customers#show — historique des emails envoyés", type: :reque
 
       get customer_path(customer)
 
-      expect(response.body).to include("Emails envoyés")
-      expect(response.body).to include("Votre réservation aux 4 Sources est confirmée")
-      expect(response.body).to include("20 juil. 09h30")
-      expect(response.body).to include("Plus ancien")
-      expect(response.body.index("Votre réservation")).to be < response.body.index("Plus ancien")
-    end
-
-    it "pointe le sujet vers la modale de consultation" do
-      get customer_path(customer)
-
-      expect(response.body).to include(customer_sent_email_path(customer, sent_email))
-      expect(response.body).to include('data-turbo-frame="modal"')
+      expect_inertia.to render_component("customers/show")
+      expect(inertia.props[:emails]).to match([
+        include("id" => sent_email.id, "subject" => a_string_starting_with("Votre réservation aux 4 Sources est confirmée"),
+                "sentOn" => "20 juillet 2026, 9h30", "issue" => nil),
+        include("subject" => "Plus ancien")
+      ])
+      expect(inertia.props[:email]).to be_nil
     end
 
     it "annonce l'absence d'historique quand aucun email n'a été envoyé" do
@@ -49,7 +49,7 @@ RSpec.describe "Customers#show — historique des emails envoyés", type: :reque
 
       get customer_path(other)
 
-      expect(response.body).to include("Aucun email envoyé à ce client.")
+      expect(inertia.props[:emails]).to eq([])
     end
   end
 
@@ -61,51 +61,36 @@ RSpec.describe "Customers#show — historique des emails envoyés", type: :reque
 
     it "le signale dans la liste de la fiche" do
       get customer_path(customer)
-      expect(response.body).to include("Non remis : adresse refusée")
+      expect(inertia.props[:emails].first).to include("issue" => "Non remis : adresse refusée")
     end
 
     it "donne la raison dans la modale" do
-      get customer_sent_email_path(customer, sent_email)
-
-      expect(response.body).to include("Non remis : adresse refusée")
-      expect(response.body).to include("smtp; 550 5.1.1 user unknown")
+      expect(opened(sent_email)).to include("issue" => "Non remis : adresse refusée", "issueAt" => "20 juillet à 9h31",
+                                            "issueDetail" => "smtp; 550 5.1.1 user unknown")
     end
   end
 
   describe "la modale de consultation" do
-    it "montre le contenu HTML de l'email, isolé dans une iframe" do
-      get customer_sent_email_path(customer, sent_email)
-
-      expect(response).to have_http_status(:ok)
-      expect(response.body).to include("Bonjour Ada, tout est confirmé.")
-      expect(response.body).to include("<iframe")
-      expect(response.body).to include("sandbox")
+    it "donne le contenu HTML de l'email" do
+      expect(opened(sent_email)).to include("html" => "<p>Bonjour Ada, tout est confirmé.</p>")
     end
 
     it "affiche le destinataire et la date d'envoi" do
-      get customer_sent_email_path(customer, sent_email)
-
-      expect(response.body).to include("historique@example.com")
-      expect(response.body).to include("20 juillet 2026")
+      expect(opened(sent_email)).to include("to" => "historique@example.com", "sentAt" => "lundi 20 juillet 2026 à 9h30")
     end
 
     it "retombe sur le texte brut quand l'email n'a pas de version HTML" do
       text_only = SentEmail.create!(customer: customer, to_email: customer.email, subject: "Texte seul",
                                     body_text: "Message en texte brut.", sent_at: Time.current)
 
-      get customer_sent_email_path(customer, text_only)
-
-      expect(response.body).to include("Message en texte brut.")
-      expect(response.body).not_to include("<iframe")
+      expect(opened(text_only)).to include("html" => nil, "text" => "Message en texte brut.")
     end
 
     it "signale un contenu non conservé (rétention Postmark expirée)" do
       empty = SentEmail.create!(customer: customer, to_email: customer.email, subject: "Vieux message",
                                 sent_at: 6.months.ago, source: "postmark")
 
-      get customer_sent_email_path(customer, empty)
-
-      expect(response.body).to include("n'a pas été conservé")
+      expect(opened(empty)).to include("html" => nil, "text" => nil)
     end
 
     # Le journal est cloisonné par client : impossible de lire l'email d'un
@@ -115,14 +100,14 @@ RSpec.describe "Customers#show — historique des emails envoyés", type: :reque
                                first_name: "Bob", last_name: "Martin")
 
       expect {
-        get customer_sent_email_path(other, sent_email)
+        get customer_path(other, email: sent_email.id)
       }.to raise_error(ActiveRecord::RecordNotFound)
     end
   end
 
   it "exige une session authentifiée" do
     sign_out admin
-    get customer_sent_email_path(customer, sent_email)
+    get customer_path(customer, email: sent_email.id)
 
     expect(response).to redirect_to(new_user_session_path)
   end

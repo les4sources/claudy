@@ -4,6 +4,7 @@
 import { Link } from '@inertiajs/react'
 import type { CSSProperties } from 'react'
 
+import { useStayMerge } from '../stays/StayMerge'
 import { Avatar, Icon, OPEN_STAY, PlatformIcon } from '../ui'
 import type { Cell, Note, RibbonData, Week } from './types'
 
@@ -77,10 +78,12 @@ export function WeekGrid({
 
 // Une bande. Couleur = le lieu ; statut = forme (plein, hachuré, pointillé) et
 // mot dans l'intitulé lu ; coupée par la semaine, elle perd son arrondi du côté
-// où elle continue. Un séjour ouvre sa fiche (et se sélectionne en mode fusion,
-// `data-stay-id`) ; le reste mène à sa page quand le rôle la lit.
+// où elle continue. Un séjour ouvre sa fiche ; en mode fusion, le clic le choisit
+// (`stays/StayMerge`). Le reste mène à sa page quand le rôle la lit.
 function Ribbon({ ribbon }: { ribbon: RibbonData }) {
   const { stay, href } = ribbon
+  const { active, picked, toggle } = useStayMerge()
+  const chosen = stay !== null && picked.some((one) => one.id === stay.id)
   const common = {
     className: classes(
       'ui-rib',
@@ -90,14 +93,14 @@ function Ribbon({ ribbon }: { ribbon: RibbonData }) {
       ribbon.contRight && 'is-cr',
       ribbon.span <= 2 && 'is-short',
       ribbon.span === 1 && 'is-tiny',
+      active && (chosen ? 'is-picked' : 'is-dim'),
     ),
     style: { gridColumn: `${ribbon.start + 1} / span ${ribbon.span}`, gridRow: ribbon.lane + 1 },
     title: ribbon.label,
-    ...(stay && { 'data-stay-id': stay.id, 'data-stay-label': stay.label ?? '', 'data-stay-dates': stay.dates ?? '' }),
   }
   const content = (
     <>
-      {ribbon.icon && <Icon name={ribbon.icon} size={15} />}
+      {chosen ? <Icon name="check" size={15} /> : ribbon.icon && <Icon name={ribbon.icon} size={15} />}
       <span className="ui-rib-t">
         <b>{ribbon.title}</b>
         {ribbon.detail && <small>{ribbon.detail}</small>}
@@ -109,6 +112,13 @@ function Ribbon({ ribbon }: { ribbon: RibbonData }) {
       )}
     </>
   )
+  if (active && stay) {
+    return (
+      <button type="button" {...common} aria-label={ribbon.label} aria-pressed={chosen} onClick={() => toggle(stay)}>
+        {content}
+      </button>
+    )
+  }
   if (!href) return <span {...common}>{content}</span>
   return (
     <a {...common} href={href} aria-label={ribbon.label} {...(stay && OPEN_STAY)}>

@@ -63,7 +63,7 @@ const props = (over: Partial<AgendaProps> = {}): AgendaProps => ({
   list: [],
   noteTypes: [{ value: 'pink', label: 'Activités' }, { value: 'yellow', label: 'Nettoyages' }],
   urls: { newNote: '/notes' },
-  merge: { setupUrl: '/a', previewUrl: '/b', reset: false, toolbar: '<button>Fusionner des séjours</button>', dialogs: '' },
+  merge: { setup: '/a', preview: '/b', commit: '/c' },
   ...over,
 })
 
@@ -77,8 +77,19 @@ it('pose la bande sur ses demi-journées, ouvre la fiche et se laisse choisir en
   expect(ribbon.style.gridColumn).toBe('6 / span 6')
   expect([...ribbon.classList]).toEqual(['ui-rib', 'ui-rib-pre', 'ui-rib-k-lodging', 'is-cr'])
   expect(ribbon.dataset.action).toBe('stay-details#open')
-  expect(ribbon.dataset.stayId).toBe('12')
-  expect(ribbon.closest('[data-controller="stay-merge"]')).not.toBeNull()
+
+  fireEvent.click(screen.getByRole('button', { name: 'Fusionner des séjours' }))
+  const choice = screen.getByRole('button', { name: /via Airbnb/ })
+  expect(choice.dataset.action).toBeUndefined()
+  fireEvent.click(choice)
+  expect(choice.getAttribute('aria-pressed')).toBe('true')
+  const bar = screen.getByRole('region', { name: /sélection/i })
+  expect(within(bar).getByText(/Famille Exemple · 21 → 24 oct\./)).toBeTruthy()
+  expect(within(bar).getByRole<HTMLButtonElement>('button', { name: 'Choisis au moins 2 séjours' }).disabled).toBe(true)
+
+  fireEvent.keyDown(window, { key: 'Escape' })
+  expect(screen.queryByRole('region', { name: /sélection/i })).toBeNull()
+  expect(screen.getByRole('link', { name: /via Airbnb/ })).toBeTruthy()
 })
 
 it('ouvre le tiroir quand on choisit un jour, sans redemander la grille, et le ferme par Échap', () => {

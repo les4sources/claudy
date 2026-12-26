@@ -184,7 +184,6 @@ RSpec.describe Customer, type: :model do
 
       expect(orphelin.reload.name).to eq("Client ##{orphelin.id}")
       expect(orphelin.display_name).to eq("Client ##{orphelin.id}")
-      expect(orphelin.decorate.display_name).to eq("Client ##{orphelin.id}")
     end
 
     it "n'est jamais vide, même sur une fiche pas encore persistée" do

@@ -1,35 +1,28 @@
 module StaysCompositionHelper
-  # (Vue fiche client.) Une icône emoji PAR TYPE de ressource composant un
-  # séjour, dans un ordre fixe et stable. L'index Séjours utilise, lui,
-  # `stay_composition_icon_row` plus bas (emplacements fixes, SVG). Jamais une
-  # icône par occurrence — une seule par type présent. Chaque icône porte un
-  # `title` (tooltip natif) nommant la ressource.
-  #
-  # HAMAC : 🛌, depuis l'issue #138 — les hamacs sont désormais persistés sur le
-  # séjour (`HamacBooking` via `StayItem`), plus seulement présents dans le devis.
+  # (Fiche client.) Ce qui compose un séjour, en mots, un par type présent et
+  # dans un ordre fixe. La liste des séjours utilise, elle,
+  # `stay_composition_icon_row` plus bas (emplacements fixes, SVG).
   #
   # PERFORMANCE : ne déclenche AUCUNE requête. S'appuie sur les associations
   # préchargées par `CustomersController#show` (stay_items→bookable,
   # space_reservations→space, experience_bookings). Tout le filtrage se fait en
   # mémoire Ruby — pas de N+1 dans la liste des séjours.
-  def stay_composition_icons(stay)
-    icons = []
-    icons << composition_icon("🏠", "Hébergement") if stay_has_lodging?(stay)
-    icons << composition_icon("🏛️", "Salle")       if stay_has_hall?(stay)
-    icons << composition_icon("🍳", "Cuisine")      if stay_has_kitchen?(stay)
-    icons << composition_icon("🚐", "Van")          if stay_has_van?(stay)
-    icons << composition_icon("⛺", "Tente")        if stay_has_tent?(stay)
-    icons << composition_icon("🛌", "Hamac")        if stay_has_hamac?(stay)
-    icons << composition_icon("🪑", "Terrasse")     if stay_has_terrace?(stay)
-    icons << composition_icon("🎯", "Activité")     if stay_has_activity?(stay)
-    return if icons.empty?
-
-    tag.span(safe_join(icons, " "), class: "inline-flex items-center gap-1")
+  def stay_composition_labels(stay)
+    {
+      "Hébergement" => stay_has_lodging?(stay),
+      "Salle" => stay_has_hall?(stay),
+      "Cuisine" => stay_has_kitchen?(stay),
+      "Van" => stay_has_van?(stay),
+      "Tente" => stay_has_tent?(stay),
+      "Hamac" => stay_has_hamac?(stay),
+      "Terrasse" => stay_has_terrace?(stay),
+      "Activité" => stay_has_activity?(stay)
+    }.select { |_label, present| present }.keys
   end
 
   # --- Rangée d'icônes à emplacements FIXES (index Séjours, Michael 2026-07-26)
   #
-  # Différence avec `stay_composition_icons` ci-dessus, qui n'affiche QUE les
+  # Différence avec `stay_composition_labels` ci-dessus, qui n'affiche QUE les
   # types présents : ici les SIX emplacements sont TOUJOURS rendus, gris clair
   # par défaut et colorés quand le séjour contient l'élément. Les colonnes
   # restent ainsi alignées d'une ligne à l'autre — on lit la composition d'un
@@ -159,11 +152,6 @@ module StaysCompositionHelper
   end
 
   private
-
-  def composition_icon(emoji, label)
-    tag.span(emoji, title: label, role: "img", aria: { label: label },
-                    class: "text-base leading-none")
-  end
 
   # StayItems du type polymorphe demandé (les soft-deleted sont déjà exclus par
   # le default_scope au moment du préchargement).

@@ -37,19 +37,14 @@ RSpec.describe "Fusion — carte de désignation enrichie (merge_setup)", type: 
     post "/stays/merge_setup", params: { stay_ids: [stay_a.id, stay_b.id] }
 
     expect(response).to have_http_status(:ok)
-    # Email du client sur chaque carte.
-    expect(response.body).to include("alice@example.com")
-    expect(response.body).to include("bob@example.com")
-    # Badge statut (décorateur StayDecorator#status_badge).
-    expect(response.body).to include("Confirmé")
-    expect(response.body).to include("En attente")
-    # Canal / source.
-    expect(response.body).to include("Funnel")
-    expect(response.body).to include("Manuel")
-    # Date de saisie (repère original vs doublon).
-    expect(response.body).to include("saisi le")
-    # Chip note interne : stay_a porte une note sur son booking.
-    expect(response.body).to include("note interne")
+    # L'origine et la date de saisie aident à reconnaître l'original du doublon.
+    today = I18n.l(Date.current, format: "%-d %B %Y")
+    expect(response.parsed_body["stays"]).to match([
+      include("email" => "alice@example.com", "status" => include("label" => "Confirmé"),
+              "origin" => "Réservé en ligne le #{today}", "notes" => ["note interne"]),
+      include("email" => "bob@example.com", "status" => include("label" => "En attente"),
+              "origin" => "Encodé à la main le #{today}", "notes" => [])
+    ])
   end
 
   it "affiche la chip « note publique » quand un bookable porte une note publique ActionText" do
@@ -63,6 +58,6 @@ RSpec.describe "Fusion — carte de désignation enrichie (merge_setup)", type: 
     post "/stays/merge_setup", params: { stay_ids: [stay_a.id, stay_b.id] }
 
     expect(response).to have_http_status(:ok)
-    expect(response.body).to include("note publique")
+    expect(response.parsed_body["stays"].first["notes"]).to include("note publique")
   end
 end

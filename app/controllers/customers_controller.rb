@@ -1,32 +1,29 @@
-class CustomersController < BaseController
+# Les clients : liste, fiche, formulaire, fusion de deux clients. Écrans React ;
+# les données viennent de `Customers::PageProps`.
+class CustomersController < InertiaController
   before_action :set_home_view
   before_action :get_customer, only: [:show, :edit, :update, :destroy, :merge, :merge_preview, :merge_commit, :reassign]
-
-  breadcrumb "Clients", :customers_path, match: :exact
 
   PER_PAGE = 100
 
   def index
-    @type = params[:type].presence_in(Customer::CUSTOMER_TYPES)
-    @sort = params[:sort]
-    @direction = params[:direction] == "asc" ? "asc" : "desc"
+    type = params[:type].presence_in(Customer::CUSTOMER_TYPES)
+    by_stays = params[:sort] == "stays"
+    direction = params[:direction] == "asc" ? "asc" : "desc"
 
     # Compteur total (scalaire) calculé sur la relation NON groupée : la relation
     # `with_stay_counts` porte un GROUP BY dont le `.count` renverrait un hash et
     # casserait will_paginate. On l'injecte donc via `total_entries:`.
     filtered = Customer.search(params[:q])
-    filtered = filtered.where(customer_type: @type) if @type
+    filtered = filtered.where(customer_type: type) if type
     total = filtered.count
 
     scope = filtered.with_stay_counts
-    scope = if @sort == "stays"
-      scope.order(Arel.sql("stays_count #{@direction.upcase}, customers.created_at DESC"))
-    else
-      scope.order(created_at: :desc)
-    end
+    scope = by_stays ? scope.order(Arel.sql("stays_count #{direction}, customers.created_at DESC")) : scope.order(created_at: :desc)
+    customers = scope.paginate(page: params[:page], per_page: PER_PAGE, total_entries: total)
 
-    paginated = scope.paginate(page: params[:page], per_page: PER_PAGE, total_entries: total)
-    @customers = CustomerDecorator.decorate_collection(paginated)
+    render inertia: page_props.index(customers, total: total, per_page: PER_PAGE,
+                                     filters: { q: params[:q].to_s, type: type, sort: ("stays" if by_stays), direction: direction })
   end
 
   # Autocomplete JSON pour la re-ventilation (recherche dynamique de client cible).
@@ -38,33 +35,26 @@ class CustomersController < BaseController
     render json: customers.map { |c| { id: c.id, name: c.display_name, email: c.email, phone: c.phone } }
   end
 
+  # `?email=12` ouvre un email envoyé ; `targets` (tous les autres clients) ne se
+  # charge qu'à l'ouverture de la fenêtre « Assigner à un autre client ».
   def show
-    breadcrumb @customer.display_name, customer_path(@customer)
-    # Cibles possibles pour la re-ventilation des séjours (tout client sauf celui-ci).
-    @reassign_targets = Customer.where.not(id: @customer.id).order(:first_name, :last_name, :email)
-    @customer = CustomerDecorator.decorate(@customer)
-    # Séjours préchargés pour l'affichage du total + des icônes de composition
-    # (StaysCompositionHelper), sans N+1 sur la liste.
-    @upcoming_stays = preload_stays_composition(@customer.upcoming_stays)
-    @past_stays     = preload_stays_composition(@customer.past_stays)
-    # Journal des emails envoyés — colonnes lourdes (corps HTML) exclues de la
-    # liste : la modale les recharge à l'ouverture.
-    @sent_emails = SentEmailDecorator.decorate_collection(
-      @customer.sent_emails.recent.select(:id, :customer_id, :subject, :sent_at, :delivery_issue)
-    )
+    email = @customer.sent_emails.find(params[:email]) if params[:email].present?
+    customer = @customer
+    props = page_props
+    render inertia: props.show(@customer, upcoming: preload_stays_composition(@customer.stays.current_and_future),
+                                          past: preload_stays_composition(@customer.stays.past))
+                         .merge(email: email && props.email(email), targets: InertiaRails.optional { props.targets(customer) })
   end
 
   def edit
-    breadcrumb @customer.display_name, customer_path(@customer)
-    breadcrumb "Modifier", edit_customer_path(@customer)
+    render inertia: page_props.form(@customer)
   end
 
   def update
     if @customer.update(customer_params)
       redirect_to customer_path(@customer), notice: "Le client a été mis à jour."
     else
-      set_error_flash(@customer, @customer.errors.full_messages.join(", "))
-      render :edit, status: :unprocessable_entity
+      redirect_to edit_customer_path(@customer), inertia: { errors: @customer.errors.to_hash.transform_values(&:first) }
     end
   end
 
@@ -80,34 +70,32 @@ class CustomersController < BaseController
       redirect_to customers_path, notice: "Le client #{name} a été supprimé."
     else
       redirect_to customer_path(@customer),
-                  alert: "Suppression impossible : #{@customer.deletion_blocker}. Re-ventilez ou supprimez d'abord ses séjours."
+                  alert: "Suppression impossible : #{@customer.deletion_blocker}. Assigne ou supprime d'abord ses séjours."
     end
   end
 
   # Step 1 of the merge flow: pick the target customer to merge the source into.
   def merge
-    breadcrumb @customer.display_name, customer_path(@customer)
-    breadcrumb "Fusionner", merge_customer_path(@customer)
-    @candidates = Customer.where.not(id: @customer.id).search(params[:q]).order(created_at: :desc).limit(30)
+    candidates = Customer.where.not(id: @customer.id).search(params[:q]).order(created_at: :desc).limit(30)
+    render inertia: page_props.merge(@customer, candidates, query: params[:q])
   end
 
   # Step 2: confirmation screen listing what will be transferred before commit.
   def merge_preview
-    @target = Customer.find(params[:target_id])
-    if @target.id == @customer.id
-      redirect_to merge_customer_path(@customer), alert: "Le client cible doit être différent de la source."
-      return
-    end
-    @source = @customer
+    target = Customer.find(params[:target_id])
+    return redirect_to(merge_customer_path(@customer), alert: "Choisis un autre client que lui-même.") if target.id == @customer.id
+
+    render inertia: page_props.merge_preview(@customer, target)
   end
 
   # Step 3: execute the merge via the service.
   def merge_commit
     target = Customer.find(params[:target_id])
+    source_name = @customer.name
     service = Customers::MergeService.new(source: @customer, target: target)
     if service.run
       redirect_to customer_path(target),
-                  notice: "#{service.stays_moved} séjour(s) transféré(s). Le client source a été fusionné."
+                  notice: "#{stays_label(service.stays_moved)} #{service.stays_moved > 1 ? 'transférés' : 'transféré'}. Le client #{source_name} a été fusionné."
     else
       redirect_to merge_customer_path(@customer), alert: service.error_message
     end
@@ -132,8 +120,9 @@ class CustomersController < BaseController
 
     service = Customers::MergeService.new(source: @customer, target: target)
     if service.run(stay_ids: stay_ids)
-      redirect_to customer_path(@customer),
-                  notice: "#{service.stays_moved} séjour(s) assigné(s) à #{target.display_name}."
+      # Vidé de son dernier séjour, le client est archivé : sa fiche n'existe plus.
+      back = @customer.deleted_at? ? target : @customer
+      redirect_to customer_path(back), notice: "#{stays_label(service.stays_moved)} #{service.stays_moved > 1 ? 'assignés' : 'assigné'} à #{target.name}."
     else
       redirect_to customer_path(@customer), alert: service.error_message
     end
@@ -142,7 +131,7 @@ class CustomersController < BaseController
   private
 
   # Précharge tout ce dont la liste des séjours a besoin pour afficher le total et
-  # les icônes de composition SANS N+1 : items→bookable (polymorphe) + activités,
+  # la composition SANS N+1 : items→bookable (polymorphe) + activités,
   # puis — pour les seuls SpaceBooking — leurs espaces (classés salle/cuisine dans
   # `StaysCompositionHelper`). Le préchargement des espaces est fait à part car il
   # ne concerne qu'un type de bookable polymorphe (Booking/Camping/Van n'ont pas
@@ -170,10 +159,10 @@ class CustomersController < BaseController
       if customer.save
         [customer, nil]
       else
-        [nil, customer.errors.full_messages.join(", ")]
+        [nil, customer.errors.map(&:message).uniq.join(", ")]
       end
     else
-      [nil, "Choisissez un client existant ou renseignez un nouveau client."]
+      [nil, "Choisis un client ou décris le nouveau."]
     end
   end
 
@@ -208,8 +197,7 @@ class CustomersController < BaseController
     @home_view = true
   end
 
-  # BaseController#render calls set_presenters on every render; this controller
-  # has no dedicated presenter, so it is a no-op (same pattern as other
-  # presenter-less controllers, e.g. BookingPricesController).
-  def set_presenters; end
+  def page_props = Customers::PageProps.new(view: helpers)
+
+  def stays_label(count) = "#{count} séjour#{'s' if count > 1}"
 end

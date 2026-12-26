@@ -419,15 +419,11 @@ class PagesController < BaseController
                                           opened: params[:jour].present?, merge: -> { agenda_merge }).to_h
   end
 
-  # Le mode fusion vit encore en Slim et en Stimulus, partagé avec la fiche
-  # client : l'écran React pose ses fragments tels quels. nil = lecture seule.
+  # Les adresses de la fusion de séjours ; nil = lecture seule.
   def agenda_merge
     return unless section_writable?(:full)
 
-    fragment = ->(partial) { helpers.render(partial: partial, formats: [:html]) }
-    { setup_url: merge_setup_stays_path, preview_url: merge_preview_stays_path, reset: params[:stay_merge_done].present?,
-      toolbar: fragment.call("pages/calendar/merge_toolbar"),
-      dialogs: fragment.call("stays/merge_dialog") + fragment.call("stays/merge_bottom_bar") }
+    { setup: merge_setup_stays_path, preview: merge_preview_stays_path, commit: merge_stays_path }
   end
 
   def set_dates

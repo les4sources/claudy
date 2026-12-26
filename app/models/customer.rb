@@ -184,7 +184,8 @@ class Customer < ApplicationRecord
   # Message expliquant pourquoi la suppression est refusée (nil si supprimable).
   def deletion_blocker
     return if deletable?
-    "#{live_stays_count} séjour(s) vivant(s) rattaché(s)"
+    count = live_stays_count
+    "#{count} séjour#{'s' if count > 1} à son nom"
   end
 
   # Ne renvoie JAMAIS nil ni une chaîne vide (issue #232) : un client sans nom ni
@@ -195,9 +196,6 @@ class Customer < ApplicationRecord
     explicit_name.presence || fallback_name
   end
 
-  # Available on the bare model (not just the decorator) so controllers can use
-  # it for breadcrumbs before decoration. The decorator overrides with the same
-  # semantics for view contexts.
   def display_name
     name
   end

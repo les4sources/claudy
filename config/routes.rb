@@ -908,9 +908,6 @@ Rails.application.routes.draw do
       post "merge_commit"
       post "reassign"
     end
-    # Historique des emails envoyés au client : la liste vit sur la fiche, le
-    # corps du message s'ouvre dans la modale Turbo. URL admin en anglais.
-    resources :sent_emails, only: [:show]
   end
 
   # Vue admin Pôle Accueil — index des Stays récents filtrable par source (Devise).
@@ -942,11 +939,11 @@ Rails.application.routes.draw do
       # Devis live du form de composition (issue #73) : recalcule le panneau
       # « Devis (B2C) » en Turbo Stream à chaque changement, via PricingModel.
       post :quote
-      # Fusion de séjours depuis le calendrier (epic #81, Phase 2). Trois étapes
-      # rendues PAR LE SERVEUR (fragments HTML, aucune vérité recalculée en JS) :
-      #   - merge_setup   : étape A — désignation du séjour survivant (cartes radio) ;
-      #   - merge_preview : étape B — aperçu dry-run (Stays::MergePreview) ;
-      #   - merge         : commit — Stays::MergeService, puis redirection + flash.
+      # Fusion de séjours depuis l'agenda ou la fiche client (epic #81, Phase 2).
+      # Trois réponses JSON (`Stays::MergeProps`) :
+      #   - merge_setup   : lequel garder ;
+      #   - merge_preview : aperçu, sans rien écrire (Stays::MergePreview) ;
+      #   - merge         : la fusion (Stays::MergeService), puis l'adresse où aller.
       post :merge_setup
       post :merge_preview
       post :merge
