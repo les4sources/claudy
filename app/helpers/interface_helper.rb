@@ -266,7 +266,7 @@ module InterfaceHelper
       elsif controller_path.start_with?("kitchen/orders", "kitchen/reporting") then :home
       elsif controller_name.start_with?("coworking") || controller_name == "gift_vouchers" then :home
       elsif %w[experience_bookings on_call].include?(controller_name) then :home
-      elsif controller_name == "gatherings" then :gatherings
+      elsif %w[gatherings gathering_categories].include?(controller_name) then :gatherings
       elsif %w[projects tasks bundles].include?(controller_name) then :projects
       elsif @map_view then :map
       elsif @guide_view then :guide

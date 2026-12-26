@@ -54,10 +54,9 @@ Rails.application.routes.draw do
     member do
       patch :update_report
       patch :update_notes
-      get :notes
     end
-    resources :agenda_items, except: [:index, :show] do
-      resource :note, only: [:show, :edit, :update], controller: "agenda_item_notes"
+    resources :agenda_items, only: [:create, :update, :destroy] do
+      resource :note, only: [:update], controller: "agenda_item_notes"
       member do
         patch :toggle_completed
         patch :move
@@ -66,7 +65,7 @@ Rails.application.routes.draw do
         patch :reorder
       end
     end
-    resources :gathering_actions, only: [:create, :show, :edit, :update, :destroy] do
+    resources :gathering_actions, only: [:create, :update, :destroy] do
       member do
         patch :toggle_completed
       end

@@ -54,11 +54,13 @@ class Decision < ApplicationRecord
 
   def comment_label = "la décision « #{title} »"
 
+  # Titre, résumé ou détail, sans casse ni accents.
   def self.search(query)
     return all if query.blank?
-    like = "%#{sanitize_sql_like(query)}%"
+
+    texts = %w[decisions.title decisions.summary coalesce(art.body,'')].map { |column| "#{AccentFolding.sql(column)} LIKE :q" }
     joins("LEFT JOIN action_text_rich_texts art ON art.record_id = decisions.id AND art.record_type = 'Decision' AND art.name = 'body'")
-      .where("decisions.title ILIKE :q OR decisions.summary ILIKE :q OR art.body ILIKE :q", q: like)
+      .where(texts.join(" OR "), q: AccentFolding.pattern(query))
       .distinct
   end
 end

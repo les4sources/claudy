@@ -62,7 +62,7 @@ class GatheringCategory < ApplicationRecord
                    hint: "Congés scolaires, jours fériés : le décor. Teinte la date." }
   }.freeze
 
-  has_many :gatherings, dependent: :nullify
+  has_many :gatherings
 
   has_paper_trail
   has_soft_deletion default_scope: true

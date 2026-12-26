@@ -1,8 +1,7 @@
 require "rails_helper"
 
 # Les notes d'un rassemblement s'écrivent sur sa page même (notes
-# collaboratives, Michael 2026-11-29) ; la note mise en forme s'ouvre aussi
-# dans la modale Turbo.
+# collaboratives, Michael 2026-11-29).
 RSpec.describe "Notes d'un rassemblement", type: :request do
   include Devise::Test::IntegrationHelpers
 
@@ -32,14 +31,5 @@ RSpec.describe "Notes d'un rassemblement", type: :request do
 
     expect(response).to redirect_to(gathering_path(gathering))
     expect(gathering.reload.notes.to_plain_text).to eq("Penser aux gants")
-  end
-
-  it "rend la note complète, mise en forme, dans la modale" do
-    get notes_gathering_path(gathering), headers: { "Turbo-Frame" => "modal" }
-
-    expect(response).to have_http_status(:ok)
-    expect(response.body).to include('<turbo-frame id="modal">')
-    expect(response.body).to include("<strong>Important</strong>")
-    expect(response.body).to include("Fin de la note")
   end
 end

@@ -49,7 +49,8 @@ module Agenda
 
     private
 
-    def kind(gathering) = gathering.object.gathering_category.kind
+    # Sans catégorie (supprimée depuis), c'est un rassemblement comme un autre.
+    def kind(gathering) = gathering.object.gathering_category&.kind || "gathering"
     def from(gathering) = gathering.starts_at.to_date
     def to(gathering) = gathering.ends_at.to_date
 

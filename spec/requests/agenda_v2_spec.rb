@@ -289,21 +289,20 @@ RSpec.describe "Agenda en rubans", type: :request do
   end
 
   describe "agenda des Sourciers" do
+    def days = inertia.props[:months].flat_map { |month| month["days"] }
+
     it "a sa propre page, sans les séjours" do
       get "/sourciers/agenda", params: { date: "2026-10-12" }
 
       expect(response).to have_http_status(:ok)
-      page = Nokogiri::HTML(response.body)
-      expect(page.at_css("h1").text).to eq("Octobre – décembre 2026")
-      expect(page.css(".ui-qm h2").map(&:text)).to eq(%w[Octobre Novembre Décembre])
-      expect(page.css(".ui-ag-jump a").map { |link| [link.text, link["href"]] }).to eq(
-        [["Juil. – Sept.", "/sourciers/agenda?date=2026-07-01"],
-         ["Oct. – Déc.", "/sourciers/agenda?date=2026-10-01"],
-         ["Jan. – Mar.", "/sourciers/agenda?date=2027-01-01"]]
+      expect_inertia.to render_component("sourciers_agenda/show")
+      expect(inertia.props[:title]).to eq("Octobre – décembre 2026")
+      expect(inertia.props[:months].map { |month| month["name"] }).to eq(%w[Octobre Novembre Décembre])
+      expect(inertia.props[:jump].map { |link| link.values_at("label", "href", "current") }).to eq(
+        [["Juil. – Sept.", "/sourciers/agenda?date=2026-07-01", false],
+         ["Oct. – Déc.", "/sourciers/agenda?date=2026-10-01", true],
+         ["Jan. – Mar.", "/sourciers/agenda?date=2027-01-01", false]]
       )
-      expect(page.css(".ui-phead a[href='/gathering_categories']")).to be_empty
-      expect(response.body).not_to include("Agenda du collectif")
-      expect(page.css("[data-stay-id]")).to be_empty
     end
 
     it "sépare le décor, les périodes et les moments" do
@@ -312,21 +311,22 @@ RSpec.describe "Agenda en rubans", type: :request do
       chantier = GatheringCategory.create!(name: "Chantier", color: "amber")
       [19, 20, 21].each { |day| Gathering.create!(gathering_category: conges, starts_at: Time.zone.local(2026, 10, day, 8), ends_at: Time.zone.local(2026, 10, day, 16)) }
       Gathering.create!(gathering_category: vacances, name: "Les Dupont", starts_at: Time.zone.local(2026, 10, 30, 12), ends_at: Time.zone.local(2026, 11, 2, 20))
-      Gathering.create!(gathering_category: chantier, starts_at: Time.zone.local(2026, 12, 5, 9), ends_at: Time.zone.local(2026, 12, 5, 17))
+      Gathering.create!(gathering_category: chantier, starts_at: Time.zone.local(2026, 12, 5, 9), ends_at: Time.zone.local(2026, 12, 5, 17), location: "Verger")
 
       get "/sourciers/agenda", params: { date: "2026-10-12" }
 
-      page = Nokogiri::HTML(response.body)
-      labels = page.css(".ui-ql").map { |node| [node.ancestors("li").first["id"], node["class"].split("-").last, node.css("small, b").map(&:text).join(" ")] }
+      labels = days.flat_map { |day| day["labels"].map { |label| [day["date"], *label.values_at("kind", "time", "name", "endsOn")] } }
       expect(labels).to eq(
-        [["jour-2026-10-19", "backdrop", "Congés scolaires → 21"],
-         ["jour-2026-10-30", "presence", "Les Dupont → 2 nov."],
-         ["jour-2026-11-01", "presence", "Les Dupont → 2"],
-         ["jour-2026-12-05", "moment", "09h Chantier"]]
+        [["2026-10-19", "backdrop", nil, "Congés scolaires", "21"],
+         ["2026-10-30", "presence", nil, "Les Dupont", "2 nov."],
+         ["2026-11-01", "presence", nil, "Les Dupont", "2"],
+         ["2026-12-05", "moment", "9h", "Chantier", nil]]
       )
-      expect(page.css(".ui-qd.is-off").map { |node| node["id"] }).to eq(%w[jour-2026-10-19 jour-2026-10-20 jour-2026-10-21])
-      barred = page.css(".ui-qd").select { |node| node.css(".ui-qd-bars i:not(.is-none)").any? }.map { |node| node["id"] }
-      expect(barred).to eq(%w[jour-2026-10-30 jour-2026-10-31 jour-2026-11-01 jour-2026-11-02])
+      expect(days.select { |day| day["off"] }.map { |day| day["date"] }).to eq(%w[2026-10-19 2026-10-20 2026-10-21])
+      expect(days.select { |day| day["bars"].any? }.map { |day| day["date"] }).to eq(%w[2026-10-30 2026-10-31 2026-11-01 2026-11-02])
+      moment = days.find { |day| day["date"] == "2026-12-05" }["labels"].sole
+      expect(moment).to include("color" => "#b45309")
+      expect(moment["details"]).to include("moment" => a_string_including("5 décembre", "de 9h à 17h"), "location" => "Verger")
     end
 
     it "longe le mois d'un trait pendant le cycle, et seulement pendant" do
@@ -334,17 +334,35 @@ RSpec.describe "Agenda en rubans", type: :request do
 
       get "/sourciers/agenda", params: { date: "2026-10-12" }
 
-      days = Nokogiri::HTML(response.body).css(".ui-qd").select { |node| node.at_css(".ui-qd-cycle") }
-      expect(days.map { |node| node["id"].delete_prefix("jour-") }).to eq((Date.new(2026, 10, 28)..Date.new(2026, 11, 3)).map(&:iso8601))
-      expect(days.first.at_css(".ui-qd-cycle .ui-tip").text).to eq("Cycle d'automne · 28 oct. → 3 nov.")
-      expect(days.first.at_css(".ui-qd-cycle")["class"]).to include("is-first")
-      expect(days.last.at_css(".ui-qd-cycle")["class"]).to include("is-last")
+      along = days.select { |day| day["cycle"] }
+      expect(along.map { |day| day["date"] }).to eq((Date.new(2026, 10, 28)..Date.new(2026, 11, 3)).map(&:iso8601))
+      expect(along.first["cycle"]).to eq("label" => "Cycle d'automne · 28 oct. → 3 nov.", "first" => true, "last" => false)
+      expect(along.last["cycle"]["last"]).to be(true)
+    end
+
+    it "se lit sans rien pouvoir y ajouter pour qui n'est pas Sourcier" do
+      user.update!(access_roles: ["communication"])
+
+      get "/sourciers/agenda"
+
+      expect(response).to have_http_status(:ok)
+      expect(inertia.props[:add]).to be_nil
+    end
+
+    it "range les types à ajouter par nature, avec leur heure habituelle" do
+      GatheringCategory.create!(name: "Réunion", color: "lime", default_start_time: "09:30", default_duration_minutes: 60)
+      GatheringCategory.create!(name: "Vacances", color: "red", kind: "absence")
+
+      get "/sourciers/agenda", params: { date: "2026-10-12" }
+
+      groups = inertia.props[:add]["groups"].map { |group| [group["label"], group["categories"].map { |category| category.values_at("name", "hour") }] }
+      expect(groups).to eq([["Rassemblements", [["Réunion", "9h30"]]], ["Absences et gardes", [["Vacances", "à préciser"]]]])
     end
 
     it "ajoute un rassemblement depuis un jour et revient sur le trimestre affiché" do
       reunion = GatheringCategory.create!(name: "Réunion", color: "lime", default_start_time: "09:00", default_duration_minutes: 60)
 
-      post "/gatherings/quick_create", params: { category_id: reunion.id, date: "2026-10-14", from: "2026-09-01" }, headers: { "Accept" => "text/vnd.turbo-stream.html, text/html" }
+      post "/gatherings/quick_create", params: { category_id: reunion.id, date: "2026-10-14", from: "2026-09-01" }
 
       expect(response).to redirect_to("/sourciers/agenda?date=2026-09-01#jour-2026-10-14")
       expect(Gathering.last.starts_at.to_date).to eq(Date.new(2026, 10, 14))

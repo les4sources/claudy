@@ -11,6 +11,7 @@ import {
   FormErrors,
   FormSection,
   MoneyField,
+  MultiChoiceField,
   PeoplePicker,
   RichTextEditor,
   RichTextView,
@@ -30,12 +31,26 @@ const SERVICES = [
   { value: 'soir', label: 'Soir' },
 ]
 
+const TYPES = [
+  { value: 'conseil', label: 'Conseil', color: '#047857' },
+  { value: 'chantier', label: 'Chantier', color: '#b45309' },
+  { value: 'souper', label: 'Souper', color: '#a21caf' },
+]
+
+const TEAMS = [
+  { value: 'accueil', label: 'Accueil' },
+  { value: 'cuisine', label: 'Cuisine' },
+  { value: 'terrain', label: 'Terrain' },
+]
+
 export function FieldsDemo() {
   const [text, setText] = useState('Buffet du samedi')
   const [money, setMoney] = useState('125,50')
   const [checked, setChecked] = useState(true)
   const [files, setFiles] = useState<File[]>([])
   const [service, setService] = useState('midi')
+  const [type, setType] = useState('chantier')
+  const [teams, setTeams] = useState(['accueil', 'terrain'])
   return (
     <>
       <Specimen title="Texte, montant, date" note="Toujours un libellé au-dessus. L’aide et l’erreur se placent au même endroit, sous le champ." code={'<TextField label="Libellé" hint="…" error={errors.label} />'}>
@@ -56,6 +71,12 @@ export function FieldsDemo() {
         <div className="ui-form-row">
           <ChoiceField label="Service" options={SERVICES} value={service} onChange={setService} />
           <ChoiceField label="Service" options={SERVICES} value="" onChange={() => {}} error="Choisis un service." />
+        </div>
+      </Specimen>
+      <Specimen title="Avec une couleur, ou plusieurs choix" note="La couleur du type devant son nom. Plusieurs choix : les mêmes pastilles, de vraies cases dessous." code={'<MultiChoiceField label="Pôles concernés" options={teams} values={values} onChange={setValues} />'}>
+        <div className="ui-form-row">
+          <ChoiceField label="Type de rassemblement" options={TYPES} value={type} onChange={setType} />
+          <MultiChoiceField label="Pôles concernés" options={TEAMS} values={teams} onChange={setTeams} hint="Aucun pôle : le rassemblement est transversal." />
         </div>
       </Specimen>
       <Specimen title="Texte long, case, fichier">

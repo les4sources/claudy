@@ -105,13 +105,15 @@ module RecentActivity
       { before: { "create" => "Point ajouté à l’ordre du jour :", "update" => "Point de l’ordre du jour mis à jour :",
                   "destroy" => "Point retiré de l’ordre du jour :" }[action],
         label: record.title, href: record.gathering && view.gathering_path(record.gathering),
-        after: ("par #{record.decorate.author_label}" if action == "create") }
+        after: ("par #{author_name(record.author)}" if action == "create") }
     end
+
+    def author_name(human) = human&.name || "—"
 
     def tell_decision(record, action)
       { before: { "create" => "Décision consignée :", "update" => "Décision mise à jour :", "destroy" => "Décision supprimée :" }[action],
         label: record.title, href: view.decision_path(record),
-        after: ("par #{record.decorate.recorded_by_label}" if action == "create"),
+        after: ("par #{author_name(record.recorded_by)}" if action == "create"),
         detail: [(record.summary if action == "create")] }
     end
 

@@ -7,10 +7,11 @@ export { Bay } from './Bay'
 export { ActionButton, Button, CopyButton, IconButton, type ButtonVariant } from './Button'
 export { Card } from './Card'
 export { Check } from './Check'
-export { ChoiceField } from './ChoiceField'
+export { ChoiceField, MultiChoiceField, type ChoiceOption } from './ChoiceField'
 export { Code } from './Code'
 export { Confirm, Dialog, FullScreen } from './Dialog'
 export { Disclosure } from './Disclosure'
+export { Dot } from './Dot'
 export { Facts, type Fact } from './Facts'
 export {
   CheckboxField,

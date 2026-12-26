@@ -27,7 +27,8 @@ class Gathering < ApplicationRecord
   include PublicActivity::Model
   tracked owner: Proc.new { |controller, _model| controller.current_user rescue nil }
 
-  belongs_to :gathering_category
+  # Un type supprimé quitte les choix, pas les rassemblements qui le portent.
+  belongs_to :gathering_category, -> { unscope(where: :deleted_at) }
   has_many :agenda_items, -> { ordered }, dependent: :destroy
   has_many :gathering_actions, -> { ordered }, dependent: :destroy
   has_many :decisions, dependent: :nullify
@@ -63,7 +64,7 @@ class Gathering < ApplicationRecord
   # La page montre-t-elle cette section ? Oui si le type de rassemblement
   # l'active, ou si le rassemblement y a déjà du contenu : couper une option
   # ne cache jamais ce qui a été écrit. Les décisions prises suivent l'ordre
-  # du jour en quatre temps. Sans catégorie (supprimée), tout reste visible.
+  # du jour en quatre temps. Sans type choisi, tout reste visible.
   def shows?(option)
     return true if gathering_category.nil?
     return true if gathering_category.option_enabled?(option == :decisions ? :agenda : option)
