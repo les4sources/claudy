@@ -2,16 +2,15 @@ module Finance
   # L'arrêté du mois — l'écran qui dit ce qui reste à faire.
   #
   # Un seul endroit à ouvrir le 5 du mois pour savoir si le mois précédent est
-  # fini. Rien n'y est stocké : tout se recalcule, donc rien n'y ment.
-  class MonthlyCloseController < Finance::AccountingBaseController
-    breadcrumb "Arrêté du mois", :finance_monthly_close_path, match: :exact
+  # fini. Rien n'y est stocké : tout se recalcule, donc rien n'y ment. Écran
+  # React ; les données viennent de `Bookkeeping::MonthlyCloseProps`.
+  class MonthlyCloseController < ::InertiaController
+    include AccountingReactScreen
 
     def show
-      @month = parsed_month
-      @steps = Finance::MonthlyClose.call(month: @month)
-      @blocking = @steps.select(&:blocking?).reject { |step| step.key == :closing }
-      @closing = MonthClosing.find_by(period_month: @month)
-      @closings = MonthClosing.ordered.limit(6)
+      month = parsed_month
+      render inertia: Bookkeeping::MonthlyCloseProps.new(view: helpers).show(month: month, steps: Finance::MonthlyClose.call(month: month))
+                                                    .merge(guide: guide_props)
     end
 
     # On ne peut arrêter un mois que si tout ce qui bloque est levé. Le bouton

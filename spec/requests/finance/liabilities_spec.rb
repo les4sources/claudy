@@ -15,7 +15,8 @@ RSpec.describe "Comptabilité > Dettes et litiges", type: :request do
   it "dit son vide" do
     get finance_liabilities_path
     expect(response).to have_http_status(:ok)
-    expect(response.body).to include("Aucune dette ni aucun litige en cours")
+    expect_inertia.to render_component("finance/liabilities/index")
+    expect(inertia.props[:groups]).to eq([])
   end
 
   it "enregistre la taxe d'Yvoir en retenant le haut de la fourchette, puis la montre partout" do
@@ -31,10 +32,13 @@ RSpec.describe "Comptabilité > Dettes et litiges", type: :request do
     expect(taxe.third_party).to eq(yvoir)
 
     get finance_liabilities_path
-    expect(response.body).to include("Taxe communale d&#39;hébergement 2021-2025", "12 000 €", "6 000 € – 12 000 €")
+    group = inertia.props[:groups].sole
+    expect(group).to include("name" => entity.name, "remainingCents" => 1_200_000, "lowCents" => 600_000, "highCents" => 1_200_000)
+    expect(group["rows"].sole).to include("label" => "Taxe communale d'hébergement 2021-2025", "sub" => "Commune d'Yvoir",
+                                          "ranged" => true, "retainedCents" => 1_200_000)
 
     get finance_treasury_path
-    expect(response.body).to include("data-liability-id=\"#{taxe.id}\"")
+    expect(inertia.props[:treasury]["outflows"].sole).to include("label" => taxe.label, "badge" => "Litige", "amountCents" => 1_200_000)
   end
 
   it "refuse un retenu hors de la fourchette et le dit" do
@@ -43,8 +47,9 @@ RSpec.describe "Comptabilité > Dettes et litiges", type: :request do
       installments: "1", status: "open"
     } }
 
-    expect(response).to have_http_status(:unprocessable_entity)
-    expect(response.body).to include("dépasse le haut de la fourchette")
+    expect(response).to redirect_to(new_finance_liability_path)
+    follow_redirect!
+    expect(inertia.props[:errors]["retainedCents"]).to include("dépasse le haut de la fourchette")
     expect(Liability.count).to eq(0)
   end
 
@@ -56,7 +61,8 @@ RSpec.describe "Comptabilité > Dettes et litiges", type: :request do
     expect(dette.reload.closed_on).to eq(Date.current)
 
     get finance_liabilities_path
-    expect(response.body).to include("Soldées ou abandonnées", "soldée")
+    expect(inertia.props[:groups]).to eq([])
+    expect(inertia.props[:closed].sole["sub"]).to include("soldée")
 
     delete finance_liability_path(dette)
     expect(Liability.count).to eq(0)

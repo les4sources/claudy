@@ -16,7 +16,8 @@ RSpec.describe "Comptabilité > Charges fixes", type: :request do
     get finance_recurring_expenses_path
 
     expect(response).to have_http_status(:ok)
-    expect(response.body).to include("Aucune charge fixe")
+    expect_inertia.to render_component("finance/recurring_expenses/index")
+    expect(inertia.props[:expenses]).to eq([])
   end
 
   it "crée une charge avec un montant saisi à la belge, puis la liste" do
@@ -31,8 +32,7 @@ RSpec.describe "Comptabilité > Charges fixes", type: :request do
     expect(voo.third_party).to eq(orange)
 
     get finance_recurring_expenses_path
-    expect(response.body).to include("Abonnement internet Voo")
-    expect(response.body).to include("813,12 €") # 12 × 67,76
+    expect(inertia.props[:expenses].sole).to include("label" => "Abonnement internet Voo", "yearlyCents" => 81_312) # 12 × 67,76
   end
 
   it "refuse une charge sans montant et le dit" do
@@ -40,7 +40,8 @@ RSpec.describe "Comptabilité > Charges fixes", type: :request do
       label: "Voo", legal_entity_id: entity.id, amount: "", frequency: "monthly", first_due_on: "2026-10-27"
     } }
 
-    expect(response).to have_http_status(:unprocessable_entity)
+    follow_redirect!
+    expect(inertia.props[:errors]).to have_key("amountCents")
     expect(RecurringExpense.count).to eq(0)
   end
 
@@ -68,12 +69,8 @@ RSpec.describe "Comptabilité > Charges fixes", type: :request do
     expect(link).to be_present
 
     get link["href"]
-    form = Nokogiri::HTML(response.body)
-    expect(form.at_css("#recurring_expense_label")["value"]).to eq("Orange Belgium")
-    expect(form.at_css("#recurring_expense_amount")["value"]).to eq("67,76")
-    expect(form.at_css("#recurring_expense_first_due_on")["value"]).to eq("2026-10-27")
-    expect(form.at_css("#recurring_expense_third_party_id option[selected]")["value"]).to eq(orange.id.to_s)
-    expect(form.at_css("#recurring_expense_general_account_id option[selected]")["value"]).to eq(charges.id.to_s)
+    expect(inertia.props[:expense]).to include("label" => "Orange Belgium", "amountCents" => 6_776, "firstDueOn" => "2026-10-27",
+                                               "thirdPartyId" => orange.id.to_s, "generalAccountId" => charges.id.to_s)
   end
 
   # Michael (2026-10-30) : choisir la structure en haut de page.
@@ -85,15 +82,15 @@ RSpec.describe "Comptabilité > Charges fixes", type: :request do
                              frequency: "monthly", first_due_on: Date.new(2026, 10, 1))
 
     get finance_recurring_expenses_path
-    expect(response.body).to include("Assurance Fondation", "Comptable SRL", "1 800,00 €", "toutes structures")
+    expect(inertia.props[:expenses].map { |row| row["label"] }).to contain_exactly("Assurance Fondation", "Comptable SRL")
+    expect(inertia.props).to include(yearlyCents: 180_000, entityName: nil)
 
     get finance_recurring_expenses_path(legal_entity_id: srl.id)
-    page = Nokogiri::HTML(response.body)
-    expect(response.body).to include("Comptable SRL", "600,00 €", "Total des charges actives de Les 4 Sources SRL")
-    expect(response.body).not_to include("Assurance Fondation")
-    expect(page.at_css("nav[data-entity-filter] a[aria-current='page']").text).to eq("Les 4 Sources SRL")
+    expect(inertia.props[:expenses].sole["label"]).to eq("Comptable SRL")
+    expect(inertia.props).to include(yearlyCents: 60_000, entityName: "Les 4 Sources SRL")
+    expect(inertia.props[:entities].find { |pill| pill["current"] }["label"]).to eq("Les 4 Sources SRL")
 
-    get page.css("a").find { |a| a.text.include?("Nouvelle charge") }["href"]
-    expect(Nokogiri::HTML(response.body).at_css("#recurring_expense_legal_entity_id option[selected]")["value"]).to eq(srl.id.to_s)
+    get inertia.props[:urls]["new"]
+    expect(inertia.props[:expense]["legalEntityId"]).to eq(srl.id.to_s)
   end
 end

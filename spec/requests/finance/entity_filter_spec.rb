@@ -12,17 +12,19 @@ RSpec.describe "Finances > filtre « Structure »", type: :request do
 
   before { sign_in user }
 
+  Pill = Struct.new(:text, :href, :current)
+
+  # Un écran React donne ses pastilles en props, un écran Slim les rend.
   def pills
-    Nokogiri::HTML(response.body).css("nav[data-entity-filter] a")
+    if inertia&.props&.key?(:entities)
+      return inertia.props[:entities].map { |pill| Pill.new(pill["label"], pill["href"], pill["current"]) }
+    end
+
+    Nokogiri::HTML(response.body).css("nav[data-entity-filter] a").map { |a| Pill.new(a.text, a["href"], a["aria-current"] == "page") }
   end
 
-  def active_pill
-    Nokogiri::HTML(response.body).at_css("nav[data-entity-filter] a[aria-current='page']")
-  end
-
-  def pill(name)
-    pills.find { |link| link.text == name }
-  end
+  def active_pill = pills.find(&:current)
+  def pill(name) = pills.find { |pill| pill.text == name }
 
   it "est en pastilles sur chaque écran qui filtre par structure, sans liste déroulante" do
     [finance_payables_path, finance_recurring_expenses_path, finance_compliance_deadlines_path,
@@ -41,21 +43,21 @@ RSpec.describe "Finances > filtre « Structure »", type: :request do
   it "garde les autres filtres de l'URL et pose la structure dans le formulaire voisin" do
     get finance_trial_balance_path(from: "2026-01-01", to: "2026-06-30")
 
-    href = pill("Domaine d'Ahinvaux SRL")["href"]
+    href = pill("Domaine d'Ahinvaux SRL").href
     expect(Rack::Utils.parse_query(URI(href).query)).to eq("from" => "2026-01-01", "to" => "2026-06-30", "legal_entity_id" => srl.id.to_s)
 
     get href
     expect(active_pill.text).to eq("Domaine d'Ahinvaux SRL")
     expect(Nokogiri::HTML(response.body).at_css("input[type='hidden'][name='legal_entity_id']")["value"]).to eq(srl.id.to_s)
-    expect(URI(pill("Toutes")["href"]).query).to eq("from=2026-01-01&to=2026-06-30")
+    expect(URI(pill("Toutes").href).query).to eq("from=2026-01-01&to=2026-06-30")
   end
 
   it "garde le paramètre propre à l'Échéancier" do
     get finance_compliance_deadlines_path(entity: srl.id)
 
     expect(active_pill.text).to eq("Domaine d'Ahinvaux SRL")
-    expect(pill("Fondation Les 4 Sources")["href"]).to eq(finance_compliance_deadlines_path(entity: fondation.id))
-    expect(pill("Toutes")["href"]).to eq(finance_compliance_deadlines_path)
+    expect(pill("Fondation Les 4 Sources").href).to eq(finance_compliance_deadlines_path(entity: fondation.id))
+    expect(pill("Toutes").href).to eq(finance_compliance_deadlines_path)
   end
 
   it "exige une structure sur les Immobilisations et oublie l'exercice en en changeant" do
@@ -65,7 +67,7 @@ RSpec.describe "Finances > filtre « Structure »", type: :request do
 
     expect(pills.map(&:text)).not_to include("Toutes")
     expect(active_pill.text).to eq("Fondation Les 4 Sources")
-    expect(pill("Domaine d'Ahinvaux SRL")["href"]).to eq(finance_fixed_assets_path(legal_entity_id: srl.id))
+    expect(pill("Domaine d'Ahinvaux SRL").href).to eq(finance_fixed_assets_path(legal_entity_id: srl.id))
   end
 
   it "exige une structure sur le Budget, par `entity_id`" do
@@ -73,7 +75,7 @@ RSpec.describe "Finances > filtre « Structure »", type: :request do
 
     expect(pills.map(&:text)).not_to include("Toutes")
     expect(active_pill.text).to eq("Domaine d'Ahinvaux SRL")
-    expect(Rack::Utils.parse_query(URI(pill("Fondation Les 4 Sources")["href"]).query))
+    expect(Rack::Utils.parse_query(URI(pill("Fondation Les 4 Sources").href).query))
       .to eq("entity_id" => fondation.id.to_s, "year" => Date.current.year.to_s)
   end
 end
