@@ -137,15 +137,18 @@ class PricingModel
               deposit_cents: deposit, deposit_rate: @deposit_rate)
   end
 
-  # Les nuits qu'aucune brique du barème ne sait vendre — en pratique, une nuit
-  # de vendredi ou de samedi SEULE hors du 15 novembre – 14 mars (epic #260,
-  # décision 3). Le devis ne les facture pas ; c'est le Builder qui refuse la
-  # composition, et le funnel qui l'explique.
-  def unpriceable_lodging_nights
+  # Les nuits de vendredi ou de samedi réservées SEULES dans un gîte du site,
+  # sans l'autre nuit du même week-end (toute l'année, Michael 2026-12-26). C'est
+  # une règle de VENTE, pas de barème : une exception acceptée par l'équipe garde
+  # son prix à l'unité en saison basse (`Pricing::LodgingSchedule`).
+  def orphan_weekend_nights
     lodging_nights.flat_map do |lodging, dates|
       next [] unless Pricing::Catalog.site_lodging?(lodging.name)
 
-      Pricing::LodgingSchedule.call(lodging.name, dates).unpriceable
+      dates.compact.select do |night|
+        Pricing::LodgingGrid.weekend_night?(night) &&
+          dates.exclude?(Pricing::LodgingGrid.weekend_partner(night))
+      end
     end
   end
 
