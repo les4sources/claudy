@@ -75,7 +75,7 @@
 .ui-bk-date small { margin-top: 4px; font-size: 12px; color: var(--ui-ink3); }
 .ui-bk-entries { overflow: hidden; border: 1px solid var(--ui-line); border-radius: 14px; background: var(--ui-surface); }
 .ui-bk-entries > * + * { border-top: 1px solid var(--ui-line); }
-.ui-bk-entries.is-flat { margin-bottom: 14px; border-width: 1px 0; border-radius: 0; }
+.ui-bk-entries.is-flat { margin-bottom: 14px; border-width: 1px 0; border-radius: 0; background: none; }
 .ui-bk-entry { display: flex; align-items: center; gap: 14px; padding: 12px 16px; }
 .is-flat > .ui-bk-entry { padding-inline: 0; }
 .ui-bk-source {
@@ -93,7 +93,7 @@ img.ui-bk-source { background: none; }
 .ui-bk-entry-a { flex: none; width: 128px; display: flex; flex-direction: column; align-items: flex-end; }
 .ui-bk-entry-a small { font-size: var(--ui-t-small); color: var(--ui-warn-ink); }
 .ui-bk-entry-g { flex: none; display: flex; justify-content: flex-end; min-width: 108px; }
-.ui-bk-box { flex: none; width: 18px; height: 18px; accent-color: var(--ui-teal); }
+.ui-bk-box[type="checkbox"] { flex: none; width: 18px; height: 18px; border-radius: 5px; color: var(--ui-teal); accent-color: var(--ui-teal); }
 .ui-bk-lot { align-items: center; margin-bottom: 12px; }
 
 /* Une ligne ouverte : ses pistes, sa proposition, l'affectation à la main. */
@@ -115,6 +115,7 @@ img.ui-bk-source { background: none; }
 .ui-bk-part + .ui-bk-part { padding-top: 14px; border-top: 1px dashed var(--ui-line); }
 .ui-bk-part-n { grid-column: 1 / -1; margin: 0; }
 .ui-bk-gestures { align-items: center; }
+p.ui-bk-gestures { margin: 12px 0 0; }
 .ui-bk-rest { margin: 0; font-size: var(--ui-t-body); font-weight: 600; color: var(--ui-warn-ink); font-variant-numeric: tabular-nums; }
 .ui-bk-rest.is-done { color: var(--ui-green-ink); }
 .ui-bk-rest.is-over { color: var(--ui-red-ink); }

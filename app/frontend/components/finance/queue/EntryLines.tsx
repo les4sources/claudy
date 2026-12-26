@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react'
 
 import triodos from '../../../images/triodos-symbol.png'
 import { formatCents } from '../../../utils/money'
-import { Dialog, Facts, Icon, Money, type IconName } from '../../ui'
+import { Button, Dialog, Facts, Icon, Money, type IconName } from '../../ui'
 import type { Allocation, Day, DetailedRow, EntryRow } from './types'
 
 // Une journée : la date UNE fois, en pastille calendrier, et tous ses
@@ -95,7 +95,17 @@ export function AllocationList({ allocations }: { allocations: Allocation[] }) {
 export function EntryDetailDialog({ row, onClose }: { row: DetailedRow; onClose: () => void }) {
   const { detail } = row
   return (
-    <Dialog open onClose={onClose} title={detail.heading} over={`${row.longDate} · ${detail.account}`} footer={<a className="ui-btn ui-btn-s" href={row.url}>Ouvrir la page de la ligne</a>}>
+    <Dialog
+      open
+      onClose={onClose}
+      title={detail.heading}
+      over={`${row.longDate} · ${detail.account}`}
+      footer={
+        <Button small href={row.url}>
+          Ouvrir la page de la ligne
+        </Button>
+      }
+    >
       <div className="ui-stack">
         <Facts
           missing="Rien"

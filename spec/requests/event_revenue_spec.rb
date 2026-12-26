@@ -33,12 +33,10 @@ RSpec.describe "Recettes rattachées à un événement", type: :request do
       ligne = entry
 
       get finance_unallocated_cash_entries_path
-      expect(response.body).to include("Stage lowtech")
-      expect(response.body).to include("cash_allocation[event_id]")
+      expect(inertia.props[:list]["choices"]["events"].sole).to include("value" => event.id.to_s, "label" => a_string_including("Stage lowtech"))
 
       get finance_cash_entry_path(ligne)
-      expect(response.body).to include("Stage lowtech")
-      expect(response.body).to include("cash_allocation[event_id]")
+      expect(inertia.props[:form]["choices"]["events"].sole["value"]).to eq(event.id.to_s)
     end
 
     it "rattache l'événement à l'allocation, ligne entrante" do

@@ -21,7 +21,7 @@ export function SuggestionActions({
   return (
     <span className="ui-bk-gestures">
       {asks && <SearchableSelect label="Artisan" clearable options={consignors} value={consignorId} placeholder="Aucun" onChange={setConsignorId} />}
-      <ActionButton small variant="primary" method="patch" href={suggestion.url} data={{ decision: 'accept', ...(asks && { consignor_id: consignorId }) }} visit={visit}>
+      <ActionButton small method="patch" href={suggestion.url} data={{ decision: 'accept', ...(asks && { consignor_id: consignorId }) }} visit={visit}>
         Accepter
       </ActionButton>
       <ActionButton small variant="ghost" method="patch" href={suggestion.url} data={{ decision: 'reject' }} visit={visit}>

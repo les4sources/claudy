@@ -42,7 +42,7 @@ export function QueueEntry({ line, choices, flows, error, startOpen = false, vis
         onOpen={() => onDetail(line)}
         hint={line.hint && <span className="ui-bk-hint">{line.hint}</span>}
         aside={
-          <Button small variant={open ? 'secondary' : 'primary'} aria-expanded={open} aria-controls={panel} onClick={toggle}>
+          <Button small aria-expanded={open} aria-controls={panel} onClick={toggle}>
             {line.started ? 'Compléter' : 'Affecter'}
           </Button>
         }

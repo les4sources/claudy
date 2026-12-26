@@ -121,8 +121,8 @@ function Filters({ filter }: { filter: Filter }) {
           <SearchableSelect label="Sens" clearable options={filter.directions} value={draft.sens} placeholder="Tous" onChange={set('sens')} />
           <DateField label="Du" value={draft.from} onChange={(event) => set('from')(event.target.value)} />
           <DateField label="Au" value={draft.to} onChange={(event) => set('to')(event.target.value)} />
-          <MoneyField label="Montant, de" placeholder="0,00" value={draft.min} onChange={(event) => set('min')(event.target.value)} />
-          <MoneyField label="à" placeholder="Sans limite" value={draft.max} onChange={(event) => set('max')(event.target.value)} />
+          <MoneyField label="Montant minimum" placeholder="0,00" value={draft.min} onChange={(event) => set('min')(event.target.value)} />
+          <MoneyField label="Montant maximum" placeholder="Sans limite" value={draft.max} onChange={(event) => set('max')(event.target.value)} />
         </>
       )}
     </FilterForm>
