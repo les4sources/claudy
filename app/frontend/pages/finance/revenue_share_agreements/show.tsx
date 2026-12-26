@@ -60,11 +60,11 @@ export default function Show({ guide, agreement, nextPeriod, statements, urls }:
                     <br />
                     {nextPeriod.dates}
                   </p>
-                  <p className="ui-bk-gestures">
+                  <div className="ui-bk-gestures">
                     <ActionButton variant="primary" href={urls.generate} data={{ period_from: nextPeriod.from }}>
                       Générer le relevé
                     </ActionButton>
-                  </p>
+                  </div>
                 </>
               ) : (
                 <p className="ui-body">Toutes les périodes closes sont relevées.</p>

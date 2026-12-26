@@ -227,7 +227,7 @@ const DRAFT_COLUMNS: Column<Line>[] = [
     align: 'right',
     actions: true,
     render: (line) => (
-      <span className="ui-bk-gestures">
+      <span className="ui-bk-gestures is-line">
         <ActionButton
           small
           variant="ghost"
@@ -273,7 +273,7 @@ function AlreadyPaid({ candidates, remainingCents, url }: { candidates: SelectOp
     <Card title="Déjà payé ?" sub="Payé sur facture ? Choisis la ligne de banque qui l’a réglé. Recommence pour chaque virement s’il y en a plusieurs.">
       <form className="ui-bk-pick" onSubmit={submit}>
         <SearchableSelect label="Ligne de banque sortante" options={candidates} value={entry} placeholder="Chercher par nom, communication ou montant" onChange={setEntry} />
-        <MoneyField label="Montant (facultatif)" value={amount} placeholder={centsToInput(remainingCents)} onChange={(event) => setAmount(event.target.value)} />
+        <MoneyField label="Montant" value={amount} placeholder={centsToInput(remainingCents)} onChange={(event) => setAmount(event.target.value)} />
         <Button type="submit" loading={sending} disabled={entry === ''}>
           Rapprocher
         </Button>
@@ -290,7 +290,7 @@ function Reopen({ reopen, email }: { reopen: NonNullable<Props['reopen']>; email
   if (reopen.refusal) {
     return (
       <Card title="Une erreur sur ce relevé ?">
-        <p className="ui-body">Il ne se rouvre pas. {reopen.refusal}</p>
+        <p className="ui-body">Il ne se rouvre pas : {reopen.refusal}</p>
       </Card>
     )
   }

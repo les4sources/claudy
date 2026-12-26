@@ -128,18 +128,18 @@ export default function Show({ guide, entry, consignor, journalEntry, allocation
             empty={<Empty>Rien d’affecté pour l’instant.</Empty>}
           />
           {entry.reallocatable && (
-            <p className="ui-bk-gestures">
+            <div className="ui-bk-gestures">
               <Button small href={urls.reallocate}>
                 Modifier la ventilation
               </Button>
-            </p>
+            </div>
           )}
           {entry.open && entry.complete && (
-            <p className="ui-bk-gestures">
+            <div className="ui-bk-gestures">
               <ActionButton variant="primary" href={urls.post}>
                 Comptabiliser cette ligne
               </ActionButton>
-            </p>
+            </div>
           )}
         </Card>
         {stays && <StayChoice key={`stays-${version}`} stays={stays} />}

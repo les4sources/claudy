@@ -115,7 +115,8 @@ img.ui-bk-source { background: none; }
 .ui-bk-part + .ui-bk-part { padding-top: 14px; border-top: 1px dashed var(--ui-line); }
 .ui-bk-part-n { grid-column: 1 / -1; margin: 0; }
 .ui-bk-gestures { align-items: center; }
-p.ui-bk-gestures { margin: 12px 0 0; }
+div.ui-bk-gestures:not(.ui-bk-start) { margin: 12px 0 0; }
+.ui-bk-gestures.is-line { flex-wrap: nowrap; gap: 0; }
 .ui-bk-rest { margin: 0; font-size: var(--ui-t-body); font-weight: 600; color: var(--ui-warn-ink); font-variant-numeric: tabular-nums; }
 .ui-bk-rest.is-done { color: var(--ui-green-ink); }
 .ui-bk-rest.is-over { color: var(--ui-red-ink); }

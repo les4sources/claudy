@@ -11,8 +11,10 @@ export default function New({ title, guide, ...props }: AgreementFormProps & { t
     <>
       <Head title={title} />
       <PageHeader dense crumbs={[{ label: 'Partages de revenus', href: props.urls.index }, { label: title }]} title={title} />
-      <PageGuide guide={guide} />
-      <AgreementForm {...props} />
+      <div className="ui-stack">
+        <PageGuide guide={guide} />
+        <AgreementForm {...props} />
+      </div>
     </>
   )
 }

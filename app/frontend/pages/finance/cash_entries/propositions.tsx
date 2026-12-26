@@ -92,7 +92,7 @@ function Review({ review, page, scope, urls }: Props) {
               <EntryLine key={row.id} row={row} onOpen={() => showDetail(row)} note={<Dated row={row} />} hint={<span className="ui-hint">{row.why}</span>} />
             ))}
           </div>
-          <p className="ui-bk-gestures">
+          <div className="ui-bk-gestures">
             {review.askable && (
               <ActionButton small href={urls.propose} visit={{ preserveState: false }}>
                 Proposer pour ces lignes
@@ -101,7 +101,7 @@ function Review({ review, page, scope, urls }: Props) {
             <Button small variant="ghost" href={urls.queue}>
               Les traiter dans la file
             </Button>
-          </p>
+          </div>
         </Card>
       )}
       {detail}

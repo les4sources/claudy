@@ -210,7 +210,7 @@ function NextStep({ step, consignor, urls }: { step: Step; consignor: string; ur
       {step.kind === 'verify' && (
         <>
           <p className="ui-body">Vérifier fige les totaux et le taux de commission : c’est sur eux qu’on paie.</p>
-          <p className="ui-bk-gestures">
+          <div className="ui-bk-gestures">
             <ActionButton
               variant="primary"
               href={urls.verify}
@@ -218,17 +218,17 @@ function NextStep({ step, consignor, urls }: { step: Step; consignor: string; ur
             >
               Vérifier ce relevé
             </ActionButton>
-          </p>
+          </div>
         </>
       )}
       {step.kind === 'settle' && (
         <>
           <p className="ui-body">Passer l’écriture met le relevé dans « À payer ». Le virement se rapproche ensuite depuis la banque.</p>
-          <p className="ui-bk-gestures">
+          <div className="ui-bk-gestures">
             <ActionButton variant="primary" href={urls.settle}>
               Régler par virement
             </ActionButton>
-          </p>
+          </div>
         </>
       )}
       {step.kind === 'repost' && (
@@ -237,11 +237,11 @@ function NextStep({ step, consignor, urls }: { step: Step; consignor: string; ur
             L’écriture passée ne suit plus le mode de règlement de {consignor}. La repasser la contre-passe et porte la charge en {step.code} sur {step.entity ?? 'l’entité attendue'}.
             Les deux écritures restent au grand livre.
           </p>
-          <p className="ui-bk-gestures">
+          <div className="ui-bk-gestures">
             <ActionButton variant="primary" href={urls.repost}>
               Repasser l’écriture
             </ActionButton>
-          </p>
+          </div>
         </>
       )}
       {step.kind === 'await_transfer' && (

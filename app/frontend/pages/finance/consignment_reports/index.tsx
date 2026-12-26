@@ -55,7 +55,7 @@ export default function Index({ guide, month, reports, totals, missing, urls }: 
         <PageGuide guide={guide} />
         {missing.length > 0 && (
           <Notice tone="todo" title={`${plural(missing.length, 'artisan')} sans relevé pour ce mois`}>
-            {missing.join(', ')}. Leur contrat court pourtant sur ce mois : la demande n’a pas encore été lancée.
+            {missing.join(', ')} : sous contrat ce mois-là, mais la demande n’a pas encore été lancée.
           </Notice>
         )}
         {reports.length > 0 && (
