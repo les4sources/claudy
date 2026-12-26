@@ -18,18 +18,4 @@ class SpaceDecorator < ApplicationDecorator
       class: "inline-flex items-center rounded-full bg-orange-100 px-2 py-0.5 text-xs font-medium text-orange-800"
     )
   end
-
-  def monthly_reports_bar(date)
-    bookings_dates = SpaceReservation
-      .includes(:space_booking)
-      .where(date: date..date.end_of_month, space: object, space_booking: { status: "confirmed" })
-      .pluck(:date).uniq
-
-    out = ActiveSupport::SafeBuffer.new
-    date.upto(date.end_of_month).each do |current_date|
-      default_class = current_date.on_weekend? ? "bg-green-500" : "bg-green-300"
-      out << h.content_tag(:div, nil, class: "w-1 h-2 #{bookings_dates.include?(current_date) ? "bg-red-500" : default_class} mr-px")
-    end
-    out.html_safe
-  end
 end

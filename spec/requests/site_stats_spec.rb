@@ -18,7 +18,13 @@ RSpec.describe "Reporting — statistiques du site", type: :request do
     get site_stats_path(period: "7")
 
     expect(response).to have_http_status(:ok)
-    expect(response.body).to include("Statistiques du site web", "/sejours/tarifs", "Google", "Entonnoir de réservation")
+    expect_inertia.to render_component("site_stats/show")
+    expect(inertia.props[:figures]["visits"]).to eq("value" => 1.0, "change" => nil)
+    expect(inertia.props[:days].size).to eq(7)
+    rankings = inertia.props[:rankings]
+    expect(rankings["topPages"]).to eq([{ "label" => "/sejours/tarifs", "visits" => 1, "pageviews" => 1 }])
+    expect(rankings["sources"]).to eq([{ "label" => "Google", "visits" => 1 }])
+    expect(rankings["funnel"].first).to eq("label" => "Visites du site", "count" => 1, "share" => 100.0)
   end
 
   it "affiche un état vide lisible" do
@@ -27,6 +33,7 @@ RSpec.describe "Reporting — statistiques du site", type: :request do
     get site_stats_path
 
     expect(response).to have_http_status(:ok)
-    expect(response.body).to include("Aucune visite enregistrée sur cette période.")
+    expect(inertia.props[:days].sum { |day| day["pageviews"] }).to eq(0)
+    expect(inertia.props[:rankings]["funnel"].last).to include("count" => 0, "share" => nil)
   end
 end

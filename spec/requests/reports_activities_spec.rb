@@ -18,16 +18,19 @@ RSpec.describe "Reporting — activités", type: :request do
     get activity_reports_path(year: 2026)
 
     expect(response).to have_http_status(:ok)
-    expect(response.body).to include("Reporting des activités (2026)")
-    expect(response.body).to include("Grimpe test")
-    expect(response.body).to include("Mai 2026")
+    expect_inertia.to render_component("reports/activities")
+    expect(inertia.props[:totals]).to include("bookings" => 1, "participants" => 10, "revenueCents" => 6_000)
+    expect(inertia.props[:experiences]).to contain_exactly(include("name" => "Grimpe test", "share" => 100.0, "url" => experience_path(experience)))
+    may = inertia.props[:months][4]
+    expect(may).to include("label" => "Mai", "totals" => include("bookings" => 1))
   end
 
   it "reste lisible sur une année sans activité" do
     get activity_reports_path(year: 2019)
 
     expect(response).to have_http_status(:ok)
-    expect(response.body).to include("Aucune activité confirmée en 2019.")
+    expect(inertia.props[:experiences]).to eq([])
+    expect(inertia.props[:months].size).to eq(12)
   end
 
   it "est accessible depuis la sous-navigation du reporting" do
