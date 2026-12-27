@@ -13,7 +13,7 @@ import { PhoneAgenda } from '../../components/agenda/PhoneAgenda'
 import type { AgendaProps } from '../../components/agenda/types'
 import { WeekGrid } from '../../components/agenda/WeekGrid'
 import { StayMerge, StayMergeToggle } from '../../components/stays/StayMerge'
-import { Button, PageHeader, Segmented, StayModal } from '../../components/ui'
+import { Button, Notice, PageHeader, Segmented, StayModal } from '../../components/ui'
 
 // Un mois qui change repart à neuf (tiroir, semaines repliées), sauf la fusion :
 // on peut choisir un séjour en octobre et son doublon en novembre.
@@ -28,7 +28,7 @@ export default function Calendar(props: AgendaProps) {
   )
 }
 
-function Month({ title, jump, weeks, pastWeeks, selected, opened, day, strip, list, noteTypes, urls, merge }: AgendaProps) {
+function Month({ title, jump, weeks, pastWeeks, airbnb, selected, opened, day, strip, list, noteTypes, urls, merge }: AgendaProps) {
   const [open, setOpen] = useState(opened)
   // Sur le mois en cours, les semaines déjà passées sont repliées (Michael
   // 2026-11-29) ; dépliées, elles le restent.
@@ -53,6 +53,11 @@ function Month({ title, jump, weeks, pastWeeks, selected, opened, day, strip, li
       />
       <div className="ui-ag-desk">
         <div className="ui-ag-grid">
+          {airbnb.problem && (
+            <Notice tone="todo" action={airbnb.settingsUrl && <Button small href={airbnb.settingsUrl}>Voir les liens Airbnb</Button>}>
+              {airbnb.problem}
+            </Notice>
+          )}
           {folded && (
             <div className="ui-ag-past">
               <Button small icon="up" onClick={() => setFolded(false)}>
@@ -61,7 +66,7 @@ function Month({ title, jump, weeks, pastWeeks, selected, opened, day, strip, li
             </div>
           )}
           {weeks.slice(folded ? pastWeeks : 0).map((week) => (
-            <WeekGrid key={week.days[0].date} week={week} selected={selected} onDay={showDay} onNote={setNote} onNewNote={urls.newNote ? (cell) => writeNote(cell.date, cell.label) : null} />
+            <WeekGrid key={week.days[0].date} week={week} airbnb={airbnb.reservations} selected={selected} onDay={showDay} onNote={setNote} onNewNote={urls.newNote ? (cell) => writeNote(cell.date, cell.label) : null} />
           ))}
         </div>
         {merge && <StayMergeToggle />}

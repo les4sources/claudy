@@ -233,6 +233,7 @@ class PagesController < InertiaController
   end
 
   def render_agenda
+    SyncAirbnbJob.request!
     sources = {
       grouped_reservations: @grouped_reservations,
       grouped_space_reservations: @grouped_space_reservations,
@@ -251,7 +252,8 @@ class PagesController < InertiaController
       Agenda::Day.new(date: date, sources: sources, events: @events, user: current_user,
                       full_access: section_readable?(:full))
     end
-    render inertia: Agenda::PageProps.new(agenda: agenda, selected: @agenda_date, day_for: day_for, view: helpers,
+    airbnb = Agenda::AirbnbLine.new(first: agenda.first_day, last: agenda.last_day)
+    render inertia: Agenda::PageProps.new(agenda: agenda, airbnb: airbnb, selected: @agenda_date, day_for: day_for, view: helpers,
                                           opened: params[:jour].present?, merge: -> { agenda_merge }).to_h
   end
 

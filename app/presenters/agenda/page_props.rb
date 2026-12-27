@@ -18,8 +18,9 @@ module Agenda
 
     # `day_for` : date → `Agenda::Day` ; `opened` : l'adresse nomme un jour, le
     # tiroir s'ouvre d'office.
-    def initialize(agenda:, selected:, day_for:, view:, opened:, merge:)
+    def initialize(agenda:, airbnb:, selected:, day_for:, view:, opened:, merge:)
       @agenda = agenda
+      @airbnb = airbnb
       @selected = selected
       @day_for = day_for
       @view = view
@@ -34,6 +35,7 @@ module Agenda
         jump: jump,
         weeks: lazy(:weeks),
         past_weeks: past_weeks,
+        airbnb: lazy(:airbnb_props),
         selected: selected.iso8601,
         opened: opened,
         day: lazy(:panel),
@@ -47,7 +49,7 @@ module Agenda
 
     private
 
-    attr_reader :agenda, :selected, :day_for, :view, :opened, :merge
+    attr_reader :agenda, :airbnb, :selected, :day_for, :view, :opened, :merge
 
     # Inertia évalue un bloc DANS le contrôleur (`instance_exec`) ; une méthode,
     # elle, garde le présentateur.
@@ -131,6 +133,36 @@ module Agenda
         date: note.date.iso8601,
         day_label: l(note.date, "%A %-d %B"),
         url: (view.note_path(note) if writable?)
+      }
+    end
+
+    # --- La ligne « Airbnb » -----------------------------------------------------
+
+    AIRBNB_LABELS = { dates: "Dates différentes", missing: "À encoder" }.freeze
+
+    def airbnb_props
+      silent = airbnb.silent_lodgings
+      {
+        reservations: airbnb.entries.map { |entry| airbnb_entry(entry) },
+        problem: ("Airbnb ne donne plus de nouvelles pour #{silent.map(&:name).to_sentence} : la ligne « Airbnb » n’est peut-être plus à jour." if silent.any?),
+        settings_url: (view.lodgings_path if silent.any? && view.section_readable?(:full))
+      }
+    end
+
+    # À d'autres dates, elle ouvre le séjour ; à encoder, la page de la
+    # réservation sur Airbnb, où sont le nom et le montant.
+    def airbnb_entry(entry)
+      reservation = entry.reservation
+      full = view.section_readable?(:full)
+      stay = entry.booking&.stay
+      dates = "du #{l(reservation.from_date, '%-d %B')} au #{l(reservation.to_date, '%-d %B')}"
+      {
+        id: reservation.id, start: reservation.from_date.iso8601, end: reservation.to_date.iso8601,
+        title: reservation.lodging.name, status: entry.status.to_s, status_label: AIRBNB_LABELS.fetch(entry.status),
+        code: reservation.code,
+        label: ["Airbnb", reservation.lodging.name, dates, AIRBNB_LABELS.fetch(entry.status), reservation.code].compact.join(", "),
+        stay_url: (view.stay_path(stay) if full && stay),
+        url: (entry.booking ? view.booking_path(entry.booking) : reservation.url if full)
       }
     end
 

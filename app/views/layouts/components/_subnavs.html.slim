@@ -157,6 +157,11 @@
                         class: "px-3 py-1.5 rounded-md transition-colors #{controller_name == 'services' ? 'text-4s-main bg-teal-100 font-medium' : 'text-gray-500 hover:text-4s-main hover:bg-teal-50/60'}"
           - if section_readable?(:full)
             li
+              = link_to "Hébergements",
+                        lodgings_path,
+                        class: "px-3 py-1.5 rounded-md transition-colors #{controller_name == 'lodgings' ? 'text-4s-main bg-teal-100 font-medium' : 'text-gray-500 hover:text-4s-main hover:bg-teal-50/60'}"
+          - if section_readable?(:full)
+            li
               = link_to "Espaces",
                         spaces_path,
                         class: "px-3 py-1.5 rounded-md transition-colors #{controller_name == 'spaces' ? 'text-4s-main bg-teal-100 font-medium' : 'text-gray-500 hover:text-4s-main hover:bg-teal-50/60'}"
