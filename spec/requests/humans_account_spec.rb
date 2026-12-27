@@ -13,21 +13,21 @@ RSpec.describe "Humans — comptes d'accès porteurs", type: :request do
       human = Human.create!(name: "Porteur Sans Compte", email: "porteur@example.com")
       get human_path(human)
       expect(response).to have_http_status(:ok)
-      expect(response.body).to include("Créer un compte")
+      expect(inertia.props[:human]).to include("email" => "porteur@example.com", "accountEmail" => nil)
+      expect(inertia.props[:urls]["createAccount"]).to eq(create_account_human_path(human))
     end
 
-    it "indique « Compte actif » quand le membre a déjà un compte" do
+    it "donne l'adresse du compte quand le membre a déjà un compte" do
       human = Human.create!(name: "Porteur Avec Compte", email: "avec@example.com")
       User.create!(email: "avec@example.com", password: "password123", human: human)
       get human_path(human)
-      expect(response.body).to include("Compte actif")
-      expect(response.body).not_to include("Créer un compte")
+      expect(inertia.props[:human]["accountEmail"]).to eq("avec@example.com")
     end
 
     it "invite à ajouter un email quand le membre n'en a pas" do
       human = Human.create!(name: "Porteur Sans Email")
       get human_path(human)
-      expect(response.body).to include("pour pouvoir lui créer un compte")
+      expect(inertia.props[:human]).to include("email" => nil, "accountEmail" => nil)
     end
   end
 

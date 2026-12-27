@@ -1,75 +1,54 @@
-class RentalItemsController < BaseController
-  before_action :get_rental_item, only: [:show, :edit, :update, :destroy]
+# Paramètres › Objets à louer.
+class RentalItemsController < InertiaController
+  include SettingsReactScreen
 
-  breadcrumb "Objets à louer", :rental_items_path, match: :exact
+  before_action :set_rental_item, only: %i[show edit update destroy]
 
   def index
-    @rental_items = RentalItemDecorator
-      .decorate_collection(RentalItem.all.order(name: :asc))
+    render inertia: page_props.index
   end
 
+  # La fiche ne disait rien de plus que le formulaire : l'adresse y mène.
   def show
-    @rental_item = RentalItemDecorator.new(@rental_item)
+    redirect_to edit_rental_item_path(@rental_item)
   end
 
   def new
-    @rental_item = RentalItem.new
+    render inertia: page_props.form(RentalItem.new)
   end
 
   def create
-    service = RentalItems::CreateService.new
-    if service.run(params)
-      redirect_to rental_item_path(service.rental_item),
-                  notice: "Super! L'objet '#{service.rental_item.name}' a été ajouté."
+    operation = RentalItems::CreateService.new
+    if operation.run(params)
+      redirect_to rental_items_path, notice: "L’objet « #{operation.rental_item.name} » a été ajouté."
     else
-      @rental_item = service.rental_item
-      set_error_flash(service.rental_item, service.error_message)
-      render :new,
-             status: :unprocessable_entity,
-             alert: service.error_message
+      refuse(operation.rental_item, new_rental_item_path, operation.error_message)
     end
   end
 
   def edit
+    render inertia: page_props.form(@rental_item)
   end
 
   def update
-    service = RentalItems::UpdateService.new(
-      rental_item: RentalItem.find(params[:id])
-    )
-    if service.run(params)
-      redirect_to rental_item_path(service.rental_item),
-                  notice: "L'objet a été mis à jour."
+    operation = RentalItems::UpdateService.new(rental_item: @rental_item)
+    if operation.run(params)
+      redirect_to rental_items_path, notice: "L’objet « #{@rental_item.name} » a été mis à jour."
     else
-      @rental_item = service.rental_item
-      set_error_flash(service.rental_item, service.error_message)
-      render :edit, 
-             status: :unprocessable_entity,
-             alert: service.error_message
+      refuse(@rental_item, edit_rental_item_path(@rental_item), operation.error_message)
     end
   end
 
   def destroy
-    if @rental_item.soft_delete!(validate: false)
-      redirect_to rental_items_path,
-                  notice: "L'objet '#{@rental_item.name}' a été supprimé."
-    else
-      flash.now[:alert] = "Une erreur est survenue."
-      render :show
-    end
+    @rental_item.soft_delete!(validate: false)
+    redirect_to rental_items_path, status: :see_other, notice: "L’objet « #{@rental_item.name} » a été supprimé."
   end
 
   private
 
-  def get_rental_item
+  def set_rental_item
     @rental_item = RentalItem.find(params[:id])
   end
 
-  def set_presenters
-    @menu_presenter = Components::MenuPresenter.new(
-      active_primary: "settings",
-      active_secondary: "rental_items"
-    )
-    @settings_view = true
-  end
+  def page_props = Settings::RentalItemProps.new(view: helpers)
 end

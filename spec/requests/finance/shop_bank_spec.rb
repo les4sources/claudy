@@ -111,8 +111,7 @@ RSpec.describe "Carnets de l'épicerie — banque (epic #359, phase 4)", type: :
 
       expect(ShopSetting.current.revenue_account(:bread)).to eq(autre)
       get shop_settings_path
-      expect(response.body).to include("Comptes de produit des carnets", "Utilisé : 701009 Pains spéciaux",
-                                       "Utilisé : 701005 Artisanat")
+      expect(inertia.props[:notebooks].pluck("used")).to include("701009 Pains spéciaux", "701005 Artisanat (dépôt-vente)")
     end
   end
 

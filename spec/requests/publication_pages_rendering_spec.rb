@@ -50,15 +50,13 @@ RSpec.describe "Pages admin de la publication", type: :request do
 
   it "rend les pages des catégories avec la couleur hex et le pôle" do
     get event_categories_path
-    expect(response).to have_http_status(:ok)
-    expect(response.body).to include("background-color: #d97706", "Convivialité")
+    expect(inertia.props[:categories].sole).to include("name" => "Parties", "color" => "#d97706", "pole" => "Convivialité")
 
     get edit_event_category_path(category)
-    expect(response).to have_http_status(:ok)
-    expect(response.body).to include(%(type="color"), %(name="event_category[pole]"), "Vie collective")
+    expect(inertia.props[:category]).to include("color" => "#d97706", "pole" => "convivialite")
+    expect(inertia.props[:poles].pluck("label")).to include("Vie collective")
 
     get event_category_path(category)
-    expect(response).to have_http_status(:ok)
-    expect(response.body).to include("#d97706", "Convivialité", "parties")
+    expect(response).to redirect_to(edit_event_category_path(category))
   end
 end

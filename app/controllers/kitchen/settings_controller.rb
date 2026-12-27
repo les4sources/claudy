@@ -2,14 +2,13 @@ module Kitchen
   # Paramètres > Cuisine (epic #219, phase 2) : quelles familles sont proposées,
   # qui s'en charge par défaut, à partir de quel nombre de convives et de quel
   # délai on prévient. Un seul formulaire, une sauvegarde en bloc.
-  class SettingsController < BaseController
-    breadcrumb "Cuisine", :kitchen_settings_path, match: :exact
+  class SettingsController < InertiaController
+    include SettingsReactScreen
 
     FAMILY_FIELDS = %w[default_human_id max_people lead_days].freeze
 
     def show
-      @humans = assignable_humans
-      @expense_accounts = Kitchen::Config.selectable_expense_accounts
+      render inertia: ::Settings::KitchenProps.new(view: helpers).to_h
     end
 
     def update
@@ -32,10 +31,6 @@ module Kitchen
 
     private
 
-    def assignable_humans
-      Human.where(status: "active").order(:name)
-    end
-
     # On ne garde que des identifiants de charges actives réellement présentes
     # au plan comptable : le réglage sert de périmètre à un reporting, une valeur
     # fantaisiste s'y lirait comme un compte absent plutôt que comme une erreur.
@@ -45,10 +40,6 @@ module Kitchen
       return [] if submitted.empty?
 
       Kitchen::Config.selectable_expense_accounts.ids & submitted
-    end
-
-    def set_presenters
-      @settings_view = true
     end
   end
 end

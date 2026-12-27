@@ -4,13 +4,14 @@
 # d'adresses que la phase 3 utilisera comme destinataire des événements
 # comptables (facture à valider, information demandée). La liste est stockée
 # dans `Setting`, donc modifiable sans redéploiement.
-class NotificationSettingsController < BaseController
+class NotificationSettingsController < InertiaController
+  include SettingsReactScreen
+
   ACCOUNTING_EMAILS_KEY = "accounting_notification_emails".freeze
 
-  breadcrumb "Notifications", :notification_settings_path, match: :exact
-
   def show
-    @emails = self.class.accounting_emails.join(", ")
+    render inertia: { emails: self.class.accounting_emails.join(", "),
+                      urls: { submit: notification_settings_path, mine: notifications_path } }
   end
 
   def update
@@ -18,9 +19,7 @@ class NotificationSettingsController < BaseController
     invalid = emails.reject { |email| email.match?(URI::MailTo::EMAIL_REGEXP) }
 
     if invalid.any?
-      @emails = params.dig(:notification_settings, :accounting_notification_emails).to_s
-      flash.now[:alert] = "Adresse invalide : #{invalid.to_sentence}."
-      return render :show, status: :unprocessable_entity
+      return redirect_to notification_settings_path, inertia: { errors: { emails: "Adresse invalide : #{invalid.to_sentence}." } }
     end
 
     Setting.set(ACCOUNTING_EMAILS_KEY, emails.join(","))
@@ -47,13 +46,5 @@ class NotificationSettingsController < BaseController
   # saisie vient souvent d'un copier-coller.
   def parse_emails(raw)
     raw.to_s.split(/[,;\n]/).map { |email| email.strip.downcase }.reject(&:blank?).uniq
-  end
-
-  def set_presenters
-    @menu_presenter = Components::MenuPresenter.new(
-      active_primary: "settings",
-      active_secondary: "notifications"
-    )
-    @settings_view = true
   end
 end

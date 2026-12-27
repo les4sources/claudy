@@ -23,14 +23,14 @@ RSpec.describe "Paramètres > Entités juridiques", type: :request do
 
     # Le cas de Marco & Vespucci SRL en production : un exercice 2026 vide,
     # aucun compte, aucune écriture. La désactivation était le mauvais conseil.
-    it "nomme l'exercice vide et mène à la page des exercices" do
+    it "nomme l'exercice vide et conseille de le supprimer" do
       entity = build_legal_entity(name: "Marco & Vespucci SRL", form: "srl")
       build_fiscal_year(entity)
 
       delete finance_legal_entity_path(entity)
 
       expect(flash[:alert]).to include("1 exercice")
-      expect(flash[:alert]).to include(finance_fiscal_years_path(legal_entity_id: entity.id))
+      expect(flash[:alert]).to include("Supprime-le")
       expect(flash[:alert]).not_to include("désactive-la")
       expect(LegalEntity.find(entity.id)).to be_present
     end
@@ -47,7 +47,7 @@ RSpec.describe "Paramètres > Entités juridiques", type: :request do
 
       expect(flash[:alert]).to include("désactive-la")
       expect(flash[:alert]).to include("1 écriture", "1 compte de trésorerie")
-      expect(flash[:alert]).not_to include(finance_fiscal_years_path(legal_entity_id: entity.id))
+      expect(flash[:alert]).not_to include("Supprime-le")
     end
 
     it "dit qu'un exercice clôturé ne se supprime pas" do
@@ -58,7 +58,7 @@ RSpec.describe "Paramètres > Entités juridiques", type: :request do
 
       expect(flash[:alert]).to include("clôturé")
       expect(flash[:alert]).to include("désactive-la")
-      expect(flash[:alert]).not_to include(finance_fiscal_years_path(legal_entity_id: entity.id))
+      expect(flash[:alert]).not_to include("Supprime-le")
     end
   end
 
@@ -75,13 +75,12 @@ RSpec.describe "Paramètres > Entités juridiques", type: :request do
       get finance_legal_entities_path
 
       expect(response).to have_http_status(:ok)
-      expect(response.body).to include("Exercices", "Écritures")
       # Les compteurs de l'entité chargée : 1 exercice, 1 compte, 1 écriture ;
       # ceux de l'entité vide : trois zéros.
-      expect(response.body).to include(finance_fiscal_years_path(legal_entity_id: loaded.id))
-      expect(response.body).to include(finance_fiscal_years_path(legal_entity_id: empty.id))
-      expect(counters_for(response.body, "Entité chargée")).to eq(["1", "1", "1"])
-      expect(counters_for(response.body, "Entité vide")).to eq(["0", "0", "0"])
+      rows = inertia.props[:entities].index_by { |row| row["name"] }
+      expect(rows["Entité chargée"]).to include("fiscalYears" => 1, "cashAccounts" => 1, "entries" => 1)
+      expect(rows["Entité vide"]).to include("fiscalYears" => 0, "cashAccounts" => 0, "entries" => 0)
+      expect(rows["Entité vide"]["urls"]["fiscalYears"]).to eq(finance_fiscal_years_path(legal_entity_id: empty.id))
     end
   end
 
@@ -102,7 +101,7 @@ RSpec.describe "Paramètres > Entités juridiques", type: :request do
     it "garde l'aide de l'écran" do
       get finance_legal_entities_path
 
-      expect(response.body).to include('data-page-guide="finance/legal_entities"')
+      expect(inertia.props[:guide]).to be_present
     end
 
     it "renvoie l'ancienne adresse vers la nouvelle" do
@@ -127,12 +126,5 @@ RSpec.describe "Paramètres > Entités juridiques", type: :request do
 
       expect(response).to have_http_status(:ok)
     end
-  end
-
-  # Les trois cellules chiffrées de la ligne d'une entité, dans l'ordre du
-  # tableau : exercices, comptes de trésorerie, écritures.
-  def counters_for(body, name)
-    row = body[body.index(name)..].split("</tr>").first
-    row.scan(%r{text-right"[^>]*>\s*(?:<a[^>]*>)?\s*(\d+)}).flatten
   end
 end

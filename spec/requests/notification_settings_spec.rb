@@ -34,8 +34,9 @@ RSpec.describe "Paramètres > Notifications", type: :request do
       notification_settings: { accounting_notification_emails: "compta@les4sources.be, pas-une-adresse" }
     }
 
-    expect(response).to have_http_status(:unprocessable_entity)
-    expect(response.body).to include("Adresse invalide")
+    expect(response).to redirect_to(notification_settings_path)
+    follow_redirect!
+    expect(inertia.props.dig(:errors, "emails")).to include("Adresse invalide")
     expect(NotificationSettingsController.accounting_emails).to eq(["compta@les4sources.be"])
   end
 

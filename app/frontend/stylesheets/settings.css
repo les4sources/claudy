@@ -1,0 +1,33 @@
+/* Paramètres, écrans React (2026-12-27). */
+.ui-set-name { display: inline-flex; align-items: center; gap: 12px; }
+.ui-set-name > img { width: 56px; height: 42px; object-fit: cover; border-radius: 8px; }
+.ui-set-name > .ui-av { flex: none; }
+.ui-set-who { display: inline-flex; flex-direction: column; align-items: flex-start; gap: 2px; }
+.ui-set-who > small { font-size: var(--ui-t-small); font-weight: 400; color: var(--ui-ink2); }
+.ui-input.ui-set-color { width: 84px; padding: 5px; cursor: pointer; }
+.ui-set-photo { width: 100%; border-radius: 16px; }
+.ui-set-links { display: flex; flex-wrap: wrap; gap: 8px; }
+.ui-set-links + .ui-set-links { margin-top: 10px; }
+.ui-set-after { margin-top: 16px; }
+.ui-set-versions { display: flex; flex-direction: column; gap: 6px; }
+.ui-set-gap { white-space: nowrap; font-weight: 600; color: var(--ui-warn-ink); }
+.ui-set-gap.is-zero { color: var(--ui-green-ink); }
+.ui-set-split { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+.ui-set-split.is-flip { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); }
+.ui-set-halves { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; align-items: start; }
+
+/* Un compte par ligne, un rôle par colonne : toute la case se clique. */
+.ui-set-matrix td:first-child { font-weight: 600; }
+.ui-set-matrix input { width: 20px; height: 20px; border-radius: 6px; border-color: var(--ui-control); }
+.ui-set-matrix input:checked { background-color: var(--ui-teal); border-color: var(--ui-teal); }
+.ui-set-matrix tr.is-changed td { background: var(--ui-surface); }
+.ui-set-matrix + .ui-form-act { margin-top: 18px; }
+@media (min-width: 768px) {
+  .ui-set-matrix :is(th, td):not(:first-child) { text-align: center; }
+  .ui-set-matrix td:not(:first-child) { padding: 0; }
+  .ui-set-matrix label { display: flex; align-items: center; justify-content: center; min-height: 52px; cursor: pointer; }
+}
+
+@media (max-width: 899px) {
+  .ui-set-split, .ui-set-split.is-flip, .ui-set-halves { grid-template-columns: minmax(0, 1fr); }
+}

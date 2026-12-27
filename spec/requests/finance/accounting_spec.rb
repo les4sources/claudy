@@ -169,8 +169,8 @@ RSpec.describe "Finances > Comptabilité", type: :request do
     it "offre le bouton sur l'écran, faute de quoi la route est injoignable" do
       get finance_legal_entities_path
 
-      expect(response.body).to include(finance_legal_entity_path(entity))
-      expect(response.body).to include("Supprimer")
+      row = inertia.props[:entities].find { |props| props["id"] == entity.id }
+      expect(row["urls"]["destroy"]).to eq(finance_legal_entity_path(entity))
     end
 
     # L'ordre imposé : l'exercice vide d'abord, l'entité ensuite.

@@ -1,73 +1,54 @@
-class ProductsController < BaseController
-  before_action :get_product, only: [:show, :edit, :update, :destroy]
+# Paramètres › Produits.
+class ProductsController < InertiaController
+  include SettingsReactScreen
 
-  breadcrumb "Produits", :products_path, match: :exact
+  before_action :set_product, only: %i[show edit update destroy]
 
   def index
-    @products = ProductDecorator
-      .decorate_collection(Product.all.order(name: :asc))
+    render inertia: page_props.index
   end
 
+  # La fiche ne disait rien de plus que le formulaire : l'adresse y mène.
   def show
-    @product = ProductDecorator.new(@product)
+    redirect_to edit_product_path(@product)
   end
 
   def new
-    @product = Product.new
+    render inertia: page_props.form(Product.new)
   end
 
   def create
-    service = Products::CreateService.new
-    if service.run(params)
-      redirect_to product_path(service.product),
-                  notice: "Super! Le produit '#{service.product.name}' a été ajouté."
+    operation = Products::CreateService.new
+    if operation.run(params)
+      redirect_to products_path, notice: "Le produit « #{operation.product.name} » a été ajouté."
     else
-      @product = service.product
-      set_error_flash(service.product, service.error_message)
-      render :new
+      refuse(operation.product, new_product_path, operation.error_message)
     end
   end
 
   def edit
+    render inertia: page_props.form(@product)
   end
 
   def update
-    service = Products::UpdateService.new(
-      product: Product.find(params[:id])
-    )
-    if service.run(params)
-      redirect_to product_path(service.product),
-                  notice: "Le produit a été mis à jour."
+    operation = Products::UpdateService.new(product: @product)
+    if operation.run(params)
+      redirect_to products_path, notice: "Le produit « #{@product.name} » a été mis à jour."
     else
-      @product = service.product
-      set_error_flash(service.product, service.error_message)
-      render :edit,
-             status: :unprocessable_entity,
-             alert: service.error_message
+      refuse(@product, edit_product_path(@product), operation.error_message)
     end
   end
 
   def destroy
-    if @product.soft_delete!(validate: false)
-      redirect_to products_path,
-                  notice: "Le produit '#{@product.name}' a été supprimé."
-    else
-      flash.now[:alert] = "Une erreur est survenue."
-      render :show
-    end
+    @product.soft_delete!(validate: false)
+    redirect_to products_path, status: :see_other, notice: "Le produit « #{@product.name} » a été supprimé."
   end
 
   private
 
-  def get_product
+  def set_product
     @product = Product.find(params[:id])
   end
 
-  def set_presenters
-    @menu_presenter = Components::MenuPresenter.new(
-      active_primary: "settings",
-      active_secondary: "products"
-    )
-    @settings_view = true
-  end
+  def page_props = Settings::ProductProps.new(view: helpers)
 end

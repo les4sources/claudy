@@ -1,73 +1,54 @@
-class RolesController < BaseController
-  before_action :get_role, only: [:show, :edit, :update, :destroy]
+# Paramètres › Rôles : les rôles du jour et qui peut les prendre.
+class RolesController < InertiaController
+  include SettingsReactScreen
 
-  breadcrumb "Rôles", :roles_path, match: :exact
+  before_action :set_role, only: %i[show edit update destroy]
 
   def index
-    @roles = RoleDecorator
-      .decorate_collection(Role.all.order(name: :asc))
+    render inertia: page_props.index
   end
 
+  # La fiche ne disait rien de plus que le formulaire : l'adresse y mène.
   def show
-    @role = RoleDecorator.new(@role)
+    redirect_to edit_role_path(@role)
   end
 
   def new
-    @role = Role.new
+    render inertia: page_props.form(Role.new)
   end
 
   def create
-    service = Roles::CreateService.new
-    if service.run(params)
-      redirect_to role_path(service.role),
-                  notice: "Super! Le rôle '#{service.role.name}' a été ajouté."
+    operation = Roles::CreateService.new
+    if operation.run(params)
+      redirect_to roles_path, notice: "Le rôle « #{operation.role.name} » a été ajouté."
     else
-      @role = service.role
-      set_error_flash(service.role, service.error_message)
-      render :new
+      refuse(operation.role, new_role_path, operation.error_message)
     end
   end
 
   def edit
+    render inertia: page_props.form(@role)
   end
 
   def update
-    service = Roles::UpdateService.new(
-      role: Role.find(params[:id])
-    )
-    if service.run(params)
-      redirect_to role_path(service.role),
-                  notice: "Le rôle a été mis à jour."
+    operation = Roles::UpdateService.new(role: @role)
+    if operation.run(params)
+      redirect_to roles_path, notice: "Le rôle « #{@role.name} » a été mis à jour."
     else
-      @role = service.role
-      set_error_flash(service.role, service.error_message)
-      render :edit,
-             status: :unprocessable_entity,
-             alert: service.error_message
+      refuse(@role, edit_role_path(@role), operation.error_message)
     end
   end
 
   def destroy
-    if @role.soft_delete!(validate: false)
-      redirect_to roles_path,
-                  notice: "Le rôle '#{@role.name}' a été supprimé."
-    else
-      flash.now[:alert] = "Une erreur est survenue."
-      render :show
-    end
+    @role.soft_delete!(validate: false)
+    redirect_to roles_path, status: :see_other, notice: "Le rôle « #{@role.name} » a été supprimé."
   end
 
   private
 
-  def get_role
+  def set_role
     @role = Role.find(params[:id])
   end
 
-  def set_presenters
-    @menu_presenter = Components::MenuPresenter.new(
-      active_primary: "settings",
-      active_secondary: "roles"
-    )
-    @settings_view = true
-  end
+  def page_props = Settings::RoleProps.new(view: helpers)
 end

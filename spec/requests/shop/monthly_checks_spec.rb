@@ -15,7 +15,7 @@ RSpec.describe "Carnets de l'épicerie — contrôle mensuel (epic #359, phase 5
   let!(:artisanat) { build_general_account(code: "701005", name: "Artisanat (dépôt-vente)", klass: 7, nature: "revenue") }
   let!(:motif) { CashMotif.create!(label: "Épicerie", direction: "in", general_account: cellier, legal_entity: entity, position: 1) }
 
-  def html = Nokogiri::HTML(response.body)
+  def notebook(channel) = inertia.props[:checks].find { |check| check["channel"] == channel }
 
   def received(cents, date, account: cellier)
     build_cash_entry(bank, amount_cents: cents, entry_date: date).tap do |entry|
@@ -44,9 +44,8 @@ RSpec.describe "Carnets de l'épicerie — contrôle mensuel (epic #359, phase 5
       get shop_monthly_check_path("2026-06")
 
       expect(response).to have_http_status(:ok)
-      expect(html.at_css("#notebook-grocery form")).to be_present
-      expect(html.at_css("#notebook-bread form")).to be_present
-      expect(html.at_css("#notebook-grocery").text).to include("EPICERIE", "42,00")
+      expect(inertia.props[:checks].pluck("channel", "state")).to eq([%w[grocery todo], %w[bread todo]])
+      expect(notebook("grocery")).to include("keyword" => "EPICERIE", "receivedCents" => 4_200)
     end
 
     it "enregistre un brouillon en euros, virgule comprise" do
@@ -59,7 +58,7 @@ RSpec.describe "Carnets de l'épicerie — contrôle mensuel (epic #359, phase 5
       expect(check.sheet_numbers).to eq("12, 13")
     end
 
-    it "valide et fige l'écart, puis n'affiche plus de formulaire" do
+    it "valide et fige l'écart, puis n'bouge plus" do
       received(5_000, Date.new(2026, 6, 9), account: boulangerie)
       submit("bread", { sheets_total: "80", transfer_total: "55", cash_total: "20" }, validate: true)
 
@@ -71,8 +70,7 @@ RSpec.describe "Carnets de l'épicerie — contrôle mensuel (epic #359, phase 5
       received(1_000, Date.new(2026, 6, 25), account: boulangerie)
       get shop_monthly_check_path("2026-06")
 
-      expect(html.at_css("#notebook-bread form")).to be_nil
-      expect(html.at_css("#notebook-bread").text).to include("+10,00")
+      expect(notebook("bread")).to include("state" => "validated", "gapCents" => 1_000)
     end
 
     it "refuse de réécrire un contrôle validé" do
@@ -89,11 +87,11 @@ RSpec.describe "Carnets de l'épicerie — contrôle mensuel (epic #359, phase 5
       submit("grocery", { sheets_total: "30", cash_total: "30" }, validate: true)
 
       get shop_monthly_check_path("2026-06")
-      expect(response.body).to include("Valide d&#39;abord le contrôle Boulangerie")
+      expect(inertia.props[:ventilation]["blocker"]).to include("Valide d'abord le contrôle Boulangerie")
 
       submit("bread", { sheets_total: "10", cash_total: "10" }, validate: true)
       get shop_monthly_check_path("2026-06")
-      expect(response.body).to include("Ventiler 1 ligne(s)")
+      expect(inertia.props[:ventilation]).to include("blocker" => nil, "pending" => 1)
 
       post shop_monthly_check_ventilation_path("2026-06")
 
@@ -113,8 +111,8 @@ RSpec.describe "Carnets de l'épicerie — contrôle mensuel (epic #359, phase 5
       get shop_monthly_checks_path
 
       expect(response).to have_http_status(:ok)
-      expect(html.at_css("tfoot").text).to include("+10,00", "juste")
-      expect(response.body).to include("Brouillon")
+      expect(inertia.props[:notebooks].pluck("channel", "totalCents")).to eq([["grocery", 1_000], ["bread", 0]])
+      expect(inertia.props[:months].flat_map { |month| month["checks"].pluck("state") }).to include("draft")
     end
 
     it "renvoie un mois illisible vers l'historique" do

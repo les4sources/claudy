@@ -15,13 +15,8 @@ RSpec.describe "Spaces (CRUD admin)", type: :request do
       get spaces_path
 
       expect(response).to have_http_status(:ok)
-      expect(response.body).to include("Espaces")
-      expect(response.body).to include("Grande Salle")
-      expect(response.body).to include("Bois")
       # tri par position : Bois (1) avant Grande Salle (2)
-      expect(response.body.index("Bois")).to be < response.body.index("Grande Salle")
-      # badge multi-groupe pour l'espace partagé
-      expect(response.body).to include("multi-groupe")
+      expect(inertia.props[:spaces].pluck("name", "capacity")).to eq([["Bois", 5], ["Grande Salle", 1]])
       # menu secondaire paramètres présent (lien Produits voisin)
       expect(response.body).to include("Produits")
     end
@@ -31,13 +26,13 @@ RSpec.describe "Spaces (CRUD admin)", type: :request do
     it "affiche le formulaire de création" do
       get new_space_path
       expect(response).to have_http_status(:ok)
-      expect(response.body).to include("Nouvel espace")
-      expect(response.body).to include("Capacité")
+      expect(inertia.props[:space]).to include("name" => "")
+      expect(inertia.props[:persisted]).to be(false)
     end
   end
 
   describe "POST /spaces" do
-    it "crée un espace et redirige vers sa page" do
+    it "crée un espace et revient à la liste" do
       expect {
         post spaces_path, params: {
           space: { name: "Pâture est", description: "Tente", code: "PAT-E", capacity: 5, position: 3 }
@@ -47,14 +42,16 @@ RSpec.describe "Spaces (CRUD admin)", type: :request do
       space = Space.order(:created_at).last
       expect(space.name).to eq("Pâture est")
       expect(space.capacity).to eq(5)
-      expect(response).to redirect_to(space_path(space))
+      expect(response).to redirect_to(spaces_path)
     end
 
     it "refuse une capacité invalide et réaffiche le formulaire" do
       expect {
         post spaces_path, params: { space: { name: "Cassé", capacity: 0 } }
       }.not_to change(Space, :count)
-      expect(response).to have_http_status(:ok)
+      expect(response).to redirect_to(new_space_path)
+      follow_redirect!
+      expect(inertia.props.dig(:errors, "capacity")).to be_present
     end
   end
 
@@ -62,7 +59,7 @@ RSpec.describe "Spaces (CRUD admin)", type: :request do
     it "met à jour la capacité" do
       space = Space.create!(name: "Bois", capacity: 3)
       patch space_path(space), params: { space: { name: "Bois", capacity: 8 } }
-      expect(response).to redirect_to(space_path(space))
+      expect(response).to redirect_to(spaces_path)
       expect(space.reload.capacity).to eq(8)
     end
   end

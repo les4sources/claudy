@@ -77,9 +77,10 @@ RSpec.describe "Menus de la sous-navigation Comptabilité", type: :request do
 
     # Les écrans React de la Comptabilité (2026-12-22) héritent
     # d'`InertiaController`, pas du socle Comptabilité : c'est leur section
-    # d'accès qui les range ici.
+    # d'accès qui les range ici. Ceux de Paramètres (les entités juridiques) ont
+    # l'accès, pas la barre.
     def comptabilite_react?(klass)
-      klass < InertiaController && klass.access_sections["*"] == :accounting
+      klass < InertiaController && klass.access_sections["*"] == :accounting && !klass.include?(SettingsReactScreen)
     end
 
     it "donne une entrée de barre à chaque écran de comptabilité" do

@@ -118,7 +118,7 @@ RSpec.describe "Chapitres du Guide par rôle", type: :request do
       sign_in sourcier
 
       get access_roles_path
-      expect(response.body).to include("Le Guide, par rôle", "Petits comptes entre Sourciers")
+      expect(inertia.props[:chapters].pluck("name")).to include("Petits comptes entre Sourciers")
 
       patch access_guide_chapters_path, params: { chapters: { collectif.id.to_s => ["", "communication", "porteur"],
                                                               activites.id.to_s => [""] } }

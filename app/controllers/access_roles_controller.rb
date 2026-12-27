@@ -2,15 +2,14 @@
 # compte, cf. `Access`. Un seul écran pour tous les comptes, y compris ceux qui
 # n'ont pas de fiche membre (accueil, compta). Réservé aux Sourciers, comme
 # toute section non déclarée.
-class AccessRolesController < BaseController
-  breadcrumb "Accès", :access_roles_path, match: :exact
+class AccessRolesController < InertiaController
+  include SettingsReactScreen
 
   def index
-    @users = User.includes(:human).order(:email)
-    @guide_chapters = GuideChapter.ordered
+    render inertia: Settings::AccessRoleProps.new(view: helpers).to_h
   end
 
-  # Le tableau « Le Guide, par rôle » : pour chaque chapitre, les rôles qui le
+  # Le tableau « Le Guide, par rôle » : pour chaque section, les rôles qui le
   # lisent. Les Sourciers lisent tout, ils n'y ont pas de colonne.
   def update_guide_chapters
     roles_by_chapter = params.fetch(:chapters, {}).permit!.to_h
@@ -21,7 +20,7 @@ class AccessRolesController < BaseController
       end
     end
 
-    redirect_to access_roles_path(anchor: "guide"), notice: "Les chapitres du Guide ont été enregistrés."
+    redirect_to access_roles_path(anchor: "guide"), notice: "Les sections du Guide ont été enregistrées."
   rescue ActiveRecord::RecordInvalid => e
     redirect_to access_roles_path(anchor: "guide"), alert: e.record.errors.full_messages.to_sentence
   end
@@ -44,19 +43,9 @@ class AccessRolesController < BaseController
     if saved
       redirect_to access_roles_path, notice: "Les accès ont été enregistrés."
     else
-      redirect_to access_roles_path, alert: "Vous ne pouvez pas retirer votre propre rôle de Sourcier."
+      redirect_to access_roles_path, alert: "Tu ne peux pas retirer ton propre rôle de Sourcier."
     end
   rescue ActiveRecord::RecordInvalid => e
     redirect_to access_roles_path, alert: e.record.errors.full_messages.to_sentence
-  end
-
-  private
-
-  def set_presenters
-    @menu_presenter = Components::MenuPresenter.new(
-      active_primary: "settings",
-      active_secondary: "access"
-    )
-    @settings_view = true
   end
 end
