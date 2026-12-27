@@ -3,7 +3,9 @@
 # Un seul geste, irréversible dans le sens où il fige le partage et passe
 # l'écriture. Il n'y a pas de « dé-régler » : une correction est une
 # contre-passation, pas un retour en arrière silencieux.
-class EventSettlementsController < BaseController
+class EventSettlementsController < InertiaController
+  include SettingsReactScreen
+
   before_action :set_event
 
   def create
@@ -22,9 +24,5 @@ class EventSettlementsController < BaseController
 
   def set_event
     @event = Event.find(params[:event_id])
-  end
-
-  def set_presenters
-    @home_view = true
   end
 end

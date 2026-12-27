@@ -17,13 +17,13 @@ RSpec.describe "Pages admin de la publication", type: :request do
 
   it "rend le formulaire d'événement avec les champs publics et le slug proposé" do
     get edit_event_path(event)
-    expect(response).to have_http_status(:ok)
-    expect(response.body).to include("Résumé public", "Description publique", "Image de couverture", "Adresse publique (slug)")
-    expect(response.body).to include(%(value="pizza-party-septembre-2026"))
+    expect_inertia.to render_component("events/edit")
+    expect(inertia.props[:event]).to include("slug" => "pizza-party-septembre-2026", "startsAtDate" => "2026-09-18", "startsAtTime" => "18:30")
+    expect(inertia.props[:publishedPath]).to be_nil
 
     get new_event_path
-    expect(response).to have_http_status(:ok)
-    expect(response.body).not_to include("duplicate_of_id")
+    expect_inertia.to render_component("events/new")
+    expect(inertia.props[:source]).to be_nil
   end
 
   it "rend la fiche et le formulaire d'une activité publiée avec son adresse figée" do

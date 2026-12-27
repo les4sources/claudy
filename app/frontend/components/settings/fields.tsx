@@ -5,12 +5,28 @@ import { useMemo } from 'react'
 import { isUnreadable, toCents, UNREADABLE_AMOUNT } from '../../utils/money'
 import { FileField, RichTextEditor, type EditorUrls } from '../ui'
 
-export function PhotoField({ current, file, error, onFile }: { current: string | null; file: File | null; error?: string; onFile: (file: File | null) => void }) {
+export function PhotoField({
+  current,
+  file,
+  error,
+  onFile,
+  label = 'Photo',
+  hint = 'JPG, PNG ou GIF.',
+  accept = 'image/jpeg,image/png,image/gif',
+}: {
+  current: string | null
+  file: File | null
+  error?: string
+  onFile: (file: File | null) => void
+  label?: string
+  hint?: string
+  accept?: string
+}) {
   const preview = useMemo(() => (file ? URL.createObjectURL(file) : current), [file, current])
   return (
     <div className="ui-xp-photof">
-      {preview && <img src={preview} alt="Aperçu de la photo" />}
-      <FileField label="Photo" hint="JPG, PNG ou GIF." accept="image/jpeg,image/png,image/gif" error={error} onFiles={([picked]) => onFile(picked ?? null)} />
+      {preview && <img src={preview} alt="Aperçu de l’image" />}
+      <FileField label={label} hint={hint} accept={accept} error={error} onFiles={([picked]) => onFile(picked ?? null)} />
     </div>
   )
 }

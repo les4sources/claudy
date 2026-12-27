@@ -5,6 +5,7 @@ import { Head } from '@inertiajs/react'
 
 import { MonthNav } from '../../components/experiences/months'
 import { SlotGrid, type SlotCalendar } from '../../components/experiences/SlotGrid'
+import { PublicationCard, type Publication } from '../../components/site/PublicationCard'
 import { ActionButton, Avatar, Badge, Button, Card, Empty, Facts, Money, PageHeader, RichTextView, Row, Rows, Status, type AvatarPerson, type StatusKind } from '../../components/ui'
 
 export type Props = {
@@ -17,15 +18,7 @@ export type Props = {
   pay: { hourlyCents: number; ownRate: boolean; feeCents: number | null; hours: string | null }
   summary: string | null
   descriptionHtml: string | null
-  site: {
-    publishedOn: string | null
-    path: string
-    url: string | null
-    visits: { recent: number; days: number; total: number; since: string; clicks: number; submissions: number } | null
-    statsUrl: string | null
-    publishUrl: string | null
-    unpublishUrl: string | null
-  }
+  site: Publication
   bookings: { id: number; date: string; time: string; participants: number; client: string | null; url: string; status: { kind: StatusKind; label: string } }[]
   carriers: (AvatarPerson & { summary: string | null })[]
   // `blockHours` absent : sans durée en heures, pas de grille.
@@ -83,7 +76,10 @@ export default function Show(props: Props) {
           </Card>
         </div>
         <div className="ui-stack">
-          <Site site={site} />
+          <PublicationCard
+            publication={site}
+            words={{ online: 'Publiée', hidden: 'Cette activité n’est pas visible sur le site.', remove: 'Retirer cette activité du site ?' }}
+          />
           <Card title="Prochaines réservations" badge={bookings.length || undefined}>
             {bookings.length === 0 && <Empty>Aucune réservation à venir.</Empty>}
             <Rows>
@@ -150,53 +146,5 @@ function Pay({ pay, editUrl }: { pay: Props['pay']; editUrl: string }) {
         </span>
       )}
     </>
-  )
-}
-
-function Site({ site }: { site: Props['site'] }) {
-  const { visits } = site
-  return (
-    <Card title="Sur le site">
-      <div className="ui-xp-site">
-        {site.publishedOn ? <Status kind="ok" label="Publiée" /> : <Status kind="off" label="Brouillon" />}
-        {site.url ? (
-          <>
-            <p>
-              En ligne depuis le {site.publishedOn} :{' '}
-              <a href={site.url} target="_blank" rel="noreferrer">
-                {site.url.replace('https://', '')}
-              </a>
-            </p>
-            {visits ? (
-              <p className="ui-muted">
-                {plural(visits.recent, 'visite')} ces {visits.days} derniers jours, {visits.total} depuis le {visits.since}. {plural(visits.clicks, 'clic')} d’inscription ou de contact
-                {visits.submissions > 0 && `, ${visits.submissions} formulaire${visits.submissions > 1 ? 's' : ''} envoyé${visits.submissions > 1 ? 's' : ''}`}.
-              </p>
-            ) : (
-              <p className="ui-muted">Aucune visite de la fiche mesurée pour l’instant.</p>
-            )}
-            {site.statsUrl && (
-              <p>
-                <a href={site.statsUrl}>Statistiques du site</a>
-              </p>
-            )}
-          </>
-        ) : (
-          <p>
-            Cette activité n’est pas visible sur le site. Adresse prévue : <code>{site.path}</code>
-          </p>
-        )}
-        {site.publishUrl && (
-          <ActionButton small href={site.publishUrl}>
-            Publier sur le site
-          </ActionButton>
-        )}
-        {site.unpublishUrl && (
-          <ActionButton small href={site.unpublishUrl} method="delete" confirm={{ title: 'Retirer cette activité du site ?', confirmLabel: 'Dépublier', danger: true }}>
-            Dépublier
-          </ActionButton>
-        )}
-      </div>
-    </Card>
   )
 }

@@ -1,0 +1,34 @@
+/* La page d'un pôle et l'annuaire des pôles (2026-12-27). */
+.ui-team { display: flex; flex-direction: column; gap: 40px; margin-top: 24px; }
+.ui-team-h { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px 24px; }
+.ui-team-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; align-items: start; }
+@media (max-width: 1100px) { .ui-team-3 { grid-template-columns: minmax(0, 1fr); } }
+.ui-team-fig { display: flex; flex-direction: column; margin: 14px 0 6px; }
+.ui-team-fig strong { font-family: var(--ui-f-d); font-size: var(--ui-t-display); line-height: 1.15; }
+.ui-team .ui-card-b > .ui-hint { margin-top: 12px; }
+.ui-team-g + .ui-team-g { margin-top: 16px; }
+.ui-team-g + .ui-dl { margin-top: 12px; }
+.ui-team-g > p { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 10px; font-size: var(--ui-t-body); }
+.ui-team-g-b { position: relative; display: block; height: 10px; margin-top: 7px; border-radius: 99px; background: var(--ui-line-soft); }
+.ui-team-g-b > i { display: block; height: 100%; border-radius: inherit; }
+.ui-team-g-b > b { position: absolute; top: -4px; width: 2px; height: 18px; border-radius: 2px; background: var(--ui-ink); }
+.ui-team-note { margin-top: 12px; padding: 10px 14px; border-radius: 12px; background: var(--ui-paper-2); font-size: var(--ui-t-small); white-space: pre-line; }
+.ui-team-inv { margin: 12px 0 0; padding: 0; list-style: none; font-size: var(--ui-t-body); }
+.ui-team-inv > li { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-top: 1.5px solid var(--ui-line-soft); }
+.ui-team-inv span:first-child { display: flex; flex-direction: column; min-width: 0; }
+.ui-team-inv a { font-weight: 600; }
+.ui-team-inv a:hover { text-decoration: underline; }
+.ui-team-inv small { font-size: var(--ui-t-small); color: var(--ui-ink2); }
+.ui-team-legend { display: flex; gap: 20px; font-size: var(--ui-t-small); color: var(--ui-ink2); }
+.ui-team-legend > span { display: inline-flex; align-items: center; gap: 7px; }
+.ui-team-prog { flex: none; width: 200px; }
+.ui-team-snap { display: flex; flex-direction: column; gap: 6px; margin-top: auto; }
+.ui-team-snap > p { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.ui-team-cards { margin-top: 24px; }
+.ui-team-child { padding-left: 24px; }
+.ui-team-members { margin-top: 28px; }
+.ui-team-add { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 16px; align-items: end; margin-top: 20px; }
+@media (max-width: 767px) {
+  .ui-team-prog { width: 110px; }
+  .ui-team-add { grid-template-columns: minmax(0, 1fr); }
+}
