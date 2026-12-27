@@ -1160,7 +1160,7 @@ dialog.ui-sd-panel::backdrop { background: rgba(24, 47, 50, .38); }
 .ui-sd-over { margin: 0; }
 .ui-sd-tools { display: flex; gap: 2px; margin-right: -10px; }
 .ui-sd-title { margin: 6px 0 0; font-family: var(--ui-f-d); font-weight: 700; font-size: 30px; line-height: 1.15; color: var(--ui-ink); }
-.ui-sd-title [role="img"] { margin-left: 10px; vertical-align: -.08em; }
+.ui-sd-title [role="img"] { display: inline-block; margin-right: 10px; vertical-align: -.08em; }
 .ui-sd-title [role="img"] svg { width: 26px; height: 26px; margin: 0; }
 .ui-sd-when { margin: 6px 0 0; font-size: 15.5px; color: var(--ui-ink2); }
 .ui-sd-when::first-letter { text-transform: uppercase; }
