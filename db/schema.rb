@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_26_150000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_27_180000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "citext"
   enable_extension "pg_catalog.plpgsql"
@@ -176,6 +176,20 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_26_150000) do
     t.index ["gathering_id", "list", "position"], name: "index_agenda_items_on_gathering_id_and_list_and_position"
     t.index ["gathering_id", "position"], name: "index_agenda_items_on_gathering_id_and_position"
     t.index ["gathering_id"], name: "index_agenda_items_on_gathering_id"
+  end
+
+  create_table "airbnb_reservations", force: :cascade do |t|
+    t.bigint "lodging_id", null: false
+    t.string "external_id", null: false
+    t.string "code"
+    t.date "from_date", null: false
+    t.date "to_date", null: false
+    t.string "url"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["from_date"], name: "index_airbnb_reservations_on_from_date"
+    t.index ["lodging_id", "external_id"], name: "index_airbnb_reservations_on_lodging_id_and_external_id", unique: true
+    t.index ["lodging_id"], name: "index_airbnb_reservations_on_lodging_id"
   end
 
   create_table "allocation_rules", force: :cascade do |t|
@@ -1718,6 +1732,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_26_150000) do
     t.string "summary"
     t.datetime "updated_at", null: false
     t.integer "weekend_discount_cents", default: 0, null: false
+    t.string "airbnb_ical_url"
+    t.datetime "airbnb_checked_at"
+    t.datetime "airbnb_synced_at"
+    t.string "airbnb_sync_error"
   end
 
   create_table "mail_accounts", force: :cascade do |t|
@@ -3162,6 +3180,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_26_150000) do
   add_foreign_key "agenda_items", "gatherings"
   add_foreign_key "agenda_items", "humans", column: "author_id"
   add_foreign_key "agenda_items", "humans", column: "carrier_id"
+  add_foreign_key "airbnb_reservations", "lodgings"
   add_foreign_key "allocation_rules", "analytic_accounts"
   add_foreign_key "allocation_rules", "cash_accounts"
   add_foreign_key "allocation_rules", "events"

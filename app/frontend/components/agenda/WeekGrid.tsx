@@ -6,18 +6,21 @@ import type { CSSProperties } from 'react'
 
 import { useStayMerge } from '../stays/StayMerge'
 import { Avatar, Icon, OPEN_STAY, PlatformIcon } from '../ui'
-import type { Cell, Note, RibbonData, Week } from './types'
+import { AirbnbRow } from './AirbnbRow'
+import type { AirbnbReservation, Cell, Note, RibbonData, Week } from './types'
 
 const classes = (...names: (string | false | null)[]) => names.filter(Boolean).join(' ')
 
 export function WeekGrid({
   week,
+  airbnb,
   selected,
   onDay,
   onNote,
   onNewNote,
 }: {
   week: Week
+  airbnb: AirbnbReservation[]
   selected: string
   // Le jour cliqué vient d'arriver dans le tiroir.
   onDay: () => void
@@ -51,7 +54,7 @@ export function WeekGrid({
             {/* Choisir un jour ne redemande pas la grille à Rails. */}
             <Link
               href={day.href}
-              except={['weeks', 'merge']}
+              except={['weeks', 'airbnb', 'merge']}
               preserveState
               preserveScroll
               onSuccess={onDay}
@@ -99,6 +102,7 @@ export function WeekGrid({
             ),
         )}
       </div>
+      <AirbnbRow reservations={airbnb} monday={week.days[0].date} />
     </section>
   )
 }

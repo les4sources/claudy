@@ -68,6 +68,7 @@ module SubnavHelper
       ["Tarifs", rates_path, controller_name == "rates", section_readable?(:full)],
       ["Événements", events_path, %w[events event_categories].include?(controller_name), true],
       ["Services", services_path, controller_name == "services", section_readable?(:full)],
+      ["Hébergements", lodgings_path, controller_name == "lodgings", section_readable?(:full)],
       ["Espaces", spaces_path, controller_name == "spaces", section_readable?(:full)],
       ["Objets à louer", rental_items_path, controller_name == "rental_items", section_readable?(:full)],
       ["Produits", products_path, controller_path == "products", section_readable?(:full)],
