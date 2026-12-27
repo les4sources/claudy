@@ -1,6 +1,6 @@
 require "rails_helper"
 
-RSpec.describe "Vue admin — Stays récents (/stays/recents)", type: :request do
+RSpec.describe "Vue admin — Stays récents (/stays/recents)", type: :request, inertia: true do
   include Devise::Test::IntegrationHelpers
 
   let(:customer) { Customer.create!(email: "recent@example.com", customer_type: "individual") }
@@ -45,9 +45,9 @@ RSpec.describe "Vue admin — Stays récents (/stays/recents)", type: :request d
       expect(response.body).to include("Tilda Legacy")    # canal tally_legacy
     end
 
-    it "lie le nom du client vers sa fiche (accès au détail du séjour)" do
+    it "mène à la fiche du séjour et dit son canal" do
       get recent_stays_path
-      expect(response.body).to include(%(href="#{customer_path(customer)}"))
+      expect(inertia.props[:stays]).to include(a_hash_including("url" => stay_path(reservation_stay), "source" => "Réservation en ligne"))
     end
 
     it "restreint la liste au canal demandé" do

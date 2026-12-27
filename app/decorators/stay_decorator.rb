@@ -290,32 +290,9 @@ class StayDecorator < ApplicationDecorator
 
   public
 
-  # Badge plateforme (Airbnb / Booking.com) si le séjour provient d'une OTA.
-  # nil pour les réservations directes / web. Lit `platform` du bookable
-  # (uniforme pour Booking et SpaceBooking).
-  #
-  # ICÔNE et non libellé (Michael 2026-07-26) : on réutilise les partials SVG
-  # déjà en place (`shared/_airbnb_icon`, `shared/_bookingdotcom_icon`), ceux-là
-  # mêmes qu'utilisait `BookingDecorator`. Le logo se reconnaît d'un coup d'œil
-  # là où « Airbnb » en toutes lettres consommait de la largeur sur chaque ligne.
-  # Le nom reste porté par `title` + `aria-label` : l'information n'est pas
-  # perdue pour un lecteur d'écran ni au survol.
-  PLATFORM_ICON_PARTIALS = {
-    "airbnb"        => "shared/airbnb_icon",
-    "bookingdotcom" => "shared/bookingdotcom_icon"
-  }.freeze
-
-  def platform_badge
-    platform = primary_bookable&.try(:platform)
-    partial  = PLATFORM_ICON_PARTIALS[platform]
-    return if partial.nil?
-
-    style = PLATFORM_STYLES[platform]
-    h.content_tag(:span, h.render(partial),
-                  class: "inline-flex items-center #{style[:icon_classes]}",
-                  title: "Réservation provenant de #{style[:label]}",
-                  role: "img", aria: { label: style[:label] })
-  end
+  # Plateformes dont les écrans montrent le logo ; une réservation directe ou
+  # venue du site n'en a pas.
+  PLATFORM_ICONS = %w[airbnb bookingdotcom].freeze
 
   PAYMENT_STATUS_STYLES = {
     "paid"           => { key: "paid", classes: "bg-green-100 text-green-800" },
@@ -649,11 +626,6 @@ class StayDecorator < ApplicationDecorator
                   class: "inline-flex items-center rounded-full bg-indigo-50 px-2 py-0.5 text-xs font-medium text-indigo-700")
   end
 
-  INVOICE_BADGE_STYLES = {
-    "requested" => "bg-amber-100 text-amber-800",
-    "sent"      => "bg-green-100 text-green-800"
-  }.freeze
-
   # Texte du badge : seul sous le nom du séjour, « À fournir » ne disait pas
   # QUOI fournir (Michael 2026-11-12). La liste de choix garde « À fournir »
   # (`Stay::INVOICE_STATUSES`), sous son libellé « Statut de facturation ».
@@ -661,28 +633,6 @@ class StayDecorator < ApplicationDecorator
     "requested" => "Facture à fournir",
     "sent"      => "Facturée"
   }.freeze
-
-  # Badge de FACTURE (Michael 2026-09-02). Rien à afficher sur l'immense
-  # majorité des séjours, qui ne demandent aucune facture — le badge n'apparaît
-  # donc que quand une facture est attendue ou déjà partie.
-  def invoice_badge
-    return unless object.invoice_expected?
-
-    label = INVOICE_BADGE_LABELS.fetch(object.invoice_status, object.invoice_status_label)
-    h.content_tag(:span, label,
-                  class: "inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium #{INVOICE_BADGE_STYLES[object.invoice_status]}")
-  end
-
-  # Apporteur du séjour (Michael, 2026-10-18) : « Via Semisto » dans l'en-tête
-  # de la fiche et dans la ligne de l'index. nil sans apporteur — rien ne
-  # s'affiche pour l'immense majorité des séjours.
-  def referral_badge
-    return if object.referral_label.blank?
-
-    h.content_tag(:span, "Via #{object.referral_label}",
-                  class: "inline-flex items-center rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-800 ring-1 ring-inset ring-emerald-200",
-                  title: "Séjour apporté par #{object.referral_label} (lien de réservation partenaire)")
-  end
 
   # Commission due à l'apporteur (Michael, 2026-10-18) — cf.
   # `Stays::ReferralCommission`. nil sans apporteur.

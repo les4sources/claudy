@@ -58,7 +58,7 @@ module Stays
       {
         over: ["Séjour ##{stay.id}", *lodgings].join(" · "),
         title: stay.display_name,
-        platform: (platform if StayDecorator::PLATFORM_ICON_PARTIALS.key?(platform)),
+        platform: (platform if platform.in?(StayDecorator::PLATFORM_ICONS)),
         when: summary,
         canceled: stay.canceled?,
         step: STEPS.fetch(stay.status.to_s, 0),

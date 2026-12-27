@@ -115,7 +115,7 @@ module Customers
         url: view.stay_path(stay),
         dates: stay.date_range,
         contact: stay.contact_line,
-        platform: (platform if StayDecorator::PLATFORM_ICON_PARTIALS.key?(platform)),
+        platform: (platform if platform.in?(StayDecorator::PLATFORM_ICONS)),
         category: stay.category_label.presence,
         composition: view.stay_composition_labels(stay),
         total_cents: stay.total_amount_cents.to_i,

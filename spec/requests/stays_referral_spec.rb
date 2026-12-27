@@ -3,7 +3,7 @@ require Rails.root.join("spec/support/stay_sheet_helpers")
 
 # Apporteur visible pour l'équipe (Michael, 2026-10-18) : pastille « Via
 # Semisto » sur la fiche et dans l'index, filtre de l'index.
-RSpec.describe "Séjours — apporteur", type: :request do
+RSpec.describe "Séjours — apporteur", type: :request, inertia: true do
   include StaySheetHelpers
   include Devise::Test::IntegrationHelpers
 
@@ -31,8 +31,8 @@ RSpec.describe "Séjours — apporteur", type: :request do
     get stays_path(status: "all")
     expect(response).to have_http_status(:ok)
     expect(response.body).to include("Client Apporte", "Client Direct")
-    expect(response.body.scan("Séjour apporté par Semisto").size).to eq(1)
-    expect(response.body).to include("apporteur=semisto")
+    expect(inertia.props[:stays].to_h { |stay| [stay["name"], stay["referral"]] }).to eq("Client Apporte" => "Semisto", "Client Direct" => nil)
+    expect(inertia.props[:toggles].last).to include("label" => "Via Semisto", "on" => false, "href" => include("apporteur=semisto"))
   end
 
   it "filtre les séjours apportés par Semisto" do
@@ -59,16 +59,13 @@ RSpec.describe "Séjours — apporteur", type: :request do
 
     it "totalise sur l'index filtré ce qui est dû, et compte le reste" do
       get stays_path(status: "all", apporteur: "semisto")
-      resume = response.body[/data-testid="referral-summary".*?<\/div>/m]
-      expect(resume).to be_present
       # 10 % de 400 € + 10 % de 250 € = 65 € ; « Partiel » et « Apporte » ne comptent pas.
-      expect(resume).to include("Commission Semisto due", "10 %", "65 €", "sur 2 séjours")
-      expect(resume).to include("2 autres séjours")
+      expect(inertia.props[:referral]).to eq("label" => "Semisto", "rateLabel" => "10 %", "dueCents" => 6_500, "dueCount" => 2, "pendingCount" => 2)
     end
 
     it "n'affiche pas de total sans le filtre" do
       get stays_path(status: "all")
-      expect(response.body).not_to include("referral-summary")
+      expect(inertia.props[:referral]).to be_nil
     end
 
     it "montre la commission due sur la fiche d'un séjour confirmé et payé" do

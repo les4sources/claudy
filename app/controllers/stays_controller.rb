@@ -64,7 +64,7 @@ class StaysController < BaseController
     # Nombre de séjours par trimestre de l'ANNÉE affichée : le sélecteur peut
     # ainsi éteindre les trimestres vides plutôt que de laisser cliquer dans le
     # vide. Une seule requête agrégée, pas de chargement des séjours.
-    @quarter_counts = quarter_counts_for(@quarter.year)
+    counts = @searching ? {} : quarter_counts_for(@quarter.year)
 
     @amounts = Stays::IndexAmounts.new(@stays).call
     @stays   = @stays.select { |stay| @filter.keep?(stay, @amounts[stay.id]) } if @filter.balance_due? && !@stay_id_match
@@ -74,7 +74,7 @@ class StaysController < BaseController
     if @filter.referral && !@stay_id_match
       commissions = @stays.map { |stay| Stays::ReferralCommission.new(stay, paid_cents: @amounts[stay.id]&.paid_cents.to_i) }
       due = commissions.select(&:due?)
-      @referral_summary = {
+      referral = {
         label:         Stay::REFERRALS.dig(@filter.referral, :label),
         rate_label:    commissions.first&.rate_label || Stays::ReferralCommission.new(Stay.new(referral: @filter.referral)).rate_label,
         due_cents:     due.sum(&:amount_cents),
@@ -82,7 +82,10 @@ class StaysController < BaseController
         pending_count: commissions.size - due.size
       }
     end
-    @stays   = StayDecorator.decorate_collection(@stays)
+    render inertia: Stays::ListProps.new(view: helpers).index(
+      StayDecorator.decorate_collection(@stays),
+      amounts: @amounts, filter: @filter, query: @query, quarter: @quarter, counts: counts, number: @stay_id_match, referral: referral
+    )
   end
 
   # La fiche d'un séjour (React) : la page pleine, ou ses données en JSON pour
@@ -108,9 +111,9 @@ class StaysController < BaseController
   # (source), pour observer la transition Tally → /reservation (AC-T2-23/24).
   # Protégée Devise via BaseController (préserve ISC-3).
   def recent
-    @source = params[:source].presence
-    @sources = Stay::SOURCES
-    @stays = Stay.from_source(@source).recent.includes(:customer).limit(100).decorate
+    source = params[:source].presence_in(Stay::SOURCES)
+    stays = Stay.from_source(source).recent.includes(:customer, stay_items: :bookable).limit(100).decorate
+    render inertia: Stays::ListProps.new(view: helpers).recent(stays, source: source)
   end
 
   # --- CRUD Séjour admin (epic #66, Phase 1) --------------------------------
@@ -426,8 +429,7 @@ class StaysController < BaseController
   # ajustable : 50 % n'est qu'un préremplissage, l'équipe décide.
 
   def pre_confirm
-    @suggested_amount_cents = Stays::PreConfirmer.suggested_amount_cents(@stay)
-    @deposit_amount = format_amount_field(@suggested_amount_cents)
+    render inertia: Stays::DecisionProps.new(stay: @stay, view: helpers).pre_confirm
   end
 
   def create_pre_confirmation
@@ -439,10 +441,7 @@ class StaysController < BaseController
       # transaction) : on le dit plutôt que de laisser croire à un envoi réussi.
       redirect_to stay_path(@stay), (service.email_error ? { alert: service.email_error } : { notice: message })
     else
-      @suggested_amount_cents = Stays::PreConfirmer.suggested_amount_cents(@stay)
-      @deposit_amount = params[:deposit_amount]
-      flash.now[:alert] = service.error_message
-      render :pre_confirm, status: :unprocessable_entity
+      redirect_to pre_confirm_stay_path(@stay), inertia: { errors: { deposit_amount: service.error_message } }
     end
   end
 
@@ -453,7 +452,7 @@ class StaysController < BaseController
   # différence entre les deux boutons.
 
   def refuse
-    @refusal_reason = params[:refusal_reason]
+    render inertia: Stays::DecisionProps.new(stay: @stay, view: helpers).refuse
   end
 
   def create_refusal
@@ -469,12 +468,10 @@ class StaysController < BaseController
         redirect_to stay_path(@stay), notice: "Demande refusée, le client est prévenu (#{service.email_recipient})."
       else
         redirect_to stay_path(@stay),
-                    alert: "Demande refusée. AUCUN email n'a pu être envoyé (client sans adresse ou fourre-tout) — prévenez-le autrement."
+                    alert: "Demande refusée. AUCUN email n'a pu être envoyé (client sans adresse ou fourre-tout) — préviens-le autrement."
       end
     else
-      @refusal_reason = params[:refusal_reason]
-      flash.now[:alert] = service.error_message
-      render :refuse, status: :unprocessable_entity
+      redirect_to refuse_stay_path(@stay), inertia: { errors: { refusal_reason: service.error_message } }
     end
   end
 
@@ -484,15 +481,15 @@ class StaysController < BaseController
   #
   # DEUX APPELANTS, deux réponses (discriminées par `from`) :
   #   - fiche séjour (défaut) : la fiche entière à jour ;
-  #   - index Séjours (`from=index`, dropdown en ligne) : Turbo Stream qui
-  #     remplace la SEULE cellule concernée. On ne recharge pas les 30 lignes de
-  #     la page pour un changement de catégorie.
+  #   - liste des séjours (`from=index`) : retour à la liste, filtres compris.
   def update_category
     category = params.dig(:stay, :category).presence
     ok = @stay.update(category: category)
     error = @stay.errors.full_messages.to_sentence.presence || "Catégorie invalide."
 
-    return update_category_from_index(ok, error) if params[:from] == "index"
+    if params[:from] == "index"
+      return redirect_back_or_to(stays_path, status: :see_other, **(ok ? { notice: "Catégorie mise à jour." } : { alert: error }))
+    end
 
     respond_with_sheet(@stay, **(ok ? { notice: "Catégorie mise à jour." } : { alert: error }))
   end
@@ -821,27 +818,6 @@ class StaysController < BaseController
 
   def set_stay
     @stay = Stay.find(params[:id])
-  end
-
-  # Réponse au dropdown de catégorie de l'index : Turbo Stream ciblant la seule
-  # cellule `stay-category-<id>`. Le fallback HTML (JS coupé, ou soumission hors
-  # Turbo) revient à l'index en préservant filtre + recherche courants, pour ne
-  # pas éjecter l'utilisateur de sa liste filtrée.
-  def update_category_from_index(ok, error)
-    stay = @stay.decorate
-    respond_to do |format|
-      format.turbo_stream do
-        render turbo_stream: turbo_stream.replace(
-          "stay-category-#{stay.id}",
-          partial: "stays/category_select",
-          locals: { stay: stay, error: (ok ? nil : error) }
-        )
-      end
-      format.html do
-        redirect_to stays_path(filter: params[:filter].presence, q: params[:q].presence),
-                    notice: (ok ? "Catégorie mise à jour." : nil), alert: (ok ? nil : error)
-      end
-    end
   end
 
   # Applique la note interne (`internal_notes`, ActionText depuis l'issue #313) et
@@ -1291,12 +1267,6 @@ class StaysController < BaseController
     (BigDecimal(normalized) * 100).round
   rescue ArgumentError
     0
-  end
-
-  # Cents → valeur du `number_field` (€, point décimal). `%g` évite le « 372.50 »
-  # traînant sur un montant rond.
-  def format_amount_field(cents)
-    cents.to_i.positive? ? format("%g", cents / 100.0) : nil
   end
 
   def safe_quote(draft)

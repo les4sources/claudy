@@ -1,9 +1,8 @@
 require "rails_helper"
 
 # Index admin des séjours (epic #81) — le séjour est le point d'entrée unique :
-# tableau paginé (30/page) orienté gestion des réservations et paiements, avec
-# filtres légers et boutons de transition vers les anciennes vues.
-RSpec.describe "Index Séjours (/stays)", type: :request do
+# un trimestre à la fois, avec des filtres légers.
+RSpec.describe "Index Séjours (/stays)", type: :request, inertia: true do
   include Devise::Test::IntegrationHelpers
 
   let(:user) { User.create!(email: "agent-index@les4sources.be", password: "password123") }
@@ -40,23 +39,13 @@ RSpec.describe "Index Séjours (/stays)", type: :request do
     it "répond 200 et affiche client et total" do
       get stays_path(status: "all")
       expect(response).to have_http_status(:ok)
-      # Client (nom + email)
-      expect(response.body).to include("Alice Durand")
-      expect(response.body).to include("cliente@example.com")
-      # Total formaté (même helper que la vue → indépendant de la locale de test)
-      expected_total = ApplicationController.helpers.humanized_money_with_symbol(Money.new(12_345))
-      expect(response.body).to include(expected_total)
-      # Plus de colonne « Paiement » (Michael 2026-07-26) : l'état de paiement se
-      # lit dans la colonne Montant (solde dû en rouge / check vert).
-      expect(response.body).not_to include(I18n.t("public.stays.payment_status.pending"))
+      expect_inertia.to render_component("stays/index")
+      expect(inertia.props[:stays].sole).to include("name" => "Alice Durand", "email" => "cliente@example.com", "totalCents" => 12_345)
     end
 
-    it "affiche les boutons vers les anciennes vues (transition)" do
+    it "garde un chemin vers les anciennes réservations" do
       get stays_path(status: "all")
-      expect(response.body).to include("Hébergements (ancienne vue)")
-      expect(response.body).to include("Espaces (ancienne vue)")
-      expect(response.body).to include(%(href="#{bookings_path}"))
-      expect(response.body).to include(%(href="#{space_bookings_path}"))
+      expect(inertia.props[:urls]).to include("bookings" => bookings_path, "spaceBookings" => space_bookings_path)
     end
   end
 
@@ -78,7 +67,7 @@ RSpec.describe "Index Séjours (/stays)", type: :request do
     it "affiche TOUT le trimestre sur une seule page" do
       get stays_path(status: "all")
       expect(response).to have_http_status(:ok)
-      expect(response.body).to include("31 séjours sur ce trimestre")
+      expect(inertia.props[:stays].size).to eq(31)
     end
 
     it "n'affiche pas les séjours d'un autre trimestre" do
@@ -93,60 +82,24 @@ RSpec.describe "Index Séjours (/stays)", type: :request do
     end
   end
 
-  describe "navigation trimestrielle" do
-    let(:trimestre) { Date.today.beginning_of_quarter }
+  it "retombe sur le trimestre courant pour des paramètres fantaisistes" do
+    get stays_path(status: "all", year: "abc", quarter: "9")
 
-    it "ouvre sur le trimestre courant" do
-      get stays_path(status: "all")
-      # L'année et le trimestre sont deux éléments distincts du sélecteur.
-      expect(response.body).to include(">#{trimestre.year}</span>")
-      expect(response.body).to include(%(aria-current="page"))
-    end
-
-    it "ne propose plus les anciennes pastilles de période" do
-      get stays_path(status: "all")
-      expect(response.body).not_to include(">À venir<")
-      expect(response.body).not_to include(">Passés<")
-    end
-
-    it "retombe sur le trimestre courant pour des paramètres fantaisistes" do
-      get stays_path(status: "all", year: "abc", quarter: "9")
-      expect(response).to have_http_status(:ok)
-      # L'année et le trimestre sont deux éléments distincts du sélecteur.
-      expect(response.body).to include(">#{trimestre.year}</span>")
-      expect(response.body).to include(%(aria-current="page"))
-    end
+    expect(response).to have_http_status(:ok)
+    expect(inertia.props[:period]).to include("year" => Date.today.year, "today" => nil)
   end
 
-  # Colonne « Facturation » (Michael, 2026-10-19) : elle remplace la colonne
-  # « Actions » et son lien « Éditer » ; la mention « imposé » sous le montant
-  # disparaît aussi.
-  describe "colonne Facturation" do
-    let(:debut) { Date.today.beginning_of_quarter }
+  # Statut de facturation (Michael, 2026-10-19) : rien quand la facture n'est
+  # pas requise.
+  it "dit où en est la facture" do
+    debut = Date.today.beginning_of_quarter
+    create_stay(email: "a-fournir@example.com", arrival: debut + 2, departure: debut + 4).update!(invoice_status: "requested")
+    create_stay(email: "facturee@example.com", arrival: debut + 5, departure: debut + 7).update!(invoice_status: "sent")
+    create_stay(email: "sans-facture@example.com", arrival: debut + 8, departure: debut + 9)
 
-    it "affiche le statut de facturation, rien quand la facture n'est pas requise" do
-      create_stay(email: "a-fournir@example.com", arrival: debut + 2, departure: debut + 4).update!(invoice_status: "requested")
-      create_stay(email: "facturee@example.com", arrival: debut + 5, departure: debut + 7).update!(invoice_status: "sent")
-      create_stay(email: "sans-facture@example.com", arrival: debut + 8, departure: debut + 9)
+    get stays_path(status: "all")
 
-      get stays_path(status: "all")
-
-      expect(response.body).to include(">Facturation</th>")
-      expect(response.body).to include(">Facture à fournir</span>")
-      expect(response.body).to include(">Facturée</span>")
-      # Facture non requise : rien dans la cellule (Michael, 2026-10-19).
-      expect(response.body).not_to include("Non requise")
-    end
-
-    it "n'a plus de colonne Actions, de lien Éditer ni de mention « imposé »" do
-      stay = create_stay(email: "impose@example.com", arrival: debut + 2, departure: debut + 4, total_cents: 50_000)
-      stay.update!(price_override_cents: 40_000)
-
-      get stays_path(status: "all")
-
-      expect(response.body).not_to include(">Actions</th>")
-      expect(response.body).not_to include(%(href="#{edit_stay_path(stay)}"))
-      expect(response.body).not_to include("imposé")
-    end
+    expect(inertia.props[:stays].to_h { |stay| [stay["email"], stay.dig("invoice", "label")] })
+      .to eq("a-fournir@example.com" => "Facture à fournir", "facturee@example.com" => "Facturée", "sans-facture@example.com" => nil)
   end
 end

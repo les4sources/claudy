@@ -1,0 +1,49 @@
+/* SÉJOURS : la liste, la réponse à une demande, la feuille de bar. */
+
+.ui-sy-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; }
+.ui-sy-year { display: inline-flex; align-items: center; gap: 4px; }
+.ui-sy-year b { min-width: 48px; text-align: center; font: 700 20px/1 var(--ui-f-d); font-variant-numeric: tabular-nums; }
+
+/* L'en-tête du tableau reste en vue quand la page défile (Michael, 2026-07-26) :
+   il se cale sur la fenêtre, donc rien autour ne doit défiler ni couper. */
+@media (min-width: 1280px) {
+  .ui-sy-list, .ui-sy-list .ui-table-wrap { overflow: visible; }
+  .ui-sy-list thead th { position: sticky; top: 0; z-index: 3; background: #fff; }
+  .ui-sy-list thead th:first-child { border-top-left-radius: 16px; }
+  .ui-sy-list thead th:last-child { border-top-right-radius: 16px; }
+  .ui-sy-list tbody tr:last-child > td { border-bottom: 0; }
+  .ui-sy-list tbody tr:last-child > td:first-child { border-bottom-left-radius: 16px; }
+  .ui-sy-list tbody tr:last-child > td:last-child { border-bottom-right-radius: 16px; }
+}
+.ui-sy-list tbody tr[data-stay-url] { cursor: pointer; }
+.ui-sy-who { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.ui-sy-states { display: inline-flex; flex-direction: column; align-items: flex-start; gap: 5px; }
+.ui-sy-late { display: block; margin-top: 4px; font-size: var(--ui-t-small); font-weight: 600; color: var(--ui-red-ink); }
+.ui-sy-due { display: block; font-size: var(--ui-t-small); font-weight: 600; color: var(--ui-red-ink); }
+.ui-sy-paid { display: inline-flex; align-items: center; gap: 5px; color: #00744b; }
+
+.ui-sy-comp { display: inline-flex; gap: 8px; color: var(--ui-line); }
+.ui-sy-comp > .is-on { color: var(--ui-teal); }
+
+/* La catégorie se lit, puis se change sur place. */
+.ui-sy-cat { min-height: 32px; margin-left: -8px; padding: 0 8px; border: 0; border-radius: 8px; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.ui-sy-cat:hover { background: var(--ui-surface); }
+.ui-sy-cat.is-empty { color: var(--ui-ink3); }
+.ui-sy-cat-edit { min-width: 210px; }
+
+/* Une décision à prendre : le rappel du séjour, puis la réponse. */
+.ui-sy-decide { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 20px; align-items: start; }
+
+/* La feuille de bar : la photo reste en vue pendant qu'on recopie. */
+.ui-sy-photos { display: grid; gap: 18px; }
+.ui-sy-photos figure { margin: 0; }
+.ui-sy-photos img { display: block; width: 100%; max-height: 70vh; object-fit: contain; border-radius: 12px; background: var(--ui-surface); }
+.ui-sy-photos figcaption { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 6px; font-size: var(--ui-t-small); color: var(--ui-ink2); }
+.ui-sy-sheet .ui-table td { padding-block: 5px; }
+.ui-sy-sheet > :last-child { margin-top: 18px; }
+.ui-sy-qty .ui-input { display: inline-block; width: 84px; min-height: 38px; text-align: right; }
+.ui-sy-total { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 4px; }
+.ui-sy-total b { font: 700 24px/1 var(--ui-f-d); }
+.ui-sy-total .ui-search { flex: 0 1 300px; }
+@media (min-width: 1000px) { .ui-sy-stick { position: sticky; top: 16px; } }
+@media (max-width: 999px) { .ui-sy-decide { grid-template-columns: minmax(0, 1fr); } }

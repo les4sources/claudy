@@ -62,6 +62,7 @@
 @import 'bookkeeping.css';
 @import 'settings.css';
 @import 'teams.css';
+@import 'stays.css';
 @import 'reports.css';
 /* Fiche du bar à imprimer (Catalogue), au Design System des 4 Sources. */
 @import 'bar_sheet.css';
