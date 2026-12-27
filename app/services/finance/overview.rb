@@ -254,7 +254,7 @@ module Finance
                                       "de #{health.entity.name} en retard : #{titles}.", routes.finance_compliance_deadlines_path)]
     end
 
-    def day(date) = date.day == 1 ? "1er #{I18n.l(date, format: '%B')}" : I18n.l(date, format: "%-d %B")
+    def day(date) = I18n.l(date, format: "%-d %B")
 
     def euros(cents)
       ActiveSupport::NumberHelper.number_to_currency(cents / 100.0, unit: "€", precision: 0, format: "%n %u",

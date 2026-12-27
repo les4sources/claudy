@@ -6,7 +6,7 @@ require "rails_helper"
 RSpec.describe "Comptabilité — À faire", type: :request do
   include ActiveSupport::Testing::TimeHelpers
 
-  let(:user) { User.create!(email: "compta-todo@les4sources.be", password: "password123", new_interface: true, access_roles: %w[administratif]) }
+  let(:user) { User.create!(email: "compta-todo@les4sources.be", password: "password123", access_roles: %w[administratif]) }
 
   around { |example| travel_to(Time.zone.local(2026, 10, 30, 10)) { example.run } }
   before { sign_in user }

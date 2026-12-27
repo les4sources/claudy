@@ -36,13 +36,6 @@ RSpec.describe Experience, "couleur" do
   end
 
   describe "décorateur" do
-    it "rend un style inline (les classes Tailwind dynamiques seraient purgées)" do
-      decorated = ExperienceDecorator.new(Experience.create!(name: "Poterie", color: "#059669"))
-
-      expect(decorated.calendar_chip_style).to include("#059669")
-      expect(decorated.legend_dot_style).to eq("background-color: #059669;")
-    end
-
     it "retombe sur une couleur neutre si l'activité n'en a pas" do
       experience = Experience.create!(name: "Poterie")
       experience.update_columns(color: nil)

@@ -110,7 +110,7 @@ RSpec.describe "Comptabilité > Opérations diverses", type: :request do
     get finance_manual_entry_path(od)
     expect_inertia.to render_component("finance/manual_entries/show")
     expect(inertia.props[:canExtourne]).to be(true)
-    expect(inertia.props[:extourneDateLabel]).to eq("1 janvier 2027")
+    expect(inertia.props[:extourneDateLabel]).to eq("1er janvier 2027")
     expect(inertia.props[:entry]["lines"].map { |l| l["accountCode"] }).to contain_exactly("491000", "700000")
 
     post extourne_finance_manual_entry_path(od)

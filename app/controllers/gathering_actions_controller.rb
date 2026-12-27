@@ -1,5 +1,5 @@
 # Les actions décidées en rassemblement. Leur écran est la page du rassemblement
-# (React) ; le tableau de bord d'un membre, encore en Slim, les coche aussi.
+# (React) ; le tableau de bord d'un membre les coche aussi.
 class GatheringActionsController < BaseController
   before_action :set_gathering
   before_action :set_gathering_action, only: %i[update destroy toggle_completed]

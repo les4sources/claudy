@@ -31,7 +31,7 @@ RSpec.describe "Claudy installable", type: :request do
 
   # L'invitation à installer est posée par l'écran React (pages/today.test.tsx).
   it "annonce le manifeste" do
-    sign_in User.create!(email: "pwa@les4sources.be", password: "password123", new_interface: true)
+    sign_in User.create!(email: "pwa@les4sources.be", password: "password123")
 
     get today_path
 

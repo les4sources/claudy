@@ -18,7 +18,7 @@ module Maps
           kind: "venue",
           id: id,
           title: (venues.one? ? venues.first.name : record.display_name) || "Objet sans nom",
-          day: view.l(@date, format: "%A %-d %B %Y").sub(" 1 ", " 1er ").upcase_first,
+          day: view.l(@date, format: "%A %-d %B %Y").upcase_first,
           venues: venues.map { |venue| { name: venue.name, groups: groups(venue), free: nil }.merge(free(venue)) },
           edit_url: view.map_feature_path(record),
           can_edit: can_edit

@@ -15,7 +15,7 @@ module Maps
       def persisted? = record.persisted?
 
       # « 1er janvier 2027 ».
-      def day(date) = date && view.l(date, format: "%-d %B %Y").sub(/\A1 /, "1er ")
+      def day(date) = date && view.l(date, format: "%-d %B %Y")
 
       def time(value) = "#{day(value.to_date)} à #{value.strftime('%-Hh%M')}"
 

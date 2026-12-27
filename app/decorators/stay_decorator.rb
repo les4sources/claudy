@@ -85,13 +85,6 @@ class StayDecorator < ApplicationDecorator
     object.linen_orders.ordered.to_a
   end
 
-  # Le séjour a-t-il au moins un élément de composition à afficher ?
-  def any_composition?
-    lodging_bookings.any? || space_bookings.any? || camping_bookings.any? ||
-      van_bookings.any? || hamac_bookings.any? || linen_orders.any? || meals.any? ||
-      object.experience_bookings.active.any?
-  end
-
   # Résumé compact de la composition pour l'index Séjours : « 1 gîte · 2 espaces
   # · 3 activités ». N'affiche que les catégories présentes. Tout est lu sur des
   # associations PRÉCHARGÉES (stay_items, experience_bookings, meal_orders) —
@@ -617,15 +610,6 @@ class StayDecorator < ApplicationDecorator
       label: h.t("public.stays.payment_status.#{PAYMENT_STATUS_STYLES.key?(object.payment_status) ? object.payment_status : 'pending'}") }
   end
 
-  # Badge discret de la catégorie de séjour (Michael 2026-07-21). nil → nil (rien
-  # à afficher). Libellé FR via `Stay#category_label`.
-  def category_badge
-    label = object.category_label
-    return if label.blank?
-    h.content_tag(:span, label,
-                  class: "inline-flex items-center rounded-full bg-indigo-50 px-2 py-0.5 text-xs font-medium text-indigo-700")
-  end
-
   # Texte du badge : seul sous le nom du séjour, « À fournir » ne disait pas
   # QUOI fournir (Michael 2026-11-12). La liste de choix garde « À fournir »
   # (`Stay::INVOICE_STATUSES`), sous son libellé « Statut de facturation ».
@@ -640,24 +624,6 @@ class StayDecorator < ApplicationDecorator
     return nil if object.referral.blank?
 
     @referral_commission ||= Stays::ReferralCommission.new(object)
-  end
-
-  # « Commission 10 % : 41,50 € » à côté de la pastille, avec ce qui manque
-  # encore quand elle n'est pas due. Affichage seul — rien n'est versé ni émis.
-  def referral_commission_tag
-    commission = referral_commission
-    return if commission.nil?
-
-    montant = h.humanized_money_with_symbol(Money.new(commission.amount_cents))
-    if commission.due?
-      h.content_tag(:span, "Commission #{commission.rate_label} : #{montant} — due",
-                    class: "text-xs font-medium text-emerald-800",
-                    title: "#{commission.rate_label} de l'hébergement (#{h.humanized_money_with_symbol(Money.new(commission.lodging_cents))} TVAC) — séjour confirmé et payé")
-    else
-      h.content_tag(:span, "Commission #{commission.rate_label} : #{montant} — pas encore due (#{commission.pending_reasons.join(', ')})",
-                    class: "text-xs text-gray-600",
-                    title: "Due quand le séjour est confirmé ET entièrement payé. Assiette : hébergement #{h.humanized_money_with_symbol(Money.new(commission.lodging_cents))} TVAC")
-    end
   end
 
   # --- Données d'en-tête de la modale (Michael 2026-07-26) ------------------

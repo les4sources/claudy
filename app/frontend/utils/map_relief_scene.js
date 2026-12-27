@@ -6,7 +6,7 @@
 // journée, teintées sur le terrain, avec la lumière de la scène à sa place).
 //
 // Ce module (et la Niva qu'il embarque) est le SEUL à importer three.js, et le
-// contrôleur Stimulus le charge en `import()` dynamique : les autres pages ne
+// moteur le charge en `import()` dynamique : les autres pages ne
 // paient pas ses 600 Ko.
 //
 // Repère : x vers l'est, z vers le sud, y vers le haut, en mètres, centré sur

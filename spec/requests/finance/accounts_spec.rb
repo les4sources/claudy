@@ -78,7 +78,7 @@ RSpec.describe "Finances > Comptes", type: :request do
       expect_inertia.to render_component("finance/accounts/show")
       expect(props[:ledger].pluck("label")).to contain_exactly("Bières", "Règlement")
       expect(props[:account]).to include("balanceCents" => 3_250, # 50 + 12,50 − 30
-                                         "openingBalanceCents" => 5_000, "openingBalanceOn" => "1 janvier 2024")
+                                         "openingBalanceCents" => 5_000, "openingBalanceOn" => "1er janvier 2024")
     end
 
     it "signale les écritures verrouillées" do

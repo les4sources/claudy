@@ -9,7 +9,7 @@ RSpec.describe "Cuisine — nouvelle interface", type: :request do
   include Devise::Test::IntegrationHelpers
 
   let!(:steph) { Human.create!(name: "Stéphanie Leroy", email: "steph-v2@les4sources.be", status: "active") }
-  let(:user) { User.create!(email: "cuisine-v2@les4sources.be", password: "password123", new_interface: true, human_id: steph.id) }
+  let(:user) { User.create!(email: "cuisine-v2@les4sources.be", password: "password123", human_id: steph.id) }
   let(:customer) { Customer.create!(email: "scouts-v2@example.com", first_name: "Scouts", last_name: "Namur") }
   let(:stay) { Stay.create!(customer: customer, source: "manual", status: "pending") }
 

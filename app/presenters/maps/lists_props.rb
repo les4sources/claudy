@@ -61,7 +61,7 @@ module Maps
       }
     end
 
-    def short_day(date) = view.l(date, format: "%-d %B %Y").sub(/\A1 /, "1er ")
+    def short_day(date) = view.l(date, format: "%-d %B %Y")
 
     def choices(values) = values.map { |value| { value: value, label: value } }
   end

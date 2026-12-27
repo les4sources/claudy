@@ -10,7 +10,7 @@ RSpec.describe "Agenda en rubans", type: :request do
   include ActiveSupport::Testing::TimeHelpers
 
   let(:human) { Human.create!(name: "Malau Hulet", email: "malau@les4sources.be") }
-  let(:user) { User.create!(email: "agenda-v2@les4sources.be", password: "password123", human_id: human.id, new_interface: true) }
+  let(:user) { User.create!(email: "agenda-v2@les4sources.be", password: "password123", human_id: human.id) }
   let(:lodging) { Lodging.create!(name: "La Chevêche", available_for_bookings: true) }
   let(:romarin) { Room.create!(name: "Romarin", code: "ROM", level: 1) }
   let(:balsamine) { Room.create!(name: "Balsamine", code: "BAL", level: 1) }

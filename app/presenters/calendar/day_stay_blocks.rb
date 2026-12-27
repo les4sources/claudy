@@ -17,14 +17,6 @@ module Calendar
       :terrace_bookings, :hamac_bookings, :activity_bookings, :bare,
       keyword_init: true
     ) do
-      # Le bookable « nommé » (Booking ou SpaceBooking décoré) du séjour, priorité
-      # à l'hébergement puis aux espaces. Il ne donne PLUS le titre du bloc — le
-      # nom vient du séjour (`CalendarHelper#stay_display_label`) — il sert à
-      # barrer ce titre quand le réservable d'origine est soft-deleté.
-      def named_bookable
-        booking_groups.first&.booking || space_groups.first&.space_booking
-      end
-
       # Le séjour dort-il SUR PLACE la nuit de cette carte ? Vrai dès qu'un
       # composant NUITÉ est présent ce jour-là (chambres, camping, van) —
       # jamais pour une salle seule NI pour une TERRASSE (occupation de jour,

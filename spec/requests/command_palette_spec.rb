@@ -8,7 +8,7 @@ RSpec.describe "Palette ⌘K", type: :request, inertia: true do
   include StayFormHelpers
   include Devise::Test::IntegrationHelpers
 
-  let(:user) { User.create!(email: "palette@les4sources.be", password: "password123", new_interface: true) }
+  let(:user) { User.create!(email: "palette@les4sources.be", password: "password123") }
   let!(:claire) { Customer.create!(email: "claire@example.com", first_name: "Claire", last_name: "Dubois") }
 
   def groups = response.parsed_body["groups"].pluck("label")
@@ -55,7 +55,7 @@ RSpec.describe "Palette ⌘K", type: :request, inertia: true do
 
   it "ne montre ni séjours ni clients à un compte qui ne les lit pas" do
     Stay.create!(customer: claire, source: "manual", status: "pending")
-    sign_in User.create!(email: "com-palette@les4sources.be", password: "password123", new_interface: true,
+    sign_in User.create!(email: "com-palette@les4sources.be", password: "password123",
                          access_roles: %w[communication])
 
     get command_search_path(q: "dubois")

@@ -7,7 +7,7 @@ module MapCommentsHelper
     elsif seconds < 3600 then "il y a #{seconds / 60} min"
     elsif seconds < 86_400 then "il y a #{seconds / 3600} h"
     elsif seconds < 7 * 86_400 then "il y a #{seconds / 86_400} j"
-    else I18n.l(time.to_date, format: "%-d %B %Y").sub(/\A1 /, "1er ")
+    else I18n.l(time.to_date, format: "%-d %B %Y")
     end
   end
 end

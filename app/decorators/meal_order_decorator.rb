@@ -16,13 +16,6 @@ class MealOrderDecorator < ApplicationDecorator
     "cancelled" => { label: "Annulé",   classes: "bg-red-100 text-red-800" }
   }.freeze
 
-  # La validation CUISINE : est-ce que quelqu'un s'en charge, oui ou non.
-  VALIDATION_STYLES = {
-    "pending"  => { label: "À valider", classes: "bg-amber-100 text-amber-800" },
-    "accepted" => { label: "OK",        classes: "bg-green-100 text-green-800" },
-    "refused"  => { label: "Refusé",    classes: "bg-red-100 text-red-800" }
-  }.freeze
-
   NOTES_LIMIT = 80
 
   def date_label
@@ -70,36 +63,11 @@ class MealOrderDecorator < ApplicationDecorator
 
   def status_badge = badge(STATUS_STYLES, object.status)
 
-  # « Formule trio » (issue #238) : le prix du goûter n'est explicable au client
-  # que si la remise est nommée là où elle s'applique.
-  def trio_badge
-    return nil unless object.trio_discounted?
-
-    h.content_tag(:span, "formule trio", class: "#{BADGE_BASE} bg-teal-100 text-teal-800")
-  end
-
-  # Une demande annulée par le client n'attend plus rien de la cuisine : garder
-  # « À valider » à côté d'« Annulé » ne fait qu'appeler un geste qui n'a plus
-  # lieu d'être. Un refus, lui, EST la réponse de la cuisine : il reste affiché.
-  def validation_badge
-    return if object.cancelled? && object.pending?
-
-    badge(VALIDATION_STYLES, object.validation)
-  end
-
   def responsible_label = object.responsible_human&.name.presence || "Personne"
 
   # Le nom du client — SOURCE UNIQUE, côté modèle (issue #315) : le client du
   # séjour, ou le texte libre d'une demande qui n'en a pas encore.
   def client_label = object.client_label
-
-  # La pastille d'une demande qui n'a pas encore de séjour. Gris et discret :
-  # ce n'est pas une anomalie, c'est une étape normale du cycle.
-  def orphan_badge
-    return nil unless object.orphan?
-
-    h.content_tag(:span, "sans séjour", class: "#{BADGE_BASE} bg-gray-100 text-gray-600")
-  end
 
   # On lit l'ASSOCIATION, pas la colonne : `Human` porte un `default_scope` sur
   # `status: "active"`, donc un membre désactivé laisse `responsible_human_id`

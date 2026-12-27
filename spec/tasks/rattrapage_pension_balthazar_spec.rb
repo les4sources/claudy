@@ -65,8 +65,8 @@ RSpec.describe "rattrapage:pension_balthazar", type: :task do
     output = nil
     expect { output = run_task }.not_to change(AccountEntry, :count)
 
-    expect(output).to include("début avancé du  1 mars 2022 au  1 février 2022")
-    expect(output).to include("en vigueur depuis le  1 février 2022")
+    expect(output).to include("début avancé du 1er mars 2022 au 1er février 2022")
+    expect(output).to include("en vigueur depuis le 1er février 2022")
     expect(output).to include("Rien n'a été écrit")
     expect(charge.reload.starts_on).to eq(Date.new(2022, 3, 1))
   end

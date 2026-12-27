@@ -1,6 +1,5 @@
-# Les commentaires polymorphes (epic #242, phase 1). Trois actions, une seule
-# réponse : le fil complet, remplacé en Turbo Stream. La page appelante n'a rien
-# à savoir de plus que « rends le composant ».
+# Les commentaires polymorphes (epic #242, phase 1). La page appelante montre le fil
+# avec `Comments::ThreadProps` ; ici on écrit, puis on y revient.
 #
 # Le type de l'objet commenté vient du formulaire. Il est résolu par la LISTE
 # BLANCHE `Comment::COMMENTABLE_TYPES`, jamais par un `constantize` libre : un
@@ -22,10 +21,10 @@ class CommentsController < BaseController
   before_action :authorize_commentable_section!
 
   def create
-    @commentable = resolve_commentable
-    return head :not_found if @commentable.nil?
+    commentable = resolve_commentable
+    return head :not_found if commentable.nil?
 
-    @comment = @commentable.comments.build(body: body_param, author: current_user)
+    @comment = commentable.comments.build(body: body_param, author: current_user)
 
     if @comment.save
       # Les destinataires sont prévenus par le service dédié — le contrôleur ne
@@ -37,26 +36,18 @@ class CommentsController < BaseController
       # chose de toi ».
       # Réservé à qui traite la note : le bénéficiaire qui répond ne s'interpelle pas lui-même.
       Notifications::InfoRequested.call(@comment) if params[:info_request] == "1" && section_writable?(:accounting)
-      render_thread
-    else
-      render_thread(draft: @comment, status: :unprocessable_entity)
     end
+    back_to_thread
   end
 
   def update
-    @commentable = @comment.commentable
-
-    if @comment.update(body: body_param)
-      render_thread
-    else
-      render_thread(status: :unprocessable_entity)
-    end
+    @comment.update(body: body_param)
+    back_to_thread
   end
 
   def destroy
-    @commentable = @comment.commentable
     @comment.soft_delete!(validate: false)
-    render_thread
+    back_to_thread
   end
 
   private
@@ -103,27 +94,8 @@ class CommentsController < BaseController
 
   def body_param = params.require(:comment).permit(:body)[:body]
 
-  # Une seule sortie : le fil entier, remplacé sur place. En Turbo Stream quand
-  # le navigateur le demande, sinon un retour à la page de l'objet — le fil
-  # reste utilisable sans JavaScript.
-  def render_thread(draft: nil, status: :ok)
-    respond_to do |format|
-      format.turbo_stream do
-        thread = render_to_string(
-          Comments::ThreadComponent.new(commentable: @commentable,
-                                        current_user: current_user,
-                                        comment: draft),
-          layout: false
-        )
-        render turbo_stream: turbo_stream.replace(Comment.thread_dom_id(@commentable), thread),
-               status: status
-      end
-      # Un écran React (Inertia) ou un navigateur sans JavaScript : retour à la
-      # page, avec la raison si le commentaire n'a pas été gardé.
-      format.html do
-        problem = (draft || @comment).errors.full_messages.to_sentence.presence
-        redirect_back fallback_location: root_path, alert: problem
-      end
-    end
+  # Retour à la page, avec la raison si le commentaire n'a pas été gardé.
+  def back_to_thread
+    redirect_back fallback_location: root_path, alert: @comment.errors.full_messages.to_sentence.presence
   end
 end

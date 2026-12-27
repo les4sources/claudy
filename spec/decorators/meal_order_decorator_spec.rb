@@ -14,13 +14,10 @@ RSpec.describe MealOrderDecorator do
     expect(decorated(date: nil).date_label).to eq("Sans date")
   end
 
-  it "rend les badges de statut et de validation en français" do
-    line = decorated(status: "confirmed", validation: "accepted")
-    expect(line.status_badge).to include("Confirmé")
-    expect(line.validation_badge).to include("OK")
+  it "rend le badge de statut en français" do
+    expect(decorated(status: "confirmed").status_badge).to include("Confirmé")
 
     expect(decorated(status: "inquiry").status_badge).to include("Info")
-    expect(decorated.validation_badge).to include("À valider")
   end
 
   # Ni coût ni marge par prestation (epic #269) : la rentabilité de la cuisine

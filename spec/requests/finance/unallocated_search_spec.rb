@@ -49,7 +49,7 @@ RSpec.describe "Comptabilité — À affecter, recherche et filtres", type: :req
     loyer.update!(entry_date: Date.new(2026, 5, 2))
 
     get finance_unallocated_cash_entries_path(from: "2026-06-01", to: "2026-06-30")
-    expect(inertia.props[:filter]["chips"].map { |chip| chip["label"] }).to include(/Depuis le 1 juin 2026/, /au 30 juin 2026/)
+    expect(inertia.props[:filter]["chips"].map { |chip| chip["label"] }).to include(/Depuis le 1er juin 2026/, /au 30 juin 2026/)
     expect(titres_de_file).to eq(["Bar Épicerie juin"])
 
     get finance_unallocated_cash_entries_path(min: "100")

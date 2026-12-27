@@ -210,7 +210,7 @@ module Situation
     end
 
     def chart(health)
-      Charts::BalanceLineComponent.new(history: health.treasury.history, projection: health.treasury.projection,
+      Charts::BalanceLine.new(history: health.treasury.history, projection: health.treasury.projection,
                                        today: health.treasury.today, lowest: health.lowest_point, compact: true).to_props
     end
 
@@ -326,10 +326,7 @@ module Situation
     def signed(cents) = cents.positive? ? "+#{euros(cents)}" : euros(cents)
 
     # « 1er janvier », « 15 mars », « 15 mars 2026 ».
-    def day(date, year: false)
-      number = date.day == 1 ? "1er" : date.day
-      "#{number} #{I18n.l(date, format: year ? '%B %Y' : '%B')}"
-    end
+    def day(date, year: false) = I18n.l(date, format: year ? "%-d %B %Y" : "%-d %B")
 
     def plural(count, word) = "#{count} #{word}#{'s' if count > 1}"
   end

@@ -9,17 +9,6 @@ class ExperienceDecorator < ApplicationDecorator
     object.color.presence || FALLBACK_COLOR
   end
 
-  # Les couleurs sont en base : impossible de passer par des classes Tailwind
-  # (le purge JIT ne voit pas les classes construites à l'exécution). On rend
-  # donc la couleur en style inline — fond translucide + liseré plein.
-  def calendar_chip_style
-    "background-color: #{color}1a; border-left: 3px solid #{color}; color: #{color};"
-  end
-
-  def legend_dot_style
-    "background-color: #{color};"
-  end
-
   def fixed_price
     h.humanized_money_with_symbol(object.fixed_price)
   end

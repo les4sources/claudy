@@ -26,13 +26,10 @@ RSpec.describe "Nouvelle interface et écran Aujourd'hui", type: :request do
     stay
   end
 
-  it "ouvre la même interface pour tout le monde, sans bascule (2026-12-22)" do
-    user.update!(new_interface: false)
-
+  it "ouvre l'app sur Aujourd'hui" do
     get "/"
 
     expect(shell["homeUrl"]).to eq(today_path)
-    expect { patch "/interface", params: { new_interface: false } }.to raise_error(ActionController::RoutingError)
   end
 
   it "marque l'écran courant dans la barre latérale" do
@@ -132,7 +129,7 @@ RSpec.describe "Nouvelle interface et écran Aujourd'hui", type: :request do
     end
 
     it "s'ouvre au rôle Kid (agenda en lecture) sans la file « À traiter »" do
-      kid = User.create!(email: "kid-v2@les4sources.be", password: "password123", access_roles: %w[kid], new_interface: true)
+      kid = User.create!(email: "kid-v2@les4sources.be", password: "password123", access_roles: %w[kid])
       stay_with_room(name: "Chorale du Bocq", arrival: today + 5, departure: today + 6, status: "pending")
       sign_in kid
 

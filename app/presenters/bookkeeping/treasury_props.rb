@@ -33,7 +33,7 @@ module Bookkeeping
     end
 
     def chart
-      Charts::BalanceLineComponent.new(history: @treasury.history, projection: @treasury.projection, today: @treasury.today,
+      Charts::BalanceLine.new(history: @treasury.history, projection: @treasury.projection, today: @treasury.today,
                                        lowest: @treasury.lowest_point).to_props
     end
 

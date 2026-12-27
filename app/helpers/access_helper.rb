@@ -16,8 +16,6 @@ module AccessHelper
     user.can_read?(:guide)
   end
 
-  def guide_writable? = access_user&.guide_writer? || false
-
   # La carte en lecture seule (Kid) : le serveur refuse de toute façon l'écriture,
   # ici on évite seulement de la proposer.
   def map_editable? = section_writable?(:map)
