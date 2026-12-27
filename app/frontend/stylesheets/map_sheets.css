@@ -1,0 +1,141 @@
+/* Les fiches ouvertes depuis la carte (React, `components/map/sheets`) et les
+   listes sous une couche (`shell/Lists`). Préfixe `ui-ms-`. */
+.ui-ms-host { height: 100%; }
+.ui-ms-host[aria-busy="true"] .ui-ms-b { opacity: .55; transition: opacity .15s .15s; }
+.ui-ms { display: flex; flex-direction: column; height: 100%; overflow: hidden; border: 1.5px solid var(--ui-line); border-radius: 16px; background: #fff; box-shadow: 0 2px 12px rgba(24, 47, 50, .16); }
+.ui-ms-h { display: flex; flex: none; align-items: flex-start; gap: 8px; padding: 12px 8px 12px 18px; border-bottom: 1px solid var(--ui-line); }
+.ui-ms-h > div { flex: 1; min-width: 0; padding-top: 4px; }
+.ui-ms-h h2 { font: 700 22px/1.2 var(--ui-f-d); overflow-wrap: anywhere; text-wrap: balance; }
+.ui-ms-over { display: flex; align-items: center; gap: 7px; margin-bottom: 2px; color: var(--ui-ink3); font-size: var(--ui-t-small); }
+.ui-ms-h :is(.ui-badge, .ui-st) { margin-top: 6px; }
+.ui-ms-species { margin-top: 2px; color: var(--ui-ink2); }
+.ui-ms-species i { display: block; color: var(--ui-ink3); font-size: var(--ui-t-small); }
+.ui-ms-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+/* `relative` : les champs cachés (`ui-sr`) défilent avec la fiche, pas avec la page. */
+.ui-ms-b { position: relative; display: grid; flex: 1; align-content: start; gap: 18px; min-height: 0; padding: 16px 18px 20px; overflow-y: auto; overscroll-behavior: contain; }
+.ui-ms-b > div:empty { display: none; }
+.ui-ms-b > .ui-btn { justify-self: start; margin-left: -14px; }
+.ui-ms-b a:not(.ui-btn) { color: var(--ui-teal); font-weight: 600; }
+
+/* Le formulaire ; son bouton reste en vue au pied de la fiche. */
+.ui-ms-form { display: grid; gap: 16px; min-width: 0; }
+.ui-ms-form > fieldset { display: grid; gap: 16px; min-width: 0; }
+.ui-ms-stack { display: grid; gap: 14px; min-width: 0; }
+.ui-ms-form .ui-disc-b { padding: 6px 0 14px; }
+.ui-ms-foot { position: sticky; z-index: 2; bottom: -20px; display: flex; justify-content: flex-end; gap: 8px; margin: 0 -18px; padding: 10px 18px; border-top: 1px solid var(--ui-line); background: #fff; }
+.ui-ms-2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; align-items: end; }
+.ui-ms-errs { display: grid; gap: 2px; }
+.ui-ms-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.ui-ms-cut { padding: 12px 14px; border-radius: 12px; background: var(--ui-yellow-tint); }
+.ui-ms-cut .ui-label { color: var(--ui-warn-ink); }
+.ui-ms-realms { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.ui-ms-realms label { display: grid; justify-items: center; gap: 4px; padding: 10px 4px; border: 1.5px solid var(--ui-control); border-radius: 12px; font-weight: 600; cursor: pointer; }
+.ui-ms-realms label:has(:checked) { border-color: var(--ui-teal); background: var(--ui-stay-tint); }
+.ui-ms-realms label:has(:focus-visible) { outline: 2px solid var(--ui-teal); outline-offset: 2px; }
+
+/* Un champ qui propose. */
+.ui-ms-sug { position: relative; display: grid; }
+.ui-ms-sug [role="listbox"] { position: absolute; z-index: 5; top: 100%; right: 0; left: 0; max-height: 240px; margin-top: 4px; padding: 4px; overflow-y: auto; border: 1.5px solid var(--ui-line); border-radius: 12px; background: #fff; box-shadow: 0 8px 24px rgba(24, 47, 50, .18); }
+.ui-ms-sug [role="option"] { display: grid; align-content: center; min-height: 40px; padding: 5px 10px; border-radius: 8px; cursor: pointer; }
+.ui-ms-sug [role="option"]:is(:hover, [aria-selected="true"]) { background: var(--ui-surface); }
+.ui-ms-sug [role="option"] small { color: var(--ui-ink3); font-size: var(--ui-t-small); font-style: italic; }
+.ui-ms-sug .is-new { color: var(--ui-teal); font-weight: 600; }
+
+/* Photos à joindre. */
+.ui-ms-pick { display: grid; gap: 8px; }
+.ui-ms-add { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; border: 1.5px dashed var(--ui-control); border-radius: 12px; color: var(--ui-teal); font-weight: 600; cursor: pointer; }
+.ui-ms-add:hover { background: var(--ui-surface); }
+.ui-ms-add:focus-within { outline: 2px solid var(--ui-teal); outline-offset: 2px; }
+.ui-ms-add[aria-disabled] { color: var(--ui-ink3); cursor: progress; }
+.ui-ms-noimg { display: grid; place-content: center; height: 88px; border-radius: 12px; background: var(--ui-surface); }
+
+/* Ce qui vit sous le formulaire. */
+.ui-ms-part { display: grid; gap: 10px; min-width: 0; padding-top: 16px; border-top: 1px solid var(--ui-line); }
+.ui-ms-part-h { display: flex; align-items: center; justify-content: space-between; }
+.ui-ms-part-h h3 { display: flex; align-items: center; gap: 8px; font: 700 18px/1.25 var(--ui-f-d); }
+.ui-ms-part > .ui-btn { justify-self: start; }
+.ui-ms-list { display: grid; }
+.ui-ms-list > li { display: grid; gap: 8px; padding: 10px 0; }
+.ui-ms-list > li + li { border-top: 1px solid var(--ui-line-soft); }
+.ui-ms-line { display: flex; align-items: center; gap: 10px; }
+.ui-ms-line > div { flex: 1; min-width: 0; }
+.ui-ms-line b { display: block; font-weight: 600; }
+.ui-ms-line small { display: block; color: var(--ui-ink3); font-size: var(--ui-t-small); }
+.ui-ms-box { display: grid; gap: 12px; padding: 14px; border-radius: 12px; background: var(--ui-paper); }
+.ui-ms-box form { display: grid; gap: 12px; }
+.ui-ms-prose { color: var(--ui-ink2); white-space: pre-line; overflow-wrap: anywhere; }
+.ui-ms-months { display: grid; grid-template-columns: repeat(12, 1fr); gap: 3px; }
+.ui-ms-months :is(i, label) { display: grid; place-content: center; height: 22px; border-radius: 5px; background: var(--ui-surface); color: var(--ui-ink3); font: 500 var(--ui-t-label)/1 var(--ui-f-ui); }
+.ui-ms-months .is-on { background: var(--ui-teal); color: #fff; font-weight: 700; }
+.ui-ms-months.is-edit label { height: 36px; border: 1.5px solid var(--ui-control); background: #fff; cursor: pointer; }
+.ui-ms-months.is-edit .is-on { border-color: var(--ui-teal); background: var(--ui-teal); }
+.ui-ms-months label:has(:focus-visible) { outline: 2px solid var(--ui-teal); outline-offset: 1px; }
+.ui-ms audio { width: 100%; height: 40px; }
+.ui-ms-rec { display: flex; align-items: center; gap: 10px; }
+.ui-ms-rec i { width: 12px; height: 12px; border-radius: 50%; background: var(--ui-red-ink, #a3341f); animation: ui-ms-pulse 1.2s infinite alternate; }
+.ui-ms-rec b { font-variant-numeric: tabular-nums; }
+.ui-ms-rec span { flex: 1; color: var(--ui-ink3); }
+@keyframes ui-ms-pulse { to { opacity: .25; } }
+@media (prefers-reduced-motion: reduce) { .ui-ms-rec i { animation: none; } }
+.ui-ms-audit { color: var(--ui-ink3); font-size: var(--ui-t-small); }
+
+/* Un fil de commentaires. */
+.ui-ms-talk { display: grid; gap: 16px; }
+.ui-ms-talk > li { display: flex; gap: 10px; }
+.ui-ms-talk > li > div { flex: 1; min-width: 0; }
+.ui-ms-talk .ui-btn { margin-left: -14px; }
+.ui-ms-talk small { color: var(--ui-ink3); font-size: var(--ui-t-small); }
+
+/* Le sol lu dans les plantes. */
+.ui-ms-soil { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 12px; background: var(--ui-paper); }
+.ui-ms-soil div { flex: 1; }
+.ui-ms-soil b, .ui-ms-soil small { display: block; }
+.ui-ms-soil small { color: var(--ui-ink3); font-size: var(--ui-t-small); }
+.ui-ms-signs { display: flex; flex-wrap: wrap; gap: 6px; }
+.ui-ms-signs li { display: flex; gap: 7px; padding: 4px 10px; border-radius: 999px; background: var(--ui-surface); font-size: var(--ui-t-small); }
+.ui-ms-signs li span[aria-hidden] { color: var(--ui-teal); letter-spacing: -1px; }
+.ui-ms-advice { padding: 12px 14px; border-radius: 12px; background: var(--ui-stay-tint); }
+
+/* Ce que Pl@ntNet propose. */
+.ui-ms-guess { display: grid; gap: 8px; }
+.ui-ms-guess li { display: grid; grid-template-columns: 1fr auto; gap: 8px 12px; padding: 12px 14px; border: 1.5px solid var(--ui-line); border-radius: 12px; }
+.ui-ms-guess .is-chosen { border-color: var(--ui-teal); background: var(--ui-stay-tint); }
+.ui-ms-guess small { display: block; margin-bottom: 6px; color: var(--ui-ink3); font-size: var(--ui-t-small); }
+.ui-ms-guess li > span { font: 700 18px/1.2 var(--ui-f-d); font-variant-numeric: tabular-nums; }
+.ui-ms-guess .ui-ms-acts { grid-column: 1 / -1; }
+
+/* La carte du jour. */
+.ui-ms-venue { display: grid; gap: 12px; }
+.ui-ms-venue + .ui-ms-venue { padding-top: 16px; border-top: 1px solid var(--ui-line); }
+.ui-ms-venue h3 { font: 700 18px/1.25 var(--ui-f-d); }
+.ui-ms-group { display: grid; gap: 10px; }
+.ui-ms-group + .ui-ms-group { padding-top: 14px; border-top: 1px solid var(--ui-line-soft); }
+.ui-ms-group h4 { font: 700 17px/1.3 var(--ui-f-ui); }
+.ui-ms-turn { display: flex; gap: 6px; }
+.ui-ms-venue dd { white-space: pre-line; }
+.ui-ms-free { display: grid; justify-items: start; gap: 10px; }
+
+/* Les listes sous une couche, et celle du tiroir. */
+.ui-ms-filters { display: grid; gap: 6px; }
+.ui-map-extra :is(.ui-disc, .ui-disc > *) { border-top: 0; padding-left: 0; }
+.ui-ms-count { padding: 8px 2px; color: var(--ui-ink3); font-size: var(--ui-t-small); }
+.ui-ms-count b { color: var(--ui-ink); }
+.ui-ms-rows { display: grid; gap: 2px; }
+.ui-map-extra .ui-ms-rows { max-height: 46vh; overflow-y: auto; }
+.ui-ms-rows button { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 48px; padding: 6px 8px; border: 0; border-radius: 10px; background: none; color: inherit; text-align: left; cursor: pointer; }
+.ui-ms-rows button:hover { background: var(--ui-surface); }
+.ui-ms-rows button[aria-pressed="true"] { background: var(--ui-stay-tint); box-shadow: inset 0 0 0 1.5px var(--ui-teal); }
+.ui-ms-rows button > span:last-child { display: grid; flex: 1; min-width: 0; font-size: var(--ui-t-small); }
+.ui-ms-rows button b { font: 600 var(--ui-t-body)/1.3 var(--ui-f-ui); overflow-wrap: anywhere; }
+.ui-ms-rows button :is(small, i) { color: var(--ui-ink3); font-size: var(--ui-t-small); }
+.ui-ms-none { padding: 24px 12px; text-align: center; font: 700 18px/1.3 var(--ui-f-d); }
+.ui-map-drawer :is(.ui-ms-filters, .ui-ms-rows, .ui-ms-count, .ui-skel) { margin: 0 12px; }
+.ui-map-drawer .ui-ms-filters { position: sticky; z-index: 1; top: 0; padding: 12px 0 6px; background: #fff; }
+.ui-map-drawer .ui-skel { padding-top: 16px; }
+.ui-ms-todo { padding: 10px 12px; border-radius: 12px; background: var(--ui-yellow-tint); font-size: var(--ui-t-small); }
+.ui-ms-todo ul { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
+.ui-ms-todo li { padding: 3px 9px; border-radius: 999px; background: #fff; }
+
+@media (max-width: 767px) {
+  .ui-ms { border: 0; border-radius: 0; }
+}

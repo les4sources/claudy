@@ -1,24 +1,22 @@
 require "rails_helper"
+require Rails.root.join("spec/support/map_sheet_helpers")
 
 # Epic #348, phase 7 — les tâches d'une plante : même composant que celles des
 # objets de la carte (phase 6), filière `nourricier` par défaut, porteur tiré
 # de la route ; le carnet et la vue « ce mois-ci » comptent aussi les plantes.
 RSpec.describe "Carte du domaine — tâches d'une plante (epic #348, phase 7)", type: :request do
   include Devise::Test::IntegrationHelpers
+  include MapSheetHelpers
   include ActiveSupport::Testing::TimeHelpers
 
   let(:user) { User.create!(email: "agent-taches-plantes@les4sources.be", password: "password123") }
-  let(:turbo) { { "Accept" => "text/vnd.turbo-stream.html" } }
   let(:plant) { Plant.create!(name: "Pommier du haut", zone: "Verger") }
   let(:placed) { Plant.create!(name: "Poirier Conférence", zone: "Verger").place!(latitude: 50.34, longitude: 4.905) }
-  let(:tasks_target) { ActionView::RecordIdentifier.dom_id(plant, :tasks) }
 
-  def section(body = response.body)
-    Nokogiri::HTML(body).at_css(%([data-plant-section="tasks"]))
-  end
+  def tasks = sheet["tasks"]
 
   it "exige une session Devise" do
-    post plant_map_tasks_path(plant), headers: turbo, params: { map_task: { label: "Taille", months: ["2"] } }
+    post plant_map_tasks_path(plant), headers: sheet_format, params: { map_task: { label: "Taille", months: ["2"] } }
     expect(MapTask.count).to eq(0)
   end
 
@@ -29,41 +27,38 @@ RSpec.describe "Carte du domaine — tâches d'une plante (epic #348, phase 7)",
       it "liste les tâches, propose d'en ajouter (filière nourricier) et mène au carnet" do
         plant.map_tasks.create!(label: "Taille d'hiver", months: [2], frequency: "tous les ans")
 
-        get plant_path(plant)
+        sheet_at(plant_path(plant))
 
-        node = section
-        expect(node["id"]).to eq(tasks_target)
-        expect(node.text).to include("Tâches (1)", "Taille d'hiver", "tous les ans", "Nourricier", "Ajouter une tâche")
-        expect(node.at_css(%(form[action="#{plant_map_tasks_path(plant)}"]))).to be_present
-        expect(node.at_css(%(form[action="#{plant_map_tasks_path(plant)}"] select[name="map_task[sector]"] option[selected]))["value"]).to eq("nourricier")
-        expect(node.at_css(%(a[href="#{map_carnet_path(sector: 'nourricier')}"]))).to be_present
+        expect(tasks).to include("createUrl" => plant_map_tasks_path(plant), "sector" => "nourricier",
+                                 "notebookUrl" => map_carnet_path(sector: "nourricier"))
+        expect(tasks["list"].sole).to include("label" => "Taille d'hiver", "frequency" => "tous les ans", "months" => [2])
       end
     end
 
     describe "POST /map/plants/:plant_id/tasks" do
-      it "crée la tâche sur la plante, filière nourricier par défaut, et remplace la section" do
-        post plant_map_tasks_path(plant), headers: turbo, params: {
+      it "crée la tâche sur la plante, filière nourricier par défaut, et rend la fiche à jour" do
+        post plant_map_tasks_path(plant), headers: sheet_format, params: {
           map_task: { label: "Paillage", months: ["", "3", "10"], subject_type: "MapFeature", subject_id: 999 }
         }
 
         expect(response).to have_http_status(:ok)
-        expect(response.body).to include(%(<turbo-stream action="replace" target="#{tasks_target}">))
         task = MapTask.sole
         expect([task.subject, task.sector, task.months, task.created_by]).to eq([plant, "nourricier", [3, 10], user])
-        expect(section.text).to include("Paillage", "Tâches (1)")
+        expect(sheet).to include("kind" => "plant", "id" => plant.id)
+        expect(tasks["list"].pluck("label")).to eq(["Paillage"])
       end
 
       it "refuse lisiblement (422) une tâche sans libellé" do
-        post plant_map_tasks_path(plant), headers: turbo, params: { map_task: { label: "", months: ["3"] } }
+        post plant_map_tasks_path(plant), headers: sheet_format, params: { map_task: { label: "", months: ["3"] } }
 
         expect(response).to have_http_status(:unprocessable_content)
         expect(MapTask.count).to eq(0)
-        expect(section.at_css(".bg-red-50").text).to match(/Libellé|Label/)
+        expect(sheet_errors).to include("Libellé")
       end
 
       it "n'ajoute rien à une plante supprimée" do
         plant.soft_delete!(validate: false)
-        expect { post plant_map_tasks_path(plant), headers: turbo, params: { map_task: { label: "Taille" } } }
+        expect { post plant_map_tasks_path(plant), headers: sheet_format, params: { map_task: { label: "Taille" } } }
           .to raise_error(ActiveRecord::RecordNotFound)
       end
     end
@@ -71,21 +66,20 @@ RSpec.describe "Carte du domaine — tâches d'une plante (epic #348, phase 7)",
     describe "modification et suppression" do
       let!(:task) { plant.map_tasks.create!(label: "Taille", months: [2]) }
 
-      it "modifie la tâche d'une plante et remplace la section de la plante" do
-        patch map_task_path(task), headers: turbo, params: { map_task: { label: "Taille douce", months: ["2", "7"] } }
+      it "modifie la tâche d'une plante et rend sa fiche" do
+        patch map_task_path(task), headers: sheet_format, params: { map_task: { label: "Taille douce", months: ["2", "7"] } }
 
         expect(response).to have_http_status(:ok)
-        expect(response.body).to include(%(target="#{tasks_target}"))
+        expect(tasks["list"].pluck("label")).to eq(["Taille douce"])
         expect(task.reload.slice(:label, :months)).to eq("label" => "Taille douce", "months" => [2, 7])
       end
 
       it "supprime (soft) la tâche d'une plante" do
-        delete map_task_path(task), headers: turbo
+        delete map_task_path(task), headers: sheet_format
 
         expect(response).to have_http_status(:ok)
-        expect(response.body).to include(%(target="#{tasks_target}"))
         expect(MapTask.count).to eq(0)
-        expect(section.text).to include("Tâches (0)")
+        expect(tasks["list"]).to be_empty
       end
     end
 

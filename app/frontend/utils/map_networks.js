@@ -116,24 +116,6 @@ export function networkNodeMarker(L, feature, latlng) {
   });
 }
 
-// Dans la fiche d'un nœud d'eau, choisir « Robinet » révèle l'origine de
-// l'eau ; un autre type la masque (le serveur l'efface alors).
-// Choisir une eau non potable révèle l'avertissement sous le champ.
-export function handleNodeTypeChange(event) {
-  const select = event.target;
-  const form = select?.closest('form');
-  if (!form) return;
-  if (select.name === 'map_feature[node_type]') {
-    form.querySelectorAll('[data-water-source-field]').forEach((el) => {
-      el.hidden = select.value !== 'tap';
-    });
-  } else if (select.name === 'map_feature[water_source]') {
-    form.querySelectorAll('[data-non-potable-hint]').forEach((el) => {
-      el.hidden = !el.dataset.nonPotableHint.split(' ').includes(select.value);
-    });
-  }
-}
-
 // Un robinet d'eau non potable (eau de pluie) : pastille rouge barrée dans le
 // coin bas de l'icône, à l'opposé de celle d'UniFi, cerclée de blanc pour se
 // lire sur la photo aérienne.

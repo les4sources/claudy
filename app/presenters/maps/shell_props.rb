@@ -23,7 +23,6 @@ module Maps
         month: MapTask.month_name(Date.current.month).downcase,
         plant_filters: plant_filters,
         legend: MapFeature::ACCESS_LEVELS.map { |access, label| { label: label, color: MapFeature::ACCESS_COLORS.fetch(access) } },
-        frames: frames,
         pages: pages
       }
     end
@@ -99,18 +98,13 @@ module Maps
         sketches: view.map_sketches_path(format: :json),
         sketch: view.map_sketch_path(id: "__ID__", format: :json),
         sketch_strokes: view.strokes_map_sketch_path(id: "__ID__", format: :json),
+        venues_todo: view.map_venues_todo_path,
+        observations: view.map_observations_path,
+        bioindicators: view.map_bioindicators_path,
+        uploads: view.rails_direct_uploads_path,
         new_comment: (view.new_map_comment_path if can_edit),
         new_observation: (view.new_map_observation_path if can_edit),
         new_bioindicator: (view.new_map_bioindicator_path if can_edit)
-      }
-    end
-
-    # Les listes et fiches que Rails remplit encore (Turbo Frames).
-    def frames
-      {
-        venues_todo: view.map_venues_todo_path,
-        observations: view.map_observations_path,
-        bioindicators: view.map_bioindicators_path
       }
     end
 

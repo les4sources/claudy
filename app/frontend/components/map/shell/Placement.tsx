@@ -1,10 +1,11 @@
 import { Button, IconButton } from '../../ui'
-import { Frame } from './Frame'
+import { UnplacedList } from './Lists'
 import type { MapView } from './types'
 
 // Placer des plantes à la chaîne : on choisit dans le tiroir, on touche la
 // carte (ou « Je suis devant »), la suivante est déjà choisie.
-export function PlacementDrawer({ state, act }: MapView) {
+export function PlacementDrawer(view: MapView) {
+  const { state, act } = view
   return (
     <aside className="ui-map-drawer" aria-label="Placer des plantes" hidden={!state.placement.open}>
       <header>
@@ -15,7 +16,7 @@ export function PlacementDrawer({ state, act }: MapView) {
         <IconButton icon="x" label="Fermer le tiroir" onClick={() => act((map) => map.placement.close())} />
       </header>
       <div className="ui-map-scroll">
-        <Frame id="plants_unplaced" />
+        <UnplacedList view={view} />
       </div>
     </aside>
   )

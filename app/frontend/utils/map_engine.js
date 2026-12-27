@@ -8,13 +8,12 @@ import { isPlantFeature, plantIcon, plantMarker } from '~/utils/map_plants';
 import { PlantPlacement } from '~/utils/map_placement';
 import {
   NETWORK_LABEL_MIN_ZOOM,
-  handleNodeTypeChange,
   isNetworkFeature,
   networkNodeIcon,
   networkNodeMarker,
   networkStyle,
 } from '~/utils/map_networks';
-import { UnifiStatusPoller, handleUnifiEquipmentChange } from '~/utils/map_unifi';
+import { UnifiStatusPoller } from '~/utils/map_unifi';
 import { CommentMode, commentMarker, isCommentFeature } from '~/utils/map_comments';
 import { SketchMode } from '~/utils/map_sketches';
 import { BiodiversityMode, isObservationFeature, observationMarker } from '~/utils/map_biodiversity';
@@ -68,7 +67,10 @@ export function initialState(options) {
     activeLayerId: null,
     activeKind: null,
     panelOpen: true,
+    sheet: null,
     sheetOpen: false,
+    pendingGeometry: null,
+    revisions: { observations: 0, bioindicators: 0, venues: 0, unplaced: 0 },
     editable: false,
     tool: null,
     notice: null,
@@ -79,7 +81,7 @@ export function initialState(options) {
     hideResolved: false,
     date: options.date,
     unplaced: options.unplaced,
-    placement: { open: false, banner: false, name: null, mode: null, hint: '', warn: false, confirm: null, last: null },
+    placement: { open: false, banner: false, selectedId: null, name: null, mode: null, hint: '', warn: false, confirm: null, last: null },
     search: { query: '', filters: {}, supported: false, active: false, pending: false, count: 0, index: -1 },
     measure: { active: false, shown: false },
     sketches: { list: [], shown: [], activeId: null, tool: 'hand', canUndo: false, status: 'saved' },
@@ -123,8 +125,10 @@ export class MapEngine {
     if (layer && this.shownLayerId !== layer.id) this.setActiveLayer(layer.id, layer.kind);
   }
 
-  frame(id) {
-    return this.element.querySelector(`turbo-frame#${id}`);
+  // Une liste du panneau (relevés, « à tracer », « à placer ») a changé : l'écran
+  // la redemande.
+  bumpRevision(name) {
+    this.setPart('revisions', { [name]: this.state.revisions[name] + 1 });
   }
 
   start() {
@@ -169,8 +173,6 @@ export class MapEngine {
     this.unifi = new UnifiStatusPoller(this, this.urls.unifiDevices, (feature, selected) =>
       networkNodeIcon(L, feature, selected)
     );
-    this.element.addEventListener('change', handleUnifiEquipmentChange);
-    this.element.addEventListener('change', handleNodeTypeChange);
     // Phase 11 : le mode Commentaires (utils/map_comments.js).
     this.comments = new CommentMode(this);
     // Phase 12 : les notes manuscrites (utils/map_sketches.js).
@@ -199,12 +201,8 @@ export class MapEngine {
 
   destroy() {
     clearTimeout(this.noticeTimer);
-    this.panelObserver?.disconnect();
     this.placement?.destroy();
     this.unifi?.stop();
-    this.element.removeEventListener('change', handleUnifiEquipmentChange);
-    this.element.removeEventListener('change', handleNodeTypeChange);
-    this.comments?.destroy();
     this.sketches?.destroy();
     this.search?.destroy();
     this.measure?.destroy();
@@ -367,7 +365,6 @@ export class MapEngine {
     this.activeLayerId = null;
     this.selectedFeatureId = null;
     this.pendingLayer = null;
-    this.pendingGeometry = null;
 
     this.geomanReady = Boolean(this.map?.pm);
     if (this.geomanReady) {
@@ -382,7 +379,6 @@ export class MapEngine {
     this.map.on('zoomend', () => this.updateLabels());
     this.map.on('click', (event) => this.onMapClick(event));
     this.updateLabels();
-    this.observePanel();
 
     // La couche choisie la dernière fois ; sinon le réseau d'eau, vue par
     // défaut (Michael, 2026-12-17), puis le premier réseau, la carte du jour
@@ -555,7 +551,7 @@ export class MapEngine {
       else this.selectFeature(feature.id);
     });
     // Sommets déplacés ou objet glissé : la géométrie est enregistrée tout de
-    // suite, et le champ caché de la fiche ouverte suit.
+    // suite.
     layer.on('pm:edit', () => this.saveGeometry(layer));
   }
 
@@ -640,7 +636,8 @@ export class MapEngine {
 
     const editable =
       !this.options.readOnly && ['management', 'venues', 'welcome', 'network'].includes(kind) && this.geomanReady;
-    this.setState({ activeLayerId: this.activeLayerId, activeKind: kind, editable });
+    // La consigne de la couche d'avant (« Touche la carte pour… ») ne vaut plus.
+    this.setState({ activeLayerId: this.activeLayerId, activeKind: kind, editable, notice: null });
     if (!editable) this.disableTools();
     // En lecture seule, ces modes ne s'allument pas : pas de « touchez la carte
     // pour… », pas de bouton de relevé.
@@ -701,24 +698,21 @@ export class MapEngine {
     if (mode && !stillOn) this.setState({ tool: null });
   }
 
-  // Une géométrie finie : rien n'est encore enregistré. La fiche s'ouvre avec
-  // la géométrie dans son champ caché ; « Enregistrer » crée l'objet.
+  // Une géométrie finie : rien n'est encore enregistré. L'écran la lit dans
+  // l'état ; « Enregistrer » crée l'objet.
   onDrawCreate(event) {
     this.discardPending();
     this.pendingLayer = event.layer;
-    this.pendingGeometry = event.layer.toGeoJSON().geometry;
+    const { geometry } = event.layer.toGeoJSON();
+    this.setState({ pendingGeometry: geometry });
     // Un sommet corrigé AVANT « Enregistrer » doit partir avec la fiche.
-    event.layer.on('pm:edit', () => {
-      this.pendingGeometry = event.layer.toGeoJSON().geometry;
-      const field = this.geometryField();
-      if (field) field.value = JSON.stringify(this.pendingGeometry);
-    });
+    event.layer.on('pm:edit', () => this.setState({ pendingGeometry: event.layer.toGeoJSON().geometry }));
     // Sur une couche réseau (phase 9), un point est un nœud et une ligne un tracé.
     const kinds =
       this.activeLayerKind === 'network'
         ? { Point: 'node', LineString: 'line' }
         : { Point: 'point', LineString: 'path', Polygon: 'zone' };
-    const kind = kinds[this.pendingGeometry.type] || 'point';
+    const kind = kinds[geometry.type] || 'point';
     this.selectedFeatureId = null;
     this.openPanel(
       `${this.urls.newFeature}?layer_id=${encodeURIComponent(this.activeLayerId)}&feature_kind=${kind}`
@@ -735,7 +729,7 @@ export class MapEngine {
     const response = await this.request(`${this.featureUrl(id)}.json`, 'DELETE');
     if (!response.ok) this.loadLayer(layerId);
     if (String(this.selectedFeatureId) === String(id)) this.closePanel();
-    if (event.layer?.layerId === this.venuesLayerId) this.reloadVenuesTodo();
+    if (event.layer?.layerId === this.venuesLayerId) this.bumpRevision('venues');
   }
 
   // Les PATCH d'un même objet partent l'un après l'autre : deux déplacements
@@ -870,108 +864,70 @@ export class MapEngine {
     this.applyMonthFocus();
   }
 
-  get featureFrame() {
-    return this.frame('feature_panel');
-  }
-
+  // La fiche à montrer : l'écran la charge (`components/map/sheets`). `nonce` :
+  // la même adresse redemandée se recharge.
   openPanel(url) {
     // La fiche prend tout l'écran d'un téléphone : à sa fermeture, on retrouve
     // la carte, pas le panneau des couches.
     this.collapsePanelOnPhone();
-    this.featureFrame.src = url;
+    this.sheetNonce = (this.sheetNonce || 0) + 1;
+    this.setState({ sheet: { url, nonce: this.sheetNonce }, sheetOpen: true });
   }
 
   closePanel() {
     this.discardPending();
     this.selectedFeatureId = null;
     this.highlightSelection();
-    this.featureFrame.removeAttribute('src');
-    this.featureFrame.innerHTML = '';
+    this.setState({ sheet: null, sheetOpen: false });
   }
 
   discardPending() {
     if (this.pendingLayer) this.map.removeLayer(this.pendingLayer);
     this.pendingLayer = null;
-    this.pendingGeometry = null;
+    if (this.state.pendingGeometry) this.setState({ pendingGeometry: null });
   }
 
-  // La fiche vit dans une Turbo Frame que le serveur remplit (clic, création)
-  // ou remplace (Turbo Stream à l'enregistrement). On l'observe pour : la
-  // montrer ou la cacher selon qu'elle a du contenu, poser la géométrie d'un
-  // objet neuf, et recharger la couche quand un enregistrement a réussi.
-  observePanel() {
-    this.panelObserver = new MutationObserver(() => this.onPanelChange());
-    this.panelObserver.observe(this.featureFrame, { childList: true });
-    this.onPanelChange();
-  }
-
-  onPanelChange() {
-    // Objet supprimé depuis sa fiche : on le retire de la carte, où il restait
-    // dessiné (et renvoyait une 404 au clic suivant).
-    const deleted = this.featureFrame.querySelector('[data-feature-deleted]');
-    if (deleted) {
-      const layerId = deleted.dataset.layerId;
-      deleted.remove();
-      this.closePanel();
-      if (layerId) this.loadLayer(layerId);
-      this.biodiversity?.onDeleted(layerId);
-      this.bioindicators?.onDeleted(layerId);
-      return;
-    }
-
-    const panel = this.featureFrame.querySelector('[data-feature-panel]');
-    this.setState({ sheetOpen: Boolean(panel) });
-    if (!panel) return;
-
+  // Ce qu'un geste de la fiche change sur la carte (`MapSheetResponse`).
+  onSheetEvent(event) {
+    if (event.type === 'saved') this.onSaved(event);
+    else if (event.type === 'deleted') this.onDeleted(event);
+    else if (event.type === 'comments') this.comments?.refresh();
     // Plante créée (« Nouvelle plante ») : une de plus à placer.
-    if (panel.dataset.plantCreated) {
-      delete panel.dataset.plantCreated;
-      this.placement?.bumpCount(1);
-    }
-
-    // Plante retirée de la carte (phase 7) : la fiche reste ouverte, son point
-    // disparaît de la couche rechargée.
-    if (panel.dataset.layerReload) {
-      const layerId = panel.dataset.layerReload;
-      delete panel.dataset.layerReload;
+    else if (event.type === 'created') this.placement?.bumpCount(1);
+    else if (event.type === 'unplaced') {
+      // La fiche reste ouverte, le point de la plante disparaît.
       this.selectedFeatureId = null;
       this.placement?.bumpCount(1);
-      this.loadLayer(layerId).then(() => this.highlightSelection());
-      return;
-    }
-
-    const field = this.geometryField();
-    if (field && !field.value && this.pendingGeometry) field.value = JSON.stringify(this.pendingGeometry);
-
-    if (panel.dataset.featureSaved === 'true' && panel.dataset.featureId) {
-      // Enregistré : l'objet vit désormais dans la couche rechargée, le tracé
-      // provisoire n'a plus de raison d'être.
-      const id = panel.dataset.featureId;
-      delete panel.dataset.featureSaved;
-      this.discardPending();
-      this.biodiversity?.onSaved(panel);
-      this.bioindicators?.onSaved(panel);
-      this.selectedFeatureId = id;
-      // La couche de l'objet enregistré, pas forcément la couche active ; si
-      // c'est celle des lieux, l'occupation et la liste « À tracer » suivent.
-      const layerId = panel.dataset.layerId || this.activeLayerId;
-      this.loadLayer(layerId).then(async () => {
-        if (String(layerId) === this.venuesLayerId) {
-          await this.loadOccupancy();
-          this.reloadVenuesTodo();
-        }
-        this.highlightSelection();
-      });
+      this.loadLayer(event.layerId).then(() => this.highlightSelection());
     }
   }
 
-  geometryField() {
-    return this.featureFrame?.querySelector("[data-role='feature-geometry']");
+  // Enregistré : l'objet vit désormais dans la couche rechargée, le tracé
+  // provisoire n'a plus de raison d'être.
+  async onSaved({ id, layerId }) {
+    this.discardPending();
+    this.selectedFeatureId = id;
+    this.biodiversity?.onChanged(layerId);
+    this.bioindicators?.onChanged(layerId);
+    // La couche de l'objet enregistré, pas forcément la couche active ; si
+    // c'est celle des lieux, l'occupation et la liste « À tracer » suivent.
+    await this.loadLayer(layerId);
+    if (String(layerId) === this.venuesLayerId) {
+      await this.loadOccupancy();
+      this.bumpRevision('venues');
+    }
+    if (this.map) this.highlightSelection();
   }
 
-  // La liste « À tracer » des gîtes et salles, sous la couche des lieux.
-  reloadVenuesTodo() {
-    this.frame('map_venues_todo')?.reload();
+  // Supprimé : on le retire de la carte, où il restait dessiné (et renvoyait
+  // une 404 au clic suivant).
+  onDeleted({ layerId }) {
+    this.closePanel();
+    this.loadLayer(layerId);
+    this.biodiversity?.onChanged(layerId);
+    this.bioindicators?.onChanged(layerId);
+    if (String(layerId) === this.venuesLayerId) this.bumpRevision('venues');
+    this.bumpRevision('unplaced');
   }
 
   featureUrl(id) {
@@ -1182,6 +1138,7 @@ export class MapEngine {
 
   setDate(iso) {
     if (!iso || iso === this.dateValue) return;
+    const venueOpen = this.selectedFeatureId && this.state.sheet?.url === this.venueUrl(this.selectedFeatureId);
     this.setState({ date: iso });
 
     const url = new URL(window.location.href);
@@ -1192,9 +1149,8 @@ export class MapEngine {
     this.loadOccupancy();
     this.search?.onDateChange();
 
-    // Le panneau d'un gîte ouvert suit le jour affiché.
-    const panel = this.featureFrame.querySelector('[data-venue-panel]');
-    if (panel && this.selectedFeatureId) this.openPanel(this.venueUrl(this.selectedFeatureId));
+    // La fiche d'un gîte ouverte suit le jour affiché.
+    if (venueOpen) this.openPanel(this.venueUrl(this.selectedFeatureId));
   }
 
   // Les dates sont des jours, pas des instants : tout se calcule en UTC pour

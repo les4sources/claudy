@@ -2,8 +2,8 @@ import { Children, useState, type KeyboardEvent, type ReactNode } from 'react'
 
 import type { MapLayer } from '../../../utils/map_engine'
 import { Button, Icon } from '../../ui'
-import { Frame } from './Frame'
 import { MapGlyph } from './glyphs'
+import { BioindicatorList, ObservationList, VenuesTodo } from './Lists'
 import { Search } from './Search'
 import { SketchList } from './Sketches'
 import type { MapView, Props } from './types'
@@ -129,9 +129,9 @@ function Work({ view, screen }: { view: MapView; screen: Props }) {
             <LayerRow key={layer.id} layer={layer} view={view} count={layer.kind === 'plants' ? state.unplaced : 0}>
               {layer.kind === 'plants' && !options.readOnly && <PlantGestures view={view} />}
               {layer.kind === 'comments' && <ResolvedToggle view={view} />}
-              {layer.kind === 'venues' && <Frame id="map_venues_todo" src={screen.frames.venuesTodo} />}
-              {layer.kind === 'biodiversity' && <Frame id="map_observations" src={screen.frames.observations} lazy />}
-              {layer.kind === 'bioindicators' && <Frame id="map_bioindicators" src={screen.frames.bioindicators} lazy />}
+              {layer.kind === 'venues' && <VenuesTodo view={view} active={kind === 'venues'} />}
+              {layer.kind === 'biodiversity' && <ObservationList view={view} active={kind === 'biodiversity'} />}
+              {layer.kind === 'bioindicators' && <BioindicatorList view={view} active={kind === 'bioindicators'} />}
             </LayerRow>
           ))}
           <li>

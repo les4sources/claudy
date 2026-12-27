@@ -1,9 +1,11 @@
 require "rails_helper"
+require Rails.root.join("spec/support/map_sheet_helpers")
 
 # La carte en lecture seule (rôle Kid, Michael 2026-10-12) : Kid consulte la
 # carte et ses fiches, sans aucun geste d'écriture proposé.
 RSpec.describe "Carte du domaine — lecture seule", type: :request do
   include Devise::Test::IntegrationHelpers
+  include MapSheetHelpers
 
   let(:html) { Nokogiri::HTML(response.body) }
   let(:apple) { PlantSpecies.create!(name: "Pommier", latin_name: "Malus domestica") }
@@ -27,11 +29,9 @@ RSpec.describe "Carte du domaine — lecture seule", type: :request do
       expect(inertia.props[:map]["urls"].slice("newComment", "newObservation", "newBioindicator").values).to all(be_nil)
     end
 
-    it "lit la fiche d'une plante, formulaire désactivé et sans geste de placement" do
-      get plant_path(plant)
-      expect(response).to have_http_status(:ok)
-      expect(html.at_css("fieldset[disabled][data-map-read-only] form")).to be_present
-      expect(response.body).not_to include("Déplacer", "+ Ajouter une tâche")
+    it "lit la fiche d'une plante, sans pouvoir la modifier" do
+      expect(sheet_at(plant_path(plant))).to include("canEdit" => false, "title" => "Pommier du haut")
+      expect { patch plant_path(plant), headers: sheet_format, params: { plant: { name: "Autre" } } }.not_to(change { plant.reload.name })
     end
   end
 
@@ -44,9 +44,7 @@ RSpec.describe "Carte du domaine — lecture seule", type: :request do
       expect(inertia.props[:map]["readOnly"]).to be(false)
       expect(inertia.props[:map]["urls"]["newComment"]).to be_present
 
-      get plant_path(plant)
-      expect(html.at_css("fieldset[data-map-read-only]")).to be_nil
-      expect(response.body).to include("Déplacer", "+ Ajouter une tâche")
+      expect(sheet_at(plant_path(plant))["canEdit"]).to be(true)
     end
   end
 end

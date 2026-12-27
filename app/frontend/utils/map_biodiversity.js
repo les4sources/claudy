@@ -94,8 +94,7 @@ const GpsControl = L.Control.extend({
 export const BIODIVERSITY_MODE = {
   kind: 'biodiversity',
   newUrlKey: 'newObservation',
-  listFrame: 'map_observations',
-  panelFlag: 'observationPanel',
+  revision: 'observations',
   notice: 'Touche la carte pour y noter une plante ou un animal.',
   isFeature: isObservationFeature,
   icon: (leaflet, feature, selected) =>
@@ -115,16 +114,11 @@ export class BiodiversityMode {
     // Les relevés retenus par le filtre de la liste (règne, espèce, année…) :
     // la carte ne montre qu'eux. `null` : aucun filtre.
     this.filterIds = null;
-    this.onFrameLoad = (event) => {
-      if (event.target.id === this.o.listFrame) this.readFilter(event.target);
-    };
-    this.c.element.addEventListener('turbo:frame-load', this.onFrameLoad);
   }
 
   destroy() {
     this.stopGps();
     this.removeControl();
-    this.c.element.removeEventListener('turbo:frame-load', this.onFrameLoad);
   }
 
   get active() {
@@ -209,32 +203,16 @@ export class BiodiversityMode {
   }
 
   // La liste du panneau suit chaque enregistrement et chaque suppression.
-  onSaved(panel) {
-    if (panel?.dataset[this.o.panelFlag]) this.refreshList();
-  }
-
-  onDeleted(layerId) {
-    if (String(layerId) === String(this.layerId())) this.refreshList();
-  }
-
-  refreshList() {
-    const frame = this.c.frame(this.o.listFrame);
-    if (frame?.getAttribute('src')) frame.reload();
+  onChanged(layerId) {
+    if (String(layerId) === String(this.layerId())) this.c.bumpRevision(this.o.revision);
   }
 
   // ── Le filtre de la liste, sur la carte ────────────────────────────────────
 
-  // La liste (re)chargée porte les relevés retenus par son filtre : la
-  // sélection vient du serveur, la carte n'en refait pas le calcul.
-  readFilter(frame) {
-    const raw = frame.querySelector('[data-filter-ids]')?.dataset.filterIds;
-    let ids = null;
-    try {
-      ids = raw ? JSON.parse(raw) : null;
-    } catch (_error) {
-      ids = null;
-    }
-    this.filterIds = Array.isArray(ids) ? new Set(ids.map(String)) : null;
+  // Les relevés retenus par le filtre de la liste : la sélection vient du
+  // serveur, la carte n'en refait pas le calcul. `null` : aucun filtre.
+  setFilter(ids) {
+    this.filterIds = ids ? new Set(ids.map(String)) : null;
     this.applyFilter();
   }
 

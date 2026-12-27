@@ -99,7 +99,7 @@ RSpec.describe "Carte du domaine — espèces (epic #348, phase 7)", type: :requ
         patch map_espece_harvest_path(apple), params: { harvest: { parts: { fruit: [] } } }, as: :json
 
         follow_redirect!
-        expect(inertia.props[:errors]["harvest"]).to include("cochez au moins un mois")
+        expect(inertia.props[:errors]["harvest"]).to include("coche au moins un mois")
         expect(apple.reload.harvest_windows.map(&:part)).to eq(["flower"])
       end
 

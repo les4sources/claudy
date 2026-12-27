@@ -52,7 +52,7 @@ class PlantHarvestWindow < ApplicationRecord
   def self.replace_for(owner, parts)
     draft = parts.map { |part, months| new(owner_type: owner.class.name, owner_id: owner.id, part: part, months: months) }
     errors = draft.select { |window| Array(window.months).compact_blank.empty? }
-                  .map { |window| "#{window.part_label} : cochez au moins un mois, ou retirez la partie." }
+                  .map { |window| "#{window.part_label} : coche au moins un mois, ou retire la partie." }
     return [draft, errors] if errors.any?
 
     transaction do

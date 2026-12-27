@@ -1,20 +1,17 @@
 # La fiche d'une plante nourricière sur la carte (epic #348, phase 7).
 #
 # Même mécanique que la fiche d'un objet (`MapFeaturesController`) : la carte
-# ouvre `GET /map/plants/:id` dans la Turbo Frame du panneau, et chaque geste
-# (enregistrer, retirer une photo, retirer de la carte, supprimer) répond en
-# Turbo Stream qui remplace la fiche, sans recharger la carte.
+# ouvre `GET /map/plants/:id`, et chaque geste (enregistrer, retirer une photo,
+# retirer de la carte, supprimer) rend la fiche à jour (`MapSheetResponse`).
 #
 # Espèce et variété arrivent par leur NOM (`species_name`, `variety_name`) : la
 # fiche propose les existantes en autocomplétion et crée les autres à la volée
 # (« Créer “Néflier” »). Le prix d'achat arrive en euros, la base garde des cents.
 class PlantsController < InertiaController
   include MapReactScreen
+  include MapSheetResponse
 
   access_section :map
-  PANEL_FRAME = MapFeaturesController::PANEL_FRAME
-
-  UNPLACED_FRAME = "plants_unplaced".freeze
 
   before_action :get_plant, except: %i[index unplaced new create identify]
 
@@ -49,29 +46,29 @@ class PlantsController < InertiaController
 
   # GET /map/plants/unplaced — le tiroir « Placer des plantes » : les plantes
   # vivantes sans point, filtrables par zone et par recherche, dans l'ordre des
-  # numéros. `selected` garde la plante en cours de placement en surbrillance
-  # quand la liste se recharge.
+  # numéros.
   def unplaced
+    return if left_for_map?
+
     base = Plant.alive.to_place
-    @total = base.count
-    @zones = base.zones
-    @zone = params[:zone].to_s.squish.presence
-    @query = params[:q].to_s.squish.presence
-    @selected_id = params[:selected].to_s[/\A\d+\z/]&.to_i
-    @plants = base.in_zone(@zone).search(@query).ordered
-                  .includes(:plant_species, :plant_variety).with_attached_photos.to_a
-    render layout: false
+    plants = base.in_zone(params[:zone].to_s.squish.presence).search(params[:q].to_s.squish.presence).ordered
+                 .includes(:plant_species, :plant_variety).with_attached_photos.to_a
+    render_map_data(Maps::ListsProps.new(view: helpers).unplaced(plants: plants, total: base.count, zones: base.zones))
   end
 
   def show
-    render :show, layout: false
+    return if left_for_map?(plant: @plant.id)
+
+    render_sheet(@plant)
   end
 
   # GET /map/plants/new — la fiche d'une plante qu'on vient de mettre en terre :
   # plantée aujourd'hui, à placer ensuite. `zone` pré-remplit la zone.
   def new
+    return if left_for_map?(plant: "new")
+
     @plant = Plant.new(status: "planted", planted_on: Date.current, zone: params[:zone].to_s.squish.presence)
-    render :show, layout: false
+    render_sheet(@plant)
   end
 
   # POST /map/plants — crée la plante (espèce et variété par leur nom, créées au
@@ -79,52 +76,33 @@ class PlantsController < InertiaController
   # carte » et « Je suis devant ».
   def create
     @plant = Plant.new(created_by: current_user)
-    saved = Plant.transaction do
-      assign_plant
-      (@assign_errors.empty? && @plant.save) || raise(ActiveRecord::Rollback)
-    end
+    return refuse_plant unless save_plant
 
-    if saved
-      render_panel(saved: true, created: true)
-    else
-      @plant.valid? if @assign_errors.any?
-      @assign_errors.each { |message| @plant.errors.add(:base, message) }
-      render_panel(status: :unprocessable_entity)
-    end
+    render_sheet(@plant, event: { type: "created" }, status: :created,
+                         notice: "Plante créée. Il reste à la poser : « Placer sur la carte », ou « Je suis devant » au pied de l'arbre.")
   end
 
   def update
-    saved = Plant.transaction do
-      assign_plant
-      (@assign_errors.empty? && @plant.save) || raise(ActiveRecord::Rollback)
-    end
+    return refuse_plant unless save_plant
 
-    if saved
-      render_panel(saved: true)
-    else
-      # Une erreur d'assignation (prix illisible, variété sans espèce) a évité
-      # l'enregistrement : on valide quand même, pour tout montrer d'un coup.
-      @plant.valid? if @assign_errors.any?
-      @assign_errors.each { |message| @plant.errors.add(:base, message) }
-      render_panel(status: :unprocessable_entity)
-    end
+    render_sheet(@plant, event: placed_event, notice: "Enregistré.")
   end
 
   # POST /map/plants/identify — « Quelle est cette plante ? » : une à cinq
   # photos du même individu, et les espèces probables selon Pl@ntNet, à valider
-  # ou refuser dans la fiche (`plant-identify`). Rien n'est enregistré sur la
+  # ou refuser dans la fiche (`PlantIdentify`). Rien n'est enregistré sur la
   # plante ici : l'espèce retenue remplit le champ Espèce, les photos gardées
   # rejoignent la plante à l'enregistrement de la fiche.
   def identify
-    @identification = PlantNet::Identify.new(files: params[:photos]).run!
-    render partial: "plants/identification", locals: { identification: @identification }
+    identification = PlantNet::Identify.new(files: params[:photos]).run!
+    render_map_data(Maps::IdentificationProps.new(view: helpers).to_h(identification))
   rescue PlantNet::Identify::Invalid, PlantNet::Client::Error => e
-    render partial: "plants/identification", locals: { error: e.message }, status: :unprocessable_content
+    refuse_sheet(e.message)
   end
 
   # POST /map/plants/:id/place — pose la plante sur la carte, ou déplace son
   # point (clic sur la carte, « Je suis devant », glisser). La carte appelle en
-  # JSON et enchaîne elle-même ; en Turbo Stream, la fiche se rouvre placée.
+  # JSON et enchaîne elle-même.
   # Une position illisible ou hors du globe répond 422 sans rien écrire.
   def place
     latitude = coordinate(params[:latitude])
@@ -135,9 +113,7 @@ class PlantsController < InertiaController
 
     moved = @plant.placed?
     @plant.place!(latitude: latitude, longitude: longitude, user: current_user)
-    return render(json: placement_json.merge(moved: moved)) if request.format.json?
-
-    render_panel(saved: true)
+    render json: placement_json.merge(moved: moved)
   rescue ActiveRecord::RecordInvalid => e
     placement_error(e.record.errors.full_messages.to_sentence)
   end
@@ -150,27 +126,21 @@ class PlantsController < InertiaController
     @plant.unplace!
     return render(json: placement_json.merge(layer_id: layer_id)) if request.format.json?
 
-    render_panel(unplaced_layer_id: layer_id)
+    render_sheet(@plant, event: { type: "unplaced", layer_id: layer_id.to_s },
+                         notice: "Retirée de la carte. Elle attend dans la liste « à placer ».")
   end
 
-  # Soft-delete : la plante emporte son point (`after_soft_delete`). Le marqueur
-  # est celui de la fiche d'un objet : la carte ferme la fiche et recharge la
-  # couche.
+  # Soft-delete : la plante emporte son point (`after_soft_delete`). La carte
+  # ferme la fiche et recharge la couche.
   def destroy
     layer_id = @plant.map_feature&.map_layer_id || MapLayer.for_kind(:plants).id
     @plant.soft_delete!(validate: false)
-    marker = helpers.tag.div(hidden: true, data: { feature_deleted: @plant.map_feature_id || "plant-#{@plant.id}",
-                                                   layer_id: layer_id })
-    respond_to do |format|
-      format.turbo_stream { render turbo_stream: turbo_stream.update(PANEL_FRAME, marker) }
-      format.html { redirect_to map_path }
-    end
+    render_sheet(nil, event: { type: "deleted", id: @plant.map_feature_id, layer_id: layer_id.to_s })
   end
 
   def destroy_photo
     @plant.photos.find(params[:photo_id]).purge_later
-    @plant.reload
-    render_panel
+    render_sheet(@plant.reload)
   end
 
   private
@@ -186,10 +156,27 @@ class PlantsController < InertiaController
                                   :species_name, :species_latin_name, :species_family, :variety_name, photos: [])
   end
 
+  def save_plant
+    Plant.transaction do
+      assign_plant
+      (@assign_errors.empty? && @plant.save) || raise(ActiveRecord::Rollback)
+    end
+  end
+
+  # Une erreur d'assignation (prix illisible, variété sans espèce) a évité
+  # l'enregistrement : on valide quand même, pour tout montrer d'un coup.
+  def refuse_plant
+    @plant.valid? if @assign_errors.any?
+    refuse_sheet(@plant.errors.full_messages + @assign_errors)
+  end
+
+  # Placée, son point change avec elle (nom, santé, strate) ; sinon la carte n'a
+  # rien à recharger.
+  def placed_event = @plant.map_feature && saved_event(@plant.map_feature)
+
   def assign_plant
     attrs = plant_params
     @assign_errors = []
-    @typed_names = attrs.slice(:species_name, :variety_name).to_h.symbolize_keys
 
     simple = attrs.except(:species_name, :species_latin_name, :species_family, :variety_name, :purchase_price, :photos, :number)
     @plant.assign_attributes(simple)
@@ -200,8 +187,7 @@ class PlantsController < InertiaController
     assign_price(attrs[:purchase_price]) if attrs.key?(:purchase_price)
     assign_species(attrs) if attrs.key?(:species_name) || attrs.key?(:variety_name)
 
-    photos = Array(attrs[:photos]).compact_blank
-    @plant.photos.attach(photos) if photos.any?
+    attach_photos(@plant, attrs[:photos])
   end
 
   # « 12,50 », « 12.5 », « 12 € » → 1250 cents. Vide = pas de prix.
@@ -235,7 +221,7 @@ class PlantsController < InertiaController
       @plant.plant_variety = species.find_or_create_variety!(variety_name)
     else
       @plant.plant_variety = nil
-      @assign_errors << "Une variété appartient à une espèce : indiquez d'abord l'espèce de « #{variety_name} »"
+      @assign_errors << "Une variété appartient à une espèce : indique d'abord l'espèce de « #{variety_name} »"
     end
   end
 
@@ -253,18 +239,6 @@ class PlantsController < InertiaController
   end
 
   def placement_error(message)
-    respond_to do |format|
-      format.json { render json: { error: message }, status: :unprocessable_content }
-      format.any { render plain: message, status: :unprocessable_content }
-    end
-  end
-
-  def render_panel(status: :ok, **locals)
-    stream = turbo_stream.update(PANEL_FRAME, partial: "plants/panel",
-                                              locals: { plant: @plant, typed_names: @typed_names || {}, **locals })
-    respond_to do |format|
-      format.turbo_stream { render turbo_stream: stream, status: status }
-      format.html { redirect_to map_path(feature: @plant.map_feature_id) }
-    end
+    render json: { error: message }, status: :unprocessable_content
   end
 end

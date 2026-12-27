@@ -1,4 +1,5 @@
 require "rails_helper"
+require Rails.root.join("spec/support/map_sheet_helpers")
 
 # « Placer une plante » : une ou plusieurs photos d'un individu partent chez
 # Pl@ntNet, les espèces probables reviennent dans la fiche, rapprochées du
@@ -7,9 +8,9 @@ require "rails_helper"
 # et les photos rejoignent la plante — prête à être posée sur la carte.
 RSpec.describe "Carte du domaine — identifier une plante par photo", type: :request do
   include Devise::Test::IntegrationHelpers
+  include MapSheetHelpers
 
   let(:user) { User.create!(email: "agent-identification@les4sources.be", password: "password123") }
-  let(:turbo) { { "Accept" => "text/vnd.turbo-stream.html" } }
   let(:endpoint) { %r{\Ahttps://my-api\.plantnet\.org/v2/identify/all} }
   let(:photo) { fixture_file_upload("capture.png", "image/png") }
 
@@ -32,7 +33,7 @@ RSpec.describe "Carte du domaine — identifier une plante par photo", type: :re
   end
 
   it "exige une session Devise" do
-    post identify_plants_path, params: { photos: [photo] }
+    post identify_plants_path, headers: sheet_format, params: { photos: [photo] }
     expect(response).to have_http_status(:unauthorized).or redirect_to(new_user_session_path)
     expect(a_request(:any, endpoint)).not_to have_been_made
   end
@@ -41,16 +42,12 @@ RSpec.describe "Carte du domaine — identifier une plante par photo", type: :re
     before { sign_in user }
 
     it "propose le bouton photo sur la fiche d'une nouvelle plante" do
-      get new_plant_path
-      expect(response.body).to include(%(data-controller="plant-identify"), identify_plants_path,
-                                       "Identifier l'espèce par photo", %(name="plant[species_latin_name]"))
+      expect(sheet_at(new_plant_path)["identifyUrl"]).to eq(identify_plants_path)
     end
 
     it "désactive le bouton quand Pl@ntNet n'est pas configuré" do
       ENV["PLANTNET_API_KEY"] = nil
-      get new_plant_path
-      expect(response.body).to include("Identification par photo indisponible")
-      expect(response.body).not_to include("change-&gt;plant-identify#identify")
+      expect(sheet_at(new_plant_path)["identifyUrl"]).to be_nil
     end
 
     it "rend les espèces probables, rapprochées du catalogue, et garde les photos à joindre" do
@@ -60,51 +57,52 @@ RSpec.describe "Carte du domaine — identifier une plante par photo", type: :re
                     result("Mespilus germanica", score: 0.09, common: ["Néflier"], family: "Rosaceae"),
                     result("Malus sylvestris", score: 0.04, common: ["Pommier sauvage"], family: "Rosaceae"))
 
-      expect { post identify_plants_path, params: { photos: [photo, photo] } }
+      expect { post identify_plants_path, headers: sheet_format, params: { photos: [photo, photo] } }
         .to change(ActiveStorage::Blob, :count).by(2)
 
       expect(response).to have_http_status(:ok)
-      body = response.body
-      expect(body).to include(%(data-name="Pommier"), %(data-species-id="#{apple.id}"))
-      expect(body).to include(%(data-name="Néflier"), %(data-species-id="#{medlar.id}"))
-      expect(body).to include(%(data-name="Pommier sauvage"), %(data-latin-name="Malus sylvestris"), %(data-family="Rosaceae"))
-      expect(body).to include("81 %", "Au catalogue", "Nouvelle espèce", "C'est elle", "Identification : Pl@ntNet")
-      expect(body.scan(%(name="plant[photos][]")).size).to eq(2)
-      expect(body.index("Pommier")).to be < body.index("Pommier sauvage")
+      apple_found, medlar_found, wild = map_data["proposals"]
+      expect(apple_found).to include("name" => "Pommier", "speciesId" => apple.id, "known" => true, "percent" => 81)
+      expect(medlar_found).to include("name" => "Néflier", "speciesId" => medlar.id)
+      expect(wild).to include("name" => "Pommier sauvage", "latinName" => "Malus sylvestris", "family" => "Rosaceae",
+                              "speciesId" => nil, "known" => false)
+      expect(map_data["hesitant"]).to be(false)
+      expect(map_data["photos"].pluck("name")).to eq(["capture.png", "capture.png"])
+      expect(map_data["photos"].pluck("signedId")).to all(be_present)
     end
 
     it "ne réutilise pas le nom d'une autre espèce du catalogue" do
       PlantSpecies.create!(name: "Sureau", latin_name: "Sambucus nigra")
       stub_plantnet(result("Sambucus racemosa", score: 0.6, common: ["Sureau"]))
 
-      post identify_plants_path, params: { photos: [photo] }
+      post identify_plants_path, headers: sheet_format, params: { photos: [photo] }
 
-      expect(response.body).to include(%(data-name="Sambucus racemosa"))
+      expect(map_data["proposals"].sole).to include("name" => "Sambucus racemosa", "known" => false)
     end
 
     it "dit quand Pl@ntNet ne reconnaît aucune plante" do
       stub_request(:post, endpoint).to_return(status: 404, body: { message: "Species not found" }.to_json)
-      post identify_plants_path, params: { photos: [photo] }
+      post identify_plants_path, headers: sheet_format, params: { photos: [photo] }
       expect(response).to have_http_status(:ok)
-      expect(response.body).to include("Pl@ntNet ne reconnaît aucune plante")
+      expect(map_data).to include("proposals" => [], "hesitant" => false)
     end
 
     it "refuse sans photo, ou un fichier qui n'est pas une photo, sans appeler Pl@ntNet" do
-      post identify_plants_path
+      post identify_plants_path, headers: sheet_format
       expect(response).to have_http_status(:unprocessable_content)
-      expect(response.body).to include("Choisissez au moins une photo")
+      expect(sheet_errors).to include("Choisis au moins une photo")
 
-      post identify_plants_path, params: { photos: [fixture_file_upload("unifi_devices.json", "application/json")] }
+      post identify_plants_path, headers: sheet_format, params: { photos: [fixture_file_upload("unifi_devices.json", "application/json")] }
       expect(response).to have_http_status(:unprocessable_content)
-      expect(response.body).to include("n&#39;est pas une photo JPEG ou PNG")
+      expect(sheet_errors).to include("n'est pas une photo JPEG ou PNG")
       expect(a_request(:any, endpoint)).not_to have_been_made
     end
 
     it "rend l'erreur du service sans rien garder" do
       stub_request(:post, endpoint).to_return(status: 429, body: "Too many requests")
-      expect { post identify_plants_path, params: { photos: [photo] } }.not_to change(ActiveStorage::Blob, :count)
+      expect { post identify_plants_path, headers: sheet_format, params: { photos: [photo] } }.not_to change(ActiveStorage::Blob, :count)
       expect(response).to have_http_status(:unprocessable_content)
-      expect(response.body).to include("Pl@ntNet a répondu 429")
+      expect(sheet_errors).to include("Pl@ntNet a répondu 429")
     end
 
     it "crée la plante avec l'espèce retenue, son nom latin, sa famille et les photos gardées" do
@@ -112,7 +110,7 @@ RSpec.describe "Carte du domaine — identifier une plante par photo", type: :re
                                                     content_type: "image/png")
 
       expect do
-        post plants_path, headers: turbo, params: {
+        post plants_path, headers: sheet_format, params: {
           plant: { name: "", species_name: "Pommier sauvage", species_latin_name: "Malus sylvestris",
                    species_family: "Rosaceae", status: "planted", photos: [blob.signed_id] }
         }
@@ -122,13 +120,13 @@ RSpec.describe "Carte du domaine — identifier une plante par photo", type: :re
       expect(plant.plant_species).to have_attributes(name: "Pommier sauvage", latin_name: "Malus sylvestris", family: "Rosaceae")
       expect(plant.photos.map(&:blob)).to eq([blob])
       expect(plant.map_feature_id).to be_nil
-      expect(response.body).to include("Placer sur la carte", "Je suis devant")
+      expect(sheet["placement"]).to include("placed" => false)
     end
 
     it "ne réécrit pas le nom latin d'une espèce existante" do
       apple = PlantSpecies.create!(name: "Pommier", latin_name: "Malus domestica")
 
-      post plants_path, headers: turbo, params: {
+      post plants_path, headers: sheet_format, params: {
         plant: { species_name: "Pommier", species_latin_name: "Malus sylvestris", species_family: "Rosaceae", status: "planted" }
       }
 

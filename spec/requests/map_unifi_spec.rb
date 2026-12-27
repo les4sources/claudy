@@ -1,16 +1,17 @@
 require "rails_helper"
+require Rails.root.join("spec/support/map_sheet_helpers")
 
 # Epic #348, phase 10 — le statut UniFi en direct sur la couche Ethernet :
 # l'endpoint des équipements et la fiche d'un nœud UniFi. Jamais d'appel
 # réseau réel : l'API Site Manager est simulée par WebMock depuis une fixture.
 RSpec.describe "Carte du domaine — statut UniFi (epic #348, phase 10)", type: :request do
   include Devise::Test::IntegrationHelpers
+  include MapSheetHelpers
 
   let(:user) { User.create!(email: "agent-unifi@les4sources.be", password: "password123") }
   let(:ethernet) { MapLayer.ensure_networks!.find { |layer| layer.network == "ethernet" } }
   let(:water) { MapLayer.ensure_networks!.find { |layer| layer.network == "water" } }
   let(:point) { { "type" => "Point", "coordinates" => [4.905, 50.340] } }
-  let(:turbo) { { "Accept" => "text/vnd.turbo-stream.html" } }
   let(:devices_url) { "#{Unifi::Client::BASE_URL}#{Unifi::Client::DEVICES_PATH}" }
   let(:fixture) { file_fixture("unifi_devices.json").read }
 
@@ -85,11 +86,7 @@ RSpec.describe "Carte du domaine — statut UniFi (epic #348, phase 10)", type: 
     it "sans clé, annonce le statut indisponible sans erreur" do
       node = unifi_node("unifi_device_id" => "F4E2C6C23F13")
 
-      get map_feature_path(node)
-
-      expect(response).to have_http_status(:ok)
-      expect(response.body).to include("Statut UniFi indisponible (clé API non configurée)")
-      expect(response.body).not_to include("Équipement UniFi</label>")
+      expect(sheet_at(map_feature_path(node))["unifi"]).to eq("reason" => "clé API non configurée", "devices" => [], "device" => nil)
       expect(a_request(:any, //)).not_to have_been_made
     end
 
@@ -98,12 +95,11 @@ RSpec.describe "Carte du domaine — statut UniFi (epic #348, phase 10)", type: 
       stub_devices
       node = unifi_node("unifi_device_id" => "E063DA0011AA")
 
-      get map_feature_path(node)
-
-      expect(response.body).to include("Équipement UniFi", "Switch grange — USW Flex Mini (F4E2C6C23F13)")
-      expect(response.body).to include('data-unifi-device-status="offline"', "Hors ligne", "U6 Mesh", "192.168.1.34")
-      expect(response.body).to include("Dernière remontée")
-      expect(response.body).to match(/<option selected="selected" value="E063DA0011AA">/)
+      unifi = sheet_at(map_feature_path(node))["unifi"]
+      expect(unifi["devices"]).to include({ "value" => "F4E2C6C23F13", "label" => "Switch grange — USW Flex Mini (F4E2C6C23F13)" })
+      expect(unifi["device"]).to include("status" => "offline", "statusLabel" => "Hors ligne", "model" => "U6 Mesh", "ip" => "192.168.1.34",
+                                         "seenAt" => be_present)
+      expect(sheet["values"]["unifiDeviceId"]).to eq("E063DA0011AA")
     end
 
     it "avec une clé mais une API en panne, reste lisible" do
@@ -111,10 +107,7 @@ RSpec.describe "Carte du domaine — statut UniFi (epic #348, phase 10)", type: 
       stub_request(:get, devices_url).to_return(status: 500, body: "")
       node = unifi_node("unifi_device_id" => "E063DA0011AA")
 
-      get map_feature_path(node)
-
-      expect(response).to have_http_status(:ok)
-      expect(response.body).to include("Statut UniFi indisponible (l'API UniFi ne répond pas)")
+      expect(sheet_at(map_feature_path(node))["unifi"]).to include("reason" => "l’API UniFi ne répond pas", "devices" => [])
     end
 
     it "garde un identifiant lié que l'API ne connaît plus" do
@@ -122,20 +115,16 @@ RSpec.describe "Carte du domaine — statut UniFi (epic #348, phase 10)", type: 
       stub_devices
       node = unifi_node("unifi_device_id" => "DISPARU")
 
-      get map_feature_path(node)
-
-      expect(response.body).to include("Équipement introuvable (DISPARU)")
+      unifi = sheet_at(map_feature_path(node))["unifi"]
+      expect(unifi["devices"].first).to eq("value" => "DISPARU", "label" => "Équipement introuvable (DISPARU)")
+      expect(unifi["device"]).to be_nil
     end
 
     it "n'interroge pas UniFi pour un nœud sans équipement UniFi" do
       with_key!
       node = ethernet.map_features.create!(feature_kind: "node", geometry: point, properties: { "node_type" => "switch" })
 
-      get map_feature_path(node)
-
-      expect(response).to have_http_status(:ok)
-      expect(response.body).not_to include("Équipement UniFi")
-      expect(response.body).to include("data-unifi-hint")
+      expect(sheet_at(map_feature_path(node))["unifi"]).to be_nil
       expect(a_request(:any, //)).not_to have_been_made
     end
 
@@ -144,16 +133,14 @@ RSpec.describe "Carte du domaine — statut UniFi (epic #348, phase 10)", type: 
       node = water.map_features.create!(feature_kind: "node", geometry: point,
                                         properties: { "node_type" => "valve", "equipment" => "unifi" })
 
-      get map_feature_path(node)
-
-      expect(response.body).not_to include("Équipement UniFi", "data-unifi-hint")
+      expect(sheet_at(map_feature_path(node))["unifi"]).to be_nil
       expect(a_request(:any, //)).not_to have_been_made
     end
 
     it "enregistre l'équipement UniFi choisi" do
       node = unifi_node
 
-      patch map_feature_path(node), headers: turbo, params: { map_feature: { unifi_device_id: " F4E2C6C23F13 " } }
+      patch map_feature_path(node), headers: sheet_format, params: { map_feature: { unifi_device_id: " F4E2C6C23F13 " } }
 
       expect(node.reload.properties).to include("equipment" => "unifi", "unifi_device_id" => "F4E2C6C23F13")
     end
@@ -161,7 +148,7 @@ RSpec.describe "Carte du domaine — statut UniFi (epic #348, phase 10)", type: 
     it "retire le lien quand on vide le choix" do
       node = unifi_node("unifi_device_id" => "F4E2C6C23F13")
 
-      patch map_feature_path(node), headers: turbo, params: { map_feature: { unifi_device_id: "" } }
+      patch map_feature_path(node), headers: sheet_format, params: { map_feature: { unifi_device_id: "" } }
 
       expect(node.reload.properties).not_to have_key("unifi_device_id")
     end

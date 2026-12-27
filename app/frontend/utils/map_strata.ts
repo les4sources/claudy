@@ -1,6 +1,6 @@
 // Une plante en un coup d'œil : la couleur de sa santé, le pictogramme de sa
 // strate. Les mêmes sur la carte (`map_plants.js`), dans les listes
-// (`PlantThumb`) et dans sa fiche (`PlantsHelper` côté Ruby).
+// (`PlantThumb`) et dans sa fiche.
 const PLANT_HEALTH_COLORS: Record<string, string> = {
   healthy: '#1F5F4A',
   worrying: '#E0A351',

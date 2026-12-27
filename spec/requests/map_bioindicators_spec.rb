@@ -1,14 +1,15 @@
 require "rails_helper"
+require Rails.root.join("spec/support/map_sheet_helpers")
 
 # La couche « Bio-indicatrices » : relevé photo créé d'un geste (rien en base
 # avant « Enregistrer »), statut « À analyser », fiche analysée, liste filtrée,
 # et l'analyse écrite par l'API agent.
 RSpec.describe "Carte du domaine — plantes bio-indicatrices", type: :request do
   include Devise::Test::IntegrationHelpers
+  include MapSheetHelpers
   include ActiveSupport::Testing::TimeHelpers
 
   let(:bob) { User.create!(email: "bob-bioind@les4sources.be", password: "password123") }
-  let(:turbo) { { "Accept" => "text/vnd.turbo-stream.html" } }
   let(:layer) { MapLayer.for_kind(:bioindicators) }
   let(:photo) { Rack::Test::UploadedFile.new(Rails.root.join("spec/fixtures/files/capture.png"), "image/png") }
   let(:renoncule) do
@@ -16,8 +17,6 @@ RSpec.describe "Carte du domaine — plantes bio-indicatrices", type: :request d
                                 indicator_traits: "Sols engorgés l'hiver, tassés.", biotope_primary: "Bords des eaux.",
                                 indicators: [{ key: "waterlogging", strength: 3 }])
   end
-
-  def html(body = response.body) = Nokogiri::HTML(body)
 
   def analyzed!
     layer.map_features.create!(
@@ -41,32 +40,20 @@ RSpec.describe "Carte du domaine — plantes bio-indicatrices", type: :request d
       expect { get map_path }.to change { MapLayer.where(kind: "bioindicators").count }.from(0).to(1)
       expect(inertia.props[:map]["layers"]).to include(a_hash_including("kind" => "bioindicators", "name" => "Bio-indicatrices"))
       expect(inertia.props[:map]["urls"]["newBioindicator"]).to eq(new_map_bioindicator_path)
-      expect(inertia.props[:frames]["bioindicators"]).to eq(map_bioindicators_path)
+      expect(inertia.props[:map]["urls"]["bioindicators"]).to eq(map_bioindicators_path)
     end
 
-    it "sert la fiche d'un relevé pas encore créé : photos (JPEG/PNG, iPhone), date du jour, notes" do
+    it "sert la fiche d'un relevé pas encore créé : photos JPEG ou PNG, date du jour" do
       travel_to Time.zone.local(2026, 10, 2, 10) do
-        expect { get new_map_bioindicator_path(lat: 50.3414, lng: 4.9078) }.not_to(change { MapFeature.count })
-        form = html.at_css("[data-bioindicator-panel] form")
-        expect(form["action"]).to eq(map_bioindicators_path)
-        file = form.at_css("input[type=file][name='bioindicator[photos][]']")
-        expect(file["accept"]).to eq("image/jpeg,image/png")
-        expect(file["multiple"]).to be_present
-        expect(file["required"]).to be_present
-        # Plusieurs photos prises l'une après l'autre, puis un seul envoi.
-        expect(file["data-photo-picker-target"]).to eq("field")
-        expect(file["data-direct-upload-url"]).to be_present
-        picker = form.at_css(%(input[type=file][data-photo-picker-target="picker"]))
-        expect(picker["name"]).to be_nil
-        expect(picker["accept"]).to eq("image/jpeg,image/png")
-        expect(form.at_css("input[name='bioindicator[observed_on]']")["value"]).to eq("2026-10-02")
-        expect(form.at_css("textarea[name='bioindicator[description]']")).to be_present
+        expect { sheet_at(new_map_bioindicator_path(lat: 50.3414, lng: 4.9078)) }.not_to(change { MapFeature.count })
+        expect(sheet).to include("kind" => "bioindicator", "id" => nil, "url" => map_bioindicators_path, "accept" => "image/jpeg,image/png",
+                                 "today" => "2026-10-02", "point" => { "lat" => 50.3414, "lng" => 4.9078 })
       end
     end
 
     it "crée le point avec ses photos et ses notes, « À analyser »" do
       expect do
-        post map_bioindicators_path, headers: turbo, params: {
+        post map_bioindicators_path, headers: sheet_format, params: {
           lat: 50.3414, lng: 4.9078, bioindicator: { description: "Bas de pente, sol piétiné", photos: [photo] }
         }
       end.to change { MapFeature.bioindicators.count }.by(1)
@@ -76,39 +63,40 @@ RSpec.describe "Carte du domaine — plantes bio-indicatrices", type: :request d
       expect(feature.description_i18n["fr"]).to eq("Bas de pente, sol piétiné")
       expect(feature.photos.size).to eq(1)
       expect(feature.geometry["coordinates"]).to eq([4.9078, 50.3414])
-      panel = html.at_css("[data-bioindicator-panel]")
-      expect(panel["data-feature-saved"]).to eq("true")
-      expect(panel.at_css("[data-bioindicator-status='to_analyze']").text).to include("À analyser")
+      expect(sheet_event).to eq("type" => "saved", "id" => feature.id, "layerId" => layer.id.to_s)
+      expect(sheet["status"]).to include("pending" => true, "label" => "À analyser", "requestUrl" => nil)
+      expect(sheet["photos"].size).to eq(1)
     end
 
     it "refuse un relevé sans photo" do
       expect do
-        post map_bioindicators_path, headers: turbo, params: { lat: 50.3414, lng: 4.9078, bioindicator: { description: "Rien" } }
+        post map_bioindicators_path, headers: sheet_format, params: { lat: 50.3414, lng: 4.9078, bioindicator: { description: "Rien" } }
       end.not_to(change { MapFeature.count })
       expect(response).to have_http_status(:unprocessable_content)
-      expect(html.at_css("[data-bioindicator-errors]").text).to include("Ajoutez au moins une photo")
+      expect(sheet_errors).to eq("Ajoute au moins une photo des plantes.")
     end
 
     it "montre l'analyse : diagnostic, indicateurs, pistes, espèces et leur fiche" do
       feature = analyzed!
-      get map_feature_path(feature)
+      sheet_at(map_feature_path(feature))
 
-      panel = html.at_css("[data-bioindicator-panel]")
-      expect(panel.at_css("[data-bioindicator-status='analyzed']").text).to include("Sol en cours de dégradation")
-      analysis = panel.at_css("[data-bioindicator-analysis]")
-      expect(analysis.text).to include("Sol frais, tassé, à engorgement hivernal.", "Limiter le piétinement en hiver.")
-      expect(analysis.at_css("[data-indicator='waterlogging']").text).to include("Engorgement, hydromorphie")
-      species = analysis.at_css("[data-bioindicator-species]")
-      expect(species.text).to include("Renoncule rampante", "Ranunculus repens", "Fréquente", "identification sûre")
-      expect(species.at_css("[data-bioindicator-sheet='#{renoncule.id}']").text).to include("Sols engorgés l'hiver", "Bords des eaux.")
+      expect(sheet["status"]).to include("pending" => false, "label" => "Sol en cours de dégradation",
+                                         "requestUrl" => request_analysis_map_bioindicator_path(feature))
+      analysis = sheet["analysis"]
+      expect(analysis).to include("summary" => "Sol frais, tassé, à engorgement hivernal.", "advice" => "Limiter le piétinement en hiver.")
+      expect(analysis["indicators"].sole).to include("label" => "Engorgement, hydromorphie", "strength" => 2)
+      species = analysis["species"].sole
+      expect(species).to include("name" => "Renoncule rampante", "latinName" => "Ranunculus repens",
+                                 "detail" => "Fréquente · identification sûre")
+      expect(species["facts"].pluck("value")).to include("Sols engorgés l'hiver, tassés.", "Bords des eaux.")
     end
 
     it "redemande une analyse" do
       feature = analyzed!
-      post request_analysis_map_bioindicator_path(feature), headers: turbo
+      post request_analysis_map_bioindicator_path(feature), headers: sheet_format
 
       expect(feature.reload.bioindicator_status).to eq("to_analyze")
-      expect(html.at_css("[data-bioindicator-status='to_analyze']").text).to include("nouvelle analyse demandée")
+      expect(sheet["status"]).to include("label" => "À analyser", "detail" => "Nouvelle analyse demandée ; la précédente reste ci-dessous.")
     end
 
     it "filtre la liste par statut et par indicateur" do
@@ -116,23 +104,16 @@ RSpec.describe "Carte du domaine — plantes bio-indicatrices", type: :request d
       layer.map_features.create!(feature_kind: "bioindicator", created_by: bob,
                                  geometry: { "type" => "Point", "coordinates" => [4.908, 50.341] })
 
-      get map_bioindicators_path
-      expect(html.css("[data-bioindicator-row]").size).to eq(2)
-      expect(html.text).to include("2 relevés", "1 à analyser")
+      list = map_data_at(map_bioindicators_path)
+      expect(list).to include("total" => 2, "toAnalyze" => 1, "ids" => nil, "filtered" => false)
+      expect(list["rows"].size).to eq(2)
 
-      get map_bioindicators_path(indicator: "waterlogging")
-      rows = html.css("[data-bioindicator-row]")
-      expect(rows.size).to eq(1)
-      expect(rows.first.text).to include("Renoncule rampante", "Engorgement, hydromorphie")
+      list = map_data_at(map_bioindicators_path(indicator: "waterlogging"))
+      expect(list["rows"].sole).to include("title" => a_string_including("Renoncule rampante"), "indicators" => "Engorgement, hydromorphie")
 
-      get map_bioindicators_path(status: "to_analyze")
-      rows = html.css("[data-bioindicator-row]")
-      expect(rows.size).to eq(1)
       # La carte ne montre que les relevés retenus par le filtre.
-      expect(JSON.parse(html.at_css("[data-bioindicator-list]")["data-filter-ids"])).to eq([rows.first["data-feature-id"].to_i])
-
-      get map_bioindicators_path
-      expect(html.at_css("[data-bioindicator-list]")["data-filter-ids"]).to be_nil
+      list = map_data_at(map_bioindicators_path(status: "to_analyze"))
+      expect(list["ids"]).to eq([list["rows"].sole["id"]])
     end
   end
 

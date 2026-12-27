@@ -1,14 +1,15 @@
 require "rails_helper"
+require Rails.root.join("spec/support/map_sheet_helpers")
 
 # Epic #348, phase 7 — le mode Placement : la liste des plantes à placer
 # (`GET /map/plants/unplaced`, filtres zone et recherche) et la pose ou le
 # déplacement d'un point (`POST /map/plants/:id/place`).
 RSpec.describe "Carte du domaine — placer les plantes (epic #348, phase 7)", type: :request do
   include Devise::Test::IntegrationHelpers
+  include MapSheetHelpers
 
   let(:user) { User.create!(email: "agent-placement@les4sources.be", password: "password123") }
   let(:json) { { "Accept" => "application/json" } }
-  let(:turbo) { { "Accept" => "text/vnd.turbo-stream.html" } }
   let(:apple) { PlantSpecies.create!(name: "Pommier", latin_name: "Malus domestica") }
   let(:pear) { PlantSpecies.create!(name: "Poirier") }
   let!(:reinette) { Plant.create!(name: "Pommier Reinette Hernaut", number: 3, plant_species: apple, zone: "Verger", status: "to_place") }
@@ -24,47 +25,32 @@ RSpec.describe "Carte du domaine — placer les plantes (epic #348, phase 7)", t
     before { sign_in user }
 
     describe "la liste des plantes à placer" do
-      it "rend la frame du tiroir, triée par numéro, sans les plantes placées ni mortes" do
+      it "est triée par numéro, sans les plantes placées ni mortes" do
         Plant.create!(name: "Pommier mort", status: "dead")
         Plant.create!(name: "Cognassier placé").place!(latitude: 50.34, longitude: 4.905)
 
-        get unplaced_plants_path
+        list = map_data_at(unplaced_plants_path)
 
-        expect(response).to have_http_status(:ok)
-        body = response.body
-        expect(body).to include(%(<turbo-frame id="#{PlantsController::UNPLACED_FRAME}"), %(data-unplaced-total="3"), %(data-unplaced-results="true"))
-        expect(body.index("Poirier Conférence")).to be < body.index("Néflier")
-        expect(body.index("Néflier")).to be < body.index("Pommier Reinette Hernaut")
-        expect(body).to include("#1", "map#pickPlant")
-        expect(body).not_to include("Pommier mort", "Cognassier placé")
-        expect(body).to include(%(<option value="Potager">), %(<option value="Verger">))
+        expect(list["total"]).to eq(3)
+        expect(list["rows"].pluck("name")).to eq(["Poirier Conférence", "Néflier", "Pommier Reinette Hernaut"])
+        expect(list["rows"].first).to include("id" => conference.id, "number" => "1", "detail" => "Poirier · Verger")
+        expect(list["zones"].pluck("value")).to eq(%w[Potager Verger])
       end
 
       it "filtre par zone" do
-        get unplaced_plants_path(zone: "Potager")
-        expect(response.body).to include("Néflier", "1 sur 3 à placer")
-        expect(response.body).not_to include("Poirier Conférence")
+        list = map_data_at(unplaced_plants_path(zone: "Potager"))
+        expect(list["rows"].pluck("name")).to eq(["Néflier"])
+        expect(list["total"]).to eq(3)
       end
 
       it "filtre par recherche (nom d'espèce ou numéro)" do
-        get unplaced_plants_path(q: "pommier")
-        expect(response.body).to include("Pommier Reinette Hernaut")
-        expect(response.body).not_to include("Néflier")
-
-        get unplaced_plants_path(q: "#2")
-        expect(response.body).to include("Néflier")
-        expect(response.body).not_to include("Pommier Reinette Hernaut")
+        expect(map_data_at(unplaced_plants_path(q: "pommier"))["rows"].pluck("name")).to eq(["Pommier Reinette Hernaut"])
+        expect(map_data_at(unplaced_plants_path(q: "#2"))["rows"].pluck("name")).to eq(["Néflier"])
       end
 
-      it "marque la plante en cours de placement" do
-        get unplaced_plants_path(selected: medlar.id)
-        expect(response.body).to match(/aria-pressed="true"[^>]*data-plant-id="#{medlar.id}"/)
-      end
-
-      it "félicite quand tout est placé" do
+      it "est vide quand tout est placé" do
         Plant.to_place.find_each { |plant| plant.place!(latitude: 50.34, longitude: 4.905) }
-        get unplaced_plants_path
-        expect(response.body).to include("Toutes les plantes sont sur la carte.")
+        expect(map_data_at(unplaced_plants_path)).to include("rows" => [], "total" => 0)
       end
     end
 
@@ -81,21 +67,15 @@ RSpec.describe "Carte du domaine — placer les plantes (epic #348, phase 7)", t
         expect(inertia.props[:map]["urls"]["place"]).to eq("/map/plants/__ID__/place")
       end
 
+      it "se centre sur le point d'une plante déjà placée" do
+        reinette.place!(latitude: 50.34, longitude: 4.905)
+        get map_path(plant: reinette.id)
+        expect(inertia.props[:map]).to include("focusFeature" => reinette.map_feature_id, "focusPlant" => nil)
+      end
+
       it "ignore une plante inconnue dans l'URL" do
         get map_path(plant: "999999")
         expect(inertia.props[:map]["focusPlant"]).to be_nil
-      end
-
-      it "propose « Placer sur la carte » et « Je suis devant » dans la fiche d'une plante à placer" do
-        get plant_path(medlar)
-        expect(response.body).to include("Placer sur la carte", "Je suis devant", %(data-action="map#placePlantFromPanel"))
-      end
-
-      it "propose « Déplacer » et « Placer ici (GPS) » dans la fiche d'une plante placée" do
-        reinette.place!(latitude: 50.34, longitude: 4.905)
-        get plant_path(reinette)
-        expect(response.body).to include("Déplacer", "Placer ici (GPS)", %(data-action="map#movePlant"),
-                                         %(data-feature-id="#{reinette.map_feature_id}"))
       end
     end
 
@@ -134,11 +114,6 @@ RSpec.describe "Carte du domaine — placer les plantes (epic #348, phase 7)", t
         medlar.update!(status: "planted")
         post place_plant_path(medlar), headers: json, params: { latitude: 50.34, longitude: 4.905 }
         expect(medlar.reload.status).to eq("planted")
-      end
-
-      it "rouvre la fiche placée en Turbo Stream" do
-        post place_plant_path(reinette), headers: turbo, params: { latitude: 50.34, longitude: 4.905 }
-        expect(response.body).to include("turbo-stream", %(data-feature-saved="true"), "Retirer de la carte")
       end
 
       it "refuse des coordonnées illisibles ou hors du globe (422), sans rien écrire" do

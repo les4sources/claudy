@@ -154,12 +154,12 @@ module MapFeatureObservation
 
   def observation_properties_are_valid
     errors.add(:base, "Un relevé est un point de la carte.") unless geometry_type == "Point"
-    errors.add(:base, "Choisissez Flore, Faune ou Fonge.") unless REALMS.key?(realm)
+    errors.add(:base, "Choisis Flore, Faune ou Fonge.") unless REALMS.key?(realm)
     if (url = properties.to_h["source_url"]).present? && !url.to_s.match?(%r{\Ahttps?://\S+\z})
       errors.add(:base, "Le lien vers la source doit être une adresse web.")
     end
     if species_common.blank?
-      errors.add(:base, "Indiquez l'espèce observée.")
+      errors.add(:base, "Indique l'espèce observée.")
     elsif species_common.length > SPECIES_MAX_LENGTH || species_latin.to_s.length > SPECIES_MAX_LENGTH
       errors.add(:base, "Le nom de l'espèce est trop long.")
     end

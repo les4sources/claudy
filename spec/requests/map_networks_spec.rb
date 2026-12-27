@@ -1,15 +1,16 @@
 require "rails_helper"
+require Rails.root.join("spec/support/map_sheet_helpers")
 
 # Epic #348, phase 9 — les réseaux : nœuds (vannes, tableaux, switchs…) et
 # tracés, par les endpoints existants des objets de la carte.
 RSpec.describe "Carte du domaine — réseaux (epic #348, phase 9)", type: :request do
   include Devise::Test::IntegrationHelpers
+  include MapSheetHelpers
 
   let(:user) { User.create!(email: "agent-reseaux@les4sources.be", password: "password123") }
   let(:water) { MapLayer.ensure_networks!.first }
   let(:point) { { "type" => "Point", "coordinates" => [4.905, 50.340] } }
   let(:line) { { "type" => "LineString", "coordinates" => [[4.905, 50.340], [4.906, 50.340]] } }
-  let(:turbo) { { "Accept" => "text/vnd.turbo-stream.html" } }
   let(:json) { { "Accept" => "application/json" } }
 
   before { sign_in user }
@@ -25,52 +26,29 @@ RSpec.describe "Carte du domaine — réseaux (epic #348, phase 9)", type: :requ
     expect(networks.first).to include("network" => "water", "color" => "#2563EB")
   end
 
-  it "sert la fiche d'un nouveau nœud avec les types du réseau et la consigne, sans exemple" do
-    get new_map_feature_path(layer_id: water.id, feature_kind: "node")
-    expect(response.body).to include("Type de nœud", "Vanne", "Regard", "Consigne")
-    expect(response.body).not_to include("Disjoncteur")
-    consigne = Nokogiri::HTML(response.body).at_css("textarea[name='map_feature[instructions]']")
-    expect(consigne["placeholder"]).to be_nil
-  end
-
-  it "ne propose l'équipement (UniFi) que sur le réseau Ethernet" do
-    get new_map_feature_path(layer_id: water.id, feature_kind: "node")
-    expect(response.body).not_to include("map_feature[equipment]", "UniFi")
-
-    ethernet = MapLayer.ensure_networks!.find { |layer| layer.network == "ethernet" }
-    get new_map_feature_path(layer_id: ethernet.id, feature_kind: "node")
-    expect(response.body).to include("map_feature[equipment]", "UniFi")
-  end
-
-  it "montre les photos d'un nœud en carousel en tête de fiche, avec le plein écran" do
-    node = water.map_features.create!(feature_kind: "node", geometry: point, name_i18n: { "fr" => "Vanne du gîte" },
-                                      properties: { "node_type" => "valve" })
-    get map_feature_path(node)
-    expect(response.body).not_to include("data-photo-carousel")
-
-    2.times { node.photos.attach(Rack::Test::UploadedFile.new(Rails.root.join("spec/fixtures/files/capture.png"), "image/png")) }
-    get map_feature_path(node)
-    carousel = Nokogiri::HTML(response.body).at_css("[data-controller='photo-carousel']")
-    expect(carousel.css("[data-photo-carousel-target='track'] img").size).to eq(2)
-    expect(carousel.at_css("dialog[data-photo-carousel-target='dialog']").css("img").size).to eq(2)
-    expect(carousel.at_css("[data-photo-carousel-target='counter']").text).to eq("1 / 2")
+  it "sert la fiche d'un nouveau nœud avec les types du réseau" do
+    sheet_at(new_map_feature_path(layer_id: water.id, feature_kind: "node"))
+    expect(sheet).to include("featureKind" => "node", "layer" => a_hash_including("network" => "water", "label" => "Eau", "color" => "#2563EB"))
+    node_types = sheet["choices"]["nodeTypes"].pluck("label")
+    expect(node_types).to include("Vanne", "Regard")
+    expect(node_types).not_to include("Disjoncteur")
   end
 
   it "crée un nœud avec son type, sa consigne et son équipement" do
-    post map_features_path, headers: turbo, params: {
+    post map_features_path, headers: sheet_format, params: {
       map_feature: { map_layer_id: water.id, feature_kind: "node", geometry: point.to_json, name: "Vanne du gîte",
                      node_type: "valve", instructions: "  Quart de tour vers la droite  ", equipment: "" }
     }
-    expect(response).to have_http_status(:ok)
+    expect(response).to have_http_status(:created)
     node = MapFeature.last
     expect(node.properties).to include("node_type" => "valve", "instructions" => "Quart de tour vers la droite")
     expect(node.properties).not_to have_key("equipment")
-    expect(response.body).to include("Quart de tour vers la droite", "Consigne")
+    expect(sheet["values"]).to include("instructions" => "Quart de tour vers la droite", "equipment" => "")
   end
 
   it "met à jour la consigne et l'équipement d'un nœud" do
     node = water.map_features.create!(feature_kind: "node", geometry: point, properties: { "node_type" => "valve" })
-    patch map_feature_path(node), headers: turbo,
+    patch map_feature_path(node), headers: sheet_format,
                                   params: { map_feature: { instructions: "Fermer la vanne rouge", equipment: "unifi" } }
     expect(node.reload.properties).to include("node_type" => "valve", "instructions" => "Fermer la vanne rouge",
                                               "equipment" => "unifi")
@@ -80,19 +58,18 @@ RSpec.describe "Carte du domaine — réseaux (epic #348, phase 9)", type: :requ
   it "reclasse une vanne en répartiteur, consigne gardée" do
     node = water.map_features.create!(feature_kind: "node", geometry: point,
                                       properties: { "node_type" => "valve", "instructions" => "Trois départs" })
-    get map_feature_path(node)
-    expect(response.body).to include(%(<option value="manifold">Répartiteur</option>))
-    patch map_feature_path(node), headers: turbo, params: { map_feature: { node_type: "manifold" } }
+    expect(sheet_at(map_feature_path(node))["choices"]["nodeTypes"]).to include({ "value" => "manifold", "label" => "Répartiteur" })
+    patch map_feature_path(node), headers: sheet_format, params: { map_feature: { node_type: "manifold" } }
     expect(node.reload.properties).to include("node_type" => "manifold", "instructions" => "Trois départs")
     expect(node.node_type_label).to eq("Répartiteur")
   end
 
   it "crée un abreuvoir sur le réseau d'eau" do
-    post map_features_path, headers: turbo, params: {
+    post map_features_path, headers: sheet_format, params: {
       map_feature: { map_layer_id: water.id, feature_kind: "node", geometry: point.to_json, name: "Abreuvoir des chèvres",
                      node_type: "trough" }
     }
-    expect(response).to have_http_status(:ok)
+    expect(response).to have_http_status(:created)
     node = MapFeature.last
     expect(node.properties).to include("node_type" => "trough")
     expect(node.node_type_label).to eq("Abreuvoir")
@@ -121,28 +98,23 @@ RSpec.describe "Carte du domaine — réseaux (epic #348, phase 9)", type: :requ
 
   it "affiche la longueur calculée d'un tracé et son calibre dans la fiche" do
     trace = water.map_features.create!(feature_kind: "line", geometry: line, description_i18n: { "fr" => "PE 32" })
-    get map_feature_path(trace)
-    expect(response.body).to include("Longueur", "71 m", "Calibre", "Moyen", "Notes", "PE 32")
-    expect(response.body).not_to include("Type de nœud")
+    expect(sheet_at(map_feature_path(trace))).to include("featureKind" => "line", "length" => 71, "voiceNotes" => nil)
+    expect(sheet["values"]).to include("gauge" => MapFeature::DEFAULT_GAUGE, "description" => "PE 32")
   end
 
-  it "met en avant la consigne dans la fiche d'un nœud" do
+  it "donne la consigne dans la fiche d'un nœud" do
     node = water.map_features.create!(feature_kind: "node", geometry: point,
                                       properties: { "node_type" => "valve", "instructions" => "Quart de tour" })
-    get map_feature_path(node)
-    expect(response.body).to include("data-network-instructions", "Quart de tour", "Eau")
-    expect(response.body).not_to include("Longueur")
+    expect(sheet_at(map_feature_path(node))).to include("length" => nil)
+    expect(sheet["values"]["instructions"]).to eq("Quart de tour")
   end
-  describe "origine de l'eau d'un robinet" do
-    it "la fiche d'un robinet propose l'origine de l'eau, masquée pour un autre type" do
-      tap = water.map_features.create!(feature_kind: "node", geometry: point, properties: { "node_type" => "tap" })
-      get map_feature_path(tap)
-      expect(response.body).to include("Origine de l’eau", "Eau de pluie", "Captage forestier", "Eau de puits")
-      expect(response.body).not_to match(/<div(?=[^>]*\bhidden)[^>]*data-water-source-field/)
 
-      valve = water.map_features.create!(feature_kind: "node", geometry: point, properties: { "node_type" => "valve" })
-      get map_feature_path(valve)
-      expect(response.body).to match(/<div(?=[^>]*\bhidden)[^>]*data-water-source-field/)
+  describe "origine de l'eau d'un robinet" do
+    it "la fiche d'un nœud propose les origines de l'eau, et dit lesquelles ne sont pas potables" do
+      tap = water.map_features.create!(feature_kind: "node", geometry: point, properties: { "node_type" => "tap" })
+      choices = sheet_at(map_feature_path(tap))["choices"]
+      expect(choices["waterSources"].pluck("label")).to include("Eau de pluie", "Captage forestier", "Eau de puits")
+      expect(choices["nonPotable"]).to match_array(%w[rain forest_catchment])
     end
 
     it "enregistre l'origine d'un robinet et la porte dans le JSON" do
@@ -156,7 +128,7 @@ RSpec.describe "Carte du domaine — réseaux (epic #348, phase 9)", type: :requ
                                                                  "non_potable" => true)
     end
 
-    it "signale non potables la pluie et le captage forestier, pas le puits, sur la carte comme dans la fiche" do
+    it "signale non potables la pluie et le captage forestier, pas le puits, sur la carte" do
       well = water.map_features.create!(feature_kind: "node", geometry: point,
                                         properties: { "node_type" => "tap", "water_source" => "well" })
       rain = water.map_features.create!(feature_kind: "node", geometry: point,
@@ -165,18 +137,12 @@ RSpec.describe "Carte du domaine — réseaux (epic #348, phase 9)", type: :requ
                                              properties: { "node_type" => "tap", "water_source" => "forest_catchment" })
       expect(well.as_geojson[:properties]).not_to have_key(:non_potable)
       expect(catchment.as_geojson[:properties]).to include(non_potable: true)
-
-      get map_feature_path(well)
-      expect(response.body).to match(/<p(?=[^>]*\bhidden)[^>]*data-non-potable-hint/)
-      get map_feature_path(rain)
-      expect(response.body).to include("Eau non potable")
-      expect(response.body).not_to match(/<p(?=[^>]*\bhidden)[^>]*data-non-potable-hint/)
     end
 
     it "efface l'origine quand le nœud cesse d'être un robinet" do
       tap = water.map_features.create!(feature_kind: "node", geometry: point,
                                        properties: { "node_type" => "tap", "water_source" => "well" })
-      patch map_feature_path(tap), headers: turbo, params: { map_feature: { node_type: "valve", water_source: "well" } }
+      patch map_feature_path(tap), headers: sheet_format, params: { map_feature: { node_type: "valve", water_source: "well" } }
       expect(tap.reload.properties).to include("node_type" => "valve")
       expect(tap.properties).not_to have_key("water_source")
     end

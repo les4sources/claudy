@@ -1,18 +1,17 @@
 require "rails_helper"
+require Rails.root.join("spec/support/map_sheet_helpers")
 
 # Epic #348, phase 13 — les relevés de biodiversité : création atomique au
 # toucher (rien en base avant « Enregistrer »), fiche, autocomplétion des
 # espèces déjà saisies, liste filtrée du panneau et compteur d'espèces.
 RSpec.describe "Carte du domaine — relevés de biodiversité (epic #348, phase 13)", type: :request do
   include Devise::Test::IntegrationHelpers
+  include MapSheetHelpers
   include ActiveSupport::Testing::TimeHelpers
 
   let(:alice) { User.create!(email: "alice-bio@les4sources.be", password: "password123") }
   let(:bob) { User.create!(email: "bob-bio@les4sources.be", password: "password123") }
-  let(:turbo) { { "Accept" => "text/vnd.turbo-stream.html" } }
   let(:layer) { MapLayer.for_kind(:biodiversity) }
-
-  def html(body = response.body) = Nokogiri::HTML(body)
 
   def observation!(species, realm: "flora", on: "2026-04-12", latin: nil, by: alice)
     layer.map_features.create!(
@@ -23,7 +22,7 @@ RSpec.describe "Carte du domaine — relevés de biodiversité (epic #348, phase
   end
 
   it "exige une session Devise" do
-    post map_observations_path, headers: turbo,
+    post map_observations_path, headers: sheet_format,
                                 params: { lat: 50.34, lng: 4.9, observation: { realm: "flora", species_common: "Ail des ours" } }
     expect(MapFeature.observations.count).to eq(0)
     get map_observation_species_path(format: :json, q: "ail")
@@ -39,24 +38,22 @@ RSpec.describe "Carte du domaine — relevés de biodiversité (epic #348, phase
       expect { get map_path }.to change { MapLayer.where(kind: "biodiversity").count }.from(0).to(1)
       expect(inertia.props[:map]["layers"].pluck("kind")).to include("biodiversity")
       expect(inertia.props[:map]["urls"]["newObservation"]).to eq(new_map_observation_path)
-      expect(inertia.props[:frames]["observations"]).to eq(map_observations_path)
+      expect(inertia.props[:map]["urls"]["observations"]).to eq(map_observations_path)
     end
 
     it "sert la fiche d'un relevé pas encore créé, sans rien enregistrer" do
       travel_to Time.zone.local(2026, 9, 28, 10) do
-        expect { get new_map_observation_path(lat: 50.3414, lng: 4.9078) }.not_to(change { MapFeature.count })
-        form = html.at_css("[data-observation-panel] form")
-        expect(form["action"]).to eq(map_observations_path)
-        expect(form.at_css("input[name=lat]")["value"]).to eq("50.3414")
-        expect(form.css("input[name='observation[realm]']").map { |i| i["value"] }).to eq(%w[flora fauna fungi])
-        expect(form.at_css("input[name='observation[observed_on]']")["value"]).to eq("2026-09-28")
-        expect(form.at_css("select[name='observation[observer_id]'] option[selected]")["value"]).to eq(bob.id.to_s)
+        expect { sheet_at(new_map_observation_path(lat: 50.3414, lng: 4.9078)) }.not_to(change { MapFeature.count })
+        expect(sheet).to include("kind" => "observation", "id" => nil, "url" => map_observations_path,
+                                 "point" => { "lat" => 50.3414, "lng" => 4.9078 })
+        expect(sheet["realms"].pluck("value")).to eq(%w[flora fauna fungi])
+        expect(sheet["values"]).to include("observedOn" => "2026-09-28", "observerId" => bob.id.to_s)
       end
     end
 
     it "crée le point et le relevé ensemble, et ouvre sa fiche" do
       expect do
-        post map_observations_path, headers: turbo, params: {
+        post map_observations_path, headers: sheet_format, params: {
           lat: 50.3414, lng: 4.9078,
           observation: { realm: "fauna", species_common: " Chevreuil ", species_latin: "Capreolus capreolus",
                          observed_on: "2026-09-20", observer_id: alice.id, count: "2", description: "Au bord du ruisseau" }
@@ -71,24 +68,22 @@ RSpec.describe "Carte du domaine — relevés de biodiversité (epic #348, phase
       expect(record.species_common).to eq("Chevreuil")
       expect(record.observation_count).to eq(2)
       expect(record.description).to eq("Au bord du ruisseau")
-      panel = html.at_css("[data-observation-panel]")
-      expect(panel["data-feature-saved"]).to eq("true")
-      expect(panel["data-feature-id"]).to eq(record.id.to_s)
+      expect(sheet).to include("id" => record.id, "title" => "Chevreuil", "url" => map_observation_path(record))
+      expect(sheet_event).to eq("type" => "saved", "id" => record.id, "layerId" => layer.id.to_s)
     end
 
-    it "ne crée rien quand la fiche est incomplète, et la rend avec l'erreur" do
+    it "ne crée rien quand la fiche est incomplète, et dit pourquoi" do
       expect do
-        post map_observations_path, headers: turbo,
+        post map_observations_path, headers: sheet_format,
                                     params: { lat: 50.3414, lng: 4.9078, observation: { realm: "", species_common: "" } }
       end.not_to(change { MapFeature.count })
       expect(response).to have_http_status(:unprocessable_content)
-      expect(response.body).to include("Choisissez Flore, Faune ou Fonge.")
-      expect(html.at_css("[data-observation-panel] input[name=lat]")["value"]).to eq("50.3414")
+      expect(sheet_errors).to include("Choisis Flore, Faune ou Fonge.")
     end
 
     it "refuse un point sans coordonnées lisibles" do
       expect do
-        post map_observations_path, headers: turbo,
+        post map_observations_path, headers: sheet_format,
                                     params: { lat: "nord", lng: 4.9, observation: { realm: "flora", species_common: "Ail" } }
       end.not_to(change { MapFeature.count })
       expect(response).to have_http_status(:unprocessable_content)
@@ -96,15 +91,15 @@ RSpec.describe "Carte du domaine — relevés de biodiversité (epic #348, phase
 
     it "modifie un relevé depuis sa fiche, et l'ouvre au clic sur la carte" do
       record = observation!("Ail des ours")
-      get map_feature_path(record)
-      expect(html.at_css("[data-observation-panel] form")["action"]).to eq(map_observation_path(record))
+      expect(sheet_at(map_feature_path(record))).to include("kind" => "observation", "url" => map_observation_path(record))
 
-      patch map_observation_path(record), headers: turbo,
+      patch map_observation_path(record), headers: sheet_format,
                                           params: { observation: { realm: "flora", species_common: "Ail des ours", count: "40" } }
       expect(record.reload.observation_count).to eq(40)
-      expect(html.at_css("[data-observation-panel]")["data-feature-saved"]).to eq("true")
+      expect(sheet["values"]["count"]).to eq("40")
+      expect(sheet_event).to include("type" => "saved", "id" => record.id)
 
-      patch map_observation_path(record), headers: turbo, params: { observation: { count: "0" } }
+      patch map_observation_path(record), headers: sheet_format, params: { observation: { count: "0" } }
       expect(response).to have_http_status(:unprocessable_content)
       expect(record.reload.observation_count).to eq(40)
     end
@@ -113,7 +108,7 @@ RSpec.describe "Carte du domaine — relevés de biodiversité (epic #348, phase
       zone = MapLayer.for_kind(:management).map_features.create!(
         feature_kind: "point", geometry: { "type" => "Point", "coordinates" => [4.9, 50.34] }
       )
-      expect { patch map_observation_path(zone), headers: turbo, params: { observation: { species_common: "Ail" } } }
+      expect { patch map_observation_path(zone), headers: sheet_format, params: { observation: { species_common: "Ail" } } }
         .to raise_error(ActiveRecord::RecordNotFound)
     end
 
@@ -139,40 +134,34 @@ RSpec.describe "Carte du domaine — relevés de biodiversité (epic #348, phase
         observation!("Hérisson", realm: "fauna", on: "2025-08-15")
       end
 
-      def rows = html.css("[data-observation-row]")
-
       it "liste les relevés du plus récent au plus ancien, avec le compteur d'espèces" do
-        get map_observations_path
-        expect(rows.map { |r| r.at_css("[data-observation-species]").text.strip })
-          .to eq(["Chevreuil", "Ail des ours", "Hérisson", "ail des ours"])
-        expect(html.at_css("[data-species-count]").text).to include("3 espèces distinctes")
-        expect(rows.first["data-feature-id"]).to eq(MapFeature.observations.find_by("properties->>'species_common' = 'Chevreuil'").id.to_s)
-        expect(rows.first["data-action"]).to include("map#focusObservation")
+        list = map_data_at(map_observations_path)
+        expect(list["rows"].pluck("title")).to eq(["Chevreuil", "Ail des ours", "Hérisson", "ail des ours"])
+        expect(list["rows"].first).to include("realm" => "fauna", "detail" => a_string_including("1er juin 2026"))
+        expect(list).to include("total" => 4, "speciesCount" => 3)
       end
 
       it "filtre par règne, espèce et année" do
-        get map_observations_path(realm: "fauna")
-        expect(rows.size).to eq(2)
-        expect(html.at_css("[data-species-count]").text).to include("2 espèces distinctes")
+        list = map_data_at(map_observations_path(realm: "fauna"))
+        expect(list["rows"].size).to eq(2)
+        expect(list["speciesCount"]).to eq(2)
 
-        get map_observations_path(species: "Ail des ours")
-        expect(rows.size).to eq(2)
-        expect(html.at_css("[data-species-count]").text).to include("1 espèce distincte")
+        list = map_data_at(map_observations_path(species: "Ail des ours"))
+        expect(list["rows"].size).to eq(2)
+        expect(list["speciesCount"]).to eq(1)
 
-        get map_observations_path(year: "2025", realm: "flora")
-        expect(rows.size).to eq(1)
-        expect(html.css("select[name=year] option").map { |o| o["value"] }).to eq(["", "2026", "2025"])
+        list = map_data_at(map_observations_path(year: "2025", realm: "flora"))
+        expect(list["rows"].size).to eq(1)
+        expect(list["choices"]["year"].pluck("value")).to eq(%w[2026 2025])
       end
 
       # La carte ne montre que les relevés retenus : la liste les lui donne.
       it "donne à la carte les relevés retenus par le filtre, et rien sans filtre" do
-        get map_observations_path
-        expect(html.at_css("[data-observation-list]")["data-filter-ids"]).to be_nil
+        expect(map_data_at(map_observations_path)["ids"]).to be_nil
 
-        get map_observations_path(realm: "fauna")
-        ids = JSON.parse(html.at_css("[data-observation-list]")["data-filter-ids"])
-        expect(ids).to match_array(rows.map { |r| r["data-feature-id"].to_i })
-        expect(ids.size).to eq(2)
+        list = map_data_at(map_observations_path(realm: "fauna"))
+        expect(list["ids"]).to match_array(list["rows"].pluck("id"))
+        expect(list["ids"].size).to eq(2)
       end
 
       it "a sa page annexe, dont chaque ligne mène au relevé sur la carte" do

@@ -1,8 +1,7 @@
 # Les tâches de gestion de la carte (epic #348, phase 6).
 #
 # Trois usages : la section « Tâches » de la fiche latérale (création,
-# modification, suppression en Turbo Stream, sans recharger la fiche ni la
-# carte), le carnet `/map/carnet` (douze mois, une section par mois), et la
+# modification, suppression, sans recharger la carte), le carnet `/map/carnet` (douze mois, une section par mois), et la
 # vue « ce mois-ci » de la carte, qui lit les objets concernés en JSON.
 #
 # Le porteur d’une tâche — objet de la carte ou plante (phase 7) — vient
@@ -11,6 +10,7 @@
 # paramètres, donc jamais constantizé depuis une saisie.
 class MapTasksController < InertiaController
   include MapReactScreen
+  include MapSheetResponse
 
   access_section :map
   before_action :get_task, only: %i[update destroy]
@@ -63,22 +63,11 @@ class MapTasksController < InertiaController
     params.require(:map_task).permit(:label, :sector, :frequency, :notes, months: [])
   end
 
-  # Seule la section « Tâches » est remplacée : re-rendre toute la fiche
-  # effacerait ce qu'on est en train de saisir dans le formulaire du porteur
-  # (`dom_id(feature, :tasks)` ou `dom_id(plant, :tasks)`).
+  # La fiche du porteur, à jour. L'écran garde ce qu'on est en train de saisir
+  # dans son formulaire.
   def respond(saved, subject)
-    invalid = saved ? nil : @task
-    respond_to do |format|
-      format.turbo_stream do
-        render turbo_stream: turbo_stream.replace(helpers.dom_id(subject, :tasks),
-                                                  partial: "maps/feature_tasks",
-                                                  locals: { subject: subject, invalid_task: invalid }),
-               status: saved ? :ok : :unprocessable_content
-      end
-      format.html do
-        feature_id = subject.is_a?(Plant) ? subject.map_feature_id : subject.id
-        redirect_to map_path(feature: feature_id), alert: (saved ? nil : @task.errors.full_messages.to_sentence)
-      end
-    end
+    return refuse_sheet(@task.errors.full_messages) unless saved
+
+    render_sheet(subject.reload)
   end
 end

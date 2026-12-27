@@ -61,25 +61,6 @@ export class CommentMode {
       // Stockage indisponible (navigation privée) : le filtre part décoché.
     }
     this.applyFilter();
-
-    // Une réponse ajoutée ou un message retiré par Turbo Stream ne remplace pas
-    // la fiche : la bulle du point (son nombre) est rechargée après coup.
-    this.onStreamRender = (event) => {
-      const stream = event.target;
-      const action = stream?.getAttribute?.('action');
-      const target = stream?.getAttribute?.('target') || '';
-      if (!['append', 'remove'].includes(action) || !/map_comment_\d+$/.test(target)) return;
-      const render = event.detail.render;
-      event.detail.render = async (element) => {
-        await render(element);
-        this.refresh();
-      };
-    };
-    document.addEventListener('turbo:before-stream-render', this.onStreamRender);
-  }
-
-  destroy() {
-    document.removeEventListener('turbo:before-stream-render', this.onStreamRender);
   }
 
   get active() {
@@ -133,6 +114,7 @@ export class CommentMode {
     this.c.openPanel(`${url}?lat=${lat.toFixed(7)}&lng=${lng.toFixed(7)}`);
   }
 
+  // Une réponse ajoutée ou retirée change le nombre de la bulle.
   refresh() {
     const id = this.layerId();
     if (id) this.c.loadLayer(id).then(() => this.c.highlightSelection());

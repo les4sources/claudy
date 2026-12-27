@@ -12,23 +12,26 @@
 # (`update`). La suppression et le retrait d'une photo restent ceux de tout
 # objet de la carte (`map_features#destroy`, `#destroy_photo`).
 #
-# `index` est la liste du panneau (Turbo Frame `map_observations`), `page` la
-# même liste en page annexe, `species` l'autocomplétion de la fiche. Aucune
+# `index` est la liste du panneau, `page` la même liste en page annexe, `species` l'autocomplétion de la fiche. Aucune
 # liaison externe (décision 9) : on ne propose que ce que l'équipe a déjà saisi.
 class MapObservationsController < InertiaController
   include MapReactScreen
+  include MapSheetResponse
 
   access_section :map
-  PANEL_FRAME = MapFeaturesController::PANEL_FRAME
-  LIST_FRAME = "map_observations".freeze
   LIST_LIMIT = 500
 
   before_action :get_observation, only: :update
 
   # GET /map/observations — la liste filtrée du panneau de la carte.
   def index
+    return if left_for_map?
+
     load_list
-    render :index, layout: false
+    render_map_data(Maps::ListsProps.new(view: helpers).observations(
+                      records: @observations, observers: @observers, filters: @filters, species_count: @species_count,
+                      total: @total_count, species_options: @species_options, years: @years, ids: @filtered_ids
+                    ))
   end
 
   # GET /map/biodiversite — la même liste, en page annexe.
@@ -42,8 +45,10 @@ class MapObservationsController < InertiaController
 
   # GET /map/observations/new?lat=…&lng=… — la fiche d'un point pas encore créé.
   def new
+    return if left_for_map?
+
     @feature = build_observation
-    render :new, layout: false
+    render_sheet(@feature)
   end
 
   # POST /map/observations — lat, lng et observation[…].
@@ -51,18 +56,18 @@ class MapObservationsController < InertiaController
     @feature = build_observation
     assign_observation
     if @feature.save
-      respond_panel(:created)
+      respond_saved(:created)
     else
-      respond_invalid
+      refuse_sheet(@feature.errors.full_messages)
     end
   end
 
   def update
     assign_observation
     if @feature.save
-      respond_panel(:ok)
+      respond_saved(:ok)
     else
-      respond_invalid
+      refuse_sheet(@feature.errors.full_messages)
     end
   end
 
@@ -104,32 +109,11 @@ class MapObservationsController < InertiaController
     if attrs.key?(:description)
       @feature.description_i18n = @feature.description_i18n.to_h.merge("fr" => attrs[:description].to_s.strip)
     end
-    photos = Array(attrs[:photos]).compact_blank
-    @feature.photos.attach(photos) if photos.any?
+    attach_photos(@feature, attrs[:photos])
   end
 
-  def respond_panel(status)
-    respond_to do |format|
-      format.turbo_stream do
-        render turbo_stream: turbo_stream.update(PANEL_FRAME, partial: "maps/observation_panel",
-                                                              locals: { feature: @feature, saved: true }),
-               status: status
-      end
-      format.json { render json: @feature.as_geojson, status: status }
-      format.html { redirect_to map_path(feature: @feature.id) }
-    end
-  end
-
-  def respond_invalid
-    respond_to do |format|
-      format.turbo_stream do
-        render turbo_stream: turbo_stream.update(PANEL_FRAME, partial: "maps/observation_panel",
-                                                              locals: { feature: @feature }),
-               status: :unprocessable_content
-      end
-      format.json { render json: { errors: @feature.errors.full_messages }, status: :unprocessable_content }
-      format.html { redirect_to map_path, alert: @feature.errors.full_messages.to_sentence }
-    end
+  def respond_saved(status)
+    render_sheet(@feature, event: saved_event(@feature), notice: "Enregistré.", status: status)
   end
 
   # Filtres : règne, espèce (nom commun, sans casse), année. Les listes de

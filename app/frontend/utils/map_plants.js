@@ -3,7 +3,7 @@
 // Chaque plante placée est une pastille ronde : sa couleur dit sa santé, son
 // pictogramme sa strate (visible à partir du zoom 17), et une plante morte
 // devient une petite pastille grise. Les couleurs et les tracés sont ceux de la
-// fiche (`PlantsHelper`) — garder les deux en phase.
+// fiche.
 
 import { plantColor, STRATUM_GLYPHS } from '~/utils/map_strata';
 
