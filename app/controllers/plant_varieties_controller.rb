@@ -1,7 +1,7 @@
 # Les variétés d'une espèce, depuis sa fiche (epic #348, phase 7) : ajout,
 # renommage, suppression tant qu'aucune plante vivante ne la porte. Le nom des
 # plantes n'est pas touché : c'est un texte libre (« Pommier Reinette cl »).
-class PlantVarietiesController < BaseController
+class PlantVarietiesController < InertiaController
   access_section :map
   before_action :get_species
   before_action :get_variety, only: %i[update destroy]
@@ -38,10 +38,6 @@ class PlantVarietiesController < BaseController
 
   private
 
-  def set_presenters
-    @menu_presenter = Components::MenuPresenter.new(active_primary: "map")
-  end
-
   def get_species
     @species = PlantSpecies.find(params[:map_espece_id])
   end
@@ -52,7 +48,7 @@ class PlantVarietiesController < BaseController
 
   def variety_name = params.dig(:plant_variety, :name).to_s
 
-  def back_to_species = map_espece_path(@species, anchor: "varietes")
+  def back_to_species = map_espece_path(@species)
 
   def error_for(variety)
     name = variety.name.presence || "La variété"

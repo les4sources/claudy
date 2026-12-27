@@ -9,34 +9,40 @@
 # `/map/species.json` reste l'autocomplétion de la fiche plante : lecture
 # seule — une espèce ou une variété nouvelle y naît à l'enregistrement de la
 # plante, par son nom (`PlantsController#assign_species`).
-class PlantSpeciesController < BaseController
+class PlantSpeciesController < InertiaController
+  include MapReactScreen
+
   access_section :map
   LIMIT = 10
-  # Les expositions proposées d'office ; une valeur importée hors liste reste
-  # affichée et cochée.
-  EXPOSURES = %w[Soleil Mi-ombre Ombre].freeze
 
   before_action :get_species, only: %i[show update destroy]
 
   # GET /map/especes?q=pom
   def index
-    @query = params[:q].to_s.squish.presence
-    @species = PlantSpecies.search(@query).ordered.includes(:harvest_windows).to_a
-    alive = Plant.alive.where(plant_species_id: @species.map(&:id))
-    @plant_counts = alive.group(:plant_species_id).count
-    @unplaced_counts = alive.to_place.group(:plant_species_id).count
+    query = params[:q].to_s.squish.presence
+    species = PlantSpecies.search(query).ordered.includes(:harvest_windows).to_a
+    alive = Plant.alive.where(plant_species_id: species.map(&:id))
+    render inertia: Maps::SpeciesProps.new(view: helpers).list(
+      species: species, query: query,
+      plant_counts: alive.group(:plant_species_id).count,
+      unplaced_counts: alive.to_place.group(:plant_species_id).count
+    )
   end
 
   def show
-    load_show
+    render inertia: Maps::SpeciesProps.new(view: helpers).sheet(
+      @species,
+      plants: @species.plants.includes(:plant_variety).with_attached_photos.ordered.to_a,
+      varieties: @species.varieties.to_a,
+      variety_counts: @species.plants.alive.group(:plant_variety_id).count
+    )
   end
 
   def update
     if @species.update(species_params)
       redirect_to map_espece_path(@species), notice: "« #{@species.name} » enregistrée."
     else
-      load_show
-      render :show, status: :unprocessable_content
+      redirect_to map_espece_path(@species), inertia: { errors: @species.errors.to_hash.transform_values(&:first) }
     end
   end
 
@@ -69,18 +75,8 @@ class PlantSpeciesController < BaseController
 
   private
 
-  def set_presenters
-    @menu_presenter = Components::MenuPresenter.new(active_primary: "map")
-  end
-
   def get_species
     @species = PlantSpecies.includes(:harvest_windows).find(params[:id])
-  end
-
-  def load_show
-    @plants = @species.plants.includes(:plant_variety).with_attached_photos.ordered.to_a
-    @varieties = @species.varieties.to_a
-    @variety_counts = @species.plants.alive.group(:plant_variety_id).count
   end
 
   def species_params

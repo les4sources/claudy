@@ -5,30 +5,24 @@
 # Même règle d'héritage que la fiche : une plante sans fenêtre propre suit
 # celles de son espèce (`Plant.harvest_calendar`, sans N+1). Les plantes mortes
 # ne se récoltent plus. Filtres partie et zone, dans l'URL.
-class HarvestCalendarController < BaseController
+class HarvestCalendarController < InertiaController
+  include MapReactScreen
+
   access_section :map
   # Une ligne du mois : une espèce (ou une plante sans espèce) et une partie.
-  Group = Struct.new(:key, :title, :part, :plants, keyword_init: true) do
-    def single? = plants.one?
-    def part_label = PlantHarvestWindow.part_label(part)
-  end
+  Group = Struct.new(:key, :title, :part, :plants, keyword_init: true)
 
   def index
-    @part = params[:part].presence_in(PlantHarvestWindow::PARTS.keys)
-    @zones = Plant.alive.zones
-    @zone = params[:zone].presence_in(@zones)
-    @current_month = Date.current.month
-
-    calendar = Plant.in_zone(@zone).harvest_calendar(part: @part)
-    @groups_by_month = calendar.transform_values { |entries| group(entries) }
-    @plant_counts = calendar.transform_values { |entries| entries.map(&:first).uniq.size }
+    part = params[:part].presence_in(PlantHarvestWindow::PARTS.keys)
+    zones = Plant.alive.zones
+    zone = params[:zone].presence_in(zones)
+    calendar = Plant.in_zone(zone).with_attached_photos.harvest_calendar(part: part)
+    render inertia: Maps::HarvestCalendarProps.new(view: helpers).page(
+      groups: calendar.transform_values { |entries| group(entries) }, part: part, zone: zone, zones: zones
+    )
   end
 
   private
-
-  def set_presenters
-    @menu_presenter = Components::MenuPresenter.new(active_primary: "map")
-  end
 
   def group(entries)
     parts = PlantHarvestWindow::PARTS.keys

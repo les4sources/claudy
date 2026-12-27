@@ -15,10 +15,10 @@ module CommandPaletteHelper
     if section_readable?(:everyone) && current_user&.human_id.present?
       screens << { label: "Mes notes de frais", hint: "notes de mission, remboursements", icon: :receipt, path: my_expense_reports_path }
     end
-    # Les onglets d'Accueil et de Situation (Séjours, Cuisine, Paiements…) n'ont
+    # Les onglets d'Accueil, de Situation et de la Carte (Séjours, Paiements, Plantes…) n'ont
     # plus d'entrée propre dans la barre depuis le 2026-11-29 : on les cherche ici.
-    %i[home situation].each do |section|
-      screens += interface_tabs_for(section).map { |t| { label: t[:label], hint: nil, icon: t[:icon], path: t[:path] } }
+    %i[home situation map].each do |section|
+      screens += interface_tabs_for(section).map { |t| { label: t[:label], hint: ("carte du domaine" if section == :map && t[:path] != map_path), icon: t[:icon], path: t[:path] } }
     end
     if section_readable?(:accounting)
       # La palette n'existe que dans la nouvelle interface : sa barre par files.

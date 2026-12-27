@@ -1,13 +1,11 @@
 / Les relevés de biodiversité (epic #348, phase 13), du plus récent au plus
   ancien, avec leurs filtres (règne, espèce, année) et le nombre d'espèces
-  distinctes. `on_map` : dans le panneau de la carte, une ligne centre la carte
-  sur le relevé et ouvre sa fiche ; en page annexe, elle mène à la carte.
+  distinctes. Une ligne centre la carte sur le relevé et ouvre sa fiche.
   `data-filter-ids` : les relevés retenus par le filtre, que la carte est seule
   à montrer (absent sans filtre).
-- url = on_map ? map_observations_path : map_biodiversite_path
 - select_class = "h-9 min-w-0 rounded-lg border-stone-300 py-0 pl-2 pr-7 text-xs shadow-sm focus:border-forest focus:ring-forest"
-div data-observation-list="true" data-filter-ids=(@filtered_ids.to_json if on_map && @filtered_ids)
-  = form_with url: url, method: :get, class: "flex flex-wrap gap-1.5" do
+div data-observation-list="true" data-filter-ids=@filtered_ids&.to_json
+  = form_with url: map_observations_path, method: :get, class: "flex flex-wrap gap-1.5" do
     label.sr-only for="observations_realm" Règne
     = select_tag :realm, options_for_select([["Tous les règnes", ""]] + MapFeatureObservation::REALMS.map { |k, v| [v, k] }, @filters[:realm]),
                  id: "observations_realm", onchange: "this.form.requestSubmit()", class: select_class
@@ -28,7 +26,7 @@ div data-observation-list="true" data-filter-ids=(@filtered_ids.to_json if on_ma
     p.mt-3.text-xs.text-stone-400
       = @filters.values.any? ? "Aucun relevé pour ce filtre." : "Aucun relevé pour l'instant : activez la couche Biodiversité et touchez la carte."
   - else
-    ul class=(on_map ? "mt-2 max-h-72 divide-y divide-stone-100 overflow-y-auto" : "mt-3 divide-y divide-stone-100")
+    ul class="mt-2 max-h-72 divide-y divide-stone-100 overflow-y-auto"
       - @observations.each do |observation|
         - observer = @observers[observation.observer_id]
         - line = capture do
@@ -43,13 +41,8 @@ div data-observation-list="true" data-filter-ids=(@filtered_ids.to_json if on_ma
               span.block.truncate.text-xs.italic.text-stone-500 = observation.species_latin
             span class="block text-[0.7rem] text-stone-400"
               = [observation.observed_on && l(observation.observed_on, format: :long), observer&.display_name || observation.observer_name, ("observations.be" if observation.imported?)].compact.join(" · ")
-        - if on_map
-          li
-            button[type="button" class="flex w-full items-start gap-2 px-1 py-2 text-left hover:bg-stone-50"
-                   data-observation-row="true" data-feature-id=observation.id
-                   data-action="click->map#focusObservation"]
-              = line
-        - else
-          li data-observation-row="true" data-feature-id=observation.id
-            = link_to map_path(feature: observation.id), class: "flex items-start gap-2 px-1 py-2.5 hover:bg-stone-50" do
-              = line
+        li
+          button[type="button" class="flex w-full items-start gap-2 px-1 py-2 text-left hover:bg-stone-50"
+                 data-observation-row="true" data-feature-id=observation.id
+                 data-action="click->map#focusObservation"]
+            = line
