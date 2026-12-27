@@ -138,7 +138,7 @@ module Agenda
 
     # --- La ligne « Airbnb » -----------------------------------------------------
 
-    AIRBNB_LABELS = { ok: "Encodée", dates: "Dates différentes", missing: "À encoder" }.freeze
+    AIRBNB_LABELS = { dates: "Dates différentes", missing: "À encoder" }.freeze
 
     def airbnb_props
       silent = airbnb.silent_lodgings
@@ -149,7 +149,7 @@ module Agenda
       }
     end
 
-    # Encodée (ou à corriger), elle ouvre le séjour ; à encoder, la page de la
+    # À d'autres dates, elle ouvre le séjour ; à encoder, la page de la
     # réservation sur Airbnb, où sont le nom et le montant.
     def airbnb_entry(entry)
       reservation = entry.reservation

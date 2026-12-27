@@ -2,7 +2,7 @@ require "rails_helper"
 require "support/airbnb_helpers"
 
 # La ligne « Airbnb » de l'agenda (Michael, 2026-12-27) : ce qu'Airbnb annonce,
-# comparé à ce qui est encodé.
+# sans ce qui est déjà encodé.
 RSpec.describe "Agenda, ligne Airbnb", type: :request do
   include Devise::Test::IntegrationHelpers
   include ActiveSupport::Testing::TimeHelpers
@@ -38,12 +38,17 @@ RSpec.describe "Agenda, ligne Airbnb", type: :request do
                              "code" => "HMAAA", "stayUrl" => nil, "url" => /airbnb/)
   end
 
-  it "dit « Encodée » et ouvre le séjour qui la porte" do
-    stay = Stay.create!(customer: Customers::UpsertByEmail.call(email: "alix@example.com", attrs: { first_name: "Alix" }),
-                        source: "ota", status: "confirmed", arrival_date: from, departure_date: from + 2)
-    StayItem.create!(stay: stay, bookable: booking(lodging: hulotte, platform: "airbnb"))
+  it "ne montre plus une réservation encodée aux mêmes dates" do
+    booking(lodging: hulotte, platform: "airbnb")
+    expect(line["reservations"]).to be_empty
+  end
 
-    expect(entry).to include("status" => "ok", "stayUrl" => "/stays/#{stay.id}")
+  it "ouvre le séjour encodé à d'autres dates" do
+    stay = Stay.create!(customer: Customers::UpsertByEmail.call(email: "alix@example.com", attrs: { first_name: "Alix" }),
+                        source: "ota", status: "confirmed", arrival_date: from, departure_date: from + 3)
+    StayItem.create!(stay: stay, bookable: booking(lodging: hulotte, platform: "airbnb", to_date: from + 3))
+
+    expect(entry).to include("status" => "dates", "stayUrl" => "/stays/#{stay.id}")
   end
 
   it "reconnaît l'hébergement par ses chambres, toutes ses chambres" do
@@ -52,7 +57,7 @@ RSpec.describe "Agenda, ligne Airbnb", type: :request do
     expect(entry["status"]).to eq("missing")
 
     Reservation.create!(booking: alone, room: rooms.last, date: from)
-    expect(entry["status"]).to eq("ok")
+    expect(line["reservations"]).to be_empty
   end
 
   it "signale des dates différentes, et ignore une réservation annulée" do

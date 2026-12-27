@@ -47,14 +47,14 @@ export type RibbonData = {
 
 export type Week = { label: string; lanes: number; days: Cell[]; ribbons: RibbonData[] }
 
-// Une réservation annoncée par Airbnb : `ok` = encodée dans Claudy, `dates` =
-// encodée à d'autres dates, `missing` = à encoder.
+// Une réservation annoncée par Airbnb et pas (bien) encodée : `dates` = encodée
+// à d'autres dates, `missing` = à encoder.
 export type AirbnbReservation = {
   id: number
   start: string
   end: string
   title: string
-  status: 'ok' | 'dates' | 'missing'
+  status: 'dates' | 'missing'
   statusLabel: string
   code: string | null
   label: string

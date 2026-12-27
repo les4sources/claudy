@@ -1,11 +1,11 @@
-// La ligne « Airbnb » au pied d'une semaine : les réservations qu'Airbnb annonce,
-// pour vérifier qu'elles sont toutes encodées (Michael, 2026-12-27). Absente
-// d'une semaine sans réservation Airbnb.
+// La ligne « Airbnb » au pied d'une semaine : les réservations qu'Airbnb annonce
+// et que Claudy n'a pas, ou pas aux mêmes dates (Michael, 2026-12-27). Absente
+// d'une semaine où tout est encodé.
 import { Icon, OPEN_STAY, PlatformIcon } from '../ui'
 import { weekPieces } from '../ui/calendar_lanes'
 import type { AirbnbReservation } from './types'
 
-const ICONS = { ok: 'check', dates: 'swap', missing: 'plus' } as const
+const ICONS = { dates: 'swap', missing: 'plus' } as const
 
 export function AirbnbRow({ reservations, monday }: { reservations: AirbnbReservation[]; monday: string }) {
   const pieces = weekPieces(reservations.map((reservation) => ({ ...reservation, overnight: true })), monday)

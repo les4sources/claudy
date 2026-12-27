@@ -11,7 +11,7 @@ export default function Index({ lodgings }: Props) {
   return (
     <RecordList
       title="Hébergements"
-      phrase="Relie un hébergement à son annonce Airbnb : ses réservations s’affichent alors dans l’agenda, sur la ligne « Airbnb »."
+      phrase="Relie un hébergement à son annonce Airbnb : ses réservations pas encore encodées s’affichent alors dans l’agenda, sur la ligne « Airbnb »."
       rows={lodgings}
       empty="Pas encore d’hébergement."
       columns={[

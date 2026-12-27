@@ -1,12 +1,13 @@
 # frozen_string_literal: true
 
 module Agenda
-  # La ligne « Airbnb » de l'agenda (Michael, 2026-12-27) : ce qu'Airbnb annonce,
-  # et si un séjour le porte déjà dans Claudy.
+  # La ligne « Airbnb » de l'agenda (Michael, 2026-12-27) : ce qu'Airbnb annonce
+  # et que Claudy n'a pas, ou pas aux mêmes dates.
   #
-  # Une réservation est ENCODÉE quand une réservation Claudy non annulée tient le
-  # même hébergement aux mêmes dates ; DATES DIFFÉRENTES quand une réservation
-  # venue d'Airbnb l'y chevauche seulement ; À ENCODER sinon.
+  # Une réservation est encodée, donc ABSENTE de la ligne, quand une réservation
+  # Claudy non annulée tient le même hébergement aux mêmes dates ; DATES
+  # DIFFÉRENTES quand une réservation venue d'Airbnb l'y chevauche seulement ;
+  # À ENCODER sinon.
   class AirbnbLine
     Entry = Struct.new(:reservation, :status, :booking, keyword_init: true)
 
@@ -16,7 +17,7 @@ module Agenda
     end
 
     def entries
-      @entries ||= reservations.map { |reservation| entry(reservation) }
+      @entries ||= reservations.filter_map { |reservation| entry(reservation) }
     end
 
     # Les hébergements dont Airbnb ne donne plus de nouvelles.
@@ -33,10 +34,9 @@ module Agenda
 
     def entry(reservation)
       held = bookings.select { |booking| holds?(booking, reservation) }
-      exact = held.select { |booking| booking.from_date == reservation.from_date && booking.to_date == reservation.to_date }
-      if exact.any?
-        Entry.new(reservation: reservation, status: :ok, booking: exact.find(&:from_airbnb?) || exact.first)
-      elsif (moved = held.find(&:from_airbnb?))
+      return if held.any? { |booking| booking.from_date == reservation.from_date && booking.to_date == reservation.to_date }
+
+      if (moved = held.find(&:from_airbnb?))
         Entry.new(reservation: reservation, status: :dates, booking: moved)
       else
         Entry.new(reservation: reservation, status: :missing)
