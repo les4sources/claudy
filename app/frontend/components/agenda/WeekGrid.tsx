@@ -23,9 +23,20 @@ export function WeekGrid({
   onNote: (note: Note) => void
 }) {
   const state = (day: Cell) => classes(day.today && 'is-today', day.out && 'is-out', day.date === selected && 'is-sel')
+  const today = week.days.findIndex((day) => day.today)
   const notesRow = week.ribbons.length > 0 ? week.lanes + 1 : 1
   return (
-    <section className="ui-ag-week" aria-label={week.label} style={{ '--lanes': week.lanes } as CSSProperties}>
+    <section
+      className={classes('ui-ag-week', today >= 0 && 'has-today', today === 0 && 'is-today-first', today === 6 && 'is-today-last')}
+      aria-label={week.label}
+      style={{ '--lanes': week.lanes, '--today': today } as CSSProperties}
+    >
+      {/* L'onglet qui dépasse de la semaine, au-dessus de la colonne du jour. */}
+      {today >= 0 && (
+        <span className="ui-ag-now" aria-hidden="true">
+          Aujourd’hui
+        </span>
+      )}
       <div className="ui-ag-cols" aria-hidden="true">
         {week.days.map((day) => (
           <i key={day.date} className={state(day)} />
@@ -43,7 +54,7 @@ export function WeekGrid({
             onSuccess={onDay}
             className={classes('ui-ag-day', state(day))}
             aria-current={day.today ? 'date' : undefined}
-            aria-label={classes(day.label, day.watch && `· ${day.watch}`)}
+            aria-label={classes(day.today && 'Aujourd’hui ·', day.label, day.watch && `· ${day.watch}`)}
           >
             <b>{day.number}</b>
             <span>{day.short}</span>
