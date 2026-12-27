@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { renderPage } from '../../test/render_page'
 import { ConsignorForm, type ConsignorFormProps } from './ConsignorForm'
+import { LodgingForm } from './LodgingForm'
 import { Notebook, type NotebookProps } from './Notebook'
 import { RoleMatrix } from './RoleMatrix'
 
@@ -111,5 +112,18 @@ describe('Notebook', () => {
     expect(visit).toHaveBeenCalledTimes(1)
     press('Valider')
     expect(visit).toHaveBeenLastCalledWith(check.url, expect.objectContaining({ validate: '1' }), expect.anything())
+  })
+})
+
+describe('LodgingForm', () => {
+  it('envoie le lien et nomme le champ refusé par Rails', () => {
+    const visit = patch().mockImplementation((_url, _data, options: any) => options.onError({ airbnbIcalUrl: 'Colle le lien d’Airbnb.' }))
+    renderPage(LodgingForm, { name: 'La Hulotte', lodging: { airbnbIcalUrl: '' }, persisted: true, urls: { index: '/lodgings', submit: '/lodgings/1' } })
+    fill(/Lien du calendrier/, 'https://example.com')
+    press('Enregistrer')
+
+    expect(visit).toHaveBeenCalledWith('/lodgings/1', { lodging: { airbnb_ical_url: 'https://example.com' } }, expect.anything())
+    expect(screen.queryByText('airbnbIcalUrl')).toBeNull()
+    expect(screen.getByLabelText(/Lien du calendrier/).getAttribute('aria-invalid')).toBe('true')
   })
 })
