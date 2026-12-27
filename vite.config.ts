@@ -29,6 +29,14 @@ export default defineConfig({
       },
     })
   ],
+  build: {
+    // Pas de sourcemaps en production (2026-12-27) : vite-plugin-ruby les
+    // active d'office, rien ne les lit (pas de Sentry côté navigateur), et
+    // elles doublaient la mémoire du build. Depuis que toute l'interface est en
+    // React, il dépassait les 2 Go que Node s'accorde sur le serveur : les
+    // déploiements échouaient (« JavaScript heap out of memory »).
+    sourcemap: false,
+  },
   resolve: {
     // Une seule copie de ProseMirror dans le bundle (2026-12-17) : quand yarn
     // en installait deux (`prosemirror-model` 1.25.7 et 1.25.12), l'éditeur
