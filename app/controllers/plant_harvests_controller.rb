@@ -5,9 +5,11 @@
 # fenêtres de l'espèce sur la plante ; l'édition remplace ensuite l'ENSEMBLE de
 # ses fenêtres d'un coup ; « Revenir au calendrier de l'espèce » les supprime.
 #
-# Chaque geste répond par un Turbo Stream qui remplace la seule section
-# « Récolte » : la saisie en cours dans le dossier de la plante n'est pas perdue.
-class PlantHarvestsController < BaseController
+# Chaque geste rend la fiche à jour ; l'écran garde la saisie en cours dans le
+# dossier de la plante.
+class PlantHarvestsController < InertiaController
+  include MapSheetResponse
+
   access_section :map
   before_action :get_plant
 
@@ -20,7 +22,7 @@ class PlantHarvestsController < BaseController
         end
       end
     end
-    respond(editing: true)
+    render_sheet(@plant.reload)
   end
 
   # PATCH /map/plants/:plant_id/harvest — `harvest[parts][fruit][]=9`… Les
@@ -28,39 +30,21 @@ class PlantHarvestsController < BaseController
   # mois est refusée (422), pour ne pas effacer une récolte par mégarde.
   def update
     parts = PlantHarvestWindow.parts_from_params(params.fetch(:harvest, {}).fetch(:parts, {}))
-    draft, errors = PlantHarvestWindow.replace_for(@plant, parts)
-    @plant.reload
-    return respond(editing: true, draft: draft, errors: errors, status: :unprocessable_content) if errors.any?
+    _draft, errors = PlantHarvestWindow.replace_for(@plant, parts)
+    return refuse_sheet(errors) if errors.any?
 
-    respond
+    render_sheet(@plant.reload)
   end
 
   # DELETE /map/plants/:plant_id/harvest
   def destroy
     @plant.harvest_windows.destroy_all
-    @plant.reload
-    respond
+    render_sheet(@plant.reload)
   end
 
   private
 
-  def set_presenters
-    @menu_presenter = Components::MenuPresenter.new(active_primary: "map")
-  end
-
   def get_plant
     @plant = Plant.includes(:harvest_windows, plant_species: :harvest_windows).find(params[:plant_id])
-  end
-
-  def respond(editing: false, draft: nil, errors: [], status: :ok)
-    respond_to do |format|
-      format.turbo_stream do
-        render turbo_stream: turbo_stream.replace(helpers.dom_id(@plant, :harvest),
-                                                  partial: "plants/harvest",
-                                                  locals: { plant: @plant, editing: editing, draft: draft, errors: errors }),
-               status: status
-      end
-      format.html { redirect_to map_path(feature: @plant.map_feature_id), alert: errors.to_sentence.presence }
-    end
   end
 end

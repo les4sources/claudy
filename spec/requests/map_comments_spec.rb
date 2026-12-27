@@ -1,16 +1,17 @@
 require "rails_helper"
+require Rails.root.join("spec/support/map_sheet_helpers")
 
 # Epic #348, phase 11 — les commentaires en fil sur la carte : création
 # atomique du point et de son premier message, réponse inline, résolution,
 # suppression de ses propres messages, notifications.
 RSpec.describe "Carte du domaine — commentaires en fil (epic #348, phase 11)", type: :request do
   include Devise::Test::IntegrationHelpers
+  include MapSheetHelpers
   include ActiveSupport::Testing::TimeHelpers
 
   let(:alice) { User.create!(email: "alice-fil@les4sources.be", password: "password123") }
   let(:bob) { User.create!(email: "bob-fil@les4sources.be", password: "password123") }
   let(:carol) { User.create!(email: "carol-fil@les4sources.be", password: "password123") }
-  let(:turbo) { { "Accept" => "text/vnd.turbo-stream.html" } }
   let(:layer) { MapLayer.for_kind(:comments) }
   let(:point) do
     layer.map_features.create!(feature_kind: "comment", created_by: alice,
@@ -18,15 +19,13 @@ RSpec.describe "Carte du domaine — commentaires en fil (epic #348, phase 11)",
   end
   let(:root) { point.map_comments.create!(author: alice, body: "La clôture est cassée ici") }
 
-  def html(body = response.body) = Nokogiri::HTML(body)
-
   def with_base_layer
     MapBaseLayer.create!(key: "test-layer", name: "Couche de test", min_zoom: 12, max_zoom: 20,
                          bounds: { "south" => 50.339, "west" => 4.903, "north" => 50.343, "east" => 4.912 })
   end
 
   it "exige une session Devise" do
-    post map_comments_path, headers: turbo, params: { lat: 50.34, lng: 4.9, map_comment: { body: "Coucou" } }
+    post map_comments_path, headers: sheet_format, params: { lat: 50.34, lng: 4.9, map_comment: { body: "Coucou" } }
     expect(MapFeature.where(feature_kind: "comment").count).to eq(0)
     expect(MapComment.count).to eq(0)
   end
@@ -43,20 +42,17 @@ RSpec.describe "Carte du domaine — commentaires en fil (epic #348, phase 11)",
 
     it "sert la fiche d'un point pas encore créé, sans rien créer" do
       expect do
-        get new_map_comment_path(lat: 50.3412, lng: 4.9071)
+        sheet_at(new_map_comment_path(lat: 50.3412, lng: 4.9071))
       end.not_to change(MapFeature, :count)
 
-      doc = html
-      expect(doc.at_css(%(turbo-frame#feature_panel [data-comment-new]))).to be_present
-      expect(doc.at_css(%(input[name="lat"]))["value"]).to eq("50.3412")
-      expect(doc.at_css(%(textarea[name="map_comment[body]"]))).to be_present
-      expect(doc.text).to include("Premier message")
+      expect(sheet).to include("kind" => "commentNew", "canEdit" => true, "url" => map_comments_path,
+                               "point" => { "lat" => 50.3412, "lng" => 4.9071 })
     end
 
     describe "POST /map/comments (création atomique)" do
       it "crée le point et son premier message ensemble, et rend le fil" do
         expect do
-          post map_comments_path, headers: turbo,
+          post map_comments_path, headers: sheet_format,
                                   params: { lat: "50.3412", lng: "4.9071", map_comment: { body: "Ici, un nid de frelons\nÀ surveiller" } }
         end.to change(MapFeature, :count).by(1).and change(MapComment, :count).by(1)
 
@@ -66,23 +62,22 @@ RSpec.describe "Carte du domaine — commentaires en fil (epic #348, phase 11)",
         comment = feature.map_comments.sole
         expect(comment).to have_attributes(author_id: bob.id, parent_id: nil, body: "Ici, un nid de frelons\nÀ surveiller")
 
-        panel = html.at_css(%([data-comment-panel]))
-        expect(panel["data-feature-id"]).to eq(feature.id.to_s)
-        expect(panel["data-feature-saved"]).to eq("true")
-        expect(panel.at_css("[data-comment-body]").text).to eq("Ici, un nid de frelons\nÀ surveiller")
+        expect(sheet).to include("kind" => "comment", "id" => feature.id)
+        expect(sheet["messages"].sole["body"]).to eq("Ici, un nid de frelons\nÀ surveiller")
+        expect(sheet_event).to eq("type" => "saved", "id" => feature.id, "layerId" => layer.id.to_s)
       end
 
       it "ne crée rien sans premier message" do
         expect do
-          post map_comments_path, headers: turbo, params: { lat: "50.3412", lng: "4.9071", map_comment: { body: "  " } }
+          post map_comments_path, headers: sheet_format, params: { lat: "50.3412", lng: "4.9071", map_comment: { body: "  " } }
         end.not_to change(MapFeature, :count)
         expect(response).to have_http_status(:unprocessable_content)
-        expect(response.body).to include("Écrivez un premier message.")
+        expect(sheet_errors).to eq("Écris un premier message.")
       end
 
       it "ne crée rien sans position lisible" do
         expect do
-          post map_comments_path, headers: turbo, params: { lat: "nord", lng: "4.9", map_comment: { body: "Perdu" } }
+          post map_comments_path, headers: sheet_format, params: { lat: "nord", lng: "4.9", map_comment: { body: "Perdu" } }
         end.not_to change(MapComment, :count)
         expect(response).to have_http_status(:unprocessable_content)
       end
@@ -93,34 +88,30 @@ RSpec.describe "Carte du domaine — commentaires en fil (epic #348, phase 11)",
         root.update_column(:created_at, 2.hours.ago)
         root.reply!(author: bob, body: "Je passe demain")
 
-        get map_feature_path(point)
+        messages = sheet_at(map_feature_path(point))["messages"]
 
-        doc = html
-        messages = doc.css("[data-comment-id]")
-        expect(messages.map { |li| li.at_css("[data-comment-body]").text }).to eq(["La clôture est cassée ici", "Je passe demain"])
-        time = messages.first.at_css("time")
-        expect(time.text.strip).to eq("il y a 2 h")
-        expect(time["title"]).to eq("27 septembre 2026 à 12:00")
+        expect(messages.pluck("body")).to eq(["La clôture est cassée ici", "Je passe demain"])
+        expect(messages.first).to include("ago" => "il y a 2 h", "at" => "27 septembre 2026 à 12h00", "root" => true)
         # Bob ne peut supprimer que son propre message.
-        expect(messages.first.at_css(%([data-comment-action="delete"]))).to be_nil
-        expect(messages.last.at_css(%([data-comment-action="delete"]))).to be_present
-        expect(doc.at_css(%([data-comment-action="resolve"]))).to be_present
+        expect(messages.pluck("removeUrl")).to eq([nil, map_comment_path(MapComment.last)])
+        expect(sheet).to include("resolved" => nil)
+        expect(sheet["urls"]["toggle"]).to eq(resolve_map_comment_path(root))
       end
     end
 
     describe "réponse" do
-      it "ajoute le message au fil par Turbo Stream et prévient les participants sauf l'auteur" do
+      it "ajoute le message au fil et prévient les participants sauf l'auteur" do
         carol_reply = root.reply!(author: carol, body: "Vu aussi")
         Notification.delete_all
 
         expect do
-          post reply_map_comment_path(carol_reply), headers: turbo, params: { map_comment: { body: "J'y vais" } }
+          post reply_map_comment_path(carol_reply), headers: sheet_format, params: { map_comment: { body: "J'y vais" } }
         end.to change(MapComment, :count).by(1)
 
         reply = MapComment.order(:id).last
         expect(reply).to have_attributes(parent_id: root.id, author_id: bob.id, map_feature_id: point.id)
-        expect(response.body).to include(%(action="append" target="#{ActionView::RecordIdentifier.dom_id(root, :messages)}"))
-        expect(response.body).to include("J&#39;y vais").or include("J'y vais")
+        expect(sheet["messages"].pluck("body")).to eq(["La clôture est cassée ici", "Vu aussi", "J'y vais"])
+        expect(sheet_event).to eq("type" => "comments")
 
         notifications = Notification.where(kind: "map_comment")
         expect(notifications.map(&:recipient)).to contain_exactly(alice, carol)
@@ -131,7 +122,7 @@ RSpec.describe "Carte du domaine — commentaires en fil (epic #348, phase 11)",
       it "refuse une réponse vide sans rien créer" do
         root
         expect do
-          post reply_map_comment_path(root), headers: turbo, params: { map_comment: { body: "" } }
+          post reply_map_comment_path(root), headers: sheet_format, params: { map_comment: { body: "" } }
         end.not_to change(MapComment, :count)
         expect(response).to have_http_status(:unprocessable_content)
         expect(Notification.where(kind: "map_comment")).to be_empty
@@ -140,23 +131,23 @@ RSpec.describe "Carte du domaine — commentaires en fil (epic #348, phase 11)",
 
     describe "résolution" do
       it "résout le fil, prévient l'auteur de la racine, puis le rouvre" do
-        post resolve_map_comment_path(root), headers: turbo
+        post resolve_map_comment_path(root), headers: sheet_format
 
         expect(root.reload.resolved_at).to be_present
-        expect(html.at_css("[data-comment-resolved]")).to be_present
-        expect(html.at_css(%([data-comment-action="reopen"]))).to be_present
-        expect(html.at_css("[data-comment-panel]")["data-feature-saved"]).to eq("true")
+        expect(sheet["resolved"]).to start_with("Résolu le ")
+        expect(sheet["urls"]["toggle"]).to eq(reopen_map_comment_path(root))
+        expect(sheet_event).to include("type" => "saved", "id" => point.id)
         notification = Notification.find_by!(kind: "map_comment_resolved")
         expect(notification).to have_attributes(recipient_id: alice.id, actor_id: bob.id, url: "/map?feature=#{point.id}")
 
-        post reopen_map_comment_path(root), headers: turbo
+        post reopen_map_comment_path(root), headers: sheet_format
         expect(root.reload.resolved_at).to be_nil
-        expect(html.at_css(%([data-comment-action="resolve"]))).to be_present
+        expect(sheet["resolved"]).to be_nil
       end
 
       it "ne prévient personne quand l'auteur résout son propre fil" do
         sign_in alice
-        post resolve_map_comment_path(root), headers: turbo
+        post resolve_map_comment_path(root), headers: sheet_format
         expect(root.reload.resolved_at).to be_present
         expect(Notification.where(kind: "map_comment_resolved")).to be_empty
       end
@@ -165,16 +156,17 @@ RSpec.describe "Carte du domaine — commentaires en fil (epic #348, phase 11)",
     describe "suppression" do
       it "supprime sa propre réponse (soft-delete) et la retire du fil" do
         reply = root.reply!(author: bob, body: "Oups")
-        delete map_comment_path(reply), headers: turbo
+        delete map_comment_path(reply), headers: sheet_format
 
-        expect(response.body).to include(%(action="remove" target="#{ActionView::RecordIdentifier.dom_id(reply)}"))
+        expect(sheet["messages"].pluck("id")).to eq([root.id])
+        expect(sheet_event).to eq("type" => "comments")
         expect(MapComment.exists?(reply.id)).to be(false)
         expect(MapComment.with_deleted { MapComment.exists?(reply.id) }).to be(true)
         expect(MapFeature.exists?(point.id)).to be(true)
       end
 
       it "refuse de supprimer le message d'autrui (403)" do
-        delete map_comment_path(root), headers: turbo
+        delete map_comment_path(root), headers: sheet_format
         expect(response).to have_http_status(:forbidden)
         expect(MapComment.exists?(root.id)).to be(true)
       end
@@ -182,20 +174,19 @@ RSpec.describe "Carte du domaine — commentaires en fil (epic #348, phase 11)",
       it "répond 404 pour un message déjà supprimé" do
         reply = root.reply!(author: bob, body: "Oups")
         reply.remove!
-        expect { delete map_comment_path(reply), headers: turbo }.to raise_error(ActiveRecord::RecordNotFound)
+        expect { delete map_comment_path(reply), headers: sheet_format }.to raise_error(ActiveRecord::RecordNotFound)
       end
 
       it "supprimer la racine efface le fil et le point, et le dit à la carte" do
         sign_in alice
         root.reply!(author: bob, body: "Je passe demain")
 
-        delete map_comment_path(root), headers: turbo
+        delete map_comment_path(root), headers: sheet_format
 
         expect(MapComment.where(map_feature_id: point.id)).to be_empty
         expect(MapFeature.exists?(point.id)).to be(false)
-        marker = html.at_css("[data-feature-deleted]")
-        expect(marker["data-feature-deleted"]).to eq(point.id.to_s)
-        expect(marker["data-layer-id"]).to eq(layer.id.to_s)
+        expect(sheet).to be_nil
+        expect(sheet_event).to eq("type" => "deleted", "id" => point.id, "layerId" => layer.id.to_s)
       end
     end
 

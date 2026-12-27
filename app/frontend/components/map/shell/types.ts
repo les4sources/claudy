@@ -9,7 +9,6 @@ export type Props = {
   month: string
   plantFilters: { name: string; label: string; options: SelectOption[] }[]
   legend: { label: string; color: string }[]
-  frames: { venuesTodo: string; observations: string; bioindicators: string }
   pages: { label: string; href: string; external?: boolean }[]
 }
 

@@ -59,13 +59,15 @@ class MapsController < InertiaController
 
   # Ce que la carte montre en arrivant. `?feature=<id>` (phase 6, lien du
   # carnet) : centrée sur l'objet, fiche ouverte. `?plant=<id>` (phase 7, liens
-  # des récoltes et de la liste) : la fiche d'une plante, placée ou non.
+  # des récoltes et de la liste) : la fiche d'une plante ; placée, la carte se
+  # centre sur son point.
   # `?plant=new` : la fiche « Nouvelle plante ». Seul l'id d'un objet VIVANT
   # part vers la page ; un id inconnu, supprimé ou illisible est ignoré.
   def focus
+    plant_id, point_id = Plant.where(id: params[:plant].to_s[/\A\d+\z/]).pick(:id, :map_feature_id)
     {
-      feature: MapFeature.where(id: params[:feature].to_s[/\A\d+\z/]).pick(:id),
-      plant: Plant.where(id: params[:plant].to_s[/\A\d+\z/]).pick(:id),
+      feature: point_id || MapFeature.where(id: params[:feature].to_s[/\A\d+\z/]).pick(:id),
+      plant: (plant_id unless point_id),
       new_plant: params[:plant] == "new"
     }
   end

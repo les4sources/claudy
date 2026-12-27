@@ -2159,6 +2159,13 @@ body.ui-v2 .ui-tab:focus-visible { outline-offset: -3px; border-radius: 6px; }
 .ui-gal-i { display: block; width: 100%; aspect-ratio: 1; padding: 0; border: 0; border-radius: 12px; overflow: hidden; background: var(--ui-surface); cursor: zoom-in; }
 .ui-gal-i img { width: 100%; height: 100%; object-fit: cover; transition: transform .2s ease; }
 .ui-gal-i:hover img { transform: scale(1.04); }
+.ui-gal > li { position: relative; }
+.ui-gal.is-cover { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.ui-gal.is-cover > li:not(:first-child) .ui-gal-x { top: 4px; right: 4px; width: 26px; height: 26px; }
+.ui-gal.is-cover > li:first-child { grid-column: 1 / -1; }
+.ui-gal.is-cover > li:first-child .ui-gal-i { aspect-ratio: 16 / 9; }
+.ui-gal-x { position: absolute; top: 6px; right: 6px; display: grid; place-items: center; width: 32px; height: 32px; border: 0; border-radius: 50%; background: rgb(255 255 255 / .92); color: var(--ui-ink2); cursor: pointer; }
+.ui-gal-x:hover { color: var(--ui-red-ink); }
 .ui-gal-big { display: block; width: 100%; max-height: 70dvh; object-fit: contain; border-radius: 10px; background: var(--ui-surface); }
 
 /* Infobulle et terme expliqué. */

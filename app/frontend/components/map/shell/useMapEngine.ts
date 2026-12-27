@@ -15,9 +15,6 @@ export function useMapEngine(options: MapOptions) {
     if (!root.current || !canvas.current) return
     const started = new MapEngine(root.current, canvas.current, options, setState)
     engine.current = started
-    // Les fiches encore remplies par Rails appellent la carte par le contrôleur
-    // Stimulus `map`, qui la trouve ici.
-    Object.assign(root.current, { mapEngine: started })
     started.start()
     return () => {
       engine.current = null

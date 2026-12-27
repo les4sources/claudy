@@ -7,14 +7,12 @@
 // jaune en cours de dégradation, rouge dégradé), une pastille grise pointillée
 // tant que le relevé attend son analyse.
 //
-// MÊMES couleurs que `MapBioindicatorsHelper` (la liste et la fiche).
+// Les couleurs sont celles de la liste et de la fiche (`map_agronomy.ts`).
 
+import { AGRONOMY_COLORS, AGRONOMY_TRIANGLE, PENDING_COLOR } from '~/utils/map_agronomy';
 import { BiodiversityMode } from '~/utils/map_biodiversity';
 
-export const AGRONOMY_COLORS = { degraded: '#B42318', degrading: '#D9A21B', balanced: '#2E7D4F' };
-const PENDING_COLOR = '#78716C';
 const NEW_COLOR = '#0B3D3A';
-const TRIANGLE = '<path d="M12 4 21 19.5H3Z" fill="currentColor" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>';
 
 export function isBioindicatorFeature(feature) {
   return feature?.properties?.feature_kind === 'bioindicator';
@@ -28,7 +26,7 @@ export function bioindicatorIcon(leaflet, state, selected = false) {
   if (selected) classes.push('map-observation-pin--selected');
   if (!AGRONOMY_COLORS[state]) classes.push('map-observation-pin--pending');
   const inner = AGRONOMY_COLORS[state]
-    ? `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" aria-hidden="true">${TRIANGLE}</svg>`
+    ? `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" aria-hidden="true">${AGRONOMY_TRIANGLE}</svg>`
     : state === 'new' ? '+' : '?';
   return leaflet.divIcon({
     className: 'map-observation-pin-wrapper',
@@ -58,8 +56,7 @@ export function bioindicatorMarker(leaflet, feature, latlng) {
 export const BIOINDICATOR_MODE = {
   kind: 'bioindicators',
   newUrlKey: 'newBioindicator',
-  listFrame: 'map_bioindicators',
-  panelFlag: 'bioindicatorPanel',
+  revision: 'bioindicators',
   notice: 'Touche la carte, ou « À ma position », pour photographier les plantes bio-indicatrices.',
   isFeature: isBioindicatorFeature,
   icon: (leaflet, feature, selected) => bioindicatorIcon(leaflet, stateOf(feature), selected),

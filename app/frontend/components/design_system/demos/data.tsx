@@ -1,3 +1,5 @@
+import { useState } from 'react'
+
 import {
   Avatar,
   AvatarStack,
@@ -358,10 +360,20 @@ export function ProgressDemo() {
 }
 
 export function GalleryDemo() {
+  const [kept, setKept] = useState(PHOTOS)
   return (
-    <Specimen title="Galerie" note="Vignettes carrées ; un clic ouvre la photo en grand, précédente et suivante dans la fenêtre." code={'<Gallery label="Photos du séjour" photos={photos} />'}>
-      <Gallery label="Photos du domaine" photos={PHOTOS} />
-    </Specimen>
+    <>
+      <Specimen title="Galerie" note="Vignettes carrées ; un clic ouvre la photo en grand, précédente et suivante dans la fenêtre." code={'<Gallery label="Photos du séjour" photos={photos} />'}>
+        <Gallery label="Photos du domaine" photos={PHOTOS} />
+      </Specimen>
+      <Specimen
+        title="Galerie d’une fiche"
+        note="`cover` : la première en grand. `onRemove` : une croix sur chacune ; l’écran demande confirmation."
+        code={'<Gallery cover label="Photos" photos={photos} onRemove={ask} />'}
+      >
+        <Gallery cover label="Photos de la fiche" photos={kept} onRemove={(photo) => setKept(kept.filter((other) => other.id !== photo.id))} />
+      </Specimen>
+    </>
   )
 }
 

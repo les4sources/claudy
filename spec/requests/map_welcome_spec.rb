@@ -1,4 +1,5 @@
 require "rails_helper"
+require Rails.root.join("spec/support/map_sheet_helpers")
 
 # Epic #348, phase 4 — la couche Accueil : la carte que reçoivent les hôtes, à
 # la place du papier. Côté équipe : une couche `welcome` qu'on trace comme la
@@ -6,6 +7,7 @@ require "rails_helper"
 # icône, et des textes en trois langues.
 RSpec.describe "Carte du domaine — couche Accueil, côté équipe (epic #348, phase 4)", type: :request do
   include Devise::Test::IntegrationHelpers
+  include MapSheetHelpers
 
   let(:user) { User.create!(email: "agent-accueil@les4sources.be", password: "password123") }
   let(:layer) { MapLayer.for_kind(:welcome) }
@@ -14,7 +16,6 @@ RSpec.describe "Carte du domaine — couche Accueil, côté équipe (epic #348, 
       "coordinates" => [[[4.905, 50.340], [4.906, 50.340], [4.906, 50.341], [4.905, 50.340]]] }
   end
   let(:point) { { "type" => "Point", "coordinates" => [4.9055, 50.3405] } }
-  let(:turbo) { { "Accept" => "text/vnd.turbo-stream.html" } }
 
   before { sign_in user }
 
@@ -92,22 +93,22 @@ RSpec.describe "Carte du domaine — couche Accueil, côté équipe (epic #348, 
 
   describe "la fiche d'un objet d'accueil" do
     it "propose le type de zone et les traductions pour une zone" do
-      get new_map_feature_path(layer_id: layer.id, feature_kind: "zone")
+      sheet_at(new_map_feature_path(layer_id: layer.id, feature_kind: "zone"))
 
-      expect(response.body).to include("Type de zone", "Nom — Français", "Nom — English", "Nom — Nederlands")
-      expect(response.body).to include('name="map_feature[access]"')
-      expect(response.body).not_to include('name="map_feature[icon]"', "Consigne de gestion")
+      expect(sheet["layer"]["kind"]).to eq("welcome")
+      expect(sheet["values"]).to include("access" => "public", "name" => "", "nameEn" => "", "nameNl" => "")
+      expect(sheet["choices"]["access"].pluck("value")).to eq(MapFeature::ACCESS_LEVELS.keys)
     end
 
     it "propose l'icône pour un point" do
-      get new_map_feature_path(layer_id: layer.id, feature_kind: "point")
+      sheet_at(new_map_feature_path(layer_id: layer.id, feature_kind: "point"))
 
-      expect(response.body).to include('name="map_feature[icon]"', "Point de rendez-vous")
-      expect(response.body).not_to include('name="map_feature[access]"')
+      expect(sheet["featureKind"]).to eq("point")
+      expect(sheet["choices"]["icons"].pluck("label")).to include("Point de rendez-vous")
     end
 
     it "crée une zone avec sa nature et ses trois langues" do
-      post map_features_path, headers: turbo, params: {
+      post map_features_path, headers: sheet_format, params: {
         map_feature: { map_layer_id: layer.id, feature_kind: "zone", geometry: polygon.to_json, access: "private",
                        name: "Jardin des familles", name_en: "Families' garden", name_nl: "Tuin van de families",
                        description: "Espace privé", description_en: "Private area", description_nl: "" }
@@ -121,7 +122,7 @@ RSpec.describe "Carte du domaine — couche Accueil, côté équipe (epic #348, 
     end
 
     it "crée un point utile avec son icône" do
-      post map_features_path, headers: turbo, params: {
+      post map_features_path, headers: sheet_format, params: {
         map_feature: { map_layer_id: layer.id, feature_kind: "point", geometry: point.to_json, icon: "parking", name: "Parking" }
       }
 
@@ -132,7 +133,7 @@ RSpec.describe "Carte du domaine — couche Accueil, côté équipe (epic #348, 
       feature = layer.map_features.create!(feature_kind: "point", geometry: point, name_i18n: { "fr" => "Four à pain" },
                                            properties: { "icon" => "oven" })
 
-      patch map_feature_path(feature), headers: turbo, params: { map_feature: { name_nl: "Broodoven", icon: "" } }
+      patch map_feature_path(feature), headers: sheet_format, params: { map_feature: { name_nl: "Broodoven", icon: "" } }
 
       feature.reload
       expect(feature.name_i18n).to eq("fr" => "Four à pain", "nl" => "Broodoven")
@@ -141,20 +142,18 @@ RSpec.describe "Carte du domaine — couche Accueil, côté équipe (epic #348, 
 
     it "refuse un objet d'accueil sans nom français" do
       expect {
-        post map_features_path, headers: turbo, params: {
+        post map_features_path, headers: sheet_format, params: {
           map_feature: { map_layer_id: layer.id, feature_kind: "zone", geometry: polygon.to_json, name: "", name_en: "Meadow" }
         }
       }.not_to change(MapFeature, :count)
       expect(response).to have_http_status(:unprocessable_entity)
-      expect(response.body).to include("doit avoir un nom en français")
+      expect(sheet_errors).to include("doit avoir un nom en français")
     end
 
-    it "signale discrètement les traductions manquantes" do
+    it "signale les traductions manquantes" do
       feature = layer.map_features.create!(feature_kind: "zone", geometry: polygon, name_i18n: { "fr" => "Le pré" })
 
-      get map_feature_path(feature)
-
-      expect(response.body).to include('data-missing-translations="en nl"', "EN · NL à traduire")
+      expect(sheet_at(map_feature_path(feature))["missingTranslations"]).to eq(%w[en nl])
     end
   end
 end

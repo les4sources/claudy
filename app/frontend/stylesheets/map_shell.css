@@ -95,7 +95,10 @@
 
 /* La fiche d'un objet, à droite. */
 .ui-map-sheet { position: absolute; z-index: 1100; top: 12px; right: 12px; bottom: 12px; width: 384px; }
-.ui-map-sheet :is(.ui-map-frame, turbo-frame) { display: block; height: 100%; }
+/* Le zoom, la mesure et la position restent à portée de main à côté d'elle. */
+@media (min-width: 768px) {
+  .ui-map:has(.ui-map-sheet:not([hidden])) :is(.ui-map-corner, .leaflet-right) { right: 408px; }
+}
 
 /* Placer des plantes. */
 .ui-map-drawer { position: absolute; z-index: 1050; top: 12px; bottom: 12px; left: 12px; display: flex; flex-direction: column; width: 344px; border-radius: 16px; }

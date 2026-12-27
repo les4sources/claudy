@@ -1,10 +1,12 @@
 require "rails_helper"
+require Rails.root.join("spec/support/map_sheet_helpers")
 
 # Issue #370 — un tracé peut représenter plusieurs gîtes ou salles : la
 # Chevêche au rez-de-chaussée et la Hulotte à l'étage du même bâtiment. Le
 # Grand-Duc (composite des deux) reste hors de la carte.
 RSpec.describe "Carte du domaine — un tracé, plusieurs lieux (issue #370)", type: :request do
   include Devise::Test::IntegrationHelpers
+  include MapSheetHelpers
 
   let(:user) { User.create!(email: "agent-multi@les4sources.be", password: "password123") }
   let(:venues) { MapLayer.for_kind(:venues) }
@@ -13,7 +15,6 @@ RSpec.describe "Carte du domaine — un tracé, plusieurs lieux (issue #370)", t
     { "type" => "Polygon",
       "coordinates" => [[[4.905, 50.340], [4.906, 50.340], [4.906, 50.341], [4.905, 50.340]]] }
   end
-  let(:turbo) { { "Accept" => "text/vnd.turbo-stream.html" } }
   let!(:cheveche) do
     lodging = Lodging.create!(name: "La Chevêche", price_night_cents: 42_000)
     lodging.rooms << Room.create!(name: "Sauge", level: 0)
@@ -50,69 +51,62 @@ RSpec.describe "Carte du domaine — un tracé, plusieurs lieux (issue #370)", t
     before { sign_in user }
 
     it "crée un tracé avec plusieurs lieux cochés, puis les décoche tous" do
-      post map_features_path, headers: turbo, params: {
+      post map_features_path, headers: sheet_format, params: {
         map_feature: { map_layer_id: venues.id, geometry: square.to_json, feature_kind: "zone", venue_keys: [""] + building_keys }
       }
-      expect(response).to have_http_status(:ok)
+      expect(response).to have_http_status(:created)
       feature = MapFeature.last
       expect(feature.venues).to eq([cheveche, hulotte])
       expect(feature.feature_kind).to eq("lodging")
-      expect(response.body).to include("La Chevêche · La Hulotte")
+      expect(sheet["title"]).to eq("La Chevêche · La Hulotte")
 
-      patch map_feature_path(feature), headers: turbo, params: {
+      patch map_feature_path(feature), headers: sheet_format, params: {
         map_feature: { venue_keys: ["", "Lodging:#{hulotte.id}", "Space:#{grande_salle.id}"] }
       }
       expect(feature.reload.venues).to eq([hulotte, grande_salle])
 
-      patch map_feature_path(feature), headers: turbo, params: { map_feature: { venue_keys: [""] } }
+      patch map_feature_path(feature), headers: sheet_format, params: { map_feature: { venue_keys: [""] } }
       expect(feature.reload.venues).to be_empty
       expect(feature.feature_kind).to eq("zone")
     end
 
     it "une fiche sans champ des lieux ne touche pas aux liaisons" do
       feature = building
-      patch map_feature_path(feature), headers: turbo, params: { map_feature: { name: "Le bâtiment" } }
+      patch map_feature_path(feature), headers: sheet_format, params: { map_feature: { name: "Le bâtiment" } }
       expect(feature.reload.venues).to eq([cheveche, hulotte])
     end
 
     it "refuse un gîte déjà tracé ailleurs, avec son nom" do
       building
-      post map_features_path, headers: turbo, params: {
+      post map_features_path, headers: sheet_format, params: {
         map_feature: { map_layer_id: venues.id, geometry: square.to_json, venue_keys: ["", "Lodging:#{hulotte.id}"] }
       }
       expect(response).to have_http_status(:unprocessable_entity)
-      expect(response.body).to include("La Hulotte a déjà son tracé sur la carte")
+      expect(sheet_errors).to include("La Hulotte a déjà son tracé sur la carte")
     end
 
     it "la fiche coche ce que le tracé représente et propose ce qui reste à tracer, groupé" do
       feature = building
-      get map_feature_path(feature)
-      page = Nokogiri::HTML(response.body)
-      boxes = page.css("input[type=checkbox][name='map_feature[venue_keys][]']")
-      expect(boxes.map { |b| b["value"] }).to contain_exactly(*building_keys, "Space:#{grande_salle.id}")
-      expect(boxes.select { |b| b["checked"] }.map { |b| b["value"] }).to match_array(building_keys)
-      expect(page.css("input[type=hidden][name='map_feature[venue_keys][]']").map { |i| i["value"] }).to eq([""])
-      expect(response.body).to include("Gîtes et salles représentés", "Gîtes", "Salles et espaces")
-      expect(response.body).not_to include("Le Grand-Duc")
+      sheet_at(map_feature_path(feature))
+      expect(sheet["venueKeys"]).to match_array(building_keys)
+      groups = sheet["choices"]["venues"]
+      expect(groups.pluck("name")).to eq(["Gîtes", "Salles et espaces"])
+      expect(groups.map { |group| group["options"].pluck("value") }).to eq([building_keys, ["Space:#{grande_salle.id}"]])
 
-      get new_map_feature_path(layer_id: venues.id, feature_kind: "zone")
-      values = Nokogiri::HTML(response.body).css("input[type=checkbox]").map { |b| b["value"] }
-      expect(values).to eq(["Space:#{grande_salle.id}"])
+      groups = sheet_at(new_map_feature_path(layer_id: venues.id, feature_kind: "zone"))["choices"]["venues"]
+      expect(groups.flat_map { |group| group["options"].pluck("value") }).to eq(["Space:#{grande_salle.id}"])
     end
 
     it "« À tracer » ne montre plus ni la Chevêche, ni la Hulotte, ni le Grand-Duc" do
       building
-      get map_venues_todo_path
-      expect(response.body).to include("Grande Salle")
-      expect(response.body).not_to include("La Chevêche", "La Hulotte", "Le Grand-Duc")
+      expect(map_data_at(map_venues_todo_path)["names"]).to eq(["Grande Salle"])
     end
 
     it "un tracé supprimé rend ses gîtes à « À tracer »" do
       feature = building
-      delete map_feature_path(feature), headers: turbo
-      get map_venues_todo_path
-      expect(response.body).to include("La Chevêche", "La Hulotte")
-      expect(response.body).not_to include("Le Grand-Duc")
+      delete map_feature_path(feature), headers: sheet_format
+      expect(map_data_at(map_venues_todo_path)["names"]).to include("La Chevêche", "La Hulotte")
+      expect(map_data["names"]).not_to include("Le Grand-Duc")
     end
 
     it "la carte du jour donne l'état le plus actif et le détail par gîte" do
@@ -129,19 +123,11 @@ RSpec.describe "Carte du domaine — un tracé, plusieurs lieux (issue #370)", t
       build_stay(hulotte, arrival: today, departure: today + 2)
       build_stay(cheveche, arrival: today + 3, departure: today + 5, email: "alex@example.com", last_name: "Dupont")
 
-      get map_venue_path(feature, date: today.iso8601)
-      expect(response).to have_http_status(:ok)
-      sections = Nokogiri::HTML(response.body).css("[data-venue-section]")
-      expect(sections.map { |s| s["data-venue-section"] }).to eq(["La Chevêche", "La Hulotte"])
-      expect(sections[0].text).to include("Libre", "Prochain séjour", "Camille Dupont")
-      expect(sections[1].text).to include("Camille Martin", "Arrive aujourd'hui")
-    end
-
-    it "un tracé à un seul gîte garde son panneau d'avant, sans section" do
-      feature = venues.map_features.create!(geometry: square, venue_keys: ["Lodging:#{hulotte.id}"])
-      get map_venue_path(feature, date: today.iso8601)
-      expect(response.body).to include("La Hulotte", "Libre")
-      expect(Nokogiri::HTML(response.body).css("[data-venue-section]")).to be_empty
+      free, occupied = sheet_at(map_venue_path(feature, date: today.iso8601))["venues"]
+      expect(free).to include("name" => "La Chevêche", "groups" => [])
+      expect(free["free"]).to include("name" => "Camille Dupont")
+      expect(occupied).to include("name" => "La Hulotte", "free" => nil)
+      expect(occupied["groups"].sole).to include("name" => "Camille Martin", "arriving" => true)
     end
 
     it "le GeoJSON d'un tracé sans nom propre porte les noms de ses lieux" do

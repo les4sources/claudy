@@ -36,6 +36,10 @@ export type MapUrls = {
   sketches: string
   sketch: string
   sketchStrokes: string
+  venuesTodo: string
+  observations: string
+  bioindicators: string
+  uploads: string
   // Absentes en lecture seule : on ne pose rien sur la carte.
   newComment: string | null
   newObservation: string | null
@@ -64,9 +68,23 @@ export type MapTool = 'CircleMarker' | 'Line' | 'Polygon' | 'edit' | 'remove'
 export type SketchTool = 'pen' | 'eraser' | 'hand'
 export type Sketch = { id: string; name: string; folder: string | null; count: number }
 
+export type Geometry = { type: string; coordinates: unknown[] }
+export type MapList = 'observations' | 'bioindicators' | 'venues' | 'unplaced'
+
+// Ce qu'un geste de la fiche change sur la carte (`MapSheetResponse`).
+export type SheetEvent =
+  | { type: 'saved'; id: number; layerId: string }
+  | { type: 'deleted'; id: number | null; layerId: string }
+  | { type: 'unplaced'; layerId: string }
+  | { type: 'created' }
+  | { type: 'comments' }
+
+type PickedPlant = { plantId: number; plantName: string; featureId?: number | null }
+
 export type PlacementState = {
   open: boolean
   banner: boolean
+  selectedId: number | null
   name: string | null
   mode: 'place' | 'move' | null
   hint: string
@@ -98,7 +116,12 @@ export type MapState = {
   activeLayerId: string | null
   activeKind: LayerKind | null
   panelOpen: boolean
+  // La fiche ouverte ; `sheetOpen` faux la cache sans la fermer (téléphone).
+  sheet: { url: string; nonce: number } | null
   sheetOpen: boolean
+  // Le tracé qu'on vient de finir, pas encore enregistré.
+  pendingGeometry: Geometry | null
+  revisions: Record<MapList, number>
   editable: boolean
   tool: MapTool | null
   notice: string | null
@@ -134,11 +157,23 @@ export class MapEngine {
   setDate(iso: string): void
   newPlant(): void
   openPlacement(): void
+  openPanel(url: string): void
   closePanel(): void
+  onSheetEvent(event: SheetEvent): void
+  loadLayer(id: string): Promise<void>
+  pickPlant(plant: PickedPlant): void
+  movePlant(plant: PickedPlant): void
+  gpsPlacePlant(plant: PickedPlant): void
+  placePlantFromPanel(plant: PickedPlant): void
+  focusObservation(id: number): void
+  focusBioindicator(id: number): void
 
   comments: { toggleResolved(on: boolean): void }
+  biodiversity: { setFilter(ids: number[] | null): void }
+  bioindicators: { setFilter(ids: number[] | null): void }
   measure: { toggle(): void; finish(asArea: boolean): void; clearAll(): void }
   placement: {
+    setList(plants: { id: number; name: string }[], filters: { zone: string | null; total: number }): void
     close(): void
     cancel(): void
     startGps(): void

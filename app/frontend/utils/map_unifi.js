@@ -132,19 +132,3 @@ export class UnifiStatusPoller {
     });
   }
 }
-
-// Dans la fiche d'un nœud Ethernet, choisir « UniFi » révèle le rappel
-// « Enregistrez la fiche… » ; choisir autre chose masque le bloc UniFi.
-export function handleUnifiEquipmentChange(event) {
-  const select = event.target;
-  if (select?.name !== 'map_feature[equipment]') return;
-  const form = select.closest('form');
-  if (!form) return;
-  const unifi = select.value === 'unifi';
-  form.querySelectorAll('[data-unifi-hint]').forEach((el) => {
-    el.hidden = !unifi;
-  });
-  form.querySelectorAll('[data-unifi-fields]').forEach((el) => {
-    el.hidden = !unifi;
-  });
-}

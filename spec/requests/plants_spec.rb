@@ -1,13 +1,14 @@
 require "rails_helper"
+require Rails.root.join("spec/support/map_sheet_helpers")
 
 # Epic #348, phase 7 — la fiche d'une plante sur la carte : ouverte dans la
-# Turbo Frame du panneau, éditée en Turbo Stream, espèce et variété créées par
+# carte (React), espèce et variété créées par
 # leur nom, prix en euros, photos, retrait de la carte et suppression.
 RSpec.describe "Carte du domaine — plantes (epic #348, phase 7)", type: :request do
   include Devise::Test::IntegrationHelpers
+  include MapSheetHelpers
 
   let(:user) { User.create!(email: "agent-plantes@les4sources.be", password: "password123") }
-  let(:turbo) { { "Accept" => "text/vnd.turbo-stream.html" } }
   let(:json) { { "Accept" => "application/json" } }
   let(:apple) { PlantSpecies.create!(name: "Pommier", latin_name: "Malus domestica") }
   let(:reinette) { apple.varieties.create!(name: "Reinette Hernaut") }
@@ -26,23 +27,28 @@ RSpec.describe "Carte du domaine — plantes (epic #348, phase 7)", type: :reque
     before { sign_in user }
 
     describe "la fiche" do
-      it "s'ouvre dans la frame du panneau, avec l'identité et les emplacements B2" do
-        get plant_path(placed)
-
-        expect(response).to have_http_status(:ok)
-        body = response.body
-        expect(body).to include(%(<turbo-frame id="#{MapFeaturesController::PANEL_FRAME}"))
-        expect(body).to include("Pommier Reinette Hernaut cl", "#42", "Malus domestica", "Saine", "Arbre")
-        expect(body).to include(%(data-feature-panel="true"), %(data-feature-id="#{placed.map_feature_id}"))
-        expect(body).to include("Retirer de la carte", "Supprimer la plante")
-        expect(body).to include(%(data-controller="plant-autocomplete"))
-        expect(body).to include(%(data-plant-section="harvest"), %(data-plant-section="notes"), %(data-plant-section="tasks"))
+      it "donne l'identité de la plante, son point et ce qu'on y note" do
+        expect(sheet_at(plant_path(placed))).to include("kind" => "plant", "id" => placed.id, "title" => "Pommier Reinette Hernaut cl")
+        expect(sheet["head"]).to include("number" => "42", "species" => "Pommier · Reinette Hernaut", "latinName" => "Malus domestica",
+                                         "healthLabel" => "Saine", "stratumLabel" => "Arbre", "zone" => "Verger", "dead" => false)
+        expect(sheet["placement"]).to include("placed" => true, "featureId" => placed.map_feature_id,
+                                              "unplaceUrl" => unplace_plant_path(placed))
+        expect(sheet.values_at("harvest", "notes", "tasks")).to all(be_present)
       end
 
-      it "affiche une plante à placer sans bouton « Retirer de la carte »" do
+      it "s'ouvre aussi en touchant son point sur la carte" do
+        expect(sheet_at(map_feature_path(placed.map_feature))).to include("kind" => "plant", "id" => placed.id)
+      end
+
+      it "n'a rien à retirer de la carte quand la plante attend son point" do
+        sheet_at(plant_path(plant))
+        expect(sheet["head"]["status"]).to eq("À placer")
+        expect(sheet["placement"]).to include("placed" => false, "unplaceUrl" => nil)
+      end
+
+      it "ouverte comme une page, mène à la carte" do
         get plant_path(plant)
-        expect(response.body).to include("À placer")
-        expect(response.body).not_to include("Retirer de la carte")
+        expect(response).to redirect_to(map_path(plant: plant.id))
       end
 
       it "n'ouvre pas une plante supprimée" do
@@ -54,8 +60,8 @@ RSpec.describe "Carte du domaine — plantes (epic #348, phase 7)", type: :reque
     describe "l'enregistrement de l'identité" do
       before { plant }
 
-      it "met à jour la fiche et répond par un Turbo Stream qui la remplace" do
-        patch plant_path(placed), headers: turbo, params: {
+      it "met à jour la fiche, et dit à la carte de relire son point" do
+        patch plant_path(placed), headers: sheet_format, params: {
           plant: { name: "Le grand pommier", number: "#7", zone: "Haut du verger", status: "existing",
                    health: "worrying", production: "high", habit: "standard", stratum: "tree",
                    plant_count: "2", nursery: "Pépinière Bauwens", planted_on: "2021-11-20",
@@ -63,8 +69,8 @@ RSpec.describe "Carte du domaine — plantes (epic #348, phase 7)", type: :reque
         }
 
         expect(response).to have_http_status(:ok)
-        expect(response.body).to include("turbo-stream", MapFeaturesController::PANEL_FRAME, "Enregistré.",
-                                         %(data-feature-saved="true"))
+        expect(sheet_notice).to eq("Enregistré.")
+        expect(sheet_event).to include("type" => "saved", "id" => placed.map_feature_id)
         placed.reload
         expect(placed).to have_attributes(name: "Le grand pommier", zone: "Haut du verger", health: "worrying",
                                           production: "high", plant_count: 2, nursery: "Pépinière Bauwens",
@@ -76,29 +82,29 @@ RSpec.describe "Carte du domaine — plantes (epic #348, phase 7)", type: :reque
       end
 
       it "accepte un numéro décimal à la virgule" do
-        patch plant_path(plant), headers: turbo, params: { plant: { number: "9,1" } }
+        patch plant_path(plant), headers: sheet_format, params: { plant: { number: "9,1" } }
         expect(plant.reload.number_label).to eq("9.1")
       end
 
       it "convertit le prix d'achat en euros vers des cents" do
-        patch plant_path(plant), headers: turbo, params: { plant: { purchase_price: "24,50" } }
+        patch plant_path(plant), headers: sheet_format, params: { plant: { purchase_price: "24,50" } }
         expect(plant.reload.purchase_price_cents).to eq(2450)
 
-        patch plant_path(plant), headers: turbo, params: { plant: { purchase_price: "" } }
+        patch plant_path(plant), headers: sheet_format, params: { plant: { purchase_price: "" } }
         expect(plant.reload.purchase_price_cents).to be_nil
       end
 
       it "refuse un prix illisible en 422, sans rien enregistrer" do
-        patch plant_path(plant), headers: turbo, params: { plant: { name: "Renommé", purchase_price: "douze" } }
+        patch plant_path(plant), headers: sheet_format, params: { plant: { name: "Renommé", purchase_price: "douze" } }
 
         expect(response).to have_http_status(:unprocessable_entity)
-        expect(response.body).to include("Prix d&#39;achat illisible")
+        expect(sheet_errors).to include("Prix d'achat illisible")
         expect(plant.reload.name).to eq("Pommier Reinette Hernaut cl")
       end
 
       it "crée l'espèce et la variété par leur nom, sans égard à la casse" do
         expect {
-          patch plant_path(plant), headers: turbo, params: { plant: { species_name: "néflier", variety_name: "Nottingham" } }
+          patch plant_path(plant), headers: sheet_format, params: { plant: { species_name: "néflier", variety_name: "Nottingham" } }
         }.to change(PlantSpecies, :count).by(1).and change(PlantVariety, :count).by(1)
 
         plant.reload
@@ -107,14 +113,14 @@ RSpec.describe "Carte du domaine — plantes (epic #348, phase 7)", type: :reque
         expect(plant.plant_variety.name).to eq("Nottingham")
 
         expect {
-          patch plant_path(plant), headers: turbo, params: { plant: { species_name: "POMMIER", variety_name: "reinette hernaut" } }
+          patch plant_path(plant), headers: sheet_format, params: { plant: { species_name: "POMMIER", variety_name: "reinette hernaut" } }
         }.not_to change(PlantSpecies, :count)
         expect(plant.reload.plant_species).to eq(apple)
         expect(plant.plant_variety).to eq(reinette)
       end
 
       it "retire espèce et variété quand l'espèce est vidée" do
-        patch plant_path(plant), headers: turbo, params: { plant: { species_name: "", variety_name: "" } }
+        patch plant_path(plant), headers: sheet_format, params: { plant: { species_name: "", variety_name: "" } }
         plant.reload
         expect(plant.plant_species).to be_nil
         expect(plant.plant_variety).to be_nil
@@ -122,21 +128,19 @@ RSpec.describe "Carte du domaine — plantes (epic #348, phase 7)", type: :reque
 
       it "refuse une variété sans espèce, et n'en crée aucune" do
         expect {
-          patch plant_path(plant), headers: turbo, params: { plant: { species_name: "", variety_name: "Orpheline" } }
+          patch plant_path(plant), headers: sheet_format, params: { plant: { species_name: "", variety_name: "Orpheline" } }
         }.not_to change(PlantVariety, :count)
         expect(response).to have_http_status(:unprocessable_entity)
-        expect(response.body).to include("indiquez d&#39;abord l&#39;espèce")
+        expect(sheet_errors).to include("indique d'abord l'espèce")
       end
 
       it "rend les erreurs du modèle lisibles en 422, et annule l'espèce créée" do
         Plant.create!(name: "Autre", number: 8)
         expect {
-          patch plant_path(plant), headers: turbo, params: { plant: { number: "8", species_name: "Cognassier" } }
+          patch plant_path(plant), headers: sheet_format, params: { plant: { number: "8", species_name: "Cognassier" } }
         }.not_to change(PlantSpecies, :count)
         expect(response).to have_http_status(:unprocessable_entity)
-        expect(response.body).to include("est déjà pris par une autre plante")
-        # Le nom tapé revient dans le champ, pour ne pas le retaper.
-        expect(response.body).to include(%(value="Cognassier"))
+        expect(sheet_errors).to include("est déjà pris par une autre plante")
         expect(plant.reload.number_label).to eq("42")
       end
     end
@@ -147,29 +151,31 @@ RSpec.describe "Carte du domaine — plantes (epic #348, phase 7)", type: :reque
       end
 
       it "en ajoute plusieurs et en retire une" do
-        patch plant_path(plant), headers: turbo, params: { plant: { photos: [png, png] } }
+        patch plant_path(plant), headers: sheet_format, params: { plant: { photos: [png, png] } }
         expect(plant.reload.photos.count).to eq(2)
-        expect(response.body).to include("Photos (2)")
+        expect(sheet["photos"].size).to eq(2)
 
-        delete photo_plant_path(plant, photo_id: plant.photos.first.id), headers: turbo
+        delete sheet["photos"].first["removeUrl"], headers: sheet_format
         expect(response).to have_http_status(:ok)
+        expect(sheet["photos"].size).to eq(1)
         expect(plant.reload.photos.count).to eq(1)
       end
 
       it "refuse une pièce jointe qui n'est pas une photo" do
         pdf = Rack::Test::UploadedFile.new(StringIO.new("%PDF-1.4"), "application/pdf", original_filename: "plan.pdf")
-        patch plant_path(plant), headers: turbo, params: { plant: { photos: [pdf] } }
+        patch plant_path(plant), headers: sheet_format, params: { plant: { photos: [pdf] } }
         expect(response).to have_http_status(:unprocessable_entity)
-        expect(response.body).to include("plan.pdf")
+        expect(sheet_errors).to include("plan.pdf")
       end
     end
 
     it "retire la plante de la carte : le point disparaît, la fiche reste ouverte" do
       feature = placed.map_feature
-      post unplace_plant_path(placed), headers: turbo
+      post unplace_plant_path(placed), headers: sheet_format
 
       expect(response).to have_http_status(:ok)
-      expect(response.body).to include(%(data-layer-reload="#{feature.map_layer_id}"), "À placer")
+      expect(sheet_event).to eq("type" => "unplaced", "layerId" => feature.map_layer_id.to_s)
+      expect(sheet["head"]["status"]).to eq("À placer")
       expect(placed.reload.map_feature_id).to be_nil
       expect(placed.status).to eq("to_place")
       expect(MapFeature.find_by(id: feature.id)).to be_nil
@@ -177,9 +183,9 @@ RSpec.describe "Carte du domaine — plantes (epic #348, phase 7)", type: :reque
 
     it "supprime la plante (soft-delete) avec son point" do
       feature = placed.map_feature
-      delete plant_path(placed), headers: turbo
+      delete plant_path(placed), headers: sheet_format
 
-      expect(response.body).to include(%(data-feature-deleted="#{feature.id}"), %(data-layer-id="#{feature.map_layer_id}"))
+      expect(map_data).to include("sheet" => nil, "event" => { "type" => "deleted", "id" => feature.id, "layerId" => feature.map_layer_id.to_s })
       expect(Plant.find_by(id: placed.id)).to be_nil
       expect(Plant.unscoped.find(placed.id).deleted_at).to be_present
       expect(MapFeature.find_by(id: feature.id)).to be_nil

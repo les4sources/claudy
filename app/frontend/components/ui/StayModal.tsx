@@ -3,9 +3,9 @@
 // `StayModal` entoure l'écran et pose le <dialog>, un lien avec `OPEN_STAY`
 // l'ouvre.
 import { router } from '@inertiajs/react'
-import { memo, useLayoutEffect, useRef, type AnchorHTMLAttributes, type ReactNode } from 'react'
+import { memo, useLayoutEffect, useRef, type ReactNode } from 'react'
 
-export const OPEN_STAY = { 'data-action': 'stay-details#open' } as AnchorHTMLAttributes<HTMLAnchorElement>
+export const OPEN_STAY = { 'data-action': 'stay-details#open' } as const
 
 export function StayModal({ children }: { children: ReactNode }) {
   const root = useRef<HTMLDivElement>(null)

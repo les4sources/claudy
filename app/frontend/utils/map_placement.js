@@ -34,6 +34,9 @@ export class PlantPlacement {
     this.c = controller;
     this.target = null;
     this.last = null;
+    // La liste affichée dans le tiroir, dans l'ordre, et sa zone filtrée.
+    this.plants = [];
+    this.zone = null;
     this.fix = null;
     this.watchId = null;
     this.busy = false;
@@ -44,9 +47,6 @@ export class PlantPlacement {
       }
     };
     document.addEventListener('keydown', this.onKeydown);
-    this.frame = this.c.frame('plants_unplaced');
-    this.frame?.addEventListener('turbo:frame-load', () => this.onListLoad());
-    this.frame?.addEventListener('turbo:before-frame-render', (event) => this.keepSearchFocus(event));
   }
 
   get map() {
@@ -71,8 +71,7 @@ export class PlantPlacement {
   open() {
     this.c.setPart('placement', { open: true });
     this.showPlantsLayer();
-    if (!this.frame.getAttribute('src')) this.frame.src = this.c.urls.unplaced;
-    else this.frame.reload();
+    this.c.bumpRevision('unplaced');
     // Sur un téléphone, la fiche plein écran et le panneau des couches
     // cacheraient la carte : on pose au doigt, il faut la voir.
     if (!this.wide) {
@@ -86,67 +85,22 @@ export class PlantPlacement {
     this.c.ensureLayer(this.c.layerOfKind('plants')?.id);
   }
 
-  // La zone filtrée dans le tiroir, reprise par « Nouvelle plante ».
-  get zone() {
-    if (!this.drawerOpen) return null;
-    return this.frame.querySelector('select[name="zone"]')?.value || null;
-  }
-
   close() {
     this.cancel();
+    this.zone = null;
     this.c.setPart('placement', { open: false });
   }
 
-  get drawerOpen() {
-    return this.c.state.placement.open;
-  }
-
-  items() {
-    return this.frame ? [...this.frame.querySelectorAll('[data-unplaced-item]')] : [];
-  }
-
-  onListLoad() {
-    const list = this.frame.querySelector('[data-unplaced-list]');
-    if (list) this.setCount(Number(list.dataset.unplacedTotal));
-    this.markSelection();
-  }
-
-  // Sur iPad et iPhone, remplacer le champ de recherche à chaque lettre ferme
-  // le clavier. Tant qu'un champ des filtres a le focus, on ne remplace donc
-  // que les résultats : le formulaire, vivant, ne quitte jamais la page.
-  keepSearchFocus(event) {
-    const form = this.frame.querySelector('form');
-    if (!form?.contains(document.activeElement)) return;
-    event.detail.render = (current, next) => {
-      const list = current.querySelector('[data-unplaced-list]');
-      const nextList = next.querySelector('[data-unplaced-list]');
-      const results = current.querySelector('[data-unplaced-results]');
-      const nextResults = next.querySelector('[data-unplaced-results]');
-      if (!list || !nextList || !results || !nextResults) {
-        current.replaceChildren(...next.childNodes);
-        return;
-      }
-      [...nextList.attributes].forEach(({ name, value }) => list.setAttribute(name, value));
-      results.replaceWith(nextResults);
-    };
+  // Le tiroir donne la liste qu'il montre : la suivante se choisit dedans, et
+  // « Nouvelle plante » reprend la zone filtrée.
+  setList(plants, { zone, total }) {
+    this.plants = plants;
+    this.zone = zone;
+    this.setCount(total);
   }
 
   markSelection() {
-    const id = this.target?.mode === 'place' ? String(this.target.id) : null;
-    this.items().forEach((item) => item.setAttribute('aria-pressed', String(item.dataset.plantId === id)));
-    const selected = this.items().find((item) => item.dataset.plantId === id);
-    selected?.scrollIntoView({ block: 'nearest' });
-  }
-
-  // Recharge la liste en gardant ses filtres (la frame garde l'URL de sa
-  // dernière navigation) et la plante choisie.
-  reloadList(selectedId) {
-    if (!this.drawerOpen) return;
-    const { frame } = this;
-    const url = new URL(frame.getAttribute('src') || this.c.urls.unplaced, window.location.origin);
-    if (selectedId) url.searchParams.set('selected', selectedId);
-    else url.searchParams.delete('selected');
-    frame.src = url.pathname + url.search;
+    this.c.setPart('placement', { selectedId: this.target?.mode === 'place' ? Number(this.target.id) : null });
   }
 
   setCount(count) {
@@ -156,7 +110,7 @@ export class PlantPlacement {
 
   bumpCount(delta) {
     this.setCount(Math.max(0, this.c.state.unplaced + delta));
-    this.reloadList(this.target?.mode === 'place' ? this.target.id : null);
+    this.c.bumpRevision('unplaced');
   }
 
   // ── Choisir une plante à placer ─────────────────────────────────────────
@@ -270,10 +224,10 @@ export class PlantPlacement {
       // téléphone elle couvrirait la carte : la ligne « placé » y mène.
       if (this.wide) this.c.selectFeature(data.map_feature_id);
       else this.c.highlightSelection();
-      if (next) this.pick(next.dataset);
+      if (next) this.pick({ plantId: next.id, plantName: next.name });
       else this.endQueue();
       this.showLast();
-      this.reloadList(next?.dataset.plantId);
+      this.c.bumpRevision('unplaced');
     } finally {
       this.busy = false;
     }
@@ -282,11 +236,10 @@ export class PlantPlacement {
   // La plante suivante dans la liste affichée (filtres compris), sinon la
   // précédente.
   nextItem(id) {
-    const items = this.items();
-    const index = items.findIndex((item) => item.dataset.plantId === String(id));
-    const rest = items.filter((item) => item.dataset.plantId !== String(id));
+    const index = this.plants.findIndex((plant) => String(plant.id) === String(id));
+    const rest = this.plants.filter((plant) => String(plant.id) !== String(id));
     if (index === -1) return rest[0] || null;
-    return items[index + 1] || rest[rest.length - 1] || null;
+    return this.plants[index + 1] || rest[rest.length - 1] || null;
   }
 
   endQueue() {
@@ -311,8 +264,8 @@ export class PlantPlacement {
       if (String(this.c.selectedFeatureId) === String(last.featureId)) this.c.closePanel();
       await this.c.loadLayer(last.layerId);
       this.setCount(data.remaining);
-      this.pick({ plantId: String(last.id), plantName: last.name });
-      this.reloadList(last.id);
+      this.pick({ plantId: last.id, plantName: last.name });
+      this.c.bumpRevision('unplaced');
     } finally {
       this.busy = false;
     }

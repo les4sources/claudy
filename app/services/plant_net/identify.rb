@@ -30,7 +30,7 @@ module PlantNet
     end
 
     def run!
-      raise Invalid, "Choisissez au moins une photo de la plante." if @files.empty?
+      raise Invalid, "Choisis au moins une photo de la plante." if @files.empty?
       raise Invalid, "#{Client::MAX_IMAGES} photos au plus, du même individu." if @files.size > Client::MAX_IMAGES
 
       images = @files.map { |file| read(file) }

@@ -1,9 +1,11 @@
 require "rails_helper"
+require Rails.root.join("spec/support/map_sheet_helpers")
 
 # Epic #348, phase 3 — la carte du jour : gîtes et salles reliés à leurs objets,
 # occupation au jour choisi, panneau du groupe présent. Lecture seule.
 RSpec.describe "Carte du domaine — carte du jour (epic #348, phase 3)", type: :request do
   include Devise::Test::IntegrationHelpers
+  include MapSheetHelpers
 
   let(:user) { User.create!(email: "agent-jour@les4sources.be", password: "password123") }
   let(:venues) { MapLayer.for_kind(:venues) }
@@ -12,7 +14,6 @@ RSpec.describe "Carte du domaine — carte du jour (epic #348, phase 3)", type: 
     { "type" => "Polygon",
       "coordinates" => [[[4.905, 50.340], [4.906, 50.340], [4.906, 50.341], [4.905, 50.340]]] }
   end
-  let(:turbo) { { "Accept" => "text/vnd.turbo-stream.html" } }
   let!(:hulotte) do
     lodging = Lodging.create!(name: "La Hulotte", price_night_cents: 48_500)
     lodging.rooms << Room.create!(name: "Mélisse", level: 1)
@@ -55,22 +56,22 @@ RSpec.describe "Carte du domaine — carte du jour (epic #348, phase 3)", type: 
     end
 
     it "relie un tracé à un gîte, et un seul" do
-      post map_features_path, headers: turbo, params: {
+      post map_features_path, headers: sheet_format, params: {
         map_feature: { map_layer_id: venues.id, geometry: square.to_json, feature_kind: "zone", venue_keys: ["Lodging:#{hulotte.id}"] }
       }
       feature = MapFeature.last
       expect(feature.venues).to eq([hulotte])
       expect(feature.feature_kind).to eq("lodging")
 
-      post map_features_path, headers: turbo, params: {
+      post map_features_path, headers: sheet_format, params: {
         map_feature: { map_layer_id: venues.id, geometry: square.to_json, venue_keys: ["Lodging:#{hulotte.id}"] }
       }
       expect(response).to have_http_status(:unprocessable_entity)
-      expect(response.body).to include("a déjà son tracé")
+      expect(sheet_errors).to include("a déjà son tracé")
     end
 
     it "n'accepte comme liaison qu'un gîte ou une salle" do
-      post map_features_path, headers: turbo, params: {
+      post map_features_path, headers: sheet_format, params: {
         map_feature: { map_layer_id: venues.id, geometry: square.to_json, venue_keys: ["User:#{user.id}"] }
       }
       feature = MapFeature.last
@@ -79,20 +80,16 @@ RSpec.describe "Carte du domaine — carte du jour (epic #348, phase 3)", type: 
     end
 
     it "la fiche d'un tracé propose les gîtes non tracés, sans le gîte composite" do
-      get new_map_feature_path(layer_id: venues.id, feature_kind: "zone")
-      expect(response.body).to include("La Hulotte", "Grande Salle")
-      expect(response.body).not_to include("Le Grand-Duc")
+      groups = sheet_at(new_map_feature_path(layer_id: venues.id, feature_kind: "zone"))["choices"]["venues"]
+      expect(groups.flat_map { |group| group["options"].pluck("label") }).to eq(["La Hulotte", "Grande Salle"])
     end
 
     it "liste les gîtes et salles restant à tracer" do
-      get map_venues_todo_path
-      expect(response.body).to include("À tracer", "La Hulotte", "Grande Salle")
-      expect(response.body).not_to include("Le Grand-Duc")
+      expect(map_data_at(map_venues_todo_path)).to eq("names" => ["La Hulotte", "Grande Salle"])
 
       venues.map_features.create!(geometry: square, venue_keys: ["Lodging:#{hulotte.id}"])
       venues.map_features.create!(geometry: square, venue_keys: ["Space:#{grande_salle.id}"])
-      get map_venues_todo_path
-      expect(response.body).not_to include("À tracer")
+      expect(map_data_at(map_venues_todo_path)).to eq("names" => [])
     end
 
     it "renvoie l'occupation du jour par objet" do
@@ -117,18 +114,20 @@ RSpec.describe "Carte du domaine — carte du jour (epic #348, phase 3)", type: 
       stay = build_stay(arrival: today, departure: today + 2)
       stay.update_columns(notes: "Clé sous le pot de romarin") if stay.has_attribute?(:notes)
 
-      get map_venue_path(feature, date: today.iso8601)
-      expect(response).to have_http_status(:ok)
-      expect(response.body).to include("Carte du jour", "La Hulotte", "Camille Martin", "Arrive aujourd'hui",
-                                       "Ouvrir le séjour", stay_path(stay))
+      sheet_at(map_venue_path(feature, date: today.iso8601))
+      expect(sheet).to include("kind" => "venue", "title" => "La Hulotte", "editUrl" => map_feature_path(feature))
+      expect(sheet["venues"].sole).to include("name" => "La Hulotte", "free" => nil)
+      expect(sheet["venues"].sole["groups"].sole).to include("name" => "Camille Martin", "arriving" => true, "departing" => false,
+                                                             "stay" => true, "url" => stay_path(stay))
     end
 
     it "le panneau d'un gîte libre annonce le prochain séjour" do
       feature = venues.map_features.create!(geometry: square, venue_keys: ["Lodging:#{hulotte.id}"])
       build_stay(arrival: today + 3, departure: today + 5)
 
-      get map_venue_path(feature, date: today.iso8601)
-      expect(response.body).to include("Libre", "Prochain séjour", "Camille Martin")
+      venue = sheet_at(map_venue_path(feature, date: today.iso8601))["venues"].sole
+      expect(venue["groups"]).to be_empty
+      expect(venue["free"]).to include("label" => "Prochain séjour", "name" => "Camille Martin", "dates" => be_present)
     end
 
     it "le panneau d'une salle montre la réservation du jour et son créneau" do
@@ -136,15 +135,17 @@ RSpec.describe "Carte du domaine — carte du jour (epic #348, phase 3)", type: 
       build_stay(arrival: today, departure: today + 1,
                  halls: [{ kind: "grande_salle", date: today.iso8601, period: "journee" }])
 
-      get map_venue_path(feature, date: today.iso8601)
-      expect(response.body).to include("Grande Salle", "Camille Martin", "Créneau")
+      venue = sheet_at(map_venue_path(feature, date: today.iso8601))["venues"].sole
+      expect(venue["name"]).to eq("Grande Salle")
+      expect(venue["groups"].sole).to include("name" => "Camille Martin")
+      expect(venue["groups"].sole["facts"].pluck("label")).to include("Créneau")
     end
 
     it "ne modifie aucun séjour en consultant la carte" do
       feature = venues.map_features.create!(geometry: square, venue_keys: ["Lodging:#{hulotte.id}"])
       stay = build_stay(arrival: today, departure: today + 2)
       expect {
-        get map_venue_path(feature, date: today.iso8601)
+        sheet_at(map_venue_path(feature, date: today.iso8601))
         get map_occupancy_path(format: :json, date: today.iso8601)
       }.not_to(change { [stay.reload.updated_at, Booking.maximum(:updated_at), Reservation.count] })
     end

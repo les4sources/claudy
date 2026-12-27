@@ -2,14 +2,15 @@
 #
 # Deux publics pour le même contrôleur : la carte elle-même, qui lit et écrit
 # les GÉOMÉTRIES en JSON (chargement d'une couche, sommets déplacés, objet
-# supprimé), et la fiche latérale, une Turbo Frame qui édite le reste (nom,
-# description, consigne, photos) en Turbo Stream sans recharger la carte.
+# supprimé), et la fiche latérale (React, format `sheet`, `MapSheetResponse`),
+# qui édite le reste (nom, description, consigne, photos).
 #
 # Supprimer = soft-delete : un objet effacé par erreur se retrouve dans
 # PaperTrail et dans la table.
-class MapFeaturesController < BaseController
+class MapFeaturesController < InertiaController
+  include MapSheetResponse
+
   access_section :map
-  PANEL_FRAME = "feature_panel".freeze
 
   before_action :get_feature, only: %i[show update destroy destroy_photo]
 
@@ -22,17 +23,20 @@ class MapFeaturesController < BaseController
 
   def show
     respond_to do |format|
-      format.html { render :show, layout: false }
+      format.sheet { render_sheet(@feature) }
       format.json { render json: @feature.as_geojson }
+      format.html { redirect_to map_path(feature: @feature.id) }
     end
   end
 
-  # La fiche d'un objet qu'on vient de dessiner : la géométrie est posée dans
-  # le champ caché par la carte, rien n'est enregistré avant « Enregistrer ».
+  # La fiche d'un objet qu'on vient de dessiner : la carte garde la géométrie,
+  # rien n'est enregistré avant « Enregistrer ».
   def new
+    return if left_for_map?
+
     layer = MapLayer.find(params.require(:layer_id))
     @feature = layer.map_features.new(feature_kind: params[:feature_kind].presence || "point", geometry: {})
-    render :show, layout: false
+    render_sheet(@feature)
   end
 
   def create
@@ -58,13 +62,7 @@ class MapFeaturesController < BaseController
     @feature.soft_delete!(validate: false)
     respond_to do |format|
       format.json { head :no_content }
-      # Le marqueur dit à la carte quel objet retirer : vider la fiche ne suffit
-      # pas, le tracé restait dessiné.
-      format.turbo_stream do
-        marker = helpers.tag.div(hidden: true, data: { feature_deleted: @feature.id, layer_id: @feature.map_layer_id })
-        render turbo_stream: turbo_stream.update(PANEL_FRAME, marker)
-      end
-      format.html { redirect_to map_path }
+      format.sheet { render_sheet(nil, event: deleted_event(@feature)) }
     end
   end
 
@@ -72,19 +70,10 @@ class MapFeaturesController < BaseController
   def destroy_photo
     @feature.photos.find(params[:photo_id]).purge_later
     @feature.reload
-    # Un relevé de biodiversité (phase 13) garde sa propre fiche.
-    partial = if @feature.observation_point? then "maps/observation_panel"
-              elsif @feature.bioindicator_point? then "maps/bioindicator_panel"
-              else "maps/feature_panel"
-              end
-    render turbo_stream: turbo_stream.update(PANEL_FRAME, partial: partial, locals: { feature: @feature })
+    render_sheet(@feature)
   end
 
   private
-
-  def set_presenters
-    @menu_presenter = Components::MenuPresenter.new(active_primary: "map")
-  end
 
   def get_feature
     @feature = MapFeature.find(params[:id])
@@ -134,8 +123,7 @@ class MapFeaturesController < BaseController
     # plusieurs depuis l'issue #370). La fiche envoie toujours une valeur vide
     # en plus des cases : tout décocher retire tous les lieux.
     @feature.venue_keys = attrs[:venue_keys] if attrs.key?(:venue_keys)
-    photos = Array(attrs[:photos]).compact_blank
-    @feature.photos.attach(photos) if photos.any?
+    attach_photos(@feature, attrs[:photos])
   end
 
   def assign_translation(column, locale, value)
@@ -153,22 +141,14 @@ class MapFeaturesController < BaseController
   def respond_saved(status)
     respond_to do |format|
       format.json { render json: @feature.as_geojson, status: status }
-      format.turbo_stream do
-        render turbo_stream: turbo_stream.update(PANEL_FRAME, partial: "maps/feature_panel",
-                                                              locals: { feature: @feature, saved: true })
-      end
-      format.html { redirect_to map_path }
+      format.sheet { render_sheet(@feature, event: saved_event(@feature), notice: "Enregistré.", status: status) }
     end
   end
 
   def respond_invalid
     respond_to do |format|
       format.json { render json: { errors: @feature.errors.full_messages }, status: :unprocessable_entity }
-      format.turbo_stream do
-        render turbo_stream: turbo_stream.update(PANEL_FRAME, partial: "maps/feature_panel", locals: { feature: @feature }),
-               status: :unprocessable_entity
-      end
-      format.html { redirect_to map_path, alert: @feature.errors.full_messages.to_sentence }
+      format.sheet { refuse_sheet(@feature.errors.full_messages) }
     end
   end
 end

@@ -1,9 +1,11 @@
 require "rails_helper"
+require Rails.root.join("spec/support/map_sheet_helpers")
 
 # Epic #348, phase 2 — couches et objets : la carte lit et écrit les géométries
-# en JSON, la fiche latérale édite le reste en Turbo Stream.
+# en JSON, la fiche latérale (React) édite le reste.
 RSpec.describe "Carte du domaine — objets (epic #348, phase 2)", type: :request do
   include Devise::Test::IntegrationHelpers
+  include MapSheetHelpers
 
   let(:user) { User.create!(email: "agent-objets@les4sources.be", password: "password123") }
   let(:layer) { MapLayer.for_kind(:management) }
@@ -11,7 +13,6 @@ RSpec.describe "Carte du domaine — objets (epic #348, phase 2)", type: :reques
     { "type" => "Polygon",
       "coordinates" => [[[4.905, 50.340], [4.906, 50.340], [4.906, 50.341], [4.905, 50.340]]] }
   end
-  let(:turbo) { { "Accept" => "text/vnd.turbo-stream.html" } }
   let(:json) { { "Accept" => "application/json" } }
 
   def zone(**attrs)
@@ -54,14 +55,24 @@ RSpec.describe "Carte du domaine — objets (epic #348, phase 2)", type: :reques
 
     it "sert la fiche d'un nouvel objet sans rien créer" do
       expect {
-        get new_map_feature_path(layer_id: layer.id, feature_kind: "zone")
+        sheet_at(new_map_feature_path(layer_id: layer.id, feature_kind: "zone"))
       }.not_to change(MapFeature, :count)
-      expect(response.body).to include("Nouvel objet", "Consigne de gestion", "feature_panel")
+      expect(sheet).to include("kind" => "feature", "id" => nil, "title" => "Nouvel objet", "featureKind" => "zone",
+                               "url" => map_features_path, "tasks" => nil)
+      expect(sheet["layer"]).to include("id" => layer.id.to_s, "kind" => "management")
     end
 
-    it "crée un objet depuis la fiche, en Turbo Stream" do
+    it "ouverte comme une page, une fiche mène à la carte" do
+      feature = zone
+      get map_feature_path(feature)
+      expect(response).to redirect_to(map_path(feature: feature.id))
+      get new_map_feature_path(layer_id: layer.id)
+      expect(response).to redirect_to(map_path)
+    end
+
+    it "crée un objet depuis la fiche, et dit à la carte de le montrer" do
       expect {
-        post map_features_path, headers: turbo, params: {
+        post map_features_path, headers: sheet_format, params: {
           map_feature: { map_layer_id: layer.id, feature_kind: "zone", geometry: polygon.to_json,
                          name: "Le potager", description: "Derrière la grange", management_notes: "Désherbage régulier." }
         }
@@ -72,7 +83,11 @@ RSpec.describe "Carte du domaine — objets (epic #348, phase 2)", type: :reques
       expect(feature.description_i18n).to eq("fr" => "Derrière la grange")
       expect(feature.management_notes).to eq("Désherbage régulier.")
       expect(feature.created_by).to eq(user)
-      expect(response.body).to include("turbo-stream", "feature_panel", "Enregistré.", %(data-feature-saved="true"))
+      expect(response).to have_http_status(:created)
+      expect(sheet).to include("id" => feature.id, "title" => "Le potager", "url" => map_feature_path(feature))
+      expect(sheet["values"]).to include("description" => "Derrière la grange", "managementNotes" => "Désherbage régulier.")
+      expect(sheet_event).to eq("type" => "saved", "id" => feature.id, "layerId" => layer.id.to_s)
+      expect(sheet_notice).to eq("Enregistré.")
     end
 
     it "déduit le type d'objet de la géométrie quand il manque" do
@@ -83,14 +98,15 @@ RSpec.describe "Carte du domaine — objets (epic #348, phase 2)", type: :reques
       expect(MapFeature.last.feature_kind).to eq("path")
     end
 
-    it "refuse une géométrie invalide avec la fiche et ses erreurs" do
+    it "refuse une géométrie invalide, avec les seules erreurs" do
       expect {
-        post map_features_path, headers: turbo, params: {
+        post map_features_path, headers: sheet_format, params: {
           map_feature: { map_layer_id: layer.id, feature_kind: "zone", geometry: "", name: "Rien" }
         }
       }.not_to change(MapFeature, :count)
       expect(response).to have_http_status(:unprocessable_entity)
-      expect(response.body).to include("Point, une LineString ou un Polygon")
+      expect(map_data.keys).to eq(["errors"])
+      expect(sheet_errors).to include("Point, une LineString ou un Polygon")
     end
 
     it "met à jour la géométrie en JSON (sommets déplacés)" do
@@ -107,7 +123,7 @@ RSpec.describe "Carte du domaine — objets (epic #348, phase 2)", type: :reques
 
     it "garde les autres langues quand on édite le français" do
       feature = zone(name_i18n: { "fr" => "Le potager", "nl" => "De moestuin" })
-      patch map_feature_path(feature), headers: turbo, params: { map_feature: { name: "Le grand potager" } }
+      patch map_feature_path(feature), headers: sheet_format, params: { map_feature: { name: "Le grand potager" } }
       expect(feature.reload.name_i18n).to eq("fr" => "Le grand potager", "nl" => "De moestuin")
     end
 
@@ -115,20 +131,20 @@ RSpec.describe "Carte du domaine — objets (epic #348, phase 2)", type: :reques
       feature = zone
       photo = fixture_file_upload(Rails.root.join("spec/fixtures/files/map-tiles/test-layer/rgb/12/2103/1383.png"), "image/png")
 
-      patch map_feature_path(feature), headers: turbo, params: { map_feature: { photos: [photo] } }
+      patch map_feature_path(feature), headers: sheet_format, params: { map_feature: { photos: [photo] } }
       expect(feature.reload.photos.count).to eq(1)
 
-      delete photo_map_feature_path(feature, photo_id: feature.photos.first.id), headers: turbo
-      expect(response.body).to include("feature_panel")
+      delete sheet["photos"].sole["removeUrl"], headers: sheet_format
+      expect(sheet["photos"]).to be_empty
       expect(feature.reload.photos.count).to eq(0)
     end
 
     it "refuse une pièce jointe qui n'est pas une photo" do
       feature = zone
       pdf = Rack::Test::UploadedFile.new(StringIO.new("%PDF-1.4"), "application/pdf", original_filename: "plan.pdf")
-      patch map_feature_path(feature), headers: turbo, params: { map_feature: { photos: [pdf] } }
+      patch map_feature_path(feature), headers: sheet_format, params: { map_feature: { photos: [pdf] } }
       expect(response).to have_http_status(:unprocessable_entity)
-      expect(response.body).to include("plan.pdf")
+      expect(sheet_errors).to include("plan.pdf")
     end
 
     it "supprime par soft-delete" do
@@ -140,22 +156,13 @@ RSpec.describe "Carte du domaine — objets (epic #348, phase 2)", type: :reques
       expect(MapFeature.unscoped.find(feature.id).deleted_at).to be_present
     end
 
-    it "supprimer depuis la fiche renvoie le marqueur qui retire l'objet de la carte" do
+    it "supprimer depuis la fiche dit à la carte de retirer l'objet" do
       feature = zone
-      delete map_feature_path(feature), headers: turbo
+      delete map_feature_path(feature), headers: sheet_format
 
       expect(response).to have_http_status(:ok)
-      expect(response.body).to include(%(data-feature-deleted="#{feature.id}"), %(data-layer-id="#{layer.id}"))
+      expect(map_data).to include("sheet" => nil, "event" => { "type" => "deleted", "id" => feature.id, "layerId" => layer.id.to_s })
       expect(MapFeature.where(id: feature.id)).to be_empty
-    end
-
-    it "la fiche d'un objet existant n'envoie pas sa géométrie (seul le déplacement des sommets l'écrit)" do
-      feature = zone
-      get map_feature_path(feature)
-      expect(response.body).not_to include("feature-geometry")
-
-      get new_map_feature_path(layer_id: layer.id, feature_kind: "zone")
-      expect(response.body).to include("feature-geometry")
     end
   end
 end

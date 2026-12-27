@@ -4,10 +4,11 @@
 # facultatif.
 #
 # Le porteur vient TOUJOURS de la route (`/map/features/:map_feature_id/voice_notes`)
-# et doit être un nœud de réseau. Chaque geste répond par un Turbo Stream qui
-# remplace la seule section « Notes vocales » de la fiche, sans toucher à la
-# saisie en cours plus haut.
-class MapVoiceNotesController < BaseController
+# et doit être un nœud de réseau. Chaque geste rend la fiche à jour ; l'écran
+# garde la saisie en cours plus haut.
+class MapVoiceNotesController < InertiaController
+  include MapSheetResponse
+
   access_section :map
   before_action :get_feature
 
@@ -20,21 +21,19 @@ class MapVoiceNotesController < BaseController
     @note.errors.add(:audio, "manque : enregistre d'abord ta note") unless @note.voice?
     # Un enregistrement refusé (format, taille) ne doit pas rester en stock.
     @note.audio.blob.purge_later if !saved && @note.voice?
-    respond(saved ? nil : @note, status: saved ? :ok : :unprocessable_content)
+    return refuse_sheet(@note.errors.full_messages) unless saved
+
+    render_sheet(@feature.reload)
   end
 
   # La note d'un autre objet, ou déjà supprimée, n'existe pas ici : 404. Le
   # fichier reste (soft-delete, retrouvable dans PaperTrail).
   def destroy
     @feature.map_notes.voice.find(params[:id]).soft_delete!(validate: false)
-    respond(nil)
+    render_sheet(@feature.reload)
   end
 
   private
-
-  def set_presenters
-    @menu_presenter = Components::MenuPresenter.new(active_primary: "map")
-  end
 
   # Un objet qui n'est pas un nœud de réseau n'a pas de notes vocales : 404.
   def get_feature
@@ -55,19 +54,5 @@ class MapVoiceNotesController < BaseController
       content_type: content_type,
       metadata: (duration.positive? && duration < 6.hours ? { "duration_seconds" => duration.round(1) } : {})
     )
-  end
-
-  def respond(invalid_note, status: :ok)
-    respond_to do |format|
-      format.turbo_stream do
-        render turbo_stream: turbo_stream.replace(helpers.dom_id(@feature, :voice_notes),
-                                                  partial: "maps/voice_notes",
-                                                  locals: { feature: @feature, invalid_note: invalid_note }),
-               status: status
-      end
-      format.html do
-        redirect_to map_path(feature: @feature.id), alert: invalid_note&.errors&.full_messages&.to_sentence
-      end
-    end
   end
 end

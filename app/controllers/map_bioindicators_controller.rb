@@ -10,30 +10,34 @@
 # L'analyse n'est PAS faite ici : Claude la lit et l'écrit par l'API agent
 # (`/api/v1/map_features`, `/api/v1/bioindicator_species`). Cette page ne fait
 # que la montrer, et `request_analysis` en redemande une.
-class MapBioindicatorsController < BaseController
+class MapBioindicatorsController < InertiaController
+  include MapSheetResponse
+
   access_section :map
-  PANEL_FRAME = MapFeaturesController::PANEL_FRAME
-  LIST_FRAME = "map_bioindicators".freeze
   LIST_LIMIT = 500
 
   before_action :get_bioindicator, only: %i[update request_analysis]
 
   # GET /map/bioindicators — la liste filtrée du panneau de la carte.
   def index
-    @filters = { status: params[:status].presence, indicator: params[:indicator].presence }
-    scope = MapFeature.filter_bioindicators(**@filters)
-    @total_count = scope.count
-    @to_analyze_count = MapFeature.bioindicators.where("properties->>'status' = 'to_analyze'").count
-    @records = scope.with_attached_photos.limit(LIST_LIMIT).to_a
+    return if left_for_map?
+
+    filters = { status: params[:status].presence, indicator: params[:indicator].presence }
+    scope = MapFeature.filter_bioindicators(**filters)
     # Un filtre posé : la carte ne montre que ces relevés.
-    @filtered_ids = scope.unscope(:order).pluck(:id) if @filters.values.any?
-    render :index, layout: false
+    ids = scope.unscope(:order).pluck(:id) if filters.values.any?
+    render_map_data(Maps::ListsProps.new(view: helpers).bioindicators(
+                      records: scope.with_attached_photos.limit(LIST_LIMIT).to_a, filters: filters, total: scope.count,
+                      to_analyze: MapFeature.bioindicators.where("properties->>'status' = 'to_analyze'").count, ids: ids
+                    ))
   end
 
   # GET /map/bioindicators/new?lat=…&lng=… — la fiche d'un point pas encore créé.
   def new
+    return if left_for_map?
+
     @feature = build_bioindicator
-    render :new, layout: false
+    render_sheet(@feature)
   end
 
   # POST /map/bioindicators — lat, lng et bioindicator[…].
@@ -41,20 +45,20 @@ class MapBioindicatorsController < BaseController
     @feature = build_bioindicator
     assign_bioindicator
     # Un relevé sans photo n'a rien à analyser.
-    @feature.errors.add(:base, "Ajoutez au moins une photo des plantes.") unless @feature.photos.attached?
+    @feature.errors.add(:base, "Ajoute au moins une photo des plantes.") unless @feature.photos.attached?
     if @feature.errors.none? && @feature.save
-      respond_panel(:created)
+      respond_saved(:created)
     else
-      respond_invalid
+      refuse_sheet(@feature.errors.full_messages)
     end
   end
 
   def update
     assign_bioindicator
     if @feature.save
-      respond_panel(:ok)
+      respond_saved(:ok)
     else
-      respond_invalid
+      refuse_sheet(@feature.errors.full_messages)
     end
   end
 
@@ -62,14 +66,10 @@ class MapBioindicatorsController < BaseController
   # doute : le relevé repasse « À analyser », l'analyse précédente reste lisible.
   def request_analysis
     @feature.request_bioindicator_analysis!
-    respond_panel(:ok)
+    respond_saved(:ok)
   end
 
   private
-
-  def set_presenters
-    @menu_presenter = Components::MenuPresenter.new(active_primary: "map")
-  end
 
   def get_bioindicator
     @feature = MapFeature.bioindicators.find(params[:id])
@@ -98,31 +98,10 @@ class MapBioindicatorsController < BaseController
     if attrs.key?(:description)
       @feature.description_i18n = @feature.description_i18n.to_h.merge("fr" => attrs[:description].to_s.strip)
     end
-    photos = Array(attrs[:photos]).compact_blank
-    @feature.photos.attach(photos) if photos.any?
+    attach_photos(@feature, attrs[:photos])
   end
 
-  def respond_panel(status)
-    respond_to do |format|
-      format.turbo_stream do
-        render turbo_stream: turbo_stream.update(PANEL_FRAME, partial: "maps/bioindicator_panel",
-                                                              locals: { feature: @feature, saved: true }),
-               status: status
-      end
-      format.json { render json: @feature.as_geojson, status: status }
-      format.html { redirect_to map_path(feature: @feature.id) }
-    end
-  end
-
-  def respond_invalid
-    respond_to do |format|
-      format.turbo_stream do
-        render turbo_stream: turbo_stream.update(PANEL_FRAME, partial: "maps/bioindicator_panel",
-                                                              locals: { feature: @feature }),
-               status: :unprocessable_content
-      end
-      format.json { render json: { errors: @feature.errors.full_messages }, status: :unprocessable_content }
-      format.html { redirect_to map_path, alert: @feature.errors.full_messages.to_sentence }
-    end
+  def respond_saved(status)
+    render_sheet(@feature, event: saved_event(@feature), notice: "Enregistré.", status: status)
   end
 end
