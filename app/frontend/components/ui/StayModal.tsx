@@ -5,7 +5,8 @@
 import { router } from '@inertiajs/react'
 import { memo, useLayoutEffect, useRef, type ReactNode } from 'react'
 
-export const OPEN_STAY = { 'data-action': 'stay-details#open' } as const
+// `className` seulement pour le type : le lien peut être un `<a>` ou un `Button`.
+export const OPEN_STAY = { 'data-action': 'stay-details#open' } as { className?: string }
 
 export function StayModal({ children }: { children: ReactNode }) {
   const root = useRef<HTMLDivElement>(null)
