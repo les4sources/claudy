@@ -13,6 +13,31 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # Le build tel que Hatchbox le lance : mode production, mémoire de Node bornée.
+  # Le serveur s'arrête à 2 Go ; on échoue ici dès 1,5 Go, avant que les
+  # déploiements ne tombent (2026-12-27). Le job RSpec, lui, construit en mode test.
+  production_build:
+    name: Build de production
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Installer Node
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .tool-versions
+          cache: yarn
+
+      - name: Installer les dépendances JS
+        run: yarn install --frozen-lockfile
+
+      - name: Construire les assets comme en production
+        env:
+          RAILS_ENV: production
+          NODE_ENV: production
+          NODE_OPTIONS: --max-old-space-size=1536
+        run: node node_modules/vite/bin/vite.js build --mode production
+
   rspec:
     name: RSpec
     runs-on: ubuntu-latest
