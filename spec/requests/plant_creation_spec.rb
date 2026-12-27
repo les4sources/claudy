@@ -121,7 +121,7 @@ RSpec.describe "Carte du domaine — nouvelle plante", type: :request do
       expect(response.body).not_to include("data-map-open-new-plant-value")
 
       get map_plantes_path
-      expect(response.body).to include(%(href="#{map_path(plant: 'new')}"), "Nouvelle plante")
+      expect(inertia.props[:urls]["new"]).to eq(map_path(plant: "new"))
     end
   end
 end

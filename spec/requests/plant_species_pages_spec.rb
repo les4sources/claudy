@@ -8,7 +8,6 @@ RSpec.describe "Carte du domaine — espèces (epic #348, phase 7)", type: :requ
   include Devise::Test::IntegrationHelpers
 
   let(:user) { User.create!(email: "agent-especes@les4sources.be", password: "password123") }
-  let(:turbo) { { "Accept" => "text/vnd.turbo-stream.html" } }
   let(:html) { Nokogiri::HTML(response.body) }
   let!(:apple) { PlantSpecies.create!(name: "Pommier", latin_name: "Malus domestica", family: "Rosacées") }
   let!(:medlar) { PlantSpecies.create!(name: "Néflier") }
@@ -31,18 +30,17 @@ RSpec.describe "Carte du domaine — espèces (epic #348, phase 7)", type: :requ
         get map_especes_path
 
         expect(response).to have_http_status(:ok)
-        row = html.at_css("li[data-species-id='#{apple.id}']")
-        expect(row.text).to include("Pommier", "Malus domestica", "Rosacées", "1 à placer")
-        expect(row.at_css("[data-plant-count]")["data-plant-count"]).to eq("1")
-        expect(row.at_css("[data-mini-harvest='fruit']")).to be_present
-        expect(html.at_css("li[data-species-id='#{medlar.id}']").text).to include("Pas de calendrier")
-        expect(html.at_css("nav[data-map-subnav] a[aria-current='page']").text).to include("Espèces")
+        expect_inertia.to render_component("plant_species/index")
+        rows = inertia.props[:species].index_by { |species| species["name"] }
+        expect(rows["Pommier"]).to include("latinName" => "Malus domestica", "family" => "Rosacées", "plants" => 1, "toPlace" => 1,
+                                           "windows" => [{ "part" => "fruit", "months" => [9, 10] }])
+        expect(rows["Néflier"]["windows"]).to eq([])
+        expect(html.at_css("#subnav-map a[aria-current='page']").text).to eq("Espèces")
       end
 
       it "cherche par nom ou nom latin" do
         get map_especes_path(q: "malus")
-        expect(response.body).to include("Pommier")
-        expect(response.body).not_to include("Néflier")
+        expect(inertia.props[:species].map { |species| species["name"] }).to eq(["Pommier"])
       end
 
       it "garde l'autocomplétion JSON sur /map/species.json" do
@@ -56,11 +54,12 @@ RSpec.describe "Carte du domaine — espèces (epic #348, phase 7)", type: :requ
         get map_espece_path(apple)
 
         expect(response).to have_http_status(:ok)
-        expect(html.css("[data-species-section]").map { |s| s["data-species-section"] })
-          .to eq(%w[harvest identity varieties plants])
-        expect(html.at_css("[data-variety-id='#{reinette.id}'] input[type=text]")["value"]).to eq("Reinette Hernaut")
-        expect(html.at_css("a[data-species-plant='#{tree.id}']")["href"]).to eq(map_path(plant: tree.id))
-        expect(response.body).to include("ne peut pas être supprimée")
+        expect_inertia.to render_component("plant_species/show")
+        expect(inertia.props[:species]).to include("name" => "Pommier", "latinName" => "Malus domestica")
+        expect(inertia.props[:varieties]).to eq([{ "id" => reinette.id, "name" => "Reinette Hernaut", "plants" => 1,
+                                                   "url" => map_espece_variety_path(apple, reinette) }])
+        expect(inertia.props[:plants].first).to include("id" => tree.id, "url" => map_path(plant: tree.id), "detail" => "Reinette Hernaut")
+        expect(inertia.props).to include(alive: 1, toPlace: 1, following: 1, canEdit: true)
       end
 
       it "enregistre la fiche botanique" do
@@ -75,38 +74,38 @@ RSpec.describe "Carte du domaine — espèces (epic #348, phase 7)", type: :requ
                                                 exposure: %w[Soleil Mi-ombre], edible_parts: %w[Fruit Fleur])
       end
 
-      it "refuse un nom déjà pris (422)" do
+      it "refuse un nom déjà pris" do
         patch map_espece_path(apple), params: { plant_species: { name: "néflier" } }
-        expect(response).to have_http_status(:unprocessable_content)
-        expect(response.body).to include("existe déjà dans le catalogue")
+        expect(response).to redirect_to(map_espece_path(apple))
+        follow_redirect!
+        expect(inertia.props[:errors]["name"]).to include("existe déjà dans le catalogue")
+        expect(apple.reload.name).to eq("Pommier")
       end
     end
 
     describe "le calendrier de récolte par défaut" do
-      it "remplace les fenêtres de l'espèce et répond en Turbo Stream" do
+      it "remplace les fenêtres de l'espèce" do
         apple.harvest_windows.create!(part: "flower", months: [4])
-        patch map_espece_harvest_path(apple), headers: turbo,
-                                              params: { harvest: { parts: { fruit: ["", "9", "10"] } } }
+        patch map_espece_harvest_path(apple), params: { harvest: { parts: { fruit: [9, 10] } } }, as: :json
 
-        expect(response).to have_http_status(:ok)
-        expect(response.body).to include("turbo-stream", "harvest_plant_species_#{apple.id}")
+        expect(response).to redirect_to(map_espece_path(apple))
         expect(apple.reload.harvest_windows.map { |w| [w.part, w.months] }).to eq([["fruit", [9, 10]]])
         # La plante sans calendrier propre suit.
         expect(tree.reload.harvest_months).to eq([9, 10])
       end
 
-      it "refuse une partie sans mois (422), sans rien effacer" do
+      it "refuse une partie sans mois, sans rien effacer" do
         apple.harvest_windows.create!(part: "flower", months: [4])
-        patch map_espece_harvest_path(apple), headers: turbo, params: { harvest: { parts: { fruit: [""] } } }
+        patch map_espece_harvest_path(apple), params: { harvest: { parts: { fruit: [] } } }, as: :json
 
-        expect(response).to have_http_status(:unprocessable_content)
-        expect(response.body).to include("cochez au moins un mois")
+        follow_redirect!
+        expect(inertia.props[:errors]["harvest"]).to include("cochez au moins un mois")
         expect(apple.reload.harvest_windows.map(&:part)).to eq(["flower"])
       end
 
-      it "s'efface" do
+      it "s'efface quand plus rien n'est coché" do
         apple.harvest_windows.create!(part: "fruit", months: [9])
-        delete map_espece_harvest_path(apple), headers: turbo
+        patch map_espece_harvest_path(apple), params: { harvest: { parts: {} } }, as: :json
         expect(apple.reload.harvest_windows).to be_empty
       end
     end
@@ -114,7 +113,7 @@ RSpec.describe "Carte du domaine — espèces (epic #348, phase 7)", type: :requ
     describe "les variétés" do
       it "s'ajoutent, se renomment, refusent un doublon" do
         post map_espece_varieties_path(apple), params: { plant_variety: { name: "Boskoop" } }
-        expect(response).to redirect_to(map_espece_path(apple, anchor: "varietes"))
+        expect(response).to redirect_to(map_espece_path(apple))
         boskoop = apple.varieties.find_by!(name: "Boskoop")
 
         patch map_espece_variety_path(apple, boskoop), params: { plant_variety: { name: "Belle de Boskoop" } }

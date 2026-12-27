@@ -97,13 +97,9 @@ RSpec.describe "Carte du domaine — tâches d'une plante (epic #348, phase 7)",
         get map_carnet_path
 
         expect(response).to have_http_status(:ok)
-        page = Nokogiri::HTML(response.body)
-        february = page.at_css(%(details[data-month="2"]))
-        expect(february.text).to include("Taille du pommier", "Pommier du haut", "Taille du poirier", "Poirier Conférence")
-        expect(february.at_css(%(a[href="#{plant_path(plant)}"])).text).to include("Pommier du haut")
-        link = february.at_css(%(a[href="#{map_path(feature: placed.map_feature_id)}"]))
-        expect(link.text).to include("Poirier Conférence")
-        expect(link["data-subject-link"]).to eq(placed.map_feature_id.to_s)
+        subjects = inertia.props[:months][1]["tasks"].map { |task| task["subject"].values_at("name", "url") }
+        expect(subjects).to contain_exactly(["Pommier du haut", map_path(plant: plant.id)],
+                                            ["Poirier Conférence", map_path(feature: placed.map_feature_id)])
       end
 
       it "range les tâches des plantes dans la filière nourricier" do

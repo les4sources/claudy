@@ -1,5 +1,5 @@
 # La fiche plante (epic #348, phase 7) : pictogrammes de strate et couleurs de
-# santé, les mêmes que les marqueurs de la carte (`utils/map_plants.js` — garder
+# santé, les mêmes que les marqueurs de la carte (`utils/map_strata.ts` — garder
 # les deux en phase).
 module PlantsHelper
   # Tracés 24 × 24, trait `currentColor`.

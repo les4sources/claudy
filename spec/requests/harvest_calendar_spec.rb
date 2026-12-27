@@ -12,6 +12,10 @@ RSpec.describe "Carte du domaine — calendrier des récoltes (epic #348, phase 
   let(:elder) { PlantSpecies.create!(name: "Sureau") }
   let(:html) { Nokogiri::HTML(response.body) }
 
+  def month(number) = inertia.props[:months][number - 1]
+  def group(number, key) = month(number)["groups"].find { |group| group["key"] == key }
+  def names(number) = month(number)["groups"].flat_map { |group| group["plants"].map { |plant| plant["name"] } }
+
   before do
     apple.harvest_windows.create!(part: "fruit", months: [9, 10])
     elder.harvest_windows.create!(part: "flower", months: [6])
@@ -30,76 +34,62 @@ RSpec.describe "Carte du domaine — calendrier des récoltes (epic #348, phase 
   context "connecté" do
     before { sign_in user }
 
-    it "rend douze mois, le mois courant ouvert et mis en avant" do
-      travel_to Date.new(2026, 9, 15) do
-        get map_recoltes_path
-      end
+    it "rend douze mois et repère celui qui court" do
+      travel_to(Date.new(2026, 9, 15)) { get map_recoltes_path }
 
       expect(response).to have_http_status(:ok)
-      months = html.css("details[data-month]")
-      expect(months.size).to eq(12)
-      september = html.at_css("details[data-month='9']")
-      expect(september.key?("open")).to be(true)
-      expect(september["data-current-month"]).to eq("true")
-      expect(html.at_css("details[data-month='3']").key?("open")).to be(false)
-      expect(html.at_css("nav[data-map-subnav] a[aria-current='page']").text).to include("Récoltes")
+      expect_inertia.to render_component("harvest_calendar/index")
+      expect(inertia.props[:months].size).to eq(12)
+      expect(inertia.props[:currentMonth]).to eq(9)
+      expect(month(9)["name"]).to eq("Septembre")
+      expect(html.at_css("#subnav-map a[aria-current='page']").text).to eq("Récoltes")
     end
 
     it "regroupe les individus d'une espèce et compte les plantes du mois" do
       get map_recoltes_path
 
-      september = html.at_css("details[data-month='9']")
-      expect(september.at_css("[data-plant-count]")["data-plant-count"]).to eq("3")
-      apples = september.at_css("[data-harvest-group='species-#{apple.id}-fruit']")
-      expect(apples.text).to include("Pommier ×2", "fruit")
-      # Le groupe se replie dans un vrai <summary> : une classe Tailwind à
-      # crochets en notation courte Slim (`summary.min-h-[2.75rem]`) le cassait,
-      # et tout le balisage s'affichait en texte.
-      expect(apples.at_css("details > summary").text).to include("Pommier ×2")
-      expect(apples.text).not_to include("cursor-pointer", "polyline")
+      expect(month(9)["count"]).to eq(3)
+      apples = group(9, "species-#{apple.id}-fruit")
+      expect(apples).to include("title" => "Pommier", "part" => "fruit")
       # Dans l'ordre des numéros.
-      expect(apples.text.index("Pommier Boskoop")).to be < apples.text.index("Pommier Reinette Hernaut")
+      expect(apples["plants"].map { |plant| plant["name"] }).to eq(["Pommier Boskoop", "Pommier Reinette Hernaut"])
 
-      june = html.at_css("details[data-month='6']")
-      expect(june.text).to include("Sureau de la mare", "fleur")
-      expect(june.text).not_to include("Pommier")
-      expect(html.at_css("details[data-month='1']").text).to include("Rien à récolter")
+      expect(group(6, "species-#{elder.id}-flower")["title"]).to eq("Sureau de la mare")
+      expect(names(6)).to eq(["Sureau de la mare"])
+      expect(month(1)).to include("count" => 0, "groups" => [])
     end
 
     it "suit le calendrier propre d'une plante plutôt que celui de son espèce" do
       reinette.harvest_windows.create!(part: "fruit", months: [8])
       get map_recoltes_path
 
-      expect(html.at_css("details[data-month='8']").text).to include("Pommier Reinette Hernaut")
-      expect(html.at_css("details[data-month='9'] [data-harvest-group='species-#{apple.id}-fruit']").text).not_to include("Reinette")
+      expect(names(8)).to eq(["Pommier Reinette Hernaut"])
+      expect(names(9)).not_to include("Pommier Reinette Hernaut")
     end
 
     it "écarte les plantes mortes" do
       boskoop.update!(status: "dead")
       get map_recoltes_path
-      expect(response.body).not_to include("Pommier Boskoop")
+      expect(names(9)).not_to include("Pommier Boskoop")
     end
 
     it "filtre par partie et par zone" do
       get map_recoltes_path(part: "flower")
-      expect(html.at_css("details[data-month='9']").text).to include("Rien à récolter")
-      expect(html.at_css("details[data-month='6']").text).to include("Sureau de la mare")
-      expect(html.at_css("a[data-part-filter='flower']")["aria-current"]).to eq("page")
+      expect(names(9)).to be_empty
+      expect(names(6)).to eq(["Sureau de la mare"])
+      expect(inertia.props[:parts].find { |part| part["current"] }["label"]).to eq("Fleur")
 
       get map_recoltes_path(zone: "Mare")
-      expect(response.body).to include("Sureau de la mare")
-      expect(response.body).not_to include("Pommier Boskoop")
+      expect(names(9)).to eq(["Sureau de la mare"])
     end
 
     it "mène à la plante sur la carte si elle est placée, à sa fiche sinon" do
       elderberry.place!(latitude: 50.34, longitude: 4.905)
       get map_recoltes_path
 
-      links = html.css("details[data-month='6'] a[data-harvest-plant]").map { |a| a["href"] }
-      expect(links).to eq([map_path(feature: elderberry.map_feature_id)])
-      boskoop_link = html.at_css("a[data-harvest-plant='#{boskoop.id}']")
-      expect(boskoop_link["href"]).to eq(map_path(plant: boskoop.id))
-      expect(boskoop_link.text).to include("à placer")
+      expect(group(6, "species-#{elder.id}-flower")["plants"].first).to include("url" => map_path(feature: elderberry.map_feature_id), "placed" => true)
+      waiting = group(9, "species-#{apple.id}-fruit")["plants"].first
+      expect(waiting).to include("url" => map_path(plant: boskoop.id), "placed" => false)
     end
 
     it "a son entrée dans le panneau de la carte" do

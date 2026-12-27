@@ -9,19 +9,18 @@
 # TOUJOURS de la route (`/map/features/:id/tasks`, `/map/plants/:id/tasks`)
 # ou de la tâche existante : `subject_type` n'est jamais lu dans les
 # paramètres, donc jamais constantizé depuis une saisie.
-class MapTasksController < BaseController
+class MapTasksController < InertiaController
+  include MapReactScreen
+
   access_section :map
   before_action :get_task, only: %i[update destroy]
 
   # GET /map/carnet?sector=terrain — les tâches de l'année, mois par mois. Une
   # tâche de mars et d'octobre apparaît dans les deux sections.
   def index
-    @sector = MapTask::SECTORS.key?(params[:sector]) ? params[:sector] : nil
-    @current_month = Date.current.month
-    tasks = MapTask.with_live_subject.in_sector(@sector).includes(:subject)
-                   .order(:label, :id).to_a
-    @tasks_by_month = MapTask::MONTHS.index_with { |month| tasks.select { |task| task.months.include?(month) } }
-    @undated = tasks.select { |task| task.months.empty? }
+    sector = params[:sector].presence_in(MapTask::SECTORS.keys)
+    tasks = MapTask.with_live_subject.in_sector(sector).includes(:subject).order(:label, :id).to_a
+    render inertia: Maps::NotebookProps.new(view: helpers).page(tasks: tasks, sector: sector)
   end
 
   # GET /map/tasks/current.json — les objets porteurs d'une tâche du mois en
@@ -54,10 +53,6 @@ class MapTasksController < BaseController
   end
 
   private
-
-  def set_presenters
-    @menu_presenter = Components::MenuPresenter.new(active_primary: "map")
-  end
 
   # La tâche d'un objet supprimé n'existe plus pour personne : 404.
   def get_task

@@ -16,7 +16,8 @@ RSpec.describe "Carte du domaine — liste des plantes (epic #348, phase 7)", ty
   let!(:waiting) { Plant.create!(name: "Groseillier", number: 2, zone: "Potager", health: "sick", stratum: "shrub", status: "to_place") }
   let!(:dead) { Plant.create!(name: "Figuier gelé", number: 9, zone: "Verger", status: "dead") }
 
-  def row_ids = html.css("li[data-plant-row]").map { |li| li["data-plant-row"].to_i }
+  def row_ids = inertia.props[:plants].map { |plant| plant["id"] }
+  def row(plant) = inertia.props[:plants].find { |row| row["id"] == plant.id }
 
   it "exige une session Devise" do
     get map_plantes_path
@@ -31,11 +32,11 @@ RSpec.describe "Carte du domaine — liste des plantes (epic #348, phase 7)", ty
 
       expect(response).to have_http_status(:ok)
       expect(row_ids).to eq([waiting.id, placed.id, dead.id])
-      counters = html.css("[data-plant-counter]").to_h { |a| [a["data-plant-counter"], a.at_css("span").text.to_i] }
+      counters = inertia.props[:counters].to_h { |counter| [counter["key"], counter["value"]] }
       expect(counters).to eq("total" => 3, "placed" => 1, "to_place" => 1, "dead" => 1)
-      expect(html.at_css("li[data-plant-row='#{placed.id}'] a")["href"]).to eq(map_path(feature: placed.map_feature_id))
-      expect(html.at_css("li[data-plant-row='#{waiting.id}'] a")["href"]).to eq(map_path(plant: waiting.id))
-      expect(html.at_css("li[data-plant-row='#{placed.id}']").text).to include("#5", "Pommier", "Verger", "Saine", "placée")
+      expect(row(placed)).to include("url" => map_path(feature: placed.map_feature_id), "number" => "5", "species" => "Pommier",
+                                     "zone" => "Verger", "healthStatus" => { "kind" => "ok", "label" => "Saine" }, "placed" => true)
+      expect(row(waiting)).to include("url" => map_path(plant: waiting.id), "placed" => false)
     end
 
     it "filtre par recherche, statut, santé, zone, strate et placement" do
@@ -60,7 +61,7 @@ RSpec.describe "Carte du domaine — liste des plantes (epic #348, phase 7)", ty
       # « À placer » : les vivantes sans point, pas la morte.
       get map_plantes_path(placed: "no")
       expect(row_ids).to eq([waiting.id])
-      expect(html.at_css("a[data-plant-counter='to_place']")["aria-current"]).to eq("page")
+      expect(inertia.props[:counters].select { |counter| counter["current"] }.map { |counter| counter["key"] }).to eq(["to_place"])
     end
 
     it "ignore les valeurs de filtre inconnues" do
@@ -68,11 +69,11 @@ RSpec.describe "Carte du domaine — liste des plantes (epic #348, phase 7)", ty
       expect(row_ids.size).to eq(3)
     end
 
-    it "partage la barre Carte · Carnet · Récoltes · Plantes · Espèces · Biodiversité · Relief 3D avec les autres pages annexes" do
+    it "partage les onglets Carte · Carnet · Récoltes · Plantes · Espèces · Biodiversité · Relief 3D avec les autres pages annexes" do
       { map_carnet_path => "Carnet", map_recoltes_path => "Récoltes", map_plantes_path => "Plantes",
         map_especes_path => "Espèces", map_biodiversite_path => "Biodiversité" }.each do |path, label|
         get path
-        nav = html.at_css("nav[data-map-subnav]")
+        nav = html.at_css("#subnav-map")
         expect(nav.css("a").map(&:text).map(&:strip)).to eq(["Carte", "Carnet", "Récoltes", "Plantes", "Espèces", "Biodiversité", "Relief 3D"])
         expect(nav.at_css("a[aria-current='page']").text.strip).to eq(label)
       end

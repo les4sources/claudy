@@ -1,6 +1,6 @@
 # Les relevés de biodiversité (epic #348, phase 13) : la feuille de la flore et
 # la patte de la faune. MÊMES tracés que `OBSERVATION_GLYPHS` dans
-# `app/frontend/utils/map_biodiversity.js`, qui dessine les marqueurs : les
+# `app/frontend/utils/map_realms.ts`, qui dessine les marqueurs : les
 # changer des deux côtés à la fois.
 module MapObservationsHelper
   OBSERVATION_GLYPHS = {

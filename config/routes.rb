@@ -815,7 +815,7 @@ Rails.application.routes.draw do
     get "plantes", to: "plants#index", as: :map_plantes
     resources :plant_species, path: "especes", as: :map_especes, only: %i[index show update destroy] do
       resources :plant_varieties, path: "varietes", as: :varieties, only: %i[create update destroy]
-      resource :harvest, controller: "species_harvests", as: :harvest, only: %i[update destroy]
+      resource :harvest, controller: "species_harvests", as: :harvest, only: %i[update]
     end
   end
 

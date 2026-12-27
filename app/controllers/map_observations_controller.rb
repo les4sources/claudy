@@ -15,7 +15,9 @@
 # `index` est la liste du panneau (Turbo Frame `map_observations`), `page` la
 # même liste en page annexe, `species` l'autocomplétion de la fiche. Aucune
 # liaison externe (décision 9) : on ne propose que ce que l'équipe a déjà saisi.
-class MapObservationsController < BaseController
+class MapObservationsController < InertiaController
+  include MapReactScreen
+
   access_section :map
   PANEL_FRAME = MapFeaturesController::PANEL_FRAME
   LIST_FRAME = "map_observations".freeze
@@ -32,6 +34,10 @@ class MapObservationsController < BaseController
   # GET /map/biodiversite — la même liste, en page annexe.
   def page
     load_list
+    render inertia: Maps::ObservationsProps.new(view: helpers).page(
+      observations: @observations, observers: @observers, filters: @filters, species_count: @species_count,
+      total: @total_count, species_options: @species_options, years: @years
+    )
   end
 
   # GET /map/observations/new?lat=…&lng=… — la fiche d'un point pas encore créé.
@@ -67,10 +73,6 @@ class MapObservationsController < BaseController
   end
 
   private
-
-  def set_presenters
-    @menu_presenter = Components::MenuPresenter.new(active_primary: "map")
-  end
 
   # Seul un relevé passe par ici : un autre objet de la carte n'existe pas
   # pour ce contrôleur (404).

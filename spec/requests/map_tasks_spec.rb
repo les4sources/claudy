@@ -95,46 +95,39 @@ RSpec.describe "Carte du domaine — tâches et carnet (epic #348, phase 6)", ty
       let!(:fauche) { feature.map_tasks.create!(label: "Fauche des orties", months: [3, 10]) }
       let!(:taille) { zone("Le verger").map_tasks.create!(label: "Taille des pommiers", months: [3], sector: "nourricier") }
 
-      def month_section(page, month) = page.at_css(%(details[data-month="#{month}"]))
+      def labels(month) = inertia.props[:months][month - 1]["tasks"].map { |task| task["label"] }
 
       it "range chaque tâche dans chacun de ses mois, avec le nom de l'objet et un lien vers la carte" do
         get map_carnet_path
 
         expect(response).to have_http_status(:ok)
-        page = Nokogiri::HTML(response.body)
-        expect(page.css("details[data-month]").map { |d| d["data-month"] }).to eq((1..12).map(&:to_s))
-        expect(month_section(page, 3).text).to include("Mars", "Fauche des orties", "Taille des pommiers", "La prairie du bas")
-        expect(month_section(page, 10).text).to include("Octobre", "Fauche des orties")
-        expect(month_section(page, 10).text).not_to include("Taille des pommiers")
-        expect(month_section(page, 3).at_css("[data-task-count]").text.strip).to eq("2")
-        expect(month_section(page, 10).at_css("[data-task-count]").text.strip).to eq("1")
-        expect(month_section(page, 3).at_css(%(a[href="#{map_path(feature: feature.id)}"]))).to be_present
+        expect_inertia.to render_component("map_tasks/index")
+        expect(inertia.props[:currentMonth]).to eq(3)
+        expect(inertia.props[:months].map { |month| month["name"] }.values_at(0, 2, 9)).to eq(%w[Janvier Mars Octobre])
+        expect(labels(3)).to eq(["Fauche des orties", "Taille des pommiers"])
+        expect(labels(10)).to eq(["Fauche des orties"])
+        expect(inertia.props[:months][2]["tasks"].first["subject"]).to eq("name" => "La prairie du bas", "url" => map_path(feature: feature.id))
       end
 
-      it "ouvre le mois courant et replie les autres" do
+      it "garde à part les tâches sans mois" do
+        feature.map_tasks.create!(label: "Recharger l'empierrement", frequency: "tous les 2 ans")
         get map_carnet_path
-        page = Nokogiri::HTML(response.body)
-        expect(month_section(page, 3)["open"]).not_to be_nil
-        expect(month_section(page, 3)["data-current-month"]).to eq("true")
-        expect(month_section(page, 10)["open"]).to be_nil
+        expect(inertia.props[:undated].map { |task| task["label"] }).to eq(["Recharger l'empierrement"])
       end
 
       it "filtre par filière" do
         get map_carnet_path(sector: "nourricier")
-        page = Nokogiri::HTML(response.body)
-        expect(month_section(page, 3).text).to include("Taille des pommiers")
-        expect(month_section(page, 3).text).not_to include("Fauche des orties")
+        expect(labels(3)).to eq(["Taille des pommiers"])
 
         get map_carnet_path(sector: "n'importe quoi")
-        expect(response.body).to include("Fauche des orties", "Taille des pommiers")
+        expect(labels(3).size).to eq(2)
       end
 
       it "écarte les tâches d'un objet supprimé" do
         feature.soft_delete!(validate: false)
         get map_carnet_path
         expect(response).to have_http_status(:ok)
-        expect(response.body).not_to include("Fauche des orties")
-        expect(response.body).to include("Taille des pommiers")
+        expect(labels(3)).to eq(["Taille des pommiers"])
       end
 
       it "a son entrée dans le panneau de la carte" do

@@ -8,7 +8,9 @@
 # Espèce et variété arrivent par leur NOM (`species_name`, `variety_name`) : la
 # fiche propose les existantes en autocomplétion et crée les autres à la volée
 # (« Créer “Néflier” »). Le prix d'achat arrive en euros, la base garde des cents.
-class PlantsController < BaseController
+class PlantsController < InertiaController
+  include MapReactScreen
+
   access_section :map
   PANEL_FRAME = MapFeaturesController::PANEL_FRAME
 
@@ -20,28 +22,29 @@ class PlantsController < BaseController
   # filtres statut, santé, zone, strate, placée ou non ; tri par numéro. Les
   # compteurs de tête portent sur tout le domaine, pas sur le filtre.
   def index
-    @counts = {
+    counts = {
       total: Plant.count,
       placed: Plant.alive.placed.count,
       to_place: Plant.alive.to_place.count,
       dead: Plant.where(status: Plant::DEAD).count
     }
-    @zones = Plant.zones
-    @filters = {
+    zones = Plant.zones
+    filters = {
       q: params[:q].to_s.squish.presence,
       status: params[:status].presence_in(Plant::STATUSES.keys),
       health: params[:health].presence_in(Plant::HEALTHS.keys),
-      zone: params[:zone].presence_in(@zones),
+      zone: params[:zone].presence_in(zones),
       stratum: params[:stratum].presence_in(Plant::STRATA.keys),
       placed: params[:placed].presence_in(%w[yes no])
     }
-    scope = Plant.search(@filters[:q]).in_zone(@filters[:zone])
-    scope = scope.with_status(@filters[:status]) if @filters[:status]
-    scope = scope.where(health: @filters[:health]) if @filters[:health]
-    scope = scope.where(stratum: @filters[:stratum]) if @filters[:stratum]
-    scope = scope.placed if @filters[:placed] == "yes"
-    scope = scope.alive.to_place if @filters[:placed] == "no"
-    @plants = scope.ordered.includes(:plant_species, :plant_variety).with_attached_photos.to_a
+    scope = Plant.search(filters[:q]).in_zone(filters[:zone])
+    scope = scope.with_status(filters[:status]) if filters[:status]
+    scope = scope.where(health: filters[:health]) if filters[:health]
+    scope = scope.where(stratum: filters[:stratum]) if filters[:stratum]
+    scope = scope.placed if filters[:placed] == "yes"
+    scope = scope.alive.to_place if filters[:placed] == "no"
+    plants = scope.ordered.includes(:plant_species, :plant_variety).with_attached_photos.to_a
+    render inertia: Maps::PlantListProps.new(view: helpers).page(plants: plants, counts: counts, filters: filters, zones: zones)
   end
 
   # GET /map/plants/unplaced — le tiroir « Placer des plantes » : les plantes
@@ -171,10 +174,6 @@ class PlantsController < BaseController
   end
 
   private
-
-  def set_presenters
-    @menu_presenter = Components::MenuPresenter.new(active_primary: "map")
-  end
 
   def get_plant
     @plant = Plant.includes(:plant_species, :plant_variety, :map_feature).find(params[:id])

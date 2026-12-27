@@ -215,6 +215,16 @@ module InterfaceHelper
           ["Facturation", invoicing_path, :receipt, section_readable?(:full), controller_name == "invoicing"],
           ["Paiements", payments_path, :wallet, section_readable?(:full), controller_name == "payments"]
         ]
+      when :map
+        [
+          ["Carte", map_path, :map, false],
+          ["Carnet", map_carnet_path, :book, controller_name == "map_tasks"],
+          ["Récoltes", map_recoltes_path, :calendar, controller_name == "harvest_calendar"],
+          ["Plantes", map_plantes_path, :list, controller_name == "plants"],
+          ["Espèces", map_especes_path, :folder, controller_name == "plant_species"],
+          ["Biodiversité", map_biodiversite_path, :search, controller_name == "map_observations"],
+          ["Relief 3D", map_relief_path, :external, false]
+        ].map { |label, path, icon, current| [label, path, icon, section_readable?(:map), current] }
       else []
       end
     tabs.filter_map do |label, path, icon, allowed, current|
@@ -224,7 +234,11 @@ module InterfaceHelper
 
   # Les onglets de l'écran courant, s'il appartient à une section à onglets.
   def interface_section_tabs
-    %i[home situation].include?(interface_current_key) ? interface_tabs_for(interface_current_key) : []
+    # La carte et le relief prennent tout l'écran : seules leurs pages annexes
+    # ont des onglets.
+    return [] if @map_view
+
+    %i[home situation map].include?(interface_current_key) ? interface_tabs_for(interface_current_key) : []
   end
 
   # Ce qui attend une réponse sous « Accueil » : séjours, cuisine, activités.
@@ -270,7 +284,7 @@ module InterfaceHelper
       elsif %w[experience_bookings on_call].include?(controller_name) then :home
       elsif %w[gatherings gathering_categories].include?(controller_name) then :gatherings
       elsif %w[projects tasks bundles].include?(controller_name) then :projects
-      elsif @map_view then :map
+      elsif @map_view || @map_pages_view then :map
       elsif controller_path.start_with?("guide/") then :guide
       elsif controller_path.start_with?("documents/") then :documents
       elsif @accounting_view then :accounting

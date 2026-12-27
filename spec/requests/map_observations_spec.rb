@@ -173,16 +173,16 @@ RSpec.describe "Carte du domaine — relevés de biodiversité (epic #348, phase
         ids = JSON.parse(html.at_css("[data-observation-list]")["data-filter-ids"])
         expect(ids).to match_array(rows.map { |r| r["data-feature-id"].to_i })
         expect(ids.size).to eq(2)
-
-        get map_biodiversite_path(realm: "fauna")
-        expect(html.at_css("[data-observation-list]")["data-filter-ids"]).to be_nil
       end
 
       it "a sa page annexe, dont chaque ligne mène au relevé sur la carte" do
-        get map_biodiversite_path
+        get map_biodiversite_path(realm: "fauna")
         expect(response).to have_http_status(:ok)
-        expect(html.at_css("[data-map-subnav]")).to be_present
-        expect(html.at_css("[data-observation-row] a")["href"]).to start_with(map_path(feature: ""))
+        expect_inertia.to render_component("map_observations/page")
+        listed = inertia.props[:observations]
+        expect(listed.map { |row| row["realm"] }.uniq).to eq(["fauna"])
+        expect(listed.first["url"]).to eq(map_path(feature: listed.first["id"]))
+        expect(inertia.props).to include(total: 2, speciesCount: 2, filtered: true)
       end
     end
   end
