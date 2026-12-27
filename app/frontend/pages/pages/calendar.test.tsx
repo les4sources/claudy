@@ -1,3 +1,4 @@
+import { router } from '@inertiajs/core'
 import { fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 
@@ -5,6 +6,7 @@ import type { AgendaProps, Cell, RibbonData, Week } from '../../components/agend
 import Calendar from './calendar'
 
 const { visit, link } = vi.hoisted(() => ({ visit: vi.fn(), link: vi.fn() }))
+const submit = vi.spyOn(router, 'post').mockImplementation(() => undefined)
 
 vi.mock('@inertiajs/react', async (original) => ({
   ...(await original<object>()),
@@ -130,6 +132,20 @@ it('corrige une note depuis son post-it', () => {
   expect(within(dialog).getByRole('button', { name: 'Supprimer' })).toBeTruthy()
 })
 
+it('écrit une note depuis le jour, sans ouvrir le tiroir', () => {
+  render(<Calendar {...props()} />)
+
+  fireEvent.click(screen.getByRole('button', { name: 'Ajouter une note, jour 23' }))
+  const dialog = screen.getByRole('dialog', { name: 'Nouvelle note' })
+  expect(within(dialog).getByText('Jour 23')).toBeTruthy()
+  expect(isOpen()).toBe(false)
+  expect(link).not.toHaveBeenCalled()
+
+  fireEvent.change(within(dialog).getByRole('textbox', { name: 'Note' }), { target: { value: 'Livraison de bois' } })
+  fireEvent.click(within(dialog).getByRole('button', { name: 'Enregistrer' }))
+  expect(submit).toHaveBeenCalledWith('/notes', { note: { body: 'Livraison de bois', color: 'yellow', date: '2026-10-23' } }, expect.anything())
+})
+
 it('en lecture seule, montre les notes sans rien proposer', () => {
   const readOnly = { ...NOTE, url: null }
   const base = props()
@@ -147,6 +163,7 @@ it('en lecture seule, montre les notes sans rien proposer', () => {
   expect(container.querySelector('.ui-ag-dnote')!.textContent).toBe('Clés au bar')
   expect(container.querySelector('button.ui-postit, .ui-postit button')).toBeNull()
   expect(screen.queryByRole('button', { name: 'Note' })).toBeNull()
+  expect(screen.queryByRole('button', { name: /Ajouter une note/ })).toBeNull()
   expect(screen.queryByRole('link', { name: 'Séjour ce jour-là' })).toBeNull()
   expect(screen.queryByText('Fusionner des séjours')).toBeNull()
 })
