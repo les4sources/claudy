@@ -11,6 +11,8 @@ export default class extends Controller {
   showTip(event) {
     const item = event.target.closest("[data-tip]")
     if (!item || !this.element.contains(item)) return
+    // Menu du compte ouvert : la bulle du nom se poserait sur « Me déconnecter ».
+    if (item.closest("details[open]")) return
     const rect = item.getBoundingClientRect()
     this.tipTarget.textContent = item.dataset.tip
     this.tipTarget.hidden = false
