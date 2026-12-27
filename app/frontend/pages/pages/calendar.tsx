@@ -36,6 +36,7 @@ function Month({ title, jump, weeks, pastWeeks, selected, opened, day, strip, li
   const [note, setNote] = useState<NoteDraft | null>(null)
   const showDay = useCallback(() => setOpen(true), [])
   const close = useCallback(() => setOpen(false), [])
+  const writeNote = (date: string, dayLabel: string) => setNote({ body: '', color: 'yellow', date, dayLabel, url: null })
 
   return (
     <>
@@ -60,7 +61,7 @@ function Month({ title, jump, weeks, pastWeeks, selected, opened, day, strip, li
             </div>
           )}
           {weeks.slice(folded ? pastWeeks : 0).map((week) => (
-            <WeekGrid key={week.days[0].date} week={week} selected={selected} onDay={showDay} onNote={setNote} />
+            <WeekGrid key={week.days[0].date} week={week} selected={selected} onDay={showDay} onNote={setNote} onNewNote={urls.newNote ? (cell) => writeNote(cell.date, cell.label) : null} />
           ))}
         </div>
         {merge && <StayMergeToggle />}
@@ -70,7 +71,7 @@ function Month({ title, jump, weeks, pastWeeks, selected, opened, day, strip, li
           onToggle={() => setOpen(!open)}
           onClose={close}
           onNote={setNote}
-          onNewNote={urls.newNote ? () => setNote({ body: '', color: 'yellow', date: day.date, dayLabel: day.title, url: null }) : null}
+          onNewNote={urls.newNote ? () => writeNote(day.date, day.title) : null}
         />
       </div>
       <PhoneAgenda strip={strip} list={list} selected={selected} />

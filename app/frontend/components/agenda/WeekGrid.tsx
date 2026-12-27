@@ -15,12 +15,15 @@ export function WeekGrid({
   selected,
   onDay,
   onNote,
+  onNewNote,
 }: {
   week: Week
   selected: string
   // Le jour cliqué vient d'arriver dans le tiroir.
   onDay: () => void
   onNote: (note: Note) => void
+  // Écrire une note sans passer par le tiroir ; null = lecture seule.
+  onNewNote: ((day: Cell) => void) | null
 }) {
   const state = (day: Cell) => classes(day.today && 'is-today', day.out && 'is-out', day.date === selected && 'is-sel')
   const today = week.days.findIndex((day) => day.today)
@@ -44,28 +47,41 @@ export function WeekGrid({
       </div>
       <div className="ui-ag-days">
         {week.days.map((day) => (
-          // Choisir un jour ne redemande pas la grille à Rails.
-          <Link
-            key={day.date}
-            href={day.href}
-            except={['weeks', 'merge']}
-            preserveState
-            preserveScroll
-            onSuccess={onDay}
-            className={classes('ui-ag-day', state(day))}
-            aria-current={day.today ? 'date' : undefined}
-            aria-label={classes(day.today && 'Aujourd’hui ·', day.label, day.watch && `· ${day.watch}`)}
-          >
-            <b>{day.number}</b>
-            <span>{day.short}</span>
-            {day.watch && (
-              <span className="ui-ag-day-w" title={day.watch}>
-                {day.watchers.map((person) => (
-                  <Avatar key={person.name} person={person} small />
-                ))}
-              </span>
+          <div key={day.date} className="ui-ag-day-c">
+            {/* Choisir un jour ne redemande pas la grille à Rails. */}
+            <Link
+              href={day.href}
+              except={['weeks', 'merge']}
+              preserveState
+              preserveScroll
+              onSuccess={onDay}
+              className={classes('ui-ag-day', state(day))}
+              aria-current={day.today ? 'date' : undefined}
+              aria-label={classes(day.today && 'Aujourd’hui ·', day.label, day.watch && `· ${day.watch}`)}
+            >
+              <b>{day.number}</b>
+              <span>{day.short}</span>
+              {day.watch && (
+                <span className="ui-ag-day-w" title={day.watch}>
+                  {day.watchers.map((person) => (
+                    <Avatar key={person.name} person={person} small />
+                  ))}
+                </span>
+              )}
+            </Link>
+            {onNewNote && (
+              <button
+                type="button"
+                className="ui-ag-day-n"
+                title="Ajouter une note"
+                aria-label={`Ajouter une note, ${day.label.toLowerCase()}`}
+                aria-haspopup="dialog"
+                onClick={() => onNewNote(day)}
+              >
+                <Icon name="plus" size={16} />
+              </button>
             )}
-          </Link>
+          </div>
         ))}
       </div>
       <div className="ui-ag-lanes">

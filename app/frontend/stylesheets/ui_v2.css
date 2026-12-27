@@ -761,6 +761,17 @@ button.ui-xp-slot:hover { background: var(--ui-surface); color: var(--ui-ink); }
 .ui-ag-day-w { display: inline-flex; align-self: center; margin-left: auto; flex: none; }
 .ui-ag-day-w .ui-av { box-shadow: 0 0 0 2px #fff; }
 .ui-ag-day-w .ui-av + .ui-av { margin-left: -7px; }
+/* « + » : une note ce jour-là, sans ouvrir le tiroir (Michael 2026-12-27).
+   Toujours là mais discret, à droite de l'en-tête du jour. */
+.ui-ag-day-c { position: relative; min-width: 0; }
+.ui-ag-day-c:has(.ui-ag-day-n) .ui-ag-day { padding-right: 38px; }
+.ui-ag-day-n {
+  position: absolute; right: 6px; top: 8px; display: inline-flex; align-items: center; justify-content: center;
+  width: 28px; height: 28px; border-radius: 8px; color: var(--ui-ink3); cursor: pointer;
+}
+.ui-ag-day.is-today + .ui-ag-day-n { color: var(--ui-ink); }
+.ui-ag-day-c:hover .ui-ag-day-n { background: var(--ui-surface); color: var(--ui-teal); }
+.ui-ag-day-c .ui-ag-day-n:is(:hover, :focus-visible) { background: var(--ui-teal); color: #fff; }
 /* Les notes du jour, sous ses bandes, teintées par type (`Note::TYPES`). */
 .ui-ag-notes { display: flex; flex-direction: column; gap: 7px; min-width: 0; margin: 0 4px; }
 /* Post-its (Michael 2026-10-24) : la couleur du type de note (`Note::TYPES`),
@@ -1037,6 +1048,9 @@ button.ui-rib.is-dim:is(:hover, :focus-visible) { opacity: 1; }
   .ui-ag-drawer-h { flex-wrap: wrap; padding-left: 18px; }
   .ui-ag-day { padding: 9px 7px 7px; gap: 4px; }
   .ui-ag-day span { font-size: 11.5px; }
+  .ui-ag-day-c:has(.ui-ag-day-n) .ui-ag-day { padding-right: 28px; }
+  .ui-ag-day-n { right: 2px; width: 24px; }
+  .ui-ag-day-w .ui-av + .ui-av { margin-left: -13px; }
 }
 @media (max-width: 760px) {
   .ui-ag-desk { display: none; }
