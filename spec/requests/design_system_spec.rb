@@ -89,10 +89,4 @@ RSpec.describe "Design System", type: :request do
     expect(response).to redirect_to(design_system_path)
     expect(flash[:notice]).to start_with("C’est fait : « Geste ».")
   end
-
-  it "n'enlève pas les messages des écrans Slim" do
-    get map_relief_path
-
-    expect(Nokogiri::HTML(response.body).at_css("#messages")).to be_present
-  end
 end

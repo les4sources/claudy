@@ -1,7 +1,7 @@
 require "rails_helper"
 
-# Le relief du domaine en 3D et la simulation du ruissellement. La page ne fait
-# que servir des réglages et deux fichiers (le MNT en binaire, l'ortho) : tout
+# Le relief du domaine en 3D et la simulation du ruissellement. Rails ne fait
+# que servir des adresses et des fichiers (le MNT en binaire, l'ortho) : tout
 # le calcul se joue dans le navigateur.
 RSpec.describe "Carte du domaine — relief 3D", type: :request do
   include Devise::Test::IntegrationHelpers
@@ -36,50 +36,34 @@ RSpec.describe "Carte du domaine — relief 3D", type: :request do
   context "connecté" do
     before { sign_in user }
 
-    it "explique comment installer le relief tant qu'il manque" do
+    def relief = inertia.props["relief"]
+
+    it "dit que le relief n'est pas installé, sans rien à dessiner" do
       get map_relief_path
 
       expect(response).to have_http_status(:ok)
-      expect(response.body).to include("rake map:terrain:import")
-      expect(response.body).not_to include('data-controller="map-relief"')
+      expect_inertia.to render_component("map_reliefs/show")
+      expect(relief).to be_nil
+      expect(inertia.props["downloadedOn"]).to be_nil
     end
 
-    it "monte la scène avec la grille, l'ortho et les couches à dessiner" do
+    it "donne au moteur la grille, l'ortho et les couches à dessiner" do
       install_terrain
       management = MapLayer.for_kind(:management)
       MapLayer.for_kind(:comments)
+      plants = MapLayer.for_kind(:plants)
 
       get map_relief_path
 
-      expect(response).to have_http_status(:ok)
-      page = Nokogiri::HTML(response.body)
-      scene = page.at_css('[data-controller="map-relief"]')
-      expect(scene["data-map-relief-grid-url-value"]).to start_with("/map/relief/grid?v=")
-      expect(scene["data-map-relief-texture-url-value"]).to start_with("/map/relief/texture?v=")
-      expect(JSON.parse(scene["data-map-relief-meta-value"])).to include("cols" => 2, "rows" => 2, "z_min" => 120.0)
-      expect(scene["data-map-relief-surface-url-value"]).to start_with("/map/relief/surface?v=")
-      expect(JSON.parse(scene["data-map-relief-surface-meta-value"])).to eq("z_min" => 120.0, "z_unit" => 0.01)
-      expect(page.at_css('[data-choice-group="sunMode"]')).to be_present
-      expect(page.at_css('[data-map-relief-value-param="canopy"]')).to be_present
-      expect(scene["data-map-relief-landcover-url-value"]).to start_with("/map/relief/landcover?v=")
-      expect(page.at_css('[data-map-relief-value-param="landcover"]')).to be_present
-      expect(page.at_css('[data-choice-group="rainSource"]')).to be_present
-      expect(page.at_css('[data-choice-group="soilState"]')).to be_present
-      expect(page.at_css('[data-choice-group="plantMode"]')).to be_present
-      # Le relief en blocs, un fond parmi les autres.
-      expect(page.at_css('[data-choice-group="base"] [data-map-relief-value-param="blocks"]').text).to eq("Blocs")
-      # La Niva : la prendre, l'éclairer, la conduire (au doigt sur mobile), de nuit.
-      expect(page.at_css('[data-map-relief-target="nivaButton"]').text).to include("Prendre la Niva")
-      expect(page.at_css('[data-choice-group="lighting"] [data-map-relief-value-param="night"]')).to be_present
-      expect(page.css("[data-niva-light]").map { |button| button["data-niva-light"] }).to eq(%w[low bar])
-      expect(page.css('[data-map-relief-target="nivaPad"] button').size).to eq(5)
-      # Les fonds de station, pour placer les espèces.
-      %w[aspect wetness frost].each do |kind|
-        expect(page.at_css(%([data-map-relief-value-param="#{kind}"]))).to be_present
+      expect(relief["meta"]).to include("cols" => 2, "rows" => 2, "zMin" => 120.0, "cellSizeM" => 1.0)
+      expect(relief["surfaceMeta"]).to eq("zMin" => 120.0, "zUnit" => 0.01)
+      %w[grid texture surface landcover].each do |file|
+        expect(relief["urls"][file]).to start_with("/map/relief/#{file}?v=")
       end
-      layers = JSON.parse(scene["data-map-relief-feature-layers-value"])
-      expect(layers.map { |layer| layer["id"] }).to include(management.id)
-      expect(layers.map { |layer| layer["kind"] }).not_to include("comments")
+      expect(relief["layers"].map { |layer| layer["id"] }).to include(management.id)
+      expect(relief["layers"].map { |layer| layer["kind"] }).not_to include("comments", "plants")
+      expect(relief["plantsLayer"]).to eq(plants.id)
+      expect(inertia.props).to include("canEdit" => true, "mapUrl" => "/map", "downloadedOn" => a_string_including("octobre 2026"))
     end
 
     it "sert la grille en binaire et l'ortho en JPEG, avec un long cache" do
@@ -115,18 +99,14 @@ RSpec.describe "Carte du domaine — relief 3D", type: :request do
       expect(response).to have_http_status(:not_found)
     end
 
-    # Sans modèle de surface, la page tient : pas de « Végétation », pas
-    # d'arbres en relief, et un mot pour dire que les ombres ne viennent que du
-    # relief.
+    # Sans modèle de surface, l'écran retire « Végétation » et les arbres en relief.
     it "se passe du modèle de surface quand il manque" do
       install_terrain(surface: false)
 
       get map_relief_path
 
-      page = Nokogiri::HTML(response.body)
-      expect(page.at_css('[data-controller="map-relief"]')["data-map-relief-surface-url-value"]).to eq("")
-      expect(page.at_css('[data-map-relief-value-param="canopy"]')).to be_nil
-      expect(response.body).to include("seules les ombres du relief comptent")
+      expect(relief["urls"]).to include("surface" => nil, "landcover" => nil)
+      expect(relief["surfaceMeta"]).to eq({})
     end
 
     it "se rejoint depuis la carte et depuis la barre des pages annexes" do

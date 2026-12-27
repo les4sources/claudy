@@ -1,0 +1,76 @@
+/* Le relief 3D (React, `components/map/relief`) : les réglages posés sur la
+   scène. Panneau et onglets viennent de map_shell.css. Préfixe `ui-rl-`. */
+.ui-rl .ui-map-canvas { background: #dfe9ee; }
+.ui-rl .ui-map-panel { width: 300px; }
+.ui-rl[data-aim] canvas { cursor: crosshair; }
+.ui-map-tabs.ui-rl-tabs { grid-template-columns: repeat(4, 1fr); }
+.ui-rl-part { display: grid; gap: 12px; }
+.ui-rl-part > :is(.ui-btn, .ui-map-part-t) { justify-self: start; margin: 0; }
+.ui-rl-l { display: flex; justify-content: space-between; margin-bottom: 5px; color: var(--ui-ink2); font: 600 var(--ui-t-small)/1.3 var(--ui-f-ui); }
+.ui-rl-l output { color: var(--ui-ink); font-variant-numeric: tabular-nums; }
+.ui-rl-choice { display: grid; gap: 4px; padding: 4px; border-radius: 12px; background: var(--ui-surface); }
+.ui-rl-choice button { display: grid; align-content: center; min-height: 34px; padding: 4px 6px; border: 0; border-radius: 9px; background: none; color: var(--ui-ink2); font: 500 var(--ui-t-small)/1.2 var(--ui-f-ui); cursor: pointer; }
+.ui-rl-choice button:hover { background: #fff; }
+.ui-rl-choice button[aria-pressed="true"] { background: var(--ui-teal); color: #fff; font-weight: 600; }
+.ui-rl-choice small { display: block; margin-top: 2px; font-size: var(--ui-t-label); font-weight: 500; }
+.ui-rl-range { width: 100%; height: 24px; accent-color: var(--ui-teal); cursor: pointer; }
+.ui-rl-toggle { display: flex; align-items: flex-start; gap: 10px; cursor: pointer; }
+.ui-rl-toggle small { display: block; color: var(--ui-ink3); font-size: var(--ui-t-small); line-height: 1.35; }
+.ui-rl .ui-hint.is-warn { color: var(--ui-orange-ink); }
+.ui-rl-say { padding: 8px 12px; border-radius: 10px; background: var(--ui-yellow-tint); font-size: var(--ui-t-small); }
+.ui-rl-source { margin-top: 16px; padding-top: 10px; border-top: 1px solid var(--ui-line); color: var(--ui-ink3); font-size: var(--ui-t-label); line-height: 1.45; }
+
+/* Les heures de soleil : du peu (indigo) au plein soleil (jaune), les couleurs
+   de `SUN_RAMP` (map_relief_engine.js). */
+.ui-rl-ramp { display: flex; flex-wrap: wrap; justify-content: space-between; font-size: var(--ui-t-small); }
+.ui-rl-ramp i { flex: 0 0 100%; height: 9px; margin-bottom: 3px; border-radius: 999px; background: linear-gradient(to right, rgb(30, 27, 75), rgb(109, 40, 217) 33%, rgb(245, 158, 11) 66%, rgb(253, 224, 71)); }
+
+/* La pluie. */
+.ui-rl-rain { display: grid; gap: 8px; padding: 10px 12px; border-radius: 12px; background: var(--ui-surface); font-size: var(--ui-t-small); }
+.ui-rl-rain > p:first-child { display: flex; justify-content: space-between; gap: 12px; }
+.ui-rl-rain b { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.ui-rl-rain h4 { margin-top: 4px; padding-top: 10px; border-top: 1px solid var(--ui-line); font-weight: 700; }
+.ui-rl-read { display: grid; gap: 3px; }
+.ui-rl-read div { display: flex; justify-content: space-between; gap: 12px; }
+.ui-rl-read dt { color: var(--ui-ink3); }
+.ui-rl-read dd { font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ui-rl-bars { width: 100%; height: 48px; border-radius: 6px; background: #fff; }
+.ui-rl-bars rect { fill: #0284c7; }
+.ui-rl-bars line { stroke: var(--ui-orange-ink); stroke-width: 2; vector-effect: non-scaling-stroke; }
+
+/* Les aménagements à l'essai. */
+.ui-rl-designs { display: grid; gap: 2px; margin: 0 -8px; }
+.ui-rl-designs li { display: flex; align-items: flex-start; gap: 9px; padding: 7px 8px; border-radius: 10px; }
+.ui-rl-designs li:hover { background: var(--ui-surface); }
+.ui-rl-designs li > span { flex: 1; min-width: 0; overflow-wrap: anywhere; line-height: 1.3; }
+.ui-rl-designs .ui-map-dot { margin-top: 4px; }
+.ui-rl-designs small { display: block; color: var(--ui-ink3); font-size: var(--ui-t-small); }
+.ui-rl-designs .is-off > :is(span, .ui-map-dot) { opacity: .6; }
+
+/* Ce qui flotte sur la scène. */
+.ui-rl-load { position: absolute; z-index: 900; top: 50%; left: 50%; max-width: calc(100% - 32px); padding: 9px 18px; border-radius: 999px; background: var(--ui-teal-deep); color: #fff; transform: translate(-50%, -50%); }
+.ui-rl-load.is-error { border-radius: 14px; background: #fff; color: var(--ui-red-ink); }
+.ui-rl-probe { position: absolute; z-index: 1000; right: 14px; bottom: 14px; width: 320px; max-width: calc(100% - 28px); padding: 10px 10px 14px 16px; border: 1.5px solid var(--ui-line); border-radius: 16px; background: #fff; box-shadow: 0 2px 12px rgba(24, 47, 50, .16); font-size: var(--ui-t-small); }
+.ui-rl-probe header { display: flex; align-items: center; justify-content: space-between; }
+.ui-rl-probe h2 { font: 700 17px/1.2 var(--ui-f-d); }
+.ui-rl-probe p { margin-top: 3px; padding-right: 6px; }
+.ui-rl-probe a { display: inline-block; margin-top: 8px; font-weight: 600; text-decoration: underline; }
+.ui-rl-keys { position: absolute; z-index: 900; bottom: 14px; left: 50%; padding: 6px 14px; border-radius: 999px; background: rgba(255, 255, 255, .9); font-size: var(--ui-t-label); white-space: nowrap; transform: translateX(-50%); pointer-events: none; }
+.ui-rl-hud { position: absolute; z-index: 1000; top: 12px; right: 12px; min-width: 190px; padding: 10px 14px; border-radius: 14px; background: rgba(24, 47, 50, .85); color: #fff; font-size: var(--ui-t-small); font-variant-numeric: tabular-nums; pointer-events: none; }
+.ui-rl-hud b { font-size: 26px; line-height: 1; }
+.ui-rl-hud .is-stuck { color: #fca5a5; font-weight: 600; }
+.ui-rl-hud .is-warn { color: #fcd34d; font-weight: 600; }
+.ui-rl-pad { display: none; }
+@media (pointer: coarse) {
+  .ui-rl-pad { position: absolute; z-index: 1000; right: 12px; bottom: 64px; display: grid; grid-template-columns: repeat(3, 56px); gap: 4px; user-select: none; }
+  .ui-rl-pad button { height: 56px; border: 0; border-radius: 14px; background: rgba(24, 47, 50, .8); color: #fff; font-size: 22px; touch-action: none; }
+  .ui-rl-pad button:active { background: var(--ui-teal); }
+  .ui-rl-pad [data-key="up"], .ui-rl-pad [data-key="down"] { grid-column: 2; }
+  .ui-rl-pad [data-key="left"] { grid-column: 1; }
+}
+@media (max-width: 1100px) {
+  .ui-rl-keys { display: none; }
+}
+@media (max-width: 767px) {
+  .ui-rl .ui-map-panel { max-height: 60%; }
+}

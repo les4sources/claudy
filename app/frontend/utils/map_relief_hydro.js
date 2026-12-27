@@ -23,8 +23,8 @@ const GRAVITY = 9.81
 export function decodeGrid(buffer, meta) {
   const raw = new Uint16Array(buffer)
   const { cols, rows } = meta
-  const zMin = Number(meta.z_min)
-  const unit = Number(meta.z_unit || 0.01)
+  const zMin = Number(meta.zMin)
+  const unit = Number(meta.zUnit || 0.01)
   const nodata = meta.nodata ?? 65535
   if (raw.length !== cols * rows) throw new Error(`Grille de ${raw.length} valeurs pour ${cols} × ${rows}`)
 

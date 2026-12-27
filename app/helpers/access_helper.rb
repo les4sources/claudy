@@ -18,18 +18,9 @@ module AccessHelper
 
   def guide_writable? = access_user&.guide_writer? || false
 
-  # La carte en lecture seule (Kid) : `map_editable?` garde les gestes qui
-  # écrivent, `map_edit_guard` désactive un formulaire entier (champs grisés,
-  # boutons masqués par `.map-read-only` dans `map.css`). Le serveur refuse de
-  # toute façon l'écriture ; ici on évite seulement de la proposer.
+  # La carte en lecture seule (Kid) : le serveur refuse de toute façon l'écriture,
+  # ici on évite seulement de la proposer.
   def map_editable? = section_writable?(:map)
-
-  def map_edit_guard(&block)
-    content = capture(&block)
-    return content if map_editable?
-
-    content_tag(:fieldset, content, disabled: true, class: "contents", data: { map_read_only: true })
-  end
 
   private
 

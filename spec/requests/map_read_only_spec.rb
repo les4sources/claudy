@@ -7,7 +7,6 @@ RSpec.describe "Carte du domaine — lecture seule", type: :request do
   include Devise::Test::IntegrationHelpers
   include MapSheetHelpers
 
-  let(:html) { Nokogiri::HTML(response.body) }
   let(:apple) { PlantSpecies.create!(name: "Pommier", latin_name: "Malus domestica") }
   let(:plant) { Plant.create!(name: "Pommier du haut", number: 42, plant_species: apple).tap { |p| p.place!(latitude: 50.34, longitude: 4.905) } }
 
@@ -24,7 +23,6 @@ RSpec.describe "Carte du domaine — lecture seule", type: :request do
     it "ouvre la carte en lecture seule, sans pose au toucher ni création de plante" do
       get map_path
       expect(response).to have_http_status(:ok)
-      expect(html.at_css("body")["class"].to_s.split).to include("map-read-only")
       expect(inertia.props[:map]["readOnly"]).to be(true)
       expect(inertia.props[:map]["urls"].slice("newComment", "newObservation", "newBioindicator").values).to all(be_nil)
     end
@@ -40,7 +38,6 @@ RSpec.describe "Carte du domaine — lecture seule", type: :request do
 
     it "garde tous les gestes d'écriture" do
       get map_path
-      expect(html.at_css("body")["class"].to_s.split).not_to include("map-read-only")
       expect(inertia.props[:map]["readOnly"]).to be(false)
       expect(inertia.props[:map]["urls"]["newComment"]).to be_present
 

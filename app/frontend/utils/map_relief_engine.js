@@ -1,12 +1,15 @@
-import { Controller } from '@hotwired/stimulus'
-import { decodeGrid, downsample, analyzeDrainage, RainSimulation } from '../utils/map_relief_hydro'
-import { sunPosition, shadowMask, sunHours } from '../utils/map_relief_sun'
+import { decodeGrid, downsample, analyzeDrainage, RainSimulation } from './map_relief_hydro'
+import { sunPosition, shadowMask, sunHours } from './map_relief_sun'
 import {
   slopeAspect, spreadAccumulation, wetnessIndex, frostRisk, boxBlur, towards, wetnessClass, frostClass,
-} from '../utils/map_relief_station'
-import { traceContour, applyDesigns, downsampleDesigned, HEDGE_SOIL } from '../utils/map_relief_design'
+} from './map_relief_station'
+import { traceContour, applyDesigns, downsampleDesigned, HEDGE_SOIL } from './map_relief_design'
+import { formatArea, formatDepth, formatHour, formatHours, formatMinutes, formatNumber, formatVolume } from './map_relief_format'
 
-// La vue 3D du relief et du ruissellement (`/map/relief`).
+// Le moteur de la vue 3D du relief et du ruissellement (`/map/relief`). L'écran
+// est en React (`components/map/relief`) : le moteur publie un état
+// (`ReliefState`, contrat dans `map_relief_engine.d.ts`), React l'affiche et lui
+// demande des gestes. Ni l'un ni l'autre ne touche au DOM de l'autre.
 //
 // Le MNT arrive en binaire (`grid.bin`, voir `Maps::Terrain`), la scène three.js
 // se charge en `import()` dynamique, puis tout se calcule dans le navigateur :
@@ -75,12 +78,8 @@ const FROST_RAMP = [
   [0.66, [130, 160, 225]],
   [1, [70, 60, 170]],
 ]
-const BASE_LEGENDS = {
-  aspect: 'Orangé : pentes tournées vers le sud, chaudes. Bleu : vers le nord, fraîches. Gris : à plat.',
-  landcover: 'Occupation du sol 2023 (SPW, WalOUS) : feuillus, résineux, prairie, revêtement, bâti, eau. C\'est elle qui dit combien la pluie s\'infiltre.',
-  wetness: 'Indice topographique (indicatif) : où le relief rassemble l\'eau. Beige sec, vert frais, bleu humide.',
-  frost: 'Indice d\'air froid (indicatif) : la nuit, l\'air froid coule comme l\'eau et stagne dans les fonds. Plus c\'est violet, plus le risque de gelée est fort.',
-}
+// Les fonds tirés de la « station » : pente, humidité, gel, occupation du sol.
+const STATION_BASES = ['aspect', 'landcover', 'wetness', 'frost']
 
 // L'occupation du sol (codes WalOUS 2023) : ce que le sol boit (mm/h) et ce
 // qu'il peut contenir avant d'être saturé (mm). Ordres de grandeur des modèles
@@ -103,9 +102,8 @@ const LANDCOVER_UNKNOWN = { label: 'inconnu', rate: 15, storage: 50, color: [210
 // L'état du sol au départ : part de la réserve déjà pleine.
 const SOIL_STATES = { dry: 0.1, normal: 0.5, wet: 0.9 }
 
-// Les aménagements à l'essai : libellés, couleurs sur le terrain, cotes par défaut.
-const DESIGN_LABELS = { swale: 'Baissière', keyline: 'Keyline', pond: 'Mare', hedge: 'Haie sur courbe' }
-const DESIGN_COLORS = { swale: '#0284c7', keyline: '#7c3aed', pond: '#0369a1', hedge: '#15803d' }
+// Les aménagements à l'essai : couleurs sur le terrain, et comment les tracer.
+export const DESIGN_COLORS = { swale: '#0284c7', keyline: '#7c3aed', pond: '#0369a1', hedge: '#15803d' }
 const DESIGN_HINTS = {
   swale: 'Clique le début de la baissière sur le terrain, puis vers où elle doit s\'étendre : elle suit la courbe de niveau.',
   keyline: 'Clique le départ (le point haut), puis vers où l\'eau doit aller : la ligne descend doucement le long de la pente.',
@@ -113,53 +111,91 @@ const DESIGN_HINTS = {
   hedge: 'Clique le début de la haie, puis vers où elle s\'étend : elle suit la courbe de niveau. Sur une pente raide, elle freine et boit l\'eau sans terrassement.',
 }
 
-const LAYER_COLORS = 
+const LAYER_COLORS = { venues: '#f59e0b', management: '#fafaf9', welcome: '#a3e635' }
 
-{ venues: '#f59e0b', management: '#fafaf9', welcome: '#a3e635' }
+// Le deuxième clic d'un ouvrage en longueur.
+const NEXT_HINTS = {
+  swale: 'Maintenant, clique vers où la baissière doit s\'étendre.',
+  keyline: 'Maintenant, clique vers où l\'eau doit aller.',
+  hedge: 'Maintenant, clique vers où la haie doit s\'étendre.',
+}
 
-export default class extends Controller {
-  static targets = [
-    'viewport', 'loading', 'panel', 'panelBody', 'exaggeration', 'exaggerationLabel',
-    'playButton', 'playLabel', 'clock', 'rainState', 'stats', 'probe',
-    'baseLegend', 'designHint', 'designList', 'designSwaleOptions', 'designPondOptions', 'designGradeOptions', 'designHedgeOptions', 'plantStatus', 'rainTypical', 'rainReal', 'rainDate', 'rainChart', 'rainRealStatus', 'soilUniform', 'sunSection', 'sunHour', 'sunHourLabel', 'sunHourRow', 'sunStatus', 'sunLegend', 'sunLegendMax', 'dayButton', 'dayLabel', 'surfaceToggle',
-    'hint', 'nivaButton', 'nivaLabel', 'nivaHint', 'nivaOptions', 'nivaHud', 'nivaSpeed', 'nivaInfo', 'nivaStatus', 'nivaKeys', 'nivaPad',
-  ]
+// D'où vient la taille adulte d'une plante.
+const SIZE_SOURCES = {
+  plant: 'Taille saisie sur la fiche',
+  species: 'Taille d\'après l\'espèce et la conduite',
+  stratum: 'Taille type de la strate',
+}
 
-  static values = {
-    gridUrl: String,
-    textureUrl: String,
-    surfaceUrl: String,
-    surfaceMeta: Object,
-    landcoverUrl: String,
-    meta: Object,
-    featuresUrl: String,
-    featureLayers: Array,
-    designsUrl: String,
-    plantsLayer: String,
-    domain: Object,
-  }
+// Le curseur de l'heure, en minutes depuis minuit : de 5h à 22h.
+export const SUN_HOURS = { min: 300, max: 1320 }
 
-  async connect() {
-    this.settings = {
-      base: 'ortho', contour: 5, axes: true, hollows: true, features: true, particles: true,
+export function initialState(options) {
+  return {
+    loading: 'Chargement du relief…',
+    failure: null,
+    // Ce que les fichiers installés permettent ; le moteur corrige si l'un d'eux
+    // ne se charge pas.
+    hasSurface: Boolean(options.urls.surface),
+    hasLandcover: Boolean(options.urls.landcover),
+    settings: {
+      base: 'ortho', exaggeration: 2.5, contour: 5, axes: true, hollows: true, features: true, particles: true,
       intensity: 30, duration: 60, infiltration: 10, speed: 4,
-      sunMode: 'off', sunDate: '06-21', solidSurface: false,
+      sunMode: 'off', sunDate: '06-21', sunHour: 840, solidSurface: false,
       width: 2, depth: 0.5, berm: 0.4, grade: 1, radius: 5, pondDepth: 1.5, hedgeWidth: 5, hedgeBerm: 0,
-      soilState: 'normal', rainSource: 'typical', realDays: 3, plantMode: 'off', plantFilter: 'all',
-    }
-    this.playing = false
+      soilState: 'normal', rainSource: 'typical', realDate: '2021-07-13', realDays: 3, plantMode: 'off', plantFilter: 'all',
+    },
+    plants: { total: 0, planned: 0 },
+    sun: { status: '', daylight: null, playing: false },
+    tool: null,
+    designHint: '',
+    designs: [],
+    rain: { playing: false, time: 0, summary: '', stats: [], comparison: null, real: { status: '', series: [], cursor: 0 } },
+    niva: { placing: false, active: false, low: false, bar: false, camera: 'chase', night: false, hud: null },
+    probe: null,
+  }
+}
+
+export class ReliefEngine {
+  constructor(viewport, options, onChange) {
+    this.viewport = viewport
+    this.options = options
+    this.urls = options.urls
+    this.meta = options.meta
+    this.onChange = onChange
+    this.state = initialState(options)
     this.features = []
     this.designs = []
-    this.tool = null
+    this.resetNivaInput()
+  }
+
+  get settings() { return this.state.settings }
+
+  setState(patch) {
+    if (this.disposed) return
+    this.state = { ...this.state, ...patch }
+    this.onChange(this.state)
+  }
+
+  // La même chose pour un pan de l'état (`settings`, `sun`, `rain`, `niva`…).
+  setPart(name, patch) {
+    this.setState({ [name]: { ...this.state[name], ...patch } })
+  }
+
+  set(patch) {
+    this.setPart('settings', patch)
+  }
+
+  async start() {
     try {
       await this.load()
     } catch (error) {
       console.error(error)
-      this.setLoading(`Le relief n'a pas pu s'afficher : ${error.message}`, true)
+      this.setState({ loading: null, failure: `Le relief n'a pas pu s'afficher : ${error.message}` })
     }
   }
 
-  disconnect() {
+  destroy() {
     this.disposed = true
     clearInterval(this.dayTimer)
     clearTimeout(this.blocksTimer)
@@ -168,26 +204,24 @@ export default class extends Controller {
   }
 
   async load() {
-    this.setLoading('Chargement du relief…')
     const [response, surfaceResponse, landcoverResponse, { ReliefScene, createNivaState, stepNiva }] = await Promise.all([
-      fetch(this.gridUrlValue, { credentials: 'same-origin' }),
-      this.surfaceUrlValue ? fetch(this.surfaceUrlValue, { credentials: 'same-origin' }).catch(() => null) : null,
-      this.landcoverUrlValue ? fetch(this.landcoverUrlValue, { credentials: 'same-origin' }).catch(() => null) : null,
-      import('../utils/map_relief_scene'),
+      fetch(this.urls.grid, { credentials: 'same-origin' }),
+      this.urls.surface ? fetch(this.urls.surface, { credentials: 'same-origin' }).catch(() => null) : null,
+      this.urls.landcover ? fetch(this.urls.landcover, { credentials: 'same-origin' }).catch(() => null) : null,
+      import('./map_relief_scene'),
     ])
     if (!response.ok) throw new Error(`grille indisponible (${response.status})`)
-    const meta = this.metaValue
+    const { meta } = this
     const full = decodeGrid(await response.arrayBuffer(), meta)
     // Sans modèle de surface, les ombres tombent du seul relief.
     this.surface = surfaceResponse?.ok
-      ? decodeGrid(await surfaceResponse.arrayBuffer(), { ...meta, ...this.surfaceMetaValue })
+      ? decodeGrid(await surfaceResponse.arrayBuffer(), { ...meta, ...this.options.surfaceMeta })
       : null
     // L'occupation du sol (un octet par maille) : sans elle, le sol boit
     // partout pareil, au rythme choisi à la main.
     this.landcover = landcoverResponse?.ok ? new Uint8Array(await landcoverResponse.arrayBuffer()) : null
-    if (this.landcover && this.hasSoilUniformTarget) this.soilUniformTarget.classList.add('hidden')
     if (this.disposed) return
-    if (!this.surface && this.hasSurfaceToggleTarget) this.surfaceToggleTarget.closest('label').classList.add('hidden')
+    this.setState({ hasSurface: Boolean(this.surface), hasLandcover: Boolean(this.landcover) })
 
     // Sur un petit écran, le maillage passe à 2 m : 190 000 sommets au lieu de
     // 750 000, la différence ne se voit pas sur un téléphone.
@@ -199,11 +233,11 @@ export default class extends Controller {
     this.full = { heights: full, cols: meta.cols, rows: meta.rows }
     this.meshFactor = meshFactor
     this.zRange = [zMin, zMax]
-    this.scene = new ReliefScene(this.viewportTarget, {
-      heights: mesh.heights, cols: mesh.cols, rows: mesh.rows, cellSize: meta.cell_size_m * meshFactor,
+    this.scene = new ReliefScene(this.viewport, {
+      heights: mesh.heights, cols: mesh.cols, rows: mesh.rows, cellSize: meta.cellSizeM * meshFactor,
       zBase: Math.floor(zMin) - 1, zMid: (zMin + zMax) / 2,
     })
-    this.scene.setExaggeration(Number(this.exaggerationTarget.value))
+    this.scene.setExaggeration(this.settings.exaggeration)
     this.scene.setContourInterval(this.settings.contour)
     this.nivaApi = { createNivaState, stepNiva }
     this.scene.onFrame = () => this.tick()
@@ -212,9 +246,11 @@ export default class extends Controller {
     this.setLoading('Calcul des axes d\'écoulement…')
     this.designs = await this.fetchDesigns()
     await nextPaint()
+    if (this.disposed) return
     this.reshape({ keepMesh: !this.designs.length })
     // Après `reshape` : les capacités des ouvrages sont calculées.
-    this.renderDesignList()
+    this.publishDesigns()
+    this.publishRain()
     this.hypsometryTexture = this.scene.canvasTexture(this.hypsometryCanvas())
     await this.applyBase()
     this.drawOverlay()
@@ -225,32 +261,27 @@ export default class extends Controller {
 
   // ---- Réglages de la vue ---------------------------------------------------
 
-  async setBase(event) {
-    this.settings.base = event.params.value
-    this.markChoice(event)
+  async setBase(base) {
+    this.set({ base })
     await this.applyBase()
   }
 
   async applyBase() {
     const base = this.settings.base
-    if (this.hasBaseLegendTarget) {
-      this.baseLegendTarget.textContent = BASE_LEGENDS[base] || ''
-      this.baseLegendTarget.classList.toggle('hidden', !BASE_LEGENDS[base])
-    }
     if (base === 'blocks') return this.renderBlocks()
     this.scene.hideBlocks()
-    if (BASE_LEGENDS[base]) {
+    if (STATION_BASES.includes(base)) {
       await this.ensureStation()
       this.stationTextures ||= {}
       this.stationTextures[base] ||= this.scene.canvasTexture(this.stationCanvas(base))
       return this.scene.setBaseTexture(this.stationTextures[base])
     }
-    if (this.settings.base === 'canopy' && this.surface) {
+    if (base === 'canopy' && this.surface) {
       this.canopyTexture ||= this.scene.canvasTexture(this.canopyCanvas())
       return this.scene.setBaseTexture(this.canopyTexture)
     }
-    if (this.settings.base === 'ortho' && this.hasTextureUrlValue && this.textureUrlValue) {
-      this.orthoTexture ||= await this.scene.loadImageTexture(this.textureUrlValue).catch(() => null)
+    if (base === 'ortho' && this.urls.texture) {
+      this.orthoTexture ||= await this.scene.loadImageTexture(this.urls.texture).catch(() => null)
       if (this.orthoTexture) return this.scene.setBaseTexture(this.orthoTexture)
     }
     this.scene.setBaseTexture(this.hypsometryTexture)
@@ -259,8 +290,8 @@ export default class extends Controller {
   // Le relief en blocs de 2 m (4 m sur petit écran) : ~0,4 s de construction,
   // refaite quand le terrain creusé ou l'exagération changent.
   async renderBlocks() {
-    const cell = this.metaValue.cell_size_m
-    const exaggeration = Number(this.exaggerationTarget.value) || 1
+    const cell = this.meta.cellSizeM
+    const { exaggeration } = this.settings
     const ground = this.ground || this.full.heights
     if (this.blocksBuilt?.ground === ground && this.blocksBuilt.exaggeration === exaggeration) {
       return this.scene.showBlocks(this.blocksBuilt.input)
@@ -284,7 +315,7 @@ export default class extends Controller {
     await nextPaint()
     const { cols, rows } = this.full
     const heights = this.ground
-    const cell = this.metaValue.cell_size_m
+    const cell = this.meta.cellSizeM
     const { slope, aspect } = slopeAspect(heights, cols, rows, cell)
     const spread = spreadAccumulation(this.drainage, cols, rows, cell)
     const wetness = boxBlur(wetnessIndex(spread, slope, cell), cols, rows, 2)
@@ -330,10 +361,9 @@ export default class extends Controller {
     return canvas
   }
 
-  setExaggeration() {
-    const value = Number(this.exaggerationTarget.value)
-    this.exaggerationLabelTarget.textContent = `×${formatNumber(value, 1)}`
-    this.scene?.setExaggeration(value)
+  setExaggeration(exaggeration) {
+    this.set({ exaggeration })
+    this.scene?.setExaggeration(exaggeration)
     if (this.settings.solidSurface) this.applySurfaceHeights()
     // Des blocs cubiques à toute exagération : on reconstruit, une fois le
     // curseur posé.
@@ -343,17 +373,16 @@ export default class extends Controller {
     }
   }
 
-  setContour(event) {
-    this.settings.contour = Number(event.params.value)
-    this.markChoice(event)
-    this.scene?.setContourInterval(this.settings.contour)
+  setContour(contour) {
+    this.set({ contour })
+    this.scene?.setContourInterval(contour)
   }
 
-  toggle(event) {
-    const key = event.params.key
-    this.settings[key] = event.target.checked
+  // Les calques posés sur le relief : axes, cuvettes, objets de la carte, traceurs.
+  toggle(key, on) {
+    this.set({ [key]: on })
     if (key === 'particles') {
-      if (this.scene) this.scene.particlesOn = event.target.checked
+      if (this.scene) this.scene.particlesOn = on
       return
     }
     this.drawOverlay()
@@ -363,34 +392,28 @@ export default class extends Controller {
     this.scene?.resetView()
   }
 
-  togglePanel() {
-    const hidden = this.panelBodyTarget.classList.toggle('hidden')
-    this.panelTarget.querySelector('[aria-expanded]')?.setAttribute('aria-expanded', String(!hidden))
-  }
-
   // ---- Le soleil ------------------------------------------------------------
 
-  setSunMode(event) {
-    this.settings.sunMode = event.params.value
-    this.markChoice(event)
+  setSunMode(sunMode) {
+    this.set({ sunMode })
     this.stopDay()
     this.renderSun()
   }
 
-  setSunDate(event) {
-    this.settings.sunDate = event.params.value
-    this.markChoice(event)
+  setSunDate(sunDate) {
+    this.set({ sunDate })
     this.dayHours = null
     this.renderSun()
   }
 
-  setSunHour() {
+  setSunHour(sunHour) {
+    this.set({ sunHour })
     this.renderSun()
   }
 
   // Le maillage montre les arbres et les toits, ou le terrain nu.
-  toggleSurface(event) {
-    this.settings.solidSurface = event.target.checked
+  toggleSurface(solidSurface) {
+    this.set({ solidSurface })
     this.applySurfaceHeights()
   }
 
@@ -402,7 +425,7 @@ export default class extends Controller {
     const ground = this.ground || this.full.heights
     let heights = ground
     if (this.surface && this.settings.solidSurface) {
-      const exaggeration = Number(this.exaggerationTarget.value) || 1
+      const { exaggeration } = this.settings
       const original = this.full.heights
       heights = new Float32Array(ground.length)
       for (let i = 0; i < ground.length; i++) heights[i] = ground[i] + (this.surface[i] - original[i]) / exaggeration
@@ -414,29 +437,20 @@ export default class extends Controller {
   // de seconde, du lever au coucher.
   toggleDay() {
     if (this.dayTimer) return this.stopDay()
-    if (this.settings.sunMode !== 'instant') this.forceSunMode('instant')
-    const slider = this.sunHourTarget
-    if (Number(slider.value) >= Number(slider.max)) slider.value = slider.min
+    if (this.settings.sunMode !== 'instant') this.set({ sunMode: 'instant' })
+    if (this.settings.sunHour >= SUN_HOURS.max) this.set({ sunHour: SUN_HOURS.min })
     this.dayTimer = setInterval(() => {
-      const next = Number(slider.value) + 10
-      if (next > Number(slider.max)) return this.stopDay()
-      slider.value = next
-      this.renderSun()
+      const next = this.settings.sunHour + 10
+      if (next > SUN_HOURS.max) return this.stopDay()
+      this.setSunHour(next)
     }, 100)
-    this.dayLabelTarget.textContent = 'Arrêter'
+    this.setPart('sun', { playing: true })
   }
 
   stopDay() {
     clearInterval(this.dayTimer)
     this.dayTimer = null
-    if (this.hasDayLabelTarget) this.dayLabelTarget.textContent = 'Faire passer la journée'
-  }
-
-  forceSunMode(mode) {
-    this.settings.sunMode = mode
-    this.element.querySelectorAll('[data-choice-group="sunMode"] [aria-pressed]').forEach((button) => {
-      button.setAttribute('aria-pressed', String(button.dataset.mapReliefValueParam === mode))
-    })
+    this.setPart('sun', { playing: false })
   }
 
   sunDay() {
@@ -447,7 +461,7 @@ export default class extends Controller {
   }
 
   sunInstant() {
-    const minutes = Number(this.sunHourTarget.value)
+    const minutes = this.settings.sunHour
     const day = this.sunDay()
     return new Date(day.getFullYear(), day.getMonth(), day.getDate(), Math.floor(minutes / 60), minutes % 60)
   }
@@ -455,29 +469,25 @@ export default class extends Controller {
   async renderSun() {
     if (!this.scene) return
     const mode = this.settings.sunMode
-    this.sunHourRowTarget.classList.toggle('hidden', mode !== 'instant')
-    this.sunLegendTarget.classList.toggle('hidden', mode !== 'hours')
-    const minutes = Number(this.sunHourTarget.value)
-    this.sunHourLabelTarget.textContent = `${Math.floor(minutes / 60)} h ${String(minutes % 60).padStart(2, '0')}`
     const { cols, rows } = this.full
     const surface = this.surface || this.full.heights
     if (mode === 'off') {
       this.scene.setSun(null)
       this.scene.setSunTint(null)
-      this.sunStatusTarget.textContent = ''
+      this.setPart('sun', { status: '' })
       return
     }
     if (mode === 'instant') {
       const sun = sunPosition(this.sunInstant(), SITE.lat, SITE.lng)
       this.scene.setSun(sun)
       if (sun.altitude <= 0) {
-        this.sunStatusTarget.textContent = 'Le soleil est couché.'
+        this.setPart('sun', { status: 'Le soleil est couché.' })
         this.lastMask = null
         return this.scene.setSunTint(this.uniformTint([20, 24, 48, 120]), cols, rows)
       }
       this.maskBuffer ||= new Uint8Array(cols * rows)
       this.levelBuffer ||= new Float32Array(cols * rows)
-      const mask = shadowMask(surface, cols, rows, this.metaValue.cell_size_m, sun, this.maskBuffer, this.levelBuffer)
+      const mask = shadowMask(surface, cols, rows, this.meta.cellSizeM, sun, this.maskBuffer, this.levelBuffer)
       this.lastMask = mask
       const tint = this.tintBuffer()
       let shaded = 0
@@ -488,16 +498,16 @@ export default class extends Controller {
         tint[o] = 18; tint[o + 1] = 22; tint[o + 2] = 58; tint[o + 3] = 175
       }
       this.scene.setSunTint(tint, cols, rows)
-      this.sunStatusTarget.textContent = `Soleil à ${Math.round(sun.altitude / (Math.PI / 180))}° au-dessus de l'horizon, ${compass(sun.azimuth)} ; ${Math.round(shaded / mask.length * 100)} % de la zone à l'ombre.`
+      this.setPart('sun', { status: `Soleil à ${Math.round(sun.altitude / (Math.PI / 180))}° au-dessus de l'horizon, ${compass(sun.azimuth)} ; ${Math.round(shaded / mask.length * 100)} % de la zone à l'ombre.` })
       return
     }
     // Les heures de soleil de la journée : calculées une fois par date.
     this.scene.setSun(null)
     if (!this.dayHours || this.dayHours.date !== this.settings.sunDate) {
       const date = this.settings.sunDate
-      this.sunStatusTarget.textContent = 'Calcul des heures de soleil…'
-      const result = await sunHours(surface, cols, rows, this.metaValue.cell_size_m, SITE.lat, SITE.lng, this.sunDay(), {
-        onProgress: (f) => { this.sunStatusTarget.textContent = `Calcul des heures de soleil… ${Math.round(f * 100)} %` },
+      this.setPart('sun', { status: 'Calcul des heures de soleil…' })
+      const result = await sunHours(surface, cols, rows, this.meta.cellSizeM, SITE.lat, SITE.lng, this.sunDay(), {
+        onProgress: (f) => this.setPart('sun', { status: `Calcul des heures de soleil… ${Math.round(f * 100)} %` }),
       })
       if (this.settings.sunDate !== date || this.settings.sunMode !== 'hours') return
       this.dayHours = { ...result, date }
@@ -510,8 +520,7 @@ export default class extends Controller {
       tint[o] = r; tint[o + 1] = g; tint[o + 2] = b; tint[o + 3] = 175
     }
     this.scene.setSunTint(tint, cols, rows)
-    this.sunLegendMaxTarget.textContent = formatHours(daylight)
-    this.sunStatusTarget.textContent = `Jour de ${formatHours(daylight)} : chaque mètre carré est teinté selon ses heures de soleil direct.`
+    this.setPart('sun', { daylight, status: `Jour de ${formatHours(daylight)} : chaque mètre carré est teinté selon ses heures de soleil direct.` })
   }
 
   tintBuffer() {
@@ -550,7 +559,7 @@ export default class extends Controller {
   // axes d'écoulement, station, simulations. ~0,4 s.
   reshape({ keepMesh = false } = {}) {
     const { heights, cols, rows } = this.full
-    const cell = this.metaValue.cell_size_m
+    const cell = this.meta.cellSizeM
     // Un aménagement masqué ne creuse rien : il reste dans la liste, sans effet.
     this.designs.filter((design) => design.enabled === false).forEach((design) => {
       design.cells = null
@@ -588,7 +597,7 @@ export default class extends Controller {
   buildSimulations() {
     const { heights, cols, rows } = this.full
     const factor = this.simFactor
-    const cell = this.metaValue.cell_size_m * factor
+    const cell = this.meta.cellSizeM * factor
     const base = downsample(heights, cols, rows, factor)
     const designed = this.activeDesigns.length ? downsampleDesigned(heights, this.ground, cols, rows, factor) : base.heights
     this.baseSoilMaps = this.buildSoilMaps(base.cols, base.rows, factor, null)
@@ -598,10 +607,8 @@ export default class extends Controller {
     this.simulation = new RainSimulation(designed, base.cols, base.rows, cell, this.simOptions())
     this.baseline = this.activeDesigns.length ? new RainSimulation(base.heights, base.cols, base.rows, cell, this.simOptions(true)) : null
     // Le relief a changé : la pluie repart de zéro, à la main.
-    this.playing = false
-    if (this.hasPlayLabelTarget) this.playLabelTarget.textContent = 'Faire pleuvoir'
-    if (this.hasPlayButtonTarget) this.playButtonTarget.setAttribute('aria-pressed', 'false')
-    this.renderStats()
+    this.setPart('rain', { playing: false })
+    this.publishRain()
   }
 
   get activeDesigns() { return this.designs.filter((design) => design.enabled !== false) }
@@ -629,24 +636,16 @@ export default class extends Controller {
     return volume
   }
 
-  chooseTool(event) {
-    const tool = event.params.value
-    this.tool = this.tool === tool ? null : tool
+  // Reprendre l'outil en main le range.
+  chooseTool(tool) {
     this.pending = null
-    this.element.querySelectorAll('[data-choice-group="designTool"] [aria-pressed]').forEach((button) => {
-      button.setAttribute('aria-pressed', String(button.dataset.mapReliefValueParam === this.tool))
-    })
-    this.designHintTarget.textContent = this.tool ? DESIGN_HINTS[this.tool] : ''
-    this.designSwaleOptionsTarget.classList.toggle('hidden', !['swale', 'keyline'].includes(this.tool))
-    this.designGradeOptionsTarget.classList.toggle('hidden', this.tool !== 'keyline')
-    this.designPondOptionsTarget.classList.toggle('hidden', this.tool !== 'pond')
-    if (this.hasDesignHedgeOptionsTarget) this.designHedgeOptionsTarget.classList.toggle('hidden', this.tool !== 'hedge')
+    this.setState({ tool: this.state.tool === tool ? null : tool, designHint: '' })
+    this.setState({ designHint: this.state.tool ? DESIGN_HINTS[this.state.tool] : '' })
     this.drawOverlay()
   }
 
-  setDesignOption(event) {
-    this.settings[event.params.key] = Number(event.params.value)
-    this.markChoice(event)
+  setDesignOption(key, value) {
+    this.set({ [key]: value })
   }
 
   // Un clic sur le terrain, outil en main : le centre d'une mare, ou les deux
@@ -654,77 +653,79 @@ export default class extends Controller {
   async placeDesign(event) {
     const hit = this.scene.pick(event)
     if (!hit) return
-    const cell = this.metaValue.cell_size_m
+    const cell = this.meta.cellSizeM
     const point = { x: hit.col * this.meshFactor * cell, y: hit.row * this.meshFactor * cell }
     const { heights, cols, rows } = this.full
+    const { tool } = this.state
     let design
-    if (this.tool === 'pond') {
+    if (tool === 'pond') {
       design = { type: 'pond', center: point, radius: this.settings.radius, depth: this.settings.pondDepth, berm: 0.3 }
     } else if (!this.pending) {
       this.pending = point
-      this.designHintTarget.textContent = this.tool === 'hedge'
-        ? 'Maintenant, clique vers où la haie doit s\'étendre.'
-        : this.tool === 'keyline'
-        ? 'Maintenant, clique vers où l\'eau doit aller.'
-        : 'Maintenant, clique vers où la baissière doit s\'étendre.'
+      this.setState({ designHint: NEXT_HINTS[tool] })
       this.drawOverlay()
       return
     } else {
-      const grade = this.tool === 'keyline' ? this.settings.grade : 0
+      const grade = tool === 'keyline' ? this.settings.grade : 0
       const trace = traceContour(heights, cols, rows, cell, this.pending, point, { grade })
       this.pending = null
       if (trace.length < 3) {
-        this.designHintTarget.textContent = 'Trop court ou sur un replat : reclique un départ ailleurs.'
+        this.setState({ designHint: 'Trop court ou sur un replat : reclique un départ ailleurs.' })
         this.drawOverlay()
         return
       }
-      design = this.tool === 'hedge'
+      design = tool === 'hedge'
         ? { type: 'hedge', points: trace.points, width: this.settings.hedgeWidth, berm: this.settings.hedgeBerm, grade: 0,
             length: trace.length }
-        : { type: this.tool, points: trace.points, width: this.settings.width, depth: this.settings.depth,
+        : { type: tool, points: trace.points, width: this.settings.width, depth: this.settings.depth,
             berm: this.settings.berm, grade, length: trace.length }
     }
-    this.designHintTarget.textContent = 'Enregistrement…'
+    this.setState({ designHint: 'Enregistrement…' })
     try {
       const saved = await this.saveDesign(design)
       this.designs.push(saved)
-      this.designHintTarget.textContent = `${saved.name} posée. ${DESIGN_HINTS[this.tool]}`
+      this.setState({ designHint: `${saved.name} posée. ${DESIGN_HINTS[tool]}` })
     } catch (error) {
-      this.designHintTarget.textContent = `Pas enregistré : ${error.message}`
+      this.setState({ designHint: `Pas enregistré : ${error.message}` })
       return
     }
+    await this.refreshTerrain()
+  }
+
+  // Un aménagement posé, masqué ou retiré : le relief se recreuse, puis tout ce
+  // qui en dépend se redessine.
+  async refreshTerrain() {
     this.setLoading('Mise à jour du relief…')
     await nextPaint()
+    if (this.disposed) return
     this.reshape()
     await this.applyBase()
     this.drawOverlay()
-    this.renderDesignList()
+    this.publishDesigns()
     this.setLoading(null)
   }
 
-  async removeDesign(event) {
-    const id = event.params.id
-    const response = await fetch(`${this.designsUrlValue}/${id}`, {
-      method: 'DELETE', headers: { 'X-CSRF-Token': csrfToken(), Accept: 'application/json' }, credentials: 'same-origin',
-    })
-    if (!response.ok) return
-    this.designs = this.designs.filter((design) => String(design.id) !== String(id))
-    this.setLoading('Mise à jour du relief…')
-    await nextPaint()
-    this.reshape()
-    await this.applyBase()
-    this.drawOverlay()
-    this.renderDesignList()
-    this.setLoading(null)
+  // Le serveur ; `false` et un mot à l'écran quand il refuse ou ne répond pas.
+  async designRequest(id, method, body) {
+    const response = await fetch(`${this.urls.designs}/${id}`, {
+      method, credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-Token': csrfToken() },
+      body: body && JSON.stringify(body),
+    }).catch(() => null)
+    if (!response?.ok) this.setState({ designHint: 'Pas enregistré. Réessaie dans un instant.' })
+    return Boolean(response?.ok)
   }
 
-  // La liste du panneau se dessine APRÈS que l'appelant a rangé le résultat
-  // dans `this.designs` : la dessiner ici montrait « Aucun aménagement » au
-  // chargement alors que les ouvrages étaient bien tracés sur le relief.
+  async removeDesign(id) {
+    if (!(await this.designRequest(id, 'DELETE'))) return
+    this.clearHighlight()
+    this.designs = this.designs.filter((design) => design.id !== id)
+    await this.refreshTerrain()
+  }
+
   async fetchDesigns() {
-    if (!this.designsUrlValue) return []
     try {
-      const response = await fetch(this.designsUrlValue, { headers: { Accept: 'application/json' }, credentials: 'same-origin' })
+      const response = await fetch(this.urls.designs, { headers: { Accept: 'application/json' }, credentials: 'same-origin' })
       if (!response.ok) return []
       const collection = await response.json()
       return (collection.features || []).map((feature) => this.fromFeature(feature)).filter(Boolean)
@@ -742,7 +743,7 @@ export default class extends Controller {
         center: design.center ? this.toLngLat(design.center) : undefined,
       },
     }
-    const response = await fetch(this.designsUrlValue, {
+    const response = await fetch(this.urls.designs, {
       method: 'POST', credentials: 'same-origin',
       headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-Token': csrfToken() },
       body: JSON.stringify(body),
@@ -767,7 +768,7 @@ export default class extends Controller {
     const points = coordinates.map((position) => this.toGrid(position))
     // Le niveau visé de chaque point : la pente de la keyline depuis le départ.
     const { heights, cols, rows } = this.full
-    const cell = this.metaValue.cell_size_m
+    const cell = this.meta.cellSizeM
     let travelled = 0
     const z0 = points.length ? heightFromGrid(heights, cols, rows, cell, points[0]) : 0
     points.forEach((point, k) => {
@@ -791,9 +792,9 @@ export default class extends Controller {
   }
 
   toLngLat({ x, y }) {
-    const meta = this.metaValue
-    const mx = meta.west + (x / meta.cell_size_m) * meta.step
-    const my = meta.north - (y / meta.cell_size_m) * meta.step
+    const { meta } = this
+    const mx = meta.west + (x / meta.cellSizeM) * meta.step
+    const my = meta.north - (y / meta.cellSizeM) * meta.step
     const radius = 6378137
     const lng = (mx / radius) * 180 / Math.PI
     const lat = (2 * Math.atan(Math.exp(my / radius)) - Math.PI / 2) * 180 / Math.PI
@@ -801,20 +802,20 @@ export default class extends Controller {
   }
 
   toGrid([lng, lat]) {
-    const meta = this.metaValue
+    const { meta } = this
     const [mx, my] = toMercator(lat, lng)
-    return { x: ((mx - meta.west) / meta.step) * meta.cell_size_m, y: ((meta.north - my) / meta.step) * meta.cell_size_m }
+    return { x: ((mx - meta.west) / meta.step) * meta.cellSizeM, y: ((meta.north - my) / meta.step) * meta.cellSizeM }
   }
 
   drawDesigns(context, canvas) {
-    const meta = this.metaValue
-    const sx = canvas.width / ((meta.cols - 1) * meta.cell_size_m)
-    const sy = canvas.height / ((meta.rows - 1) * meta.cell_size_m)
+    const { meta } = this
+    const sx = canvas.width / ((meta.cols - 1) * meta.cellSizeM)
+    const sy = canvas.height / ((meta.rows - 1) * meta.cellSizeM)
     context.save()
     context.lineCap = 'round'
     context.lineJoin = 'round'
     // Le survolé d'abord, sous les autres : un halo jaune large, même s'il est masqué.
-    const highlighted = this.designs.find((design) => String(design.id) === String(this.highlightId))
+    const highlighted = this.designs.find((design) => design.id === this.highlightId)
     if (highlighted) this.drawHalo(context, highlighted, sx, sy)
     for (const design of this.designs) {
       if (design.enabled === false) continue
@@ -934,11 +935,10 @@ export default class extends Controller {
   }
 
   // Le survol d'un aménagement dans la liste : halo sur le terrain et balise.
-  highlightDesign(event) {
-    const id = event.params.id
-    if (String(this.highlightId) === String(id)) return
+  highlightDesign(id) {
+    if (this.highlightId === id) return
     this.highlightId = id
-    const design = this.designs.find((d) => String(d.id) === String(id))
+    const design = this.designs.find((d) => d.id === id)
     if (design) this.scene?.setBeacon(this.designAnchor(design))
     this.drawOverlay()
   }
@@ -954,7 +954,7 @@ export default class extends Controller {
   designAnchor(design) {
     const point = design.type === 'pond' ? design.center : design.points[Math.floor(design.points.length / 2)]
     const { cols, rows } = this.full
-    const cell = this.metaValue.cell_size_m
+    const cell = this.meta.cellSizeM
     const c = Math.min(cols - 1, Math.max(0, Math.round(point.x / cell)))
     const r = Math.min(rows - 1, Math.max(0, Math.round(point.y / cell)))
     return { x: point.x, z: point.y, ground: this.full.heights[r * cols + c], size: design.radius || design.width || 4 }
@@ -962,60 +962,24 @@ export default class extends Controller {
 
   // Masquer / réafficher sans supprimer : enregistré (on le retrouve au
   // rechargement), et le relief simulé est recalculé sans lui.
-  async toggleDesign(event) {
-    const id = event.params.id
-    const design = this.designs.find((d) => String(d.id) === String(id))
+  async toggleDesign(id) {
+    const design = this.designs.find((d) => d.id === id)
     if (!design) return
     const enabled = design.enabled === false
-    const response = await fetch(`${this.designsUrlValue}/${id}`, {
-      method: 'PATCH', credentials: 'same-origin',
-      headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-Token': csrfToken() },
-      body: JSON.stringify({ design: { enabled } }),
-    })
-    if (!response.ok) return
+    if (!(await this.designRequest(id, 'PATCH', { design: { enabled } }))) return
     design.enabled = enabled
-    this.setLoading('Mise à jour du relief…')
-    await nextPaint()
-    this.reshape()
-    await this.applyBase()
-    this.drawOverlay()
-    this.renderDesignList()
-    this.setLoading(null)
+    await this.refreshTerrain()
   }
 
-  renderDesignList() {
-    if (!this.hasDesignListTarget) return
-    if (!this.designs.length) {
-      this.designListTarget.innerHTML = '<li class="text-xs text-stone-400">Aucun aménagement pour l\'instant.</li>'
-      return
-    }
+  publishDesigns() {
     const raining = this.simulation && this.simulation.time > 0
-    this.designListTarget.innerHTML = this.designs.map((design) => {
-      const size = design.type === 'hedge'
-        ? `${formatNumber(design.length || 0, 0)} m × ${formatNumber(design.width || 5, 0)} m`
-        : design.type === 'pond'
-        ? `r ${formatNumber(design.radius, 0)} m, ${formatNumber(design.depth, 1)} m`
-        : `${formatNumber(design.length || 0, 0)} m${design.grade ? `, ${formatNumber(design.grade, 1)} %` : ''}`
-      const water = raining ? ` · ${formatVolume(this.designWater(design))} d'eau` : ''
-      const off = design.enabled === false
-      const eye = off
-        ? '<path d="M3 3l18 18M10.6 10.6a2 2 0 0 0 2.8 2.8M9.9 5.1A9.8 9.8 0 0 1 12 5c5 0 9 4.5 10 7a12.6 12.6 0 0 1-3.2 4.2M6.6 6.6C4.3 8 2.7 10.2 2 12c1 2.5 5 7 10 7a9.6 9.6 0 0 0 4.5-1.1"/>'
-        : '<path d="M2 12c1-2.5 5-7 10-7s9 4.5 10 7c-1 2.5-5 7-10 7S3 14.5 2 12z"/><circle cx="12" cy="12" r="3"/>'
-      return `<li class="flex items-center gap-2 rounded px-1 text-xs hover:bg-amber-50 ${off ? 'opacity-50' : ''}"
-                  data-action="mouseenter->map-relief#highlightDesign mouseleave->map-relief#clearHighlight"
-                  data-map-relief-id-param="${design.id}">
-        <button type="button" class="shrink-0 rounded p-0.5 text-stone-500 hover:bg-stone-100 hover:text-stone-800"
-                data-action="map-relief#toggleDesign" data-map-relief-id-param="${design.id}"
-                aria-pressed="${off ? 'false' : 'true'}" title="${off ? 'Réafficher' : 'Masquer'}" aria-label="${off ? 'Réafficher' : 'Masquer'} ${escapeHtml(design.name || '')}">
-          <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${eye}</svg>
-        </button>
-        <span class="h-2.5 w-2.5 shrink-0 rounded-full" style="background:${DESIGN_COLORS[design.type]}"></span>
-        <span class="min-w-0 flex-1 break-words leading-tight text-stone-700">${escapeHtml(design.name || DESIGN_LABELS[design.type])} <span class="text-stone-400">(${size})</span></span>
-        <span class="shrink-0 tabular-nums text-stone-500">${design.type === 'keyline' ? 'mène l\'eau' : design.type === 'hedge' ? `boit ~${HEDGE_SOIL.rate} mm/h` : `${formatVolume(design.capacity || 0)} max`}${water}</span>
-        <button type="button" class="shrink-0 rounded px-1 text-stone-400 hover:bg-stone-100 hover:text-red-700"
-                data-action="map-relief#removeDesign" data-map-relief-id-param="${design.id}" aria-label="Retirer ${escapeHtml(design.name || '')}">×</button>
-      </li>`
-    }).join('')
+    this.setState({
+      designs: this.designs.map((design) => ({
+        id: design.id, name: design.name || '', type: design.type, enabled: design.enabled !== false,
+        length: design.length || 0, width: design.width, depth: design.depth, grade: design.grade, radius: design.radius,
+        capacity: design.capacity || 0, water: raining ? this.designWater(design) : null,
+      })),
+    })
   }
 
   // ---- Les plantes nourricières ----------------------------------------------
@@ -1023,14 +987,14 @@ export default class extends Controller {
   // Les plantes PLACÉES (un point dans la couche Plantes), avec leurs
   // dimensions adultes calculées côté serveur (espèce + conduite, ou saisie).
   async loadPlants() {
-    if (!this.plantsLayerValue) return
+    if (!this.options.plantsLayer) return
     try {
-      const url = `${this.featuresUrlValue}?layer_id=${encodeURIComponent(this.plantsLayerValue)}`
+      const url = `${this.urls.features}?layer_id=${encodeURIComponent(this.options.plantsLayer)}`
       const response = await fetch(url, { headers: { Accept: 'application/json' }, credentials: 'same-origin' })
       if (!response.ok) return
       const collection = await response.json()
       const { cols, rows } = this.full
-      const cell = this.metaValue.cell_size_m
+      const cell = this.meta.cellSizeM
       this.allPlants = (collection.features || [])
         .filter((feature) => feature.geometry?.type === 'Point' && !feature.properties?.dead)
         .map((feature) => {
@@ -1051,15 +1015,13 @@ export default class extends Controller {
     this.applyPlants()
   }
 
-  setPlantMode(event) {
-    this.settings.plantMode = event.params.value
-    this.markChoice(event)
+  setPlantMode(plantMode) {
+    this.set({ plantMode })
     this.applyPlants()
   }
 
-  setPlantFilter(event) {
-    this.settings.plantFilter = event.params.value
-    this.markChoice(event)
+  setPlantFilter(plantFilter) {
+    this.set({ plantFilter })
     this.applyPlants()
   }
 
@@ -1069,39 +1031,35 @@ export default class extends Controller {
     const all = this.allPlants || []
     this.shownPlants = all.filter((plant) => plantFilter === 'all' || (plantFilter === 'planned') === plant.planned)
     this.scene.setPlants(this.shownPlants, plantMode)
-    if (this.hasPlantStatusTarget) {
-      const planned = all.filter((plant) => plant.planned).length
-      this.plantStatusTarget.textContent = all.length
-        ? `${all.length} plante${all.length > 1 ? 's' : ''} placée${all.length > 1 ? 's' : ''}, dont ${planned} en projet. ${plantMode === 'mature' ? 'Taille adulte : espèce et conduite, ou saisie sur la fiche.' : ''}`
-        : 'Aucune plante placée sur la carte.'
-    }
+    this.setState({ plants: { total: all.length, planned: all.filter((plant) => plant.planned).length } })
   }
 
   plantProbe(index) {
     const plant = this.shownPlants?.[index]
     if (!plant) return false
-    const source = { plant: 'saisie sur la fiche', species: 'd\'après l\'espèce et la conduite', stratum: 'valeur type de la strate' }[plant.source] || ''
-    this.probeTarget.innerHTML = [
-      `<p class="font-semibold text-stone-800">${escapeHtml(plant.name || 'Plante')}</p>`,
-      plant.species ? `<p>${escapeHtml(plant.species)}</p>` : '',
-      `<p>${plant.planned ? 'En projet' : 'En place'} · à maturité ${formatNumber(plant.height, 1)} m de haut, ${formatNumber(plant.spread, 1)} m d'envergure</p>`,
-      source ? `<p class="text-stone-400">${source}</p>` : '',
-      `<p><a class="font-medium text-forest hover:underline" href="/map?plant=${plant.id}">Ouvrir la fiche</a></p>`,
-    ].join('')
-    this.probeTarget.classList.remove('hidden')
+    this.setState({
+      probe: {
+        title: plant.name || 'Plante',
+        lines: [
+          plant.species,
+          `${plant.planned ? 'En projet' : 'En place'} · à maturité ${formatNumber(plant.height, 1)} m de haut, ${formatNumber(plant.spread, 1)} m d'envergure`,
+          SIZE_SOURCES[plant.source],
+        ].filter(Boolean),
+        plantId: plant.id,
+      },
+    })
     return true
   }
 
   // ---- La pluie -------------------------------------------------------------
 
-  setRain(event) {
-    this.settings[event.params.key] = Number(event.params.value)
-    this.markChoice(event)
+  setRain(key, value) {
+    this.set({ [key]: value })
     // Sans occupation du sol, le rythme choisi est celui de toutes les mailles.
-    if (event.params.key === 'infiltration' && this.simulation) this.buildSimulations()
+    if (key === 'infiltration' && this.simulation) this.buildSimulations()
     this.simulation?.setOptions(this.simOptions())
     this.baseline?.setOptions(this.simOptions(true))
-    this.renderStats()
+    this.publishRain()
   }
 
   // `baseline` : les options du terrain actuel, sans le sol des haies.
@@ -1158,52 +1116,36 @@ export default class extends Controller {
   }
 
   // L'état du sol au départ change la réserve : la pluie repart de zéro.
-  setSoilState(event) {
-    this.settings.soilState = event.params.value
-    this.markChoice(event)
-    if (this.simulation) this.buildSimulations()
-    this.scene?.clearWater()
+  setSoilState(soilState) {
+    this.set({ soilState })
+    this.restartRain()
   }
 
   // Averse type (intensité constante) ou pluie réelle (heure par heure) : la
   // grille de simulation change, la pluie repart de zéro.
-  async setRainSource(event) {
-    this.settings.rainSource = event.params.value
-    this.markChoice(event)
-    const real = this.settings.rainSource === 'real'
-    this.rainTypicalTarget.classList.toggle('hidden', real)
-    this.rainRealTarget.classList.toggle('hidden', !real)
-    if (real && !this.realRain) await this.loadRealRain()
+  async setRainSource(rainSource) {
+    this.set({ rainSource })
+    if (rainSource === 'real' && !this.realRain) await this.loadRealRain()
+    this.restartRain()
+  }
+
+  restartRain() {
     if (this.simulation) this.buildSimulations()
+    else this.publishRain()
     this.scene?.clearWater()
   }
 
-  async setRealPreset(event) {
-    this.rainDateTarget.value = event.params.date
-    this.settings.realDays = Number(event.params.days)
-    this.element.querySelectorAll('[data-choice-group="realDays"] [aria-pressed]').forEach((button) => {
-      button.setAttribute('aria-pressed', String(Number(button.dataset.mapReliefValueParam) === this.settings.realDays))
-    })
-    await this.reloadRealRain()
-  }
-
-  async setRealDays(event) {
-    this.settings.realDays = Number(event.params.value)
-    this.markChoice(event)
-    await this.reloadRealRain()
-  }
-
-  async reloadRealRain() {
+  // La pluie mesurée : à partir d'un jour, sur 1, 3 ou 7 jours.
+  async setRealRain(patch) {
+    this.set(patch)
     await this.loadRealRain()
-    if (this.simulation) this.buildSimulations()
-    this.scene?.clearWater()
+    this.restartRain()
   }
 
   // La pluie heure par heure d'Open-Meteo (gratuit, sans clé) : l'archive
   // (réanalyse ERA5) au-delà d'une semaine, les prévisions récentes sinon.
   async loadRealRain() {
-    const start = this.rainDateTarget.value
-    const days = this.settings.realDays
+    const { realDate: start, realDays: days } = this.settings
     if (!start) return
     const end = new Date(`${start}T12:00:00`)
     end.setDate(end.getDate() + days - 1)
@@ -1211,31 +1153,28 @@ export default class extends Controller {
     const recent = (Date.now() - new Date(`${start}T00:00:00`).valueOf()) / 86400000 < 7
     const host = recent ? 'https://api.open-meteo.com/v1/forecast' : 'https://archive-api.open-meteo.com/v1/archive'
     const url = `${host}?latitude=${SITE.lat}&longitude=${SITE.lng}&start_date=${start}&end_date=${endDate}&hourly=precipitation&timezone=Europe%2FBrussels`
-    this.rainRealStatusTarget.textContent = 'Chargement de la pluie mesurée…'
+    // Deux choix coup sur coup : seule la dernière demande compte.
+    const request = this.rainRequest = Symbol('pluie')
+    let status
+    this.setRealState({ status: 'Chargement de la pluie mesurée…' })
     try {
       const response = await fetch(url)
       const json = await response.json()
       if (!response.ok) throw new Error(json.reason || response.status)
+      if (this.rainRequest !== request) return
       const series = json.hourly.precipitation.map((v) => v || 0)
       this.realRain = { series, start: json.hourly.time[0], total: series.reduce((a, b) => a + b, 0) }
-      this.renderRainChart()
-      this.rainRealStatusTarget.textContent = `${formatNumber(this.realRain.total, 1)} mm en ${series.length} h, au plus ${formatNumber(Math.max(...series), 1)} mm/h.`
+      status = `${formatNumber(this.realRain.total, 1)} mm en ${series.length} h, au plus ${formatNumber(Math.max(...series), 1)} mm/h.`
     } catch (error) {
+      if (this.rainRequest !== request) return
       this.realRain = { series: [], start: null, total: 0 }
-      this.rainRealStatusTarget.textContent = `Pluie indisponible : ${error.message}`
+      status = `Pluie indisponible : ${error.message}`
     }
+    this.setRealState({ status, series: this.realRain.series, cursor: 0 })
   }
 
-  // L'histogramme de la pluie heure par heure, et le curseur du temps simulé.
-  renderRainChart() {
-    const series = this.realRain?.series || []
-    if (!series.length) { this.rainChartTarget.innerHTML = ''; return }
-    const max = Math.max(1, ...series)
-    const width = 100 / series.length
-    const bars = series.map((v, k) => `<rect x="${k * width}" y="${40 - (v / max) * 40}" width="${Math.max(width * 0.85, 0.3)}" height="${(v / max) * 40}" fill="#0284c7"/>`).join('')
-    const time = this.simulation && this.settings.rainSource === 'real' ? this.simulation.time / 3600 : 0
-    const cursor = `<line x1="${time * width}" x2="${time * width}" y1="0" y2="40" stroke="#ea580c" stroke-width="0.6"/>`
-    this.rainChartTarget.innerHTML = `<svg viewBox="0 0 100 40" preserveAspectRatio="none" class="h-12 w-full rounded bg-stone-50">${bars}${cursor}</svg>`
+  setRealState(patch) {
+    this.setPart('rain', { real: { ...this.state.rain.real, ...patch } })
   }
 
   // La part du domaine dont le sol est plein : là, la pluie ruisselle.
@@ -1251,19 +1190,15 @@ export default class extends Controller {
   togglePlay() {
     if (!this.scene) return
     if (!this.simulation) this.buildSimulations()
-    this.playing = !this.playing
-    this.playLabelTarget.textContent = this.playing ? 'Pause' : (this.simulation.time > 0 ? 'Reprendre' : 'Faire pleuvoir')
-    this.playButtonTarget.setAttribute('aria-pressed', String(this.playing))
+    this.setPart('rain', { playing: !this.state.rain.playing })
   }
 
   resetRain() {
-    this.playing = false
     this.simulation?.reset()
     this.baseline?.reset()
     this.scene?.clearWater()
-    this.playLabelTarget.textContent = 'Faire pleuvoir'
-    this.playButtonTarget.setAttribute('aria-pressed', 'false')
-    this.renderStats()
+    this.setPart('rain', { playing: false })
+    this.publishRain()
   }
 
   // Appelé à chaque image par la scène : autant de pas que le budget en permet,
@@ -1271,7 +1206,7 @@ export default class extends Controller {
   tick() {
     this.tickNiva()
     const sim = this.simulation
-    if (!sim || !this.playing) return
+    if (!sim || !this.state.rain.playing) return
     const start = performance.now()
     const steps = this.settings.speed * 2
     for (let s = 0; s < steps; s++) {
@@ -1284,73 +1219,77 @@ export default class extends Controller {
     const now = performance.now()
     if (!this.lastStats || now - this.lastStats > 250) {
       this.lastStats = now
-      this.renderStats()
+      this.publishRain()
     }
   }
 
-  renderStats() {
+  publishRain() {
     const sim = this.simulation
-    const time = sim ? sim.time : 0
-    this.clockTarget.textContent = formatDuration(time)
-    if (!sim || time === 0) {
-      this.rainStateTarget.textContent = this.settings.rainSource === 'real'
-        ? `Pluie mesurée : ${formatNumber(this.realRain?.total || 0, 0)} mm en ${this.realRain?.series.length || 0} h`
-        : `${this.settings.intensity} mm/h pendant ${formatMinutes(this.settings.duration)}`
-      this.statsTarget.innerHTML = ''
-      return
+    const { settings, realRain } = this
+    const real = settings.rainSource === 'real'
+    if (!sim || sim.time === 0) {
+      this.setPart('rain', {
+        time: 0,
+        summary: real
+          ? `Pluie mesurée : ${formatNumber(realRain?.total || 0)} mm en ${realRain?.series.length || 0} h`
+          : `${settings.intensity} mm/h pendant ${formatMinutes(settings.duration)}`,
+        stats: [],
+        comparison: null,
+        real: { ...this.state.rain.real, cursor: 0 },
+      })
+      return this.publishDesigns()
     }
-    if (this.settings.rainSource === 'real' && this.realRain?.start) {
-      const at = new Date(new Date(this.realRain.start).valueOf() + sim.time * 1000)
-      const fallen = this.realRain.series.slice(0, Math.floor(sim.time / 3600)).reduce((a, b) => a + b, 0)
-      const label = at.toLocaleString('fr-BE', { weekday: 'short', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })
-      this.rainStateTarget.textContent = sim.raining
-        ? `${label} : ${formatNumber(sim.intensity, 1)} mm/h, ${formatNumber(fallen, 0)} mm tombés`
-        : `Fin de la pluie mesurée (${formatNumber(this.realRain.total, 0)} mm) : l'eau s'écoule`
-      this.renderRainChart()
-    } else {
-      this.rainStateTarget.textContent = sim.raining ? `Il pleut : ${this.settings.intensity} mm/h` : 'La pluie a cessé, l\'eau s\'écoule'
+    let summary = sim.raining ? `Il pleut : ${settings.intensity} mm/h` : 'La pluie a cessé, l\'eau s\'écoule'
+    if (real && realRain?.start) {
+      const at = new Date(new Date(realRain.start).valueOf() + sim.time * 1000)
+      const fallen = realRain.series.slice(0, Math.floor(sim.time / 3600)).reduce((a, b) => a + b, 0)
+      const day = at.toLocaleDateString('fr-BE', { weekday: 'long', day: 'numeric', month: 'long' })
+      summary = sim.raining
+        ? `${day}, ${formatHour(at.getHours() * 60 + at.getMinutes())} : ${formatNumber(sim.intensity, 1)} mm/h, ${formatNumber(fallen)} mm tombés`
+        : `Fin de la pluie mesurée (${formatNumber(realRain.total)} mm) : l'eau s'écoule`
     }
     let deepest = 0
     for (const d of sim.depth) if (d > deepest) deepest = d
-    const rows = [
-      ['Pluie tombée', sim.rained],
-      ['Bue par le sol', sim.infiltrated],
-      ['Partie hors de la zone', sim.outflow],
-      ['Encore sur le terrain', sim.stored()],
-    ]
     const saturated = this.saturatedShare(sim)
-    this.statsTarget.innerHTML = rows.map(([label, volume]) => (
-      `<div class="flex justify-between gap-2"><dt class="text-stone-500">${label}</dt><dd class="tabular-nums text-stone-800">${formatVolume(volume)}</dd></div>`
-    )).join('') + `<div class="flex justify-between gap-2"><dt class="text-stone-500">Lame d'eau la plus profonde</dt><dd class="tabular-nums text-stone-800">${formatDepth(deepest)}</dd></div>` + (saturated == null ? '' : `<div class="flex justify-between gap-2"><dt class="text-stone-500">Sol plein sur le domaine</dt><dd class="tabular-nums text-stone-800">${formatNumber(saturated * 100, 0)} %</dd></div>`)
-    this.statsTarget.innerHTML += this.comparisonHtml()
-    this.renderDesignList()
+    const stats = [
+      { label: 'Pluie tombée', value: formatVolume(sim.rained) },
+      { label: 'Bue par le sol', value: formatVolume(sim.infiltrated) },
+      { label: 'Partie hors de la zone', value: formatVolume(sim.outflow) },
+      { label: 'Encore sur le terrain', value: formatVolume(sim.stored()) },
+      { label: 'Lame d\'eau la plus profonde', value: formatDepth(deepest) },
+    ]
+    if (saturated != null) stats.push({ label: 'Sol plein sur le domaine', value: `${formatNumber(saturated * 100)} %` })
+    this.setPart('rain', {
+      time: sim.time, summary, stats, comparison: this.comparison(),
+      real: { ...this.state.rain.real, cursor: real ? sim.time / 3600 : 0 },
+    })
+    this.publishDesigns()
   }
 
   // Les aménagements face au terrain actuel : la même pluie tombe sur les deux
   // reliefs en parallèle, on compare ce qui part, ce qui est bu, ce qui reste.
-  comparisonHtml() {
+  comparison() {
     const sim = this.simulation
     const base = this.baseline
-    if (!sim || !base || !this.activeDesigns.length) return ''
+    if (!sim || !base || !this.activeDesigns.length) return null
     const held = this.designs.reduce((sum, design) => sum + this.designWater(design), 0)
     const kept = this.domainWater(sim)
     const keptBefore = this.domainWater(base)
     const gain = kept - keptBefore
     const percent = keptBefore > 1 ? Math.round((gain / keptBefore) * 100) : 0
     const signed = (volume) => `${volume < 0 ? '−' : '+'}${formatVolume(Math.abs(volume))}`
-    const line = (label, value) => `<div class="flex justify-between gap-2"><dt class="text-stone-500">${label}</dt><dd class="tabular-nums font-semibold text-sky-800">${value}</dd></div>`
-    return '<div class="mt-2 border-t border-stone-200 pt-2"><p class="mb-1 font-semibold text-stone-700">Avec les aménagements, par rapport au terrain actuel</p>' +
-      line('Eau retenue dans les ouvrages', formatVolume(held)) +
-      line('Eau gardée sur le domaine', `${signed(gain)} (${percent > 0 ? '+' : ''}${percent} %)`) +
-      line('Bue par le sol en plus', signed(sim.infiltrated - base.infiltrated)) +
-      '<p class="mt-1 text-stone-400">L\'eau retenue continue de s\'infiltrer après l\'averse : laisse tourner pour voir l\'effet sur le sol.</p></div>'
+    return [
+      { label: 'Eau retenue dans les ouvrages', value: formatVolume(held) },
+      { label: 'Eau gardée sur le domaine', value: `${signed(gain)} (${percent > 0 ? '+' : ''}${percent} %)` },
+      { label: 'Bue par le sol en plus', value: signed(sim.infiltrated - base.infiltrated) },
+    ]
   }
 
   // L'eau présente sur l'emprise du domaine (le fond de carte), sans la marge
   // de 150 m autour.
   domainWater(sim) {
     if (!this.domainCells) {
-      const bounds = this.domainValue || {}
+      const bounds = this.options.domain || {}
       if (bounds.west == null) return sim.stored()
       const sw = this.toGrid([bounds.west, bounds.south])
       const ne = this.toGrid([bounds.east, bounds.north])
@@ -1415,10 +1354,10 @@ export default class extends Controller {
   }
 
   async loadFeatures() {
-    const layers = this.featureLayersValue
+    const { layers } = this.options
     const results = await Promise.all(layers.map(async (layer) => {
       try {
-        const url = `${this.featuresUrlValue}?layer_id=${encodeURIComponent(layer.id)}`
+        const url = `${this.urls.features}?layer_id=${encodeURIComponent(layer.id)}`
         const response = await fetch(url, { headers: { Accept: 'application/json' }, credentials: 'same-origin' })
         if (!response.ok) return []
         const collection = await response.json()
@@ -1433,7 +1372,7 @@ export default class extends Controller {
   }
 
   drawFeatures(context, canvas) {
-    const meta = this.metaValue
+    const { meta } = this
     const sx = canvas.width / (meta.cols - 1)
     const sy = canvas.height / (meta.rows - 1)
     const project = ([lng, lat]) => {
@@ -1519,85 +1458,68 @@ export default class extends Controller {
 
   toggleNiva() {
     if (!this.scene) return
-    if (this.niva || this.nivaPlacing) return this.parkNiva()
-    if (this.tool) this.chooseTool({ params: { value: this.tool } })
-    this.nivaPlacing = true
+    const { active, placing } = this.state.niva
+    if (active || placing) return this.parkNiva()
+    if (this.state.tool) this.chooseTool(this.state.tool)
     this.bindNivaKeys()
-    this.renderNivaControls()
+    this.setPart('niva', { placing: true })
   }
 
   placeNiva(event) {
     const hit = this.scene.pick(event)
     if (!hit) return
-    const cell = this.metaValue.cell_size_m * this.meshFactor
+    const cell = this.meta.cellSizeM * this.meshFactor
     // Elle regarde là où regarde la caméra.
     const camera = this.scene.camera.position
     const target = this.scene.controls.target
     const heading = Math.atan2(target.x - camera.x, -(target.z - camera.z))
     this.niva = this.nivaApi.createNivaState(hit.col * cell, hit.row * cell, heading)
-    this.nivaPlacing = false
     this.lastNivaTick = null
     this.scene.showNiva(true)
-    this.nivaLights ||= { low: this.scene.night, bar: false }
-    this.scene.setNivaLights(this.nivaLights)
-    this.renderNivaControls()
+    const { low, bar, night, active } = this.state.niva
+    this.setPart('niva', { placing: false, active: true, camera: this.scene.cameraMode })
+    // La nuit, elle arrive phares allumés.
+    this.setNivaLights({ low: low || (night && !active), bar })
   }
 
   parkNiva() {
     this.niva = null
-    this.nivaPlacing = false
     this.scene.showNiva(false)
     this.resetNivaInput()
-    this.renderNivaControls()
+    this.setPart('niva', { placing: false, active: false, hud: null })
   }
 
   // Reposer la Niva ailleurs, sans la ranger.
   moveNiva() {
-    this.nivaPlacing = true
-    this.renderNivaControls()
+    this.setPart('niva', { placing: true })
   }
 
-  setLighting(event) {
-    this.applyNight(event.params.value === 'night')
-  }
-
-  applyNight(on) {
-    this.scene.setNight(on)
+  setNight(night) {
+    if (!this.scene) return
+    this.scene.setNight(night)
+    this.setPart('niva', { night })
     // La nuit, les phares s'allument d'office.
-    if (on && this.nivaLights) this.nivaLights = { ...this.nivaLights, low: true }
-    if (this.nivaLights) this.scene.setNivaLights(this.nivaLights)
-    this.syncChoice('lighting', on ? 'night' : 'day')
-    this.renderNivaControls()
+    if (night && this.niva) this.setNivaLights({ low: true })
   }
 
-  toggleNivaLight(event) {
-    this.switchNivaLight(event.params.value)
+  setNivaLights(patch) {
+    this.setPart('niva', patch)
+    const { low, bar } = this.state.niva
+    this.scene.setNivaLights({ low, bar })
   }
 
-  switchNivaLight(which) {
-    this.nivaLights = { low: false, bar: false, ...this.nivaLights }
-    this.nivaLights[which] = !this.nivaLights[which]
-    this.scene.setNivaLights(this.nivaLights)
-    this.renderNivaControls()
+  toggleNivaLight(which) {
+    this.setNivaLights({ [which]: !this.state.niva[which] })
   }
 
-  setNivaCamera(event) {
-    this.switchNivaCamera(event.params.value)
-  }
-
-  switchNivaCamera(mode) {
+  setNivaCamera(mode) {
     this.scene.setCameraMode(mode)
-    this.syncChoice('nivaCamera', mode)
+    this.setPart('niva', { camera: this.scene.cameraMode })
   }
 
   // Le pavé tactile : maintenir une flèche, comme une touche.
-  nivaPadDown(event) {
-    event.preventDefault()
-    this.nivaInput[event.params.key] = true
-  }
-
-  nivaPadUp(event) {
-    this.nivaInput[event.params.key] = false
+  steerNiva(key, down) {
+    this.nivaInput[key] = down
   }
 
   resetNivaInput() {
@@ -1612,11 +1534,13 @@ export default class extends Controller {
       ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', Space: 'brake',
     }
     this.onNivaKey = (event) => {
-      if (!this.niva && !this.nivaPlacing) return
+      const { placing } = this.state.niva
+      if (!this.niva && !placing) return
       if (event.target.closest?.('input, textarea, select, [contenteditable]')) return
       const down = event.type === 'keydown'
-      if (down && event.code === 'Escape' && this.nivaPlacing) {
-        if (this.niva) { this.nivaPlacing = false; this.renderNivaControls() } else this.parkNiva()
+      if (down && event.code === 'Escape' && placing) {
+        if (this.niva) this.setPart('niva', { placing: false })
+        else this.parkNiva()
         return
       }
       if (!this.niva) return
@@ -1627,10 +1551,10 @@ export default class extends Controller {
         return
       }
       if (!down || event.repeat || event.metaKey || event.ctrlKey || event.altKey) return
-      if (event.code === 'KeyH') this.switchNivaLight('low')
-      else if (event.code === 'KeyL') this.switchNivaLight('bar')
-      else if (event.code === 'KeyN') this.applyNight(!this.scene.night)
-      else if (event.code === 'KeyC') this.switchNivaCamera(this.scene.cameraMode === 'chase' ? 'orbit' : 'chase')
+      if (event.code === 'KeyH') this.toggleNivaLight('low')
+      else if (event.code === 'KeyL') this.toggleNivaLight('bar')
+      else if (event.code === 'KeyN') this.setNight(!this.state.niva.night)
+      else if (event.code === 'KeyC') this.setNivaCamera(this.scene.cameraMode === 'chase' ? 'orbit' : 'chase')
     }
     // Une fenêtre qui perd le focus ne doit pas laisser l'accélérateur enfoncé.
     this.onNivaBlur = () => this.resetNivaInput()
@@ -1648,7 +1572,7 @@ export default class extends Controller {
   }
 
   tickNiva() {
-    if (!this.niva || this.nivaPlacing) return
+    if (!this.niva || this.state.niva.placing) return
     const now = performance.now()
     const dt = this.lastNivaTick ? (now - this.lastNivaTick) / 1000 : 0
     this.lastNivaTick = now
@@ -1662,7 +1586,7 @@ export default class extends Controller {
     this.scene.updateNiva(this.niva, dt)
     if (!this.lastNivaHud || now - this.lastNivaHud > 120) {
       this.lastNivaHud = now
-      this.renderNivaHud()
+      this.publishNivaHud()
     }
   }
 
@@ -1672,7 +1596,7 @@ export default class extends Controller {
     const ground = this.ground || this.full.heights
     if (this.nivaTerrainCache?.ground === ground) return this.nivaTerrainCache
     const { cols, rows, heights: original } = this.full
-    const cell = this.metaValue.cell_size_m
+    const cell = this.meta.cellSizeM
     const { surface, landcover } = this
     this.nivaTerrainCache = {
       ground,
@@ -1705,42 +1629,17 @@ export default class extends Controller {
     return this.nivaTerrainCache
   }
 
-  renderNivaControls() {
-    if (!this.hasNivaButtonTarget) return
-    const active = Boolean(this.niva)
-    this.nivaButtonTarget.setAttribute('aria-pressed', String(active || Boolean(this.nivaPlacing)))
-    this.nivaLabelTarget.textContent = active ? 'Ranger la Niva' : (this.nivaPlacing ? 'Annuler' : 'Prendre la Niva')
-    this.nivaHintTarget.classList.toggle('hidden', !this.nivaPlacing)
-    this.nivaOptionsTarget.classList.toggle('hidden', !active)
-    this.nivaHudTarget.classList.toggle('hidden', !active)
-    this.nivaPadTarget.classList.toggle('hidden', !active)
-    this.nivaKeysTarget.classList.toggle('hidden', !active)
-    if (this.hasHintTarget) this.hintTarget.classList.toggle('md:block', !active)
-    this.scene.renderer.domElement.classList.toggle('cursor-crosshair', Boolean(this.nivaPlacing))
-    const lights = this.nivaLights || {}
-    this.element.querySelectorAll('[data-niva-light]').forEach((button) => {
-      button.setAttribute('aria-pressed', String(Boolean(lights[button.dataset.nivaLight])))
-    })
-    if (!active) return
-    this.syncChoice('nivaCamera', this.scene.cameraMode)
-  }
-
-  renderNivaHud() {
+  publishNivaHud() {
     const state = this.niva
-    this.nivaSpeedTarget.textContent = formatNumber(Math.abs(state.speed) * 3.6, 0)
     const pitch = Math.round(state.pitch * 100)
-    this.nivaInfoTarget.textContent =
-      `Pente ${pitch > 0 ? '+' : ''}${pitch} % · dévers ${Math.round(Math.abs(state.roll) * 100)} % · ${formatNumber(state.ground, 0)} m`
-    const message = state.status || state.warning || ''
-    this.nivaStatusTarget.textContent = message
-    this.nivaStatusTarget.classList.toggle('hidden', !message)
-    this.nivaStatusTarget.classList.toggle('text-red-300', Boolean(state.status))
-    this.nivaStatusTarget.classList.toggle('text-amber-300', !state.status)
-  }
-
-  syncChoice(group, value) {
-    this.element.querySelectorAll(`[data-choice-group="${group}"] [aria-pressed]`).forEach((button) => {
-      button.setAttribute('aria-pressed', String(button.dataset.mapReliefValueParam === value))
+    const message = state.status || state.warning
+    this.setPart('niva', {
+      hud: {
+        speed: formatNumber(Math.abs(state.speed) * 3.6),
+        info: `Pente ${pitch > 0 ? '+' : ''}${pitch} % · dévers ${Math.round(Math.abs(state.roll) * 100)} % · ${formatNumber(state.ground)} m`,
+        message: message || null,
+        stuck: Boolean(state.status),
+      },
     })
   }
 
@@ -1752,8 +1651,8 @@ export default class extends Controller {
     element.addEventListener('pointerup', (event) => {
       const start = this.pointerStart
       if (!start || Math.hypot(event.clientX - start[0], event.clientY - start[1]) > 5) return
-      if (this.nivaPlacing) this.placeNiva(event)
-      else if (this.tool) this.placeDesign(event)
+      if (this.state.niva.placing) this.placeNiva(event)
+      else if (this.state.tool) this.placeDesign(event)
       else this.probe(event)
     })
   }
@@ -1763,73 +1662,57 @@ export default class extends Controller {
     const plantIndex = this.scene.pickPlant(event)
     if (plantIndex != null && this.plantProbe(plantIndex)) return
     const hit = this.scene.pick(event)
-    if (!hit) {
-      this.probeTarget.classList.add('hidden')
-      return
-    }
+    if (!hit) return this.setState({ probe: null })
     await this.ensureStation()
     const col = Math.min(this.full.cols - 1, hit.col * this.meshFactor)
     const row = Math.min(this.full.rows - 1, hit.row * this.meshFactor)
     const i = row * this.full.cols + col
-    const lines = [`<p class="font-semibold text-stone-800">Altitude ${formatNumber(this.ground[i], 1)} m</p>`]
+    const lines = []
     if (this.station) {
       const { slope, aspect, wetness, frost } = this.station
       const percent = Math.tan(slope[i]) * 100
       const facing = percent < 2 ? 'à plat' : `pente ${formatNumber(percent)} % tournée ${towards(aspect[i])}`
-      lines.push(`<p>Station : ${facing} · sol ${wetnessClass(wetness[i])} · gel ${frostClass(frost[i])} <span class="text-stone-400">(indices)</span></p>`)
+      lines.push(`Station : ${facing} · sol ${wetnessClass(wetness[i])} · gel ${frostClass(frost[i])} (indices)`)
     }
     if (this.landcover) {
       const kind = LANDCOVER[this.landcover[i]] || LANDCOVER_UNKNOWN
-      lines.push(`<p>Occupation : ${kind.label} — boit ~${kind.rate} mm/h, réserve ~${kind.storage} mm</p>`)
+      lines.push(`Occupation : ${kind.label}, boit ~${kind.rate} mm/h, réserve ~${kind.storage} mm`)
     }
     const above = this.surface ? this.surface[i] - this.full.heights[i] : 0
-    if (above > 0.5) lines.push(`<p>Arbre, haie ou toit : ${formatNumber(above, 1)} m au-dessus du sol</p>`)
+    if (above > 0.5) lines.push(`Arbre, haie ou toit : ${formatNumber(above, 1)} m au-dessus du sol`)
     if (this.settings.sunMode === 'hours' && this.dayHours) {
-      lines.push(`<p>Soleil direct : ${formatHours(this.dayHours.hours[i])} sur ${formatHours(this.dayHours.daylight)} de jour</p>`)
+      lines.push(`Soleil direct : ${formatHours(this.dayHours.hours[i])} sur ${formatHours(this.dayHours.daylight)} de jour`)
     } else if (this.settings.sunMode === 'instant' && this.lastMask) {
-      lines.push(`<p>À ${this.sunHourLabelTarget.textContent} : ${this.lastMask[i] ? 'au soleil' : 'à l\'ombre'}</p>`)
+      lines.push(`À ${formatHour(this.settings.sunHour)} : ${this.lastMask[i] ? 'au soleil' : 'à l\'ombre'}`)
     }
     // L'écoulement réparti dit ce qui arrive vraiment sur une pente ; l'axe
     // unique ne compte que la maille elle-même hors des talwegs.
     const drained = this.station?.spread[i] || this.drainage?.accumulation[i] || 0
-    lines.push(`<p>Surface drainée en amont : <span class="tabular-nums">${formatArea(drained)}</span></p>`)
+    lines.push(`Surface drainée en amont : ${formatArea(drained)}`)
     const hollow = this.drainage?.depression[i] || 0
-    if (hollow > 0.05) lines.push(`<p>Dans une cuvette : l'eau peut y monter de ${formatDepth(hollow)}</p>`)
+    if (hollow > 0.05) lines.push(`Dans une cuvette : l'eau peut y monter de ${formatDepth(hollow)}`)
     const sim = this.simulation
     if (sim && sim.time > 0) {
       const sc = Math.min(sim.cols - 1, Math.floor(col / this.simFactor))
       const sr = Math.min(sim.rows - 1, Math.floor(row / this.simFactor))
       const k = sr * sim.cols + sc
       const speed = Math.hypot(sim.velX[k], sim.velY[k])
-      lines.push(`<p>Eau : ${formatDepth(sim.depth[k])}${speed > 0.01 ? `, ${formatNumber(speed, 2)} m/s` : ''}</p>`)
+      lines.push(`Eau : ${formatDepth(sim.depth[k])}${speed > 0.01 ? `, ${formatNumber(speed, 2)} m/s` : ''}`)
     }
-    this.probeTarget.innerHTML = lines.join('')
-    this.probeTarget.classList.remove('hidden')
+    this.setState({ probe: { title: `Altitude ${formatNumber(this.ground[i], 1)} m`, lines, plantId: null } })
   }
 
-  // ---- Petits outils --------------------------------------------------------
-
-  markChoice(event) {
-    const group = event.currentTarget.closest('[data-choice-group]')
-    group?.querySelectorAll('[aria-pressed]').forEach((button) => {
-      button.setAttribute('aria-pressed', String(button === event.currentTarget))
-    })
+  closeProbe() {
+    this.setState({ probe: null })
   }
 
-  setLoading(message, isError = false) {
-    if (!this.hasLoadingTarget) return
-    this.loadingTarget.classList.toggle('hidden', !message)
-    this.loadingTarget.textContent = message || ''
-    this.loadingTarget.classList.toggle('text-red-700', isError)
+  setLoading(loading) {
+    this.setState({ loading })
   }
 }
 
 function csrfToken() {
   return document.querySelector('meta[name="csrf-token"]')?.content || ''
-}
-
-function escapeHtml(text) {
-  return String(text).replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]))
 }
 
 function polygonCenter(geometry) {
@@ -1867,47 +1750,8 @@ function ramp(t, stops) {
   return stops[stops.length - 1][1]
 }
 
-function formatHours(hours) {
-  const total = Math.round(hours * 4) * 15
-  const h = Math.floor(total / 60)
-  const m = total % 60
-  return m ? `${h} h ${String(m).padStart(2, '0')}` : `${h} h`
-}
-
 // L'azimut en mots : « au sud », « à l'ouest »…
 function compass(azimuth) {
   const names = ['au nord', 'au nord-est', 'à l\'est', 'au sud-est', 'au sud', 'au sud-ouest', 'à l\'ouest', 'au nord-ouest']
   return names[Math.round(azimuth / (Math.PI / 4)) % 8]
-}
-
-function formatNumber(value, digits = 0) {
-  return Number(value).toLocaleString('fr-BE', { minimumFractionDigits: digits, maximumFractionDigits: digits })
-}
-
-function formatVolume(m3) {
-  if (m3 < 10) return `${formatNumber(m3, 1)} m³`
-  return `${formatNumber(m3)} m³`
-}
-
-function formatDepth(meters) {
-  if (meters < 0.01) return `${formatNumber(meters * 1000)} mm`
-  if (meters < 1) return `${formatNumber(meters * 100)} cm`
-  return `${formatNumber(meters, 2)} m`
-}
-
-function formatArea(m2) {
-  if (m2 < 10000) return `${formatNumber(m2)} m²`
-  return `${formatNumber(m2 / 10000, 1)} ha`
-}
-
-function formatDuration(seconds) {
-  const total = Math.floor(seconds)
-  const h = Math.floor(total / 3600)
-  const m = Math.floor((total % 3600) / 60)
-  const s = total % 60
-  return h > 0 ? `${h} h ${String(m).padStart(2, '0')}` : `${m} min ${String(s).padStart(2, '0')}`
-}
-
-function formatMinutes(minutes) {
-  return minutes >= 60 ? `${formatNumber(minutes / 60)} h` : `${minutes} min`
 }
