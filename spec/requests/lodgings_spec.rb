@@ -37,7 +37,7 @@ RSpec.describe "Hébergements (Paramètres)", type: :request do
     save("https://example.com/calendar/ical/1.ics")
 
     follow_redirect!
-    expect(inertia.props.dig(:errors, "airbnbIcalUrl") || inertia.props.dig(:errors, "airbnb_ical_url")).to be_present
+    expect(inertia.props.dig(:errors, "airbnbIcalUrl")).to be_present
     expect(lodging.reload.airbnb_ical_url).to be_nil
   end
 

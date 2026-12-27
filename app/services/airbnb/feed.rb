@@ -15,7 +15,8 @@ module Airbnb
     # airbnb.com, airbnb.be, fr.airbnb.be, airbnb.co.uk… et rien d'autre : c'est
     # le serveur qui appelle cette adresse.
     HOST = /\A(?:[a-z-]+\.)?airbnb\.(?:[a-z]{2,3}|com?\.[a-z]{2})\z/
-    PATH = %r{\A/calendar/ical/[^/]+\.ics\z}
+    # /calendar/ical/123.ics?s=… ou, depuis fin 2026, /calendar/ical/t/<code>.ics.
+    PATH = %r{\A/calendar/ical/(?:[\w-]+/)*[\w-]+\.ics\z}
     DETAILS_URL = %r{https://[^\s\\]+/reservations/details/([A-Z0-9]+)}
     TIMEOUT = 10
     MAX_REDIRECTS = 3

@@ -61,11 +61,13 @@ RSpec.describe Airbnb::SyncLodging do
   end
 
   it "n'accepte que l'adresse d'un calendrier Airbnb" do
-    %w[https://www.airbnb.be/calendar/ical/1.ics?s=a https://fr.airbnb.be/calendar/ical/1.ics https://www.airbnb.co.uk/calendar/ical/1.ics].each do |good|
+    %w[https://www.airbnb.be/calendar/ical/1.ics?s=a https://fr.airbnb.be/calendar/ical/1.ics https://www.airbnb.co.uk/calendar/ical/1.ics
+       https://www.airbnb.com/calendar/ical/t/0123456789abcdef0123456789abcdef.ics].each do |good|
       expect(Airbnb::Feed.valid_url?(good)).to be(true), good
     end
     %w[http://www.airbnb.com/calendar/ical/1.ics https://airbnb.evil.com/calendar/ical/1.ics https://www.airbnb.com/rooms/1
-       https://www.airbnb.com@evil.com/calendar/ical/1.ics https://localhost/calendar/ical/1.ics n’importe].each do |bad|
+       https://www.airbnb.com@evil.com/calendar/ical/1.ics https://localhost/calendar/ical/1.ics
+       https://www.airbnb.com/calendar/ical/../../rooms/1.ics n’importe].each do |bad|
       expect(Airbnb::Feed.valid_url?(bad)).to be(false), bad
     end
   end
