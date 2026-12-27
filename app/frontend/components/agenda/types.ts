@@ -47,6 +47,24 @@ export type RibbonData = {
 
 export type Week = { label: string; lanes: number; days: Cell[]; ribbons: RibbonData[] }
 
+// Une réservation annoncée par Airbnb : `ok` = encodée dans Claudy, `dates` =
+// encodée à d'autres dates, `missing` = à encoder.
+export type AirbnbReservation = {
+  id: number
+  start: string
+  end: string
+  title: string
+  status: 'ok' | 'dates' | 'missing'
+  statusLabel: string
+  code: string | null
+  label: string
+  // Le séjour, sinon la page Airbnb ou la réservation ; null = on la lit seulement.
+  stayUrl: string | null
+  url: string | null
+}
+
+export type AirbnbLine = { reservations: AirbnbReservation[]; problem: string | null; settingsUrl: string | null }
+
 export type DayPanel = {
   date: string
   title: string
@@ -88,6 +106,7 @@ export type AgendaProps = {
   jump: { label: string; title: string; href: string; current: boolean }[]
   weeks: Week[]
   pastWeeks: number
+  airbnb: AirbnbLine
   selected: string
   // L'adresse nomme un jour : le tiroir s'ouvre d'office.
   opened: boolean

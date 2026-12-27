@@ -20,8 +20,9 @@ export function RecordList<T extends { id: number }>({
   title: string
   crumbs?: Crumb[]
   phrase: ReactNode
-  newLabel: string
-  newUrl: string
+  // Sans eux, la liste ne s'allonge pas d'ici.
+  newLabel?: string
+  newUrl?: string
   rows: T[]
   columns: Column<T>[]
   empty: string
@@ -41,9 +42,11 @@ export function RecordList<T extends { id: number }>({
         actions={
           <>
             {actions}
-            <Button variant="primary" icon="plus" href={newUrl}>
-              {newLabel}
-            </Button>
+            {newUrl && (
+              <Button variant="primary" icon="plus" href={newUrl}>
+                {newLabel}
+              </Button>
+            )}
           </>
         }
       />

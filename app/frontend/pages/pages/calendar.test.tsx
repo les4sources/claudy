@@ -53,6 +53,7 @@ const props = (over: Partial<AgendaProps> = {}): AgendaProps => ({
   jump: [{ label: 'Oct.', title: 'Octobre 2026', href: '/?date=2026-10-01', current: true }],
   weeks: [week(12), week(19, [STAY])],
   pastWeeks: 0,
+  airbnb: { reservations: [], problem: null, settingsUrl: null },
   selected: '2026-10-21',
   opened: false,
   day: {
@@ -99,7 +100,7 @@ it('ouvre le tiroir quand on choisit un jour, sans redemander la grille, et le f
   expect(isOpen()).toBe(false)
 
   fireEvent.click(screen.getByRole('link', { name: 'Jour 22' }))
-  expect(link).toHaveBeenCalledWith('/?jour=2026-10-22', ['weeks', 'merge'])
+  expect(link).toHaveBeenCalledWith('/?jour=2026-10-22', ['weeks', 'airbnb', 'merge'])
   expect(isOpen()).toBe(true)
 
   fireEvent.keyDown(window, { key: 'Escape' })
@@ -179,4 +180,23 @@ it('signale le jour actuel par un onglet, même quand un autre jour est choisi',
   const tabs = container.querySelectorAll<HTMLElement>('.ui-ag-now')
   expect(tabs).toHaveLength(1)
   expect(tabs[0].closest<HTMLElement>('.ui-ag-week')?.style.getPropertyValue('--today')).toBe('3')
+})
+
+it('montre sur la ligne « Airbnb » ce qui est encodé et ce qui manque', () => {
+  const reservation = { id: 1, start: '2026-10-21', end: '2026-10-23', title: 'La Hulotte', status: 'missing' as const, statusLabel: 'À encoder', code: 'HMAAA', label: 'Airbnb, La Hulotte, À encoder', stayUrl: null, url: 'https://www.airbnb.com/hosting/reservations/details/HMAAA' }
+  const done = { ...reservation, id: 2, start: '2026-10-23', end: '2026-10-28', title: 'Tiny house', status: 'ok' as const, statusLabel: 'Encodée', label: 'Airbnb, Tiny house, Encodée', stayUrl: '/stays/12', url: '/bookings/3' }
+  render(<Calendar {...props({ airbnb: { reservations: [reservation, done], problem: 'Airbnb ne donne plus de nouvelles', settingsUrl: '/lodgings' } })} />)
+
+  // Rien la semaine du 12 : une seule ligne.
+  const line = within(screen.getByRole('group', { name: 'Réservations Airbnb' }))
+  const missing = line.getByRole('link', { name: /À encoder/ })
+  // Mercredi après-midi → vendredi matin ; la suivante part l'après-midi même, sur la même rangée.
+  expect(missing.style.gridColumn).toBe('6 / span 4')
+  expect(missing.getAttribute('target')).toBe('_blank')
+  const encoded = line.getByRole('link', { name: /Encodée/ })
+  expect(encoded.style.gridColumn).toBe('10 / span 5')
+  expect(encoded.style.gridRow).toBe('1')
+  expect(encoded.classList.contains('is-cr')).toBe(true)
+  expect(encoded.getAttribute('href')).toBe('/stays/12')
+  expect(screen.getByText('Airbnb ne donne plus de nouvelles')).toBeTruthy()
 })

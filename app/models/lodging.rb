@@ -3,6 +3,10 @@
 # Table name: lodgings
 #
 #  id                      :bigint           not null, primary key
+#  airbnb_checked_at       :datetime
+#  airbnb_ical_url         :string
+#  airbnb_sync_error       :string
+#  airbnb_synced_at        :datetime
 #  available_for_bookings  :boolean
 #  deleted_at              :datetime
 #  description             :text
@@ -39,6 +43,19 @@ class Lodging < ApplicationRecord
   has_many :part_of_lodgings,
            through: :component_memberships,
            source: :composite_lodging
+
+  # Ce qu'Airbnb annonce pour cet hébergement (`Airbnb::SyncLodging`).
+  has_many :airbnb_reservations, dependent: :delete_all
+
+  normalizes :airbnb_ical_url, with: ->(url) { url.strip.presence }
+  validate :airbnb_ical_url_from_airbnb, if: :airbnb_ical_url_changed?
+
+  # Un autre lien : ce qu'on savait de l'ancien ne vaut plus.
+  before_save if: :airbnb_ical_url_changed? do
+    assign_attributes(airbnb_checked_at: nil, airbnb_synced_at: nil, airbnb_sync_error: nil)
+  end
+
+  scope :on_airbnb, -> { where.not(airbnb_ical_url: nil) }
 
   monetize :price_night_cents
 
@@ -312,6 +329,12 @@ class Lodging < ApplicationRecord
   end
 
   private
+
+  def airbnb_ical_url_from_airbnb
+    return if airbnb_ical_url.nil? || Airbnb::Feed.valid_url?(airbnb_ical_url)
+
+    errors.add(:airbnb_ical_url, "Colle le lien d’exportation d’Airbnb : il commence par https://www.airbnb et finit par .ics, avec parfois un code derrière.")
+  end
 
   def count_weekend_days(start_date, end_date)
     days = 0
