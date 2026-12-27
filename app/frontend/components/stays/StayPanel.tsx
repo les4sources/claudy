@@ -1,18 +1,11 @@
-// La fiche séjour dans son PANNEAU, sur n'importe quel écran, React ou Slim :
-// le contrôleur Stimulus `stay-details` ouvre le <dialog>, et pose ici la fiche.
+// La fiche séjour dans son PANNEAU (`StayModal`) : elle se charge à l'ouverture,
+// l'écran d'où l'on vient ne la connaît pas.
 import { useCallback, useEffect, useState } from 'react'
-import { createRoot } from 'react-dom/client'
 
 import { Button, IconButton, Notice, Skeleton } from '../ui'
 import { explain, fetchJson } from './sheet'
 import { StaySheet } from './StaySheet'
 import type { Sheet } from './types'
-
-export function mountStaySheet(container: HTMLElement, url: string, onClose: () => void) {
-  const root = createRoot(container)
-  root.render(<StayPanel url={url} onClose={onClose} />)
-  return () => root.unmount()
-}
 
 export function StayPanel({ url, onClose }: { url: string; onClose: () => void }) {
   const [sheet, setSheet] = useState<Sheet | null>(null)

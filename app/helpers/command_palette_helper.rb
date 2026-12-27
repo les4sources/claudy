@@ -21,8 +21,7 @@ module CommandPaletteHelper
       screens += interface_tabs_for(section).map { |t| { label: t[:label], hint: ("carte du domaine" if section == :map && t[:path] != map_path), icon: t[:icon], path: t[:path] } }
     end
     if section_readable?(:accounting)
-      # La palette n'existe que dans la nouvelle interface : sa barre par files.
-      accounting = accounting_nav_v2_direct + accounting_nav_v2_groups.flat_map(&:last) + [accounting_nav_guide]
+      accounting = accounting_nav_direct + accounting_nav_groups.flat_map(&:last) + [accounting_nav_guide]
       screens += accounting.map do |label, path, _|
         { label: label == "Guide" ? "Guide de la comptabilité" : label, hint: accounting_nav_hint(label), icon: :book, path: path }
       end
@@ -59,45 +58,35 @@ module CommandPaletteHelper
     command_fold(query).split.all? { |word| haystack.include?(word) }
   end
 
-  # Le terme cherché, surligné dans un libellé (sans casse ni accents).
+  # Un libellé en morceaux, [texte, trouvé ?], pour surligner le terme cherché
+  # (sans casse ni accents).
   def command_highlight(text, query)
     text = text.to_s
     words = command_fold(query).split.reject { |word| word.length < 2 }
-    return text if words.empty?
-
     folded = command_fold(text)
     # Une lettre qui se translittère en deux (« œ ») décale les positions :
     # mieux vaut ne rien surligner que surligner à côté.
-    return text if folded.length != text.length
-
-    ranges = words.flat_map do |word|
-      found = []
-      index = folded.index(word)
-      while index
-        found << (index...(index + word.length))
-        index = folded.index(word, index + word.length)
-      end
-      found
-    end
-    return text if ranges.empty?
+    return [[text, false]] if words.empty? || folded.length != text.length
 
     marks = Array.new(text.length, false)
-    ranges.each { |range| range.each { |i| marks[i] = true if i < marks.size } }
-    safe_join(text.chars.each_with_index.chunk_while { |(_, a), (_, b)| marks[a] == marks[b] }.map do |chunk|
-      part = chunk.map(&:first).join
-      marks[chunk.first.last] ? content_tag(:mark, part) : part
-    end)
+    words.each do |word|
+      index = folded.index(word)
+      while index
+        marks.fill(true, index, word.length)
+        index = folded.index(word, index + word.length)
+      end
+    end
+    text.chars.zip(marks).chunk_while { |(_, a), (_, b)| a == b }.map { |part| [part.map(&:first).join, part.first.last] }
   end
 
-  # Statut d'un séjour en pastille (forme + mot).
+  # Statut d'un séjour en pastille : [forme, mot].
   STAY_STATUS_UI = {
     "pending" => [:wait, "En attente"], "pre_confirmed" => [:pre, "Pré-confirmé"], "confirmed" => [:ok, "Confirmé"],
     "canceled" => [:off, "Annulé"], "cancelled" => [:off, "Annulé"], "refused" => [:no, "Refusé"]
   }.freeze
 
   def command_stay_status(stay)
-    kind, label = STAY_STATUS_UI.fetch(stay.status.to_s, [:wait, stay.status.to_s.humanize])
-    ui_status(kind, label)
+    STAY_STATUS_UI.fetch(stay.status.to_s, [:wait, stay.status.to_s.humanize])
   end
 
   # « 24 → 27 oct. · La Chevêche »

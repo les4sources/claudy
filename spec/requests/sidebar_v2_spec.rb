@@ -9,36 +9,20 @@ RSpec.describe "Barre latérale de la nouvelle interface", type: :request do
 
   before { sign_in user }
 
-  def page
-    Nokogiri::HTML(response.body)
-  end
-
-  def sidebar_labels
-    page.css(".ui-side .ui-nav a .ui-nav-t").map { |node| node.text.strip }
-  end
-
-  def tabs(section)
-    page.css("#subnav-#{section} ul > li > a").map { |node| node.text.strip }
-  end
-
-  def current_tab(section)
-    page.at_css("#subnav-#{section} a[aria-current='page']")&.text&.strip
-  end
-
   it "suit l'ordre voulu, avec la carte et sans le tableau de bord" do
     get stays_path
 
-    expect(sidebar_labels).to eq(
+    expect(sidebar.pluck("label")).to eq(
       ["Aujourd’hui", "Accueil", "Agenda", "Cycles", "Rassemblements", "Projets", "Comptes", "Carte", "Guide", "Documents",
        "Situation", "Comptabilité", "Activité récente", "Paramètres"]
     )
-    expect(page.css(".ui-side .ui-nav-g[aria-label]").map { |group| group["aria-label"] }).to eq(%w[Sourciers Argent])
+    expect(shell["groups"].pluck("label").compact).to eq(%w[Sourciers Argent])
   end
 
   it "allume « Carte » sur la carte du domaine" do
     get map_path
 
-    expect(page.at_css(".ui-side a[aria-current='page'] .ui-nav-t")&.text).to eq("Carte")
+    expect(current_sidebar_label).to eq("Carte")
   end
 
   it "montre les onglets d'Accueil sur chacun de ses écrans" do
@@ -50,9 +34,9 @@ RSpec.describe "Barre latérale de la nouvelle interface", type: :request do
     }.each do |path, tab|
       get path
 
-      expect(tabs(:home)).to eq(expected), path
-      expect(current_tab(:home)).to eq(tab), path
-      expect(page.at_css(".ui-side a[aria-current='page'] .ui-nav-t")&.text).to eq("Accueil"), path
+      expect(subnav_labels(:home)).to eq(expected), path
+      expect(current_subnav_label(:home)).to eq(tab), path
+      expect(current_sidebar_label).to eq("Accueil"), path
     end
   end
 
@@ -60,10 +44,10 @@ RSpec.describe "Barre latérale de la nouvelle interface", type: :request do
     [experiences_path, new_experience_path].each do |path|
       get path
 
-      expect(tabs(:settings)).to include("Expériences", "Cuisine", "Tarifs", "Accès", "Équipe"), path
-      expect(page.at_css("#subnav-settings a.bg-teal-100")&.text&.strip).to eq("Expériences"), path
-      expect(page.at_css(".ui-side a[aria-current='page'] .ui-nav-t")&.text).to eq("Paramètres"), path
-      expect(page.at_css(".ui-mtop-t")&.text&.strip).to eq("Paramètres"), path
+      expect(subnav_labels(:settings)).to include("Expériences", "Cuisine", "Tarifs", "Accès", "Équipe"), path
+      expect(current_subnav_label(:settings)).to eq("Expériences"), path
+      expect(current_sidebar_label).to eq("Paramètres"), path
+      expect(shell["title"]).to eq("Paramètres"), path
     end
   end
 
@@ -71,15 +55,26 @@ RSpec.describe "Barre latérale de la nouvelle interface", type: :request do
     [finance_situation_path, invoicing_path, payments_path].each do |path|
       get path
 
-      expect(tabs(:situation)).to eq(["Situation financière", "Facturation", "Paiements"]), path
-      expect(page.at_css("#subnav-home")).to be_nil, path
+      expect(subnav_labels(:situation)).to eq(["Situation financière", "Facturation", "Paiements"]), path
+      expect(subnav(:home)).to be_nil, path
     end
   end
 
   it "sort la Ligne de garde des Cycles" do
     get organisation_path
 
-    expect(page.at_css("#subnav-organisation").text).not_to include("Ligne de garde")
+    expect(subnav_labels(:organisation)).not_to include("Ligne de garde")
   end
 
+  # `components/shell` dessine ces noms : un pictogramme inconnu laisserait un vide.
+  it "ne nomme que des pictogrammes du design system" do
+    glyphs = Rails.root.join("app/frontend/components/ui/glyphs.ts").read[/export const ICONS = \{\n(.*?)\n\} as const/m, 1].scan(/^  (\w+):/).flatten
+    get finance_accounting_path
+    named = (sidebar + shell["account"]["links"] + subnav(:accounting)["entries"]).filter_map { |entry| entry["icon"] }
+
+    get command_search_path
+    named += response.parsed_body["groups"].flat_map { |group| group["items"] }.filter_map { |item| item["icon"] }
+
+    expect(named.uniq - glyphs).to be_empty
+  end
 end

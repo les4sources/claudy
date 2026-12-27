@@ -65,8 +65,8 @@ RSpec.describe "Organisation — pôles", type: :request do
     it "se range sous Organisation, pas sous Paramètres" do
       get team_path(team)
 
-      expect(response.body).to include("subnav-organisation")
-      expect(response.body).not_to include("subnav-settings")
+      expect(subnav(:organisation)).to be_present
+      expect(subnav(:settings)).to be_nil
     end
 
     it "montre ses rassemblements et les décisions qui y sont prises" do

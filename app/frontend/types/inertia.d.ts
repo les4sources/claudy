@@ -1,6 +1,8 @@
-// Données partagées par TOUS les écrans React (`InertiaController#inertia_share`).
-// Garder ce type aligné sur `app/controllers/inertia_controller.rb`.
+// Données partagées par TOUS les écrans React (`InertiaShared`).
+// Garder ce type aligné sur `app/controllers/concerns/inertia_shared.rb`.
 import '@inertiajs/core'
+
+import type { Shell } from '../components/shell/types'
 
 export type CurrentUser = {
   name: string
@@ -11,6 +13,7 @@ declare module '@inertiajs/core' {
   export interface InertiaConfig {
     sharedPageProps: {
       currentUser: CurrentUser | null
+      shell: Shell | null
     }
     flashDataType: {
       notice?: string

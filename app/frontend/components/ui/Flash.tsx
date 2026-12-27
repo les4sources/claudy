@@ -13,8 +13,7 @@ const STICKY_MS = 6000
 // Les messages « C'est enregistré » / « Ça n'a pas marché » des écrans React.
 // Rails les pose comme partout (`redirect_to …, notice:` / `alert:`) ; Inertia
 // les passe dans `page.flash`, au premier chargement comme après une visite.
-// La mise en page ne rend PAS `layouts/components/messages` sur un écran
-// React : c'est ce composant, posé par `PageFrame` sur toutes les pages.
+// La coquille (`components/shell/Shell`) le pose sur toutes les pages.
 //
 // Un geste en bas de page ne remonte pas en haut : le message reste donc collé
 // en haut de l'ÉCRAN. Un « c'est fait » reprend sa place en tête de page après

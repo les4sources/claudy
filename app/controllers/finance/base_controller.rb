@@ -10,13 +10,7 @@ module Finance
     private
 
     def set_presenters
-      @menu_presenter = Components::MenuPresenter.new(
-        active_primary: "finance",
-        active_secondary: finance_secondary
-      )
       @finance_view = true
     end
-
-    def finance_secondary = "accounts"
   end
 end

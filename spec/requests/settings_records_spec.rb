@@ -29,7 +29,7 @@ RSpec.describe "Paramètres : les listes simples", type: :request do
         expect(record.price_cents).to eq((attributes[:price].to_f * 100).round) if attributes[:price]
 
         get index
-        expect(response.body).to include("subnav-settings")
+        expect(subnav(:settings)).to be_present
         expect(inertia.props.values.grep(Array).flatten.pluck("name")).to include(attributes[:name])
 
         get polymorphic_path(record, action: :edit)

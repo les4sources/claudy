@@ -42,7 +42,7 @@ RSpec.describe "Comptabilité > Stripe", type: :request do
       expect_inertia.to render_component("finance/stripe/index")
       expect(account_props).to include("name" => "Stripe Tranches de Vie", "modeLabel" => "Grand livre (versements manuels)",
                                        "transactionsCount" => 1, "payoutsCount" => 0)
-      expect(response.body).to include("subnav-accounting")
+      expect(subnav(:accounting)).to be_present
     end
 
     it "liste les correspondances existantes" do

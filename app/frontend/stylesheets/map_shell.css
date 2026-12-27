@@ -1,6 +1,5 @@
 /* L'écran de la carte (React, `components/map/shell`) : ce qui flotte sur
    Leaflet. Les marqueurs et les tracés sont dans map.css. Préfixe `ui-map-`. */
-.ui-v2-map #app { height: 100%; }
 .ui-map { position: absolute; inset: 0; overflow: hidden; isolation: isolate; color: var(--ui-ink); font: var(--ui-t-body)/1.4 var(--ui-f-ui); }
 .ui-map [hidden] { display: none; }
 .ui-map-canvas { position: absolute; inset: 0; background: var(--ui-money-tint); }

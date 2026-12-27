@@ -31,7 +31,7 @@ RSpec.describe "Comptabilité > Partages de revenus", type: :request do
       expect_inertia.to render_component("finance/revenue_share_agreements/index")
       expect(inertia.props[:agreements].sole)
         .to include("beneficiary" => "Famille Dubois", "lodging" => "Tiny house", "sharePercent" => 50, "period" => "Trimestrielle")
-      expect(response.body).to include("subnav-accounting")
+      expect(subnav(:accounting)).to be_present
     end
 
     it "n'affiche jamais l'IBAN en entier" do

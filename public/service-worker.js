@@ -7,6 +7,9 @@
 // 2. Aujourd'hui, l'Agenda et la Cuisine se lisent d'abord sur le réseau ; la
 //    dernière copie reçue reste sur le téléphone et sert quand le réseau
 //    manque, marquée de l'heure de la copie (`data-offline-copy` sur <body>).
+//    D'un écran à l'autre, Claudy ne demande que du JSON : la page prévient
+//    alors le service worker, qui va chercher la page entière
+//    (`app/frontend/utils/offline_copies.ts`).
 // 3. Tout le reste passe tel quel. Sans réseau, une page qu'on n'a pas en copie
 //    affiche `/hors-ligne.html`. Rien n'écrit hors ligne : un formulaire envoyé
 //    sans réseau échoue comme avant.
@@ -15,7 +18,7 @@
 // vers la connexion : un téléphone prêté ne garde pas la journée de quelqu'un.
 //
 // Changer VERSION remplace les caches au prochain chargement.
-const VERSION = "2026-10-29-1"
+const VERSION = "2026-12-27-1"
 const SHELL_CACHE = `claudy-shell-${VERSION}`
 const PAGES_CACHE = "claudy-pages"
 const OFFLINE_URL = "/hors-ligne.html"
@@ -38,9 +41,11 @@ self.addEventListener("activate", (event) => {
   )
 })
 
-// Appelée par la page au moment de la déconnexion.
+// Un écran relisible hors ligne vient de s'ouvrir sans chargement de page.
 self.addEventListener("message", (event) => {
-  if (event.data === "claudy:forget-pages") event.waitUntil(caches.delete(PAGES_CACHE))
+  if (event.data?.type !== "claudy:keep-page") return
+  const url = new URL(event.data.url, self.location.origin)
+  if (url.origin === self.location.origin && isReadable(url)) event.waitUntil(keepPage(url))
 })
 
 self.addEventListener("fetch", (event) => {
@@ -62,9 +67,20 @@ self.addEventListener("fetch", (event) => {
   if (isPageRequest(request)) event.respondWith(networkFirstPage(request, url))
 })
 
-// Une page entière : une navigation, ou une visite Turbo (fetch qui accepte du
-// HTML, sans cadre). Un cadre Turbo n'est jamais mis en copie. Une visite
-// Inertia attend du JSON : elle échoue pour de vrai, et l'écran React le dit.
+const isReadable = (url) => READABLE_OFFLINE.some((pattern) => pattern.test(url.pathname))
+
+async function keepPage(url) {
+  try {
+    await networkFirstPage(new Request(url.href, { headers: { Accept: "text/html" }, credentials: "same-origin" }), url)
+  } catch (error) {
+    // Pas de réseau : la copie d'avant reste.
+  }
+}
+
+// Une page entière : une navigation, ou une visite Turbo des pages publiques
+// (fetch qui accepte du HTML, sans cadre). Un cadre Turbo n'est jamais mis en
+// copie. Une visite Inertia attend du JSON : elle échoue pour de vrai, et
+// l'écran React le dit.
 function isPageRequest(request) {
   if (request.headers.get("X-Inertia")) return false
   if (request.mode === "navigate") return true
@@ -83,7 +99,7 @@ async function cacheFirst(request) {
 }
 
 async function networkFirstPage(request, url) {
-  const readable = READABLE_OFFLINE.some((pattern) => pattern.test(url.pathname))
+  const readable = isReadable(url)
   try {
     const response = await fetch(request)
     // Renvoyé vers la connexion : la session est finie, les copies aussi.

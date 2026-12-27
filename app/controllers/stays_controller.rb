@@ -74,8 +74,8 @@ class StaysController < InertiaController
   end
 
   # La fiche d'un séjour (React) : la page pleine, ou ses données en JSON pour
-  # le panneau ouvert depuis l'agenda, la liste, un client… (contrôleur
-  # Stimulus `stay-details`, composant `StaySheet`).
+  # le panneau ouvert depuis l'agenda, la liste, un client… (`StayModal`,
+  # composant `StaySheet`).
   def show
     stay = Stay.find(params[:id])
 

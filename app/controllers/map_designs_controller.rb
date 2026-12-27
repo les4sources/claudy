@@ -59,10 +59,6 @@ class MapDesignsController < BaseController
 
   def layer = (@layer ||= MapLayer.for_kind(:design))
 
-  def set_presenters
-    @menu_presenter = Components::MenuPresenter.new(active_primary: "map")
-  end
-
   def design_params
     params.require(:design).permit(:type, :name, :geometry, *NUMBERS, center: [])
   end

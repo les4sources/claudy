@@ -30,7 +30,7 @@ RSpec.describe "Comptabilité > Dépôt-vente", type: :request do
       expect_inertia.to render_component("finance/consignment_reports/index")
       expect(inertia.props[:reports].to_h { |report| [report["consignor"], report["status"]["label"]] })
         .to eq("Eline" => "Déclaré", "Bruno" => "Demandé")
-      expect(response.body).to include("subnav-accounting")
+      expect(subnav(:accounting)).to be_present
       # 19,50 € vendus, 3,90 € de commission, 15,60 € pour l'artisan.
       expect(inertia.props[:totals]).to eq("declared" => 1, "grossCents" => 1_950, "commissionCents" => 390, "netCents" => 1_560)
     end

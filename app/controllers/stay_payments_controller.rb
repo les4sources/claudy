@@ -82,12 +82,4 @@ class StayPaymentsController < BaseController
   def update_params
     params.require(:payment).permit(:amount, :payment_method, :status, :paid_on)
   end
-
-  def set_presenters
-    @menu_presenter = Components::MenuPresenter.new(
-      active_primary: "accounting",
-      active_secondary: "payments"
-    )
-    @home_view = true
-  end
 end

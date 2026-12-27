@@ -111,7 +111,7 @@ RSpec.describe "Carte du domaine — relief 3D", type: :request do
 
     it "se rejoint depuis la carte et depuis la barre des pages annexes" do
       get map_carnet_path
-      expect(response.body).to include(%(href="#{map_relief_path}"))
+      expect(subnav_links(:map).pluck("path")).to include(map_relief_path)
     end
   end
 end

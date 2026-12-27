@@ -15,7 +15,7 @@
   .ui-sy-list tbody tr:last-child > td:first-child { border-bottom-left-radius: 16px; }
   .ui-sy-list tbody tr:last-child > td:last-child { border-bottom-right-radius: 16px; }
 }
-.ui-sy-list tbody tr[data-stay-url] { cursor: pointer; }
+.ui-sy-list tbody tr[data-stay-row] { cursor: pointer; }
 .ui-sy-who { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
 .ui-sy-states { display: inline-flex; flex-direction: column; align-items: flex-start; gap: 5px; }
 .ui-sy-late { display: block; margin-top: 4px; font-size: var(--ui-t-small); font-weight: 600; color: var(--ui-red-ink); }

@@ -42,7 +42,7 @@ RSpec.describe "Carte du domaine — calendrier des récoltes (epic #348, phase 
       expect(inertia.props[:months].size).to eq(12)
       expect(inertia.props[:currentMonth]).to eq(9)
       expect(month(9)["name"]).to eq("Septembre")
-      expect(html.at_css("#subnav-map a[aria-current='page']").text).to eq("Récoltes")
+      expect(current_subnav_label(:map)).to eq("Récoltes")
     end
 
     it "regroupe les individus d'une espèce et compte les plantes du mois" do

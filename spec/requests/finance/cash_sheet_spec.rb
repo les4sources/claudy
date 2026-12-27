@@ -40,7 +40,7 @@ RSpec.describe "Comptabilité > Caisse — la feuille du mois", type: :request d
       get finance_cash_sheet_path(month: "2026-06")
 
       expect_inertia.to render_component("finance/cash_sheet/show")
-      expect(response.body).to include("subnav-accounting")
+      expect(subnav(:accounting)).to be_present
       expect(sheet["rows"].map { |row| row.values_at("label", "amountCents", "balanceCents") })
         .to eq([["Recette du bar", 13_000, 13_000], ["Chèques ALE", -4_500, 8_500]])
       # 130 € encaissés − 45 € sortis = 85 € de clôture, sur une ouverture nulle.

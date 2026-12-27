@@ -2,7 +2,7 @@ require "rails_helper"
 require Rails.root.join("spec/support/stay_sheet_helpers")
 
 # Epic #66, Phase 5 — La modale séjour (stays#show, rendue sans layout et injectée
-# par le contrôleur Stimulus stay-details) affiche la COMPOSITION COMPLÈTE du
+# par `StayModal`) affiche la COMPOSITION COMPLÈTE du
 # séjour : hébergement + espaces + camping + van + repas + activités, avec un lien
 # d'édition vers le form Phase 1. La gestion d'activités (epic #55, Phase 6) reste
 # fonctionnelle (turbo-frame d'ancrage + formulaire d'ajout inchangés).

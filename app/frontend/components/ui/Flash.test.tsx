@@ -2,13 +2,14 @@ import { fireEvent, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 
 import { renderPage } from '../../test/render_page'
-import { PageFrame } from './PageFrame'
+import { Flash } from './Flash'
 
 function Page() {
   return (
-    <PageFrame>
+    <>
+      <Flash />
       <p>La page</p>
-    </PageFrame>
+    </>
   )
 }
 

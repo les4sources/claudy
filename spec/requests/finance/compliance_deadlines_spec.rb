@@ -41,7 +41,7 @@ RSpec.describe "Comptabilité > Échéancier", type: :request do
     expect(late["rows"].sole["title"]).to start_with("Déclaration TVA")
     expect(soon["title"]).to eq("Dans les 30 jours")
     expect(soon["rows"].map { |row| row["title"] }).to include(a_string_starting_with("Précompte immobilier"))
-    expect(response.body).to include("subnav-accounting")
+    expect(subnav(:accounting)).to be_present
   end
 
   it "filtre par entité" do

@@ -38,7 +38,4 @@ class StayServiceLinesController < BaseController
   def set_stay
     @stay = Stay.find(params[:stay_id])
   end
-
-  # Même menu que la fiche séjour.
-  def set_presenters; end
 end

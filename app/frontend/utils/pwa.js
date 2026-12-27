@@ -2,7 +2,7 @@
 // worker quand le layout le demande (balise `claudy-service-worker`, posée en
 // production seulement, cf. `PwaHelper`), et garde l'invitation à installer
 // que Chrome propose une seule fois, souvent avant que la page soit prête :
-// `pwa-install` la reprend ensuite.
+// `components/today/InstallInvite` la reprend ensuite.
 const swTag = document.querySelector('meta[name="claudy-service-worker"]');
 if (swTag && 'serviceWorker' in navigator) {
   window.addEventListener('load', () => {

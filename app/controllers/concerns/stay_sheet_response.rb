@@ -7,9 +7,6 @@ module StaySheetResponse
 
   private
 
-  # `BaseController#render` prépare le menu : la réponse n'en montre aucun.
-  def set_presenters; end
-
   def stay_sheet(stay) = Stays::SheetProps.new(stay: stay, view: helpers, user: current_user).to_h
 
   # Les mêmes clés que dans une page Inertia : snake_case ici, camelCase là-bas.

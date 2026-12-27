@@ -26,5 +26,5 @@ test('charge la liste à l’ouverture, sans changer l’adresse', () => {
   act(() => reload.mock.calls[0][0]?.onSuccess?.({} as never))
   rerender(<DetailDialog asked={asked} detail={detail} onClose={() => {}} />)
   expect(screen.getByRole('heading', { name: 'À encaisser' })).toBeTruthy()
-  expect(screen.getByRole('link', { name: 'Groupe exemple' }).getAttribute('data-action')).toBe('stay-details#open')
+  expect(screen.getByRole('link', { name: 'Groupe exemple' }).hasAttribute('data-open-stay')).toBe(true)
 })

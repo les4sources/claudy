@@ -11,8 +11,4 @@ class BookingPricesController < BaseController
              status: :unprocessable_entity
     end
   end
-
-  private
-
-  def set_presenters; end
 end

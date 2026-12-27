@@ -27,12 +27,4 @@ class CoworkingReservationsController < BaseController
   def get_pack
     @pack = CoworkingPack.find(params[:coworking_pack_id])
   end
-
-  def set_presenters
-    @menu_presenter = Components::MenuPresenter.new(
-      active_primary: "settings",
-      active_secondary: "coworking"
-    )
-    @settings_view = true
-  end
 end

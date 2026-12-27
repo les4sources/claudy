@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { renderPage } from '../../test/render_page'
 import { sendVisit } from '../../utils/visits'
 import { ActionButton } from './Button'
-import { PageFrame } from './PageFrame'
+import { Flash } from './Flash'
 
 const emit = (name: string, detail: unknown) => {
   const event = new CustomEvent(`inertia:${name}`, { detail, cancelable: true })
@@ -20,9 +20,10 @@ const cut = (sent: ReturnType<typeof visit>) => {
   return event
 }
 const Page = () => (
-  <PageFrame>
+  <>
+    <Flash />
     <p>La page</p>
-  </PageFrame>
+  </>
 )
 
 afterEach(() => vi.restoreAllMocks())

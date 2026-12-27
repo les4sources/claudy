@@ -30,7 +30,7 @@ RSpec.describe "Claudy installable", type: :request do
   end
 
   # L'invitation à installer est posée par l'écran React (pages/today.test.tsx).
-  it "annonce le manifeste et le bandeau hors ligne" do
+  it "annonce le manifeste" do
     sign_in User.create!(email: "pwa@les4sources.be", password: "password123", new_interface: true)
 
     get today_path
@@ -38,7 +38,6 @@ RSpec.describe "Claudy installable", type: :request do
     page = Nokogiri::HTML(response.body)
     expect(page.at_css("link[rel='manifest']")["href"]).to eq("/manifest.json")
     expect(page.at_css("meta[name='viewport']")["content"]).to include("viewport-fit=cover")
-    expect(page.at_css(".ui-offline[hidden][data-controller='offline-banner']")).to be_present
     # Pas de service worker hors production : il garderait des fichiers que
     # Vite reconstruit.
     expect(page.at_css("meta[name='claudy-service-worker']")).to be_nil

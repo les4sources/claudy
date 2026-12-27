@@ -170,7 +170,7 @@ export function Pictograms() {
     <>
       <Specimen
         title={`Les ${names.length} pictogrammes`}
-        note="Trait de 1,75 px, 24 × 24, copies exactes de ceux des vues Slim (InterfaceHelper::ICONS, vérifiées par un test). Un pictogramme accompagne un mot ; seul, il lui faut un nom (aria-label) et une infobulle."
+        note="Trait de 1,75 px, 24 × 24, tracés dans components/ui/glyphs.ts ; Rails les nomme (icon: :calendar). Un pictogramme accompagne un mot ; seul, il lui faut un nom (aria-label) et une infobulle."
         code={'<Icon name="calendar" size={18} />'}
         plain
       >

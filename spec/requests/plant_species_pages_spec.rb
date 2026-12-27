@@ -35,7 +35,7 @@ RSpec.describe "Carte du domaine — espèces (epic #348, phase 7)", type: :requ
         expect(rows["Pommier"]).to include("latinName" => "Malus domestica", "family" => "Rosacées", "plants" => 1, "toPlace" => 1,
                                            "windows" => [{ "part" => "fruit", "months" => [9, 10] }])
         expect(rows["Néflier"]["windows"]).to eq([])
-        expect(html.at_css("#subnav-map a[aria-current='page']").text).to eq("Espèces")
+        expect(current_subnav_label(:map)).to eq("Espèces")
       end
 
       it "cherche par nom ou nom latin" do

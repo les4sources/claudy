@@ -44,9 +44,5 @@ module Shop
       cents = @audience == "member" ? price.member_price_cents : price.public_price_cents
       cents && Money.new(cents, "EUR")
     end
-
-    def set_presenters
-      @menu_presenter = Components::MenuPresenter.new(active_primary: "settings")
-    end
   end
 end

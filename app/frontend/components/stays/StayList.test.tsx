@@ -39,7 +39,7 @@ describe('La liste des séjours', () => {
 
   it('pose l’adresse de la fiche sur toute la ligne', () => {
     renderPage(Index, list())
-    expect(screen.getByRole('link', { name: 'Client 1' }).closest('tr')?.dataset.stayUrl).toBe('/stays/1')
+    expect(screen.getByRole('link', { name: 'Client 1' }).closest('tr')?.dataset.stayRow).toBe('/stays/1')
   })
 
   it('change la catégorie sur place', async () => {

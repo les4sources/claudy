@@ -1,14 +1,20 @@
-// Point d'entrée des écrans React de la nouvelle interface (Inertia, 2026-12-15).
-//
-// Chargé EN PLUS de `application.js` (Turbo, Stimulus, CSS du design system),
-// seulement sur les pages qu'un contrôleur Rails rend avec `render inertia:`.
-// La règle complète est dans docs/ecrans-react.md.
+// Point d'entrée de Claudy (Inertia, 2026-12-15 ; toute l'app depuis le
+// 2026-12-27) : la coquille et tous les écrans qu'un contrôleur Rails rend avec
+// `render inertia:`. Les pages publiques, le portail et l'impression ont leurs
+// propres points d'entrée. La règle complète est dans docs/ecrans-react.md.
+import '@37signals/lexxy'
+import '../stylesheets/application.css'
+import '../utils/pwa'
+
 import { createInertiaApp } from '@inertiajs/react'
+import * as ActiveStorage from '@rails/activestorage'
 import type { ComponentType } from 'react'
 
-import { PageFrame } from '../components/ui/PageFrame'
+import { Shell } from '../components/shell/Shell'
+import { fullLoadWhenNotInertia } from '../utils/full_load'
 import { installHistoryGuard } from '../utils/history_guard'
-import { guardTurboHistory } from '../utils/inertia_turbo'
+import { startLexxyFrench } from '../utils/lexxy_french'
+import { keepOfflineCopies } from '../utils/offline_copies'
 
 type PageModule = { default: ComponentType<any> }
 
@@ -26,14 +32,20 @@ export function resolvePage(name: string): PageModule {
   return page
 }
 
-// Avant Inertia, et dans cet ordre : une saisie en cours retient tout le reste.
+// L'éditeur de texte riche (Lexxy, issue #312) et l'envoi de ses pièces jointes.
+startLexxyFrench()
+ActiveStorage.start()
+
+// Avant Inertia : une saisie en cours retient les boutons Retour / Suivant.
 installHistoryGuard()
-guardTurboHistory()
+fullLoadWhenNotInertia()
+keepOfflineCopies()
 
 createInertiaApp({
   resolve: resolvePage,
-  // Cadre commun : les messages flash au-dessus de chaque page.
-  layout: () => PageFrame,
+  title: (title) => (title && title !== 'Claudy' ? `${title} · Claudy` : 'Claudy'),
+  // La coquille : elle reste en place d'un écran à l'autre.
+  layout: () => Shell,
   strictMode: true,
   // Barre de progression aux couleurs de la nouvelle interface (teal).
   progress: { color: '#0b6e69', delay: 250 },

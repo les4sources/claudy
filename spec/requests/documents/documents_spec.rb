@@ -55,7 +55,7 @@ RSpec.describe "Documents", type: :request do
     it "met Documents dans la barre latérale" do
       sign_in sourcier
       get documents_path
-      expect(html.at_css(".ui-side a[href='#{documents_path}']")&.text).to include("Documents")
+      expect(sidebar).to include(hash_including("label" => "Documents", "url" => documents_path))
     end
   end
 
@@ -270,7 +270,9 @@ RSpec.describe "Documents", type: :request do
     it "trouve un document depuis la palette ⌘K" do
       add_file("Statuts coordonnés.pdf", folder: contrats)
       get command_search_path(q: "statuts")
-      expect(Nokogiri::HTML(response.body).at_css(".ui-cmd-g[aria-label='Documents']").text).to include("Statuts coordonnés.pdf", "dans Contrats")
+      found = response.parsed_body["groups"].find { |group| group["label"] == "Documents" }["items"].sole
+      expect(found["label"].map(&:first).join).to eq("Statuts coordonnés.pdf")
+      expect(found["hint"]).to eq("PDF · dans Contrats")
     end
   end
 end

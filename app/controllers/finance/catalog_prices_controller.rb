@@ -111,7 +111,5 @@ module Finance
 
       (value.to_f * 100).round
     end
-
-    def finance_secondary = "catalog"
   end
 end

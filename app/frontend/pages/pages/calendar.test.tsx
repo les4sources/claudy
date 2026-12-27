@@ -79,11 +79,11 @@ it('pose la bande sur ses demi-journées, ouvre la fiche et se laisse choisir en
   const ribbon = screen.getByRole('link', { name: /via Airbnb/ })
   expect(ribbon.style.gridColumn).toBe('6 / span 6')
   expect([...ribbon.classList]).toEqual(['ui-rib', 'ui-rib-pre', 'ui-rib-k-lodging', 'is-cr'])
-  expect(ribbon.dataset.action).toBe('stay-details#open')
+  expect(ribbon.dataset.openStay).toBe('')
 
   fireEvent.click(screen.getByRole('button', { name: 'Fusionner des séjours' }))
   const choice = screen.getByRole('button', { name: /via Airbnb/ })
-  expect(choice.dataset.action).toBeUndefined()
+  expect(choice.dataset.openStay).toBeUndefined()
   fireEvent.click(choice)
   expect(choice.getAttribute('aria-pressed')).toBe('true')
   const bar = screen.getByRole('region', { name: /sélection/i })

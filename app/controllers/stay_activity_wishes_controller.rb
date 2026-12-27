@@ -47,7 +47,4 @@ class StayActivityWishesController < BaseController
   end
 
   def respond(...) = respond_with_sheet(@stay, ...)
-
-  # Même menu que la fiche séjour.
-  def set_presenters; end
 end

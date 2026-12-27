@@ -35,7 +35,7 @@ RSpec.describe "Cuisine — liste de courses", type: :request do
 
     get shopping_list_kitchen_order_path(line)
 
-    expect(response.body).not_to include('id="subnav-home"')
+    expect(response.body).not_to include("data-page")
   end
 
   it "invite à paramétrer les produits quand aucun n'est configuré pour ce type" do

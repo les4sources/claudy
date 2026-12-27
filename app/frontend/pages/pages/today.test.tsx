@@ -1,5 +1,5 @@
-import { screen, within } from '@testing-library/react'
-import { describe, expect, it } from 'vitest'
+import { act, fireEvent, screen, within } from '@testing-library/react'
+import { describe, expect, it, vi } from 'vitest'
 
 import { renderPage } from '../../test/render_page'
 import Today, { type Props } from './today'
@@ -34,15 +34,22 @@ describe("Aujourd'hui", () => {
 
     const stay = screen.getByRole('link', { name: 'Les Scouts' })
     expect(stay.getAttribute('href')).toBe('/stays/12')
-    expect(stay.dataset.action).toBe('stay-details#open')
-    const host = stay.closest('[data-controller="stay-details"]')!
-    expect(host.querySelector('dialog[data-stay-details-target="dialog"]')).toBeTruthy()
+    fireEvent.click(stay)
+    expect(screen.getByRole('dialog', { name: 'Fiche du séjour' })).toBeTruthy()
     expect(screen.queryByRole('link', { name: 'Fête du four' })).toBeNull()
   })
 
-  it('cache l’invitation à installer tant que Stimulus ne la montre pas', () => {
+  it('invite à installer quand le navigateur le propose, jusqu’à « Plus tard »', () => {
     renderPage(Today, props)
-    expect(document.querySelector('.ui-install[hidden][data-controller="pwa-install"]')).toBeTruthy()
+    expect(screen.queryByText('Claudy sur ton téléphone')).toBeNull()
+    act(() => {
+      Object.assign(window, { claudyInstallPrompt: { prompt: vi.fn(), userChoice: Promise.resolve() } })
+      window.dispatchEvent(new CustomEvent('claudy:installable'))
+    })
+    expect(screen.getByRole('button', { name: 'Installer' })).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Plus tard' }))
+    expect(screen.queryByText('Claudy sur ton téléphone')).toBeNull()
+    expect(localStorage.getItem('claudy:install-dismissed')).toBe('1')
   })
 
   it('retire les cartes et les boutons que le compte n’ouvre pas', () => {

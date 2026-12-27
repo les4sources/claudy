@@ -50,7 +50,7 @@ RSpec.describe "Comptabilité > À payer", type: :request do
                                  "remainingCents" => 12_000, "daysLate" => 0)
     expect(rows.sole["label"]).to include("F-1")
     expect(inertia.props[:totals]).to include("cents" => 12_000, "count" => 1)
-    expect(response.body).to include("subnav-accounting")
+    expect(subnav(:accounting)).to be_present
   end
 
 it "propose la communication structurée de la facture plutôt que son numéro" do
@@ -176,7 +176,7 @@ end
   it "est atteignable depuis la sous-navigation Comptabilité" do
     get finance_payables_path
 
-    expect(response.body).to include(%(href="#{finance_payables_path}"))
+    expect(subnav_links(:accounting)).to include(hash_including("path" => finance_payables_path, "current" => true))
   end
 
   # Michael (2026-10-30) : « on ne comprend pas s'il s'agit de toutes les

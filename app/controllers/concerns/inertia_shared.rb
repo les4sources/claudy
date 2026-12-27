@@ -1,7 +1,5 @@
 # Les données que chaque écran React reçoit (`usePage().props`), typées dans
-# app/frontend/types/inertia.d.ts. Incluses par `InertiaController`, et par un
-# contrôleur existant dont une partie des écrans est encore en Slim (la fiche
-# séjour, `StaysController#show`).
+# app/frontend/types/inertia.d.ts.
 module InertiaShared
   extend ActiveSupport::Concern
 
@@ -11,16 +9,19 @@ module InertiaShared
         current_user: current_user && {
           name: current_user.display_name,
           first_name: current_user.display_name.split.first
-        }
+        },
+        # Un bloc : une visite partielle (`only`) ne recalcule pas la coquille.
+        # `view_context` et non `helpers`, qui a pu être pris avant que l'action
+        # ait posé ses drapeaux de section (`@settings_view`…).
+        shell: -> { current_user && Shell::Props.new(view: view_context).to_h }
       }
     end
   end
 
   private
 
-  # Après un envoi fait depuis React, partir vers un écran encore en Slim ou
-  # d'une autre section : une redirection simple lui arriverait en HTML dans une
-  # fenêtre d'erreur, il faut un chargement complet.
+  # Après un envoi fait depuis React, partir vers une page qui n'est pas un
+  # écran React (à imprimer, publique, un fichier) : il faut un chargement complet.
   def redirect_out(url, notice: nil)
     flash[:notice] = notice if notice
     request.inertia? ? inertia_location(url) : redirect_to(url)

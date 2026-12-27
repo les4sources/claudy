@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
 import { sheetOf } from './fixtures'
-import { StayPanel } from './mount'
+import { StayPanel } from './StayPanel'
 import { StaySheet } from './StaySheet'
 import type { Payment, Sheet } from './types'
 

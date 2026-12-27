@@ -25,7 +25,7 @@ RSpec.describe "Paramètres > Dépôt-vente", type: :request do
       expect(rows["Eline"]).to include("commission" => "25 %", "settlement" => /Virement des 4 Sources/, "active" => true)
       expect(rows["Atelier du Bois"]).to include("settlement" => /artisan facture/, "active" => false)
       # L'entrée vit bien dans la sous-navigation Paramètres.
-      expect(response.body).to include("subnav-settings")
+      expect(subnav(:settings)).to be_present
     end
 
     it "n'affiche jamais l'IBAN en entier" do
