@@ -142,8 +142,10 @@ it('écrit une note depuis le jour, sans ouvrir le tiroir', () => {
   expect(link).not.toHaveBeenCalled()
 
   fireEvent.change(within(dialog).getByRole('textbox', { name: 'Note' }), { target: { value: 'Livraison de bois' } })
+  expect(within(dialog).getByRole<HTMLInputElement>('radio', { name: 'Nettoyages' }).checked).toBe(true)
+  fireEvent.click(within(dialog).getByRole('radio', { name: 'Activités' }))
   fireEvent.click(within(dialog).getByRole('button', { name: 'Enregistrer' }))
-  expect(submit).toHaveBeenCalledWith('/notes', { note: { body: 'Livraison de bois', color: 'yellow', date: '2026-10-23' } }, expect.anything())
+  expect(submit).toHaveBeenCalledWith('/notes', { note: { body: 'Livraison de bois', color: 'pink', date: '2026-10-23' } }, expect.anything())
 })
 
 it('en lecture seule, montre les notes sans rien proposer', () => {
