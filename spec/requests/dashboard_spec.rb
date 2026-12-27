@@ -20,6 +20,11 @@ RSpec.describe "Tableau de bord d'un membre", type: :request do
                  arrival_date: Date.current + 10, departure_date: Date.current + 12)
   end
 
+  # Tout ce que la page reçoit, à plat : un texte y est, ou n'y est pas.
+  def page = inertia.props.to_json
+
+  def notes(rows) = rows.map { |row| row["notes"] }
+
   def order(**attrs)
     MealOrder.create!({ kind: "repas", people: 8, stay: stay, moment: "midi",
                         skip_notifications: true }.merge(attrs))
@@ -31,7 +36,8 @@ RSpec.describe "Tableau de bord d'un membre", type: :request do
       get dashboard_path
 
       expect(response).to have_http_status(:ok)
-      expect(response.body).to include("Tableau de bord de Stéphanie Cuisine")
+      expect_inertia.to render_component("pages/dashboard")
+      expect(inertia.props[:human]).to eq("id" => steph.id, "name" => "Stéphanie Cuisine")
     end
 
     # Le plantage corrigé : `current_user.human.tasks` sur `nil`.
@@ -40,16 +46,16 @@ RSpec.describe "Tableau de bord d'un membre", type: :request do
       get dashboard_path
 
       expect(response).to have_http_status(:ok)
-      expect(response.body).to include("Choisissez un membre")
-      expect(response.body).to include("Stéphanie Cuisine")
-      expect(response.body).to include("Malau Accueil")
+      expect(inertia.props[:human]).to be_nil
+      expect(inertia.props).not_to have_key(:kitchen)
+      expect(inertia.props[:members].pluck("label")).to include("Stéphanie Cuisine", "Malau Accueil")
     end
 
     it "affiche la vue d'un AUTRE membre quand human_id est passé" do
       sign_in user_steph
       get dashboard_path(human_id: malau.id)
 
-      expect(response.body).to include("Tableau de bord de Malau Accueil")
+      expect(inertia.props[:human]["name"]).to eq("Malau Accueil")
     end
 
     it "retombe sur le sélecteur seul quand human_id ne désigne personne" do
@@ -57,16 +63,15 @@ RSpec.describe "Tableau de bord d'un membre", type: :request do
       get dashboard_path(human_id: 0)
 
       expect(response).to have_http_status(:ok)
-      expect(response.body).to include("Choisissez un membre")
+      expect(inertia.props[:human]).to be_nil
     end
   end
 
   describe "le contenu des blocs" do
     before { sign_in user_steph }
 
-    # Un jeu couvrant les quatre cas : chaque ligne doit tomber dans UN bloc et
-    # dans aucun autre — c'est la seule façon de prouver que les filtres ne se
-    # recouvrent pas.
+    # Un jeu couvrant les quatre cas. Un service accepté que le client n'a pas
+    # encore confirmé compte dans les prochains services ET attend le client.
     let!(:a_traiter) do
       order(notes: "BUFFET A TRAITER", date: Date.current + 10,
             validation: "pending", status: "requested", responsible_human: steph)
@@ -88,24 +93,19 @@ RSpec.describe "Tableau de bord d'un membre", type: :request do
             validation: "pending", status: "requested", responsible_human: malau)
     end
 
-    it "range chaque ligne dans son bloc, et seulement dans le sien" do
+    it "range chaque ligne là où elle attend quelque chose" do
       get dashboard_path
 
-      body = response.body
-      expect(body).to include("À traiter")
-      expect(body).to include("Mes prochains services")
-      expect(body).to include("En attente du client")
-      expect(body).to include("Mes tâches")
-
-      expect(body).to include("BUFFET A TRAITER")
-      expect(body).to include("SERVICE A VENIR")
-      expect(body).to include("ATTENTE CLIENT")
+      kitchen = inertia.props[:kitchen]
+      expect(notes(kitchen["pending"])).to eq(["BUFFET A TRAITER"])
+      expect(kitchen["days"].flat_map { |day| notes(day["orders"]) }).to eq(["SERVICE A VENIR", "ATTENTE CLIENT"])
+      expect(notes(kitchen["unconfirmed"])).to eq(["ATTENTE CLIENT"])
     end
 
     it "laisse dehors ce qui est passé" do
       get dashboard_path
 
-      expect(response.body).not_to include("SERVICE PASSE")
+      expect(page).not_to include("SERVICE PASSE")
     end
 
     # Le point qui fait toute la valeur de la page : la ligne d'un AUTRE
@@ -113,7 +113,7 @@ RSpec.describe "Tableau de bord d'un membre", type: :request do
     it "n'affiche jamais la ligne d'un autre responsable" do
       get dashboard_path
 
-      expect(response.body).not_to include("LIGNE DE MALAU")
+      expect(page).not_to include("LIGNE DE MALAU")
     end
 
     it "affiche le total de convives du jour sur les prochains services" do
@@ -122,14 +122,13 @@ RSpec.describe "Tableau de bord d'un membre", type: :request do
 
       get dashboard_path
 
-      expect(response.body).to include("12 couverts")
+      expect(inertia.props[:kitchen]["days"].pluck("covers")).to eq([12, 8])
     end
 
-    it "dit son vide plutôt que de disparaître quand un bloc n'a rien" do
+    it "garde ses blocs, vides, quand le membre n'a rien" do
       get dashboard_path(human_id: malau.id)
 
-      expect(response.body).to include("Aucun service à venir.")
-      expect(response.body).to include("Rien en attente du client.")
+      expect(inertia.props[:kitchen]).to include("days" => [], "unconfirmed" => [])
     end
 
     # Les prix sont l'affaire du Pôle Accueil, comme sur la page Cuisine.
@@ -138,7 +137,7 @@ RSpec.describe "Tableau de bord d'un membre", type: :request do
 
       get dashboard_path
 
-      expect(response.body).not_to match(/\d+[,.]\d{2}\s*€/)
+      expect(page).not_to match(/\d+[,.]\d{2}\s*€/)
     end
   end
 
@@ -187,22 +186,22 @@ RSpec.describe "Tableau de bord d'un membre", type: :request do
   # 2026-10-17). Les boutons suivent le droit d'écrire en Comptabilité.
   describe "les boutons de notes de frais" do
     def note_path(kind, human = nil)
-      CGI.escapeHTML(new_finance_expense_report_path(kind: kind, human_id: human&.id))
+      new_finance_expense_report_path(kind: kind, human_id: human&.id)
     end
 
     it "propose les deux notes, au nom du membre affiché" do
       sign_in user_steph
       get dashboard_path(human_id: malau.id)
 
-      expect(response.body).to include("Note de frais", "Note de mission")
-      expect(response.body).to include(note_path("expenses", malau), note_path("mileage", malau))
+      expect(inertia.props[:urls]).to include("newExpenseReport" => note_path("expenses", malau),
+                                              "newMileageReport" => note_path("mileage", malau))
     end
 
     it "les propose aussi sur un compte non rattaché, sans bénéficiaire" do
       sign_in user_global
       get dashboard_path
 
-      expect(response.body).to include(note_path("expenses"), note_path("mileage"))
+      expect(inertia.props[:urls]).to include("newExpenseReport" => note_path("expenses"), "newMileageReport" => note_path("mileage"))
     end
 
     it "les propose à l'Administratif, qui écrit en Comptabilité" do
@@ -210,7 +209,7 @@ RSpec.describe "Tableau de bord d'un membre", type: :request do
                            human: malau, access_roles: %w[administratif])
       get dashboard_path
 
-      expect(response.body).to include(note_path("mileage", malau))
+      expect(inertia.props[:urls]["newMileageReport"]).to eq(note_path("mileage", malau))
     end
 
     it "les cache à qui ne peut pas écrire en Comptabilité" do
@@ -219,7 +218,7 @@ RSpec.describe "Tableau de bord d'un membre", type: :request do
       get dashboard_path
 
       expect(response).to have_http_status(:ok)
-      expect(response.body).not_to include("/finance/expense_reports/new")
+      expect(inertia.props[:urls]).to include("newExpenseReport" => nil, "newMileageReport" => nil)
     end
   end
 
@@ -256,24 +255,22 @@ RSpec.describe "Tableau de bord d'un membre", type: :request do
       sign_in user_steph
       get dashboard_path
 
-      expect(response.body).to include("Mes actions du cycle", "Cycle d&#39;automne", "ACTION EN COURS",
-                                       "ACTION CONFIEE", "de Malau Accueil")
-      expect(response.body).not_to include("ACTION FAITE", "ACTION ARCHIVEE", "ACTION DE MALAU")
-
-      expect(response.body).to include("Mes actions de rassemblement", "RELANCER LE MENUISIER", "POINT PORTE")
-      expect(response.body).not_to include("ACTION DEJA COCHEE")
-
-      expect(response.body).to include("Mes prochains rôles du jour", "Veilleur·euse", "Ligne de garde")
-      expect(response.body.scan("Veilleur·euse").size).to eq(1)
+      work = inertia.props[:collective]
+      expect(work["cycle"]).to include("name" => "Cycle d'automne", "hours" => "4 h")
+      expect(work["cycle"]["actions"].pluck("title")).to eq(["ACTION EN COURS"])
+      expect(work["cycle"]["delegated"]).to match([a_hash_including("title" => "ACTION CONFIEE", "detail" => "confiée par Malau Accueil")])
+      expect(work["gatheringActions"].pluck("title")).to eq(["RELANCER LE MENUISIER"])
+      expect(work["points"].pluck("title")).to eq(["POINT PORTE"])
+      expect(work["roles"]).to match([a_hash_including("name" => "Veilleur·euse", "phone" => true)])
     end
 
     it "suit le membre affiché par le sélecteur" do
       sign_in user_steph
       get dashboard_path(human_id: malau.id)
 
-      expect(response.body).to include("ACTION DE MALAU")
-      expect(response.body).not_to include("ACTION EN COURS", "RELANCER LE MENUISIER")
-      expect(response.body).to include("Aucun rôle prévu.")
+      expect(inertia.props[:collective]["cycle"]["actions"].pluck("title")).to include("ACTION DE MALAU")
+      expect(page).not_to include("ACTION EN COURS", "RELANCER LE MENUISIER")
+      expect(inertia.props[:collective]["roles"]).to be_empty
     end
 
     it "ne montre pas ces blocs à un rôle qui n'ouvre pas les cycles" do
@@ -282,8 +279,7 @@ RSpec.describe "Tableau de bord d'un membre", type: :request do
       get dashboard_path
 
       expect(response).to have_http_status(:ok)
-      expect(response.body).not_to include("Mes actions du cycle", "Mes actions de rassemblement",
-                                           "Mes prochains rôles du jour")
+      expect(inertia.props[:collective]).to be_nil
     end
   end
 end

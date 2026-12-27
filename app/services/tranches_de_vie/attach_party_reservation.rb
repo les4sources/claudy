@@ -49,8 +49,7 @@ module TranchesDeVie
         party_reservation.price_cents.positive?
     end
 
-    # Le paiement miroir. `Payments::CreateService` n'est pas utilisable ici :
-    # il s'ancre sur un booking, et une party n'en a pas. Partagé avec la
+    # Le paiement miroir, ancré sur le séjour. Partagé avec la
     # synchronisation, qui le crée quand une party rattachée non payée le devient.
     def self.build_payment!(party_reservation)
       Payment.create!(

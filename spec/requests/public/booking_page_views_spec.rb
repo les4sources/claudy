@@ -41,7 +41,7 @@ RSpec.describe "Suivi des consultations de la page de réservation", type: :requ
       booking.page_views.create!(ip_address: "1.1.1.1", user_agent: "RSpec")
       get booking_path(booking)
       expect(response).to have_http_status(:ok)
-      expect(response.body).to include("Consultations de la page client")
+      expect(inertia.props[:views]).to include("count" => 1, "days" => 1)
     end
   end
 end

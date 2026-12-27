@@ -163,7 +163,7 @@ module Bookable
       # niché serait sauvé DANS @booking.save! — donc AVANT Stays::EnsureForBooking —
       # d'où un Payment sans stay_id (trou exploitable par requête forgée/API, et
       # bloquant en Phase 4 où stay_id devient requis). Les paiements admin passent
-      # par Payments::CreateService, qui rattache bien le stay_id.
+      # par la fiche du séjour (StayPaymentsController), qui le rattache.
   end
 
   def public_booking_params(params)

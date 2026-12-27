@@ -94,14 +94,14 @@ RSpec.describe "Édition unifiée — edit → redirection (issue #99)", type: :
     end
   end
 
-  describe "bouton « Mettre à jour » de la fiche booking" do
+  describe "bouton « Modifier le séjour » de la fiche booking" do
     it "pointe vers l'édition du séjour quand un Stay vivant existe" do
       from = Date.today.next_occurring(:friday)
       booking, stay = booking_with_stay(from: from, to: from + 1)
 
       get booking_path(booking)
 
-      expect(response.body).to include(edit_stay_path(stay))
+      expect(inertia.props[:urls]["edit"]).to eq(edit_stay_path(stay))
       expect(response.body).not_to include(edit_booking_path(booking))
     end
 
@@ -112,18 +112,18 @@ RSpec.describe "Édition unifiée — edit → redirection (issue #99)", type: :
       get booking_path(booking)
 
       expect(response.body).not_to include(edit_booking_path(booking))
-      expect(response.body).not_to include("Mettre à jour")
+      expect(inertia.props[:urls]).to include("edit" => nil, "stay" => nil)
     end
   end
 
-  describe "bouton « Mettre à jour » de la fiche résa d'espace" do
+  describe "bouton « Modifier le séjour » de la fiche résa d'espace" do
     it "pointe vers l'édition du séjour quand un Stay vivant existe" do
       from = Date.today.next_occurring(:friday)
       space_booking, stay = space_booking_with_stay(on: from)
 
       get space_booking_path(space_booking)
 
-      expect(response.body).to include(edit_stay_path(stay))
+      expect(inertia.props[:urls]["edit"]).to eq(edit_stay_path(stay))
       expect(response.body).not_to include(edit_space_booking_path(space_booking))
     end
 
@@ -134,7 +134,7 @@ RSpec.describe "Édition unifiée — edit → redirection (issue #99)", type: :
       get space_booking_path(space_booking)
 
       expect(response.body).not_to include(edit_space_booking_path(space_booking))
-      expect(response.body).not_to include("Mettre à jour")
+      expect(inertia.props[:urls]).to include("edit" => nil, "stay" => nil)
     end
   end
 end

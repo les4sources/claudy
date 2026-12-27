@@ -1,36 +1,21 @@
-class HumanRolesController < BaseController
+# Les rôles du jour (veille, nourrissage…), depuis la fiche du jour. Un clic sur
+# une personne la fait avancer d'un cran : personne, en renfort, au poste, puis
+# de nouveau personne.
+class HumanRolesController < InertiaController
+  # Le planning, c'est la fiche du jour : on la feuillette jour par jour.
+  def index = redirect_to(day_details_path(date: Date.current.iso8601))
+
   def create
-    existing = HumanRole.find_by(
-      human_id: params[:human_id],
-      role_id: params[:role_id],
-      date: params[:date]
-    )
+    held = HumanRole.find_by(human_role_params)
 
-    if existing.nil?
-      @human_role = HumanRole.create!(human_role_params.merge(status: :backup))
-    elsif existing.backup?
-      existing.update!(status: :selected)
-      @human_role = existing
-    elsif existing.selected?
-      @human_role = existing
-      existing.destroy
+    if held.nil? then held = HumanRole.create!(human_role_params.merge(status: :backup))
+    elsif held.backup? then held.update!(status: :selected)
+    else held.destroy
     end
-
-    @human_roles = HumanRole.where(date: @human_role.date)
-  end
-
-  def destroy
-    @human_role = HumanRole.find(params[:id])
-    date = @human_role.date
-    @human_role.destroy
-    @human_roles = HumanRole.where(date: date)
+    redirect_to day_details_path(date: held.date.iso8601)
   end
 
   private
 
-  def human_role_params
-    params.permit(:human_id, :role_id, :date)
-  end
-
-  def set_presenters; end
+  def human_role_params = params.permit(:human_id, :role_id, :date)
 end

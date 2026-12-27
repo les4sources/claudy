@@ -156,13 +156,13 @@ Rails.application.routes.draw do
       post :resend_invitation
     end
   end
-  resources :human_roles
+  resources :human_roles, only: [:index, :create]
   # Ligne de garde (Twilio) : qui décroche maintenant, heure de bascule, journal.
   resource :on_call, only: [:show, :update], controller: "on_call" do
     patch :phone_holder
   end
   resources :notes, only: %i[create update destroy]
-  resources :payments, only: [:index, :show, :destroy]
+  resources :payments, only: [:index, :show]
   resources :products
   # Commentaires polymorphes (epic #242) : le fil vit sur la page de l'objet,
   # ces routes ne servent qu'aux Turbo Streams du composant.
@@ -302,7 +302,7 @@ Rails.application.routes.draw do
     # Le budget de l'année d'un pôle, désigné par l'année : /teams/3/budgets/2026/edit.
     resources :budgets, only: %i[edit update], controller: "team_budgets"
   end
-  resources :watchman_notes
+  resources :watchman_notes, only: [:create, :update]
 
   # Finances (issue #155, lot A phase 1) — comptes courants internes et grand
   # livre. Réservé à la comptabilité, derrière Devise comme le reste de l'admin.
@@ -877,7 +877,6 @@ Rails.application.routes.draw do
     collection do
       get "past"
     end
-    resources :payments
   end
 
   resources :space_bookings, except: [:new, :create, :update] do
@@ -1062,9 +1061,6 @@ Rails.application.routes.draw do
   post "design-system/essai", to: "design_system#try_form", as: :design_system_try
   post "design-system/geste", to: "design_system#gesture", as: :design_system_gesture
   get "design-system/:slug", to: "design_system#show", as: :design_system_page
-  get "pages/other_bookings", to: "pages#other_bookings"
-  get "pages/other_space_bookings", to: "pages#other_space_bookings"
-  get "pages/month_details", to: "pages#month_details", as: :month_details
 
   get "reports/lodging/:id", to: "reports#lodging", as: :lodging_reports
 

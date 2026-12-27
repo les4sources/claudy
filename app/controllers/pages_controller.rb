@@ -1,18 +1,6 @@
-class PagesController < BaseController
-  # L'agenda, « Aujourd'hui » et « Activité récente » sont en React ; la fiche du
-  # jour et le tableau de bord d'un membre restent en Slim.
-  include InertiaShared
-
-  access_section :calendar, only: %i[calendar today day month_details other_bookings other_space_bookings]
+class PagesController < InertiaController
+  access_section :calendar, only: %i[calendar today day]
   access_section :everyone, only: :dashboard
-  # Les dix dernières notifications suffisent à la colonne du tableau de bord ;
-  # au-delà, « Tout voir ».
-  DASHBOARD_NOTIFICATIONS = 10
-  # Les prochains rôles du jour d'un membre : de quoi voir les semaines qui
-  # viennent, pas tout le planning.
-  DASHBOARD_ROLES = 6
-  # Les dernières notes de frais du membre ; la liste complète est dans « Mes notes de frais ».
-  DASHBOARD_EXPENSE_REPORTS = 5
 
   # L'agenda du Pôle Accueil : les séjours. Celui des Sourciers (rassemblements
   # et cycles) a sa propre page depuis le 2026-11-29 (`SourciersAgendaController`) ;
@@ -56,31 +44,13 @@ class PagesController < BaseController
     render inertia: { days: RecentActivity::Feed.new(activities: activities, view: helpers).days }
   end
 
-  # Fiche du JOUR (occupation des chambres et des espaces, assignation des
-  # rôles). Vue d'OCCUPATION, donc `Stay::BLOCKING_STATUSES` (Michael
-  # 2026-09-08) : un séjour pré-confirmé tient ses dates, la personne qui
-  # prépare l'accueil doit le voir arriver.
+  # Fiche du JOUR : rôles, note pour la veille, gîtes, chambres et espaces.
   def day
-    @date = Date.parse(params[:date])
-    @rooms = RoomDecorator.decorate_collection(Room.all.order(level: :asc, id: :asc))
-    @room_reservations = ReservationDecorator.decorate_collection(
-      Reservation
-        .includes(:booking)
-        .where(date: @date, booking: { status: Stay::BLOCKING_STATUSES })
-    )
-    @spaces = SpaceDecorator.decorate_collection(Space.all.order(id: :asc))
-    @space_reservations = SpaceReservationDecorator.decorate_collection(
-      SpaceReservation
-        .includes(:space_booking)
-        .where(date: @date, space_booking: { status: Stay::BLOCKING_STATUSES })
-    )
-    @roles = Role.all
-    # Écran d'assignation des rôles (veilleur, nourrissage…) : on n'y liste que
-    # les membres dont la gestion des rôles est activée.
-    @humans = Human.roles_enabled
-    @human_roles = HumanRole.where(date: @date)
-    @lodgings = LodgingDecorator.decorate_collection(Lodging.all)
-    render layout: !turbo_frame_request?
+    @home_view = true
+    date = Date.iso8601(params[:date].to_s)
+    render inertia: Days::PageProps.new(date: date, view: helpers).to_h
+  rescue Date::Error
+    redirect_to day_details_path(date: Date.current.iso8601)
   end
 
   # Tableau de bord d'UN MEMBRE (issue #323). Réunion Pôle Accueil × Cuisine du
@@ -89,87 +59,15 @@ class PagesController < BaseController
   # filtrer la page Cuisine.
   #
   # Les comptes Claudy sont PARTAGÉS (décision Michael) : la page porte donc un
-  # sélecteur de membre, et `human_id` désigne qui on regarde. Sans paramètre on
-  # ouvre sur le membre du compte connecté — et quand il n'y en a pas, sur le
-  # sélecteur seul. C'est ce dernier cas qui plantait ici (`current_user.human.tasks`
-  # sur `nil`).
-  #
-  # Premier jet limité à la CUISINE : les activités attendent les epics #244 et
-  # #25. Un compte cloisonné sur ses activités (`restricted_to_experiences`)
-  # n'atteint jamais cette action — `BaseController#restrict_experience_carriers`
-  # le renvoie sur son planning, `pages` n'étant pas dans l'allowlist.
-  # Les notifications du COMPTE CONNECTÉ (Michael 2026-09-20) : elles ont quitté
-  # la cloche de la barre pour la colonne de droite. Elles ne suivent pas le
-  # sélecteur de membre — on regarde peut-être la journée de quelqu'un d'autre,
-  # mais les notifications restent celles de la personne connectée. Chargées
-  # AVANT la sortie anticipée : un compte sans membre les voit quand même.
+  # sélecteur de membre, et `human_id` désigne qui on regarde. Un compte
+  # cloisonné sur ses activités (`restricted_to_experiences`) n'atteint jamais
+  # cette action : `BaseController#restrict_experience_carriers` le renvoie sur
+  # son planning.
   def dashboard
     @projects_view = true
-    @notifications = current_user.notifications.newest_first.limit(DASHBOARD_NOTIFICATIONS)
-    @notifications_unread_count = current_user.notifications.unread.count
-    @humans = Human.all
-    @human  = dashboard_human
-    return if @human.nil?
-
-    @kitchen_pending     = kitchen_scope.pending_validation.upcoming.chronological.to_a
-    @kitchen_upcoming    = kitchen_upcoming_orders
-    @kitchen_unconfirmed = kitchen_unconfirmed_orders
-    @tasks = TaskDecorator.decorate_collection(@human.tasks)
-    load_collective_work if section_readable?(:full)
-    load_my_expense_reports
-  end
-
-  # « Qui d'autre est sur place pendant cette réservation ? » — vue d'OCCUPATION
-  # elle aussi : `Stay::BLOCKING_STATUSES` (Michael 2026-09-08).
-  def other_bookings
-    @reservations = Reservation.all
-      .includes(:booking)
-      .where(booking: { status: Stay::BLOCKING_STATUSES })
-      .where.not(booking_id: params[:booking_id])
-      .between_times(Date.parse(params[:from_date]), Date.parse(params[:to_date]) - 1.day, field: :date)
-      .order(date: :asc)
-    # group bookings by day
-    @grouped_reservations = @reservations.to_a.group_by { |r| r.date }
-    render layout: false
-  end
-
-  def other_space_bookings
-    @space_reservations = SpaceReservation.all
-      .includes(:space_booking)
-      .where.not(space_booking: { status: "declined" })
-      .where.not(space_booking_id: params[:space_booking_id])
-      .between_times(Date.parse(params[:from_date]), Date.parse(params[:to_date]), field: :date)
-      .order(date: :asc)
-    # group bookings by day
-    @grouped_space_reservations = @space_reservations.to_a.group_by { |r| r.date }
-    render layout: false
-  end
-
-  def month_details
-    # Déterminer la période à partir de la date en paramètre
-    @date = Date.parse(params[:date])
-    @period_start = @date.beginning_of_month
-    @period_end = @date.end_of_month
-    
-    # Récupérer tous les humains actifs avec leur nombre de veilles dans la période
-    watchman_counts = HumanRole
-      .where(role_id: 1, status: :selected, date: @period_start..@period_end)
-      .joins(:human)
-      .group('humans.id')
-      .count
-
-    # Créer la liste avec tous les humains actifs (même ceux avec 0 veilles)
-    # Le default_scope de Human filtre déjà par status: 'active' ; on restreint
-    # en plus aux membres dont la gestion des rôles est activée.
-    all_active_humans = Human.roles_enabled.pluck(:id, :name).to_h
-    @watchman_stats = all_active_humans.map do |human_id, human_name|
-      {
-        human: Human.find(human_id),
-        count: watchman_counts[human_id] || 0
-      }
-    end.sort_by { |stat| -stat[:count] }
-    
-    render layout: false
+    human = dashboard_human
+    work = human && Dashboards::Work.new(human: human, user: current_user)
+    render inertia: Dashboards::PageProps.new(view: helpers, user: current_user, human: human).to_h(work)
   end
 
   private
@@ -185,68 +83,6 @@ class PagesController < BaseController
     return Human.find_by(id: requested) if requested
 
     current_user&.human
-  end
-
-  # Ses notes de frais (Michael 2026-12-09) : seulement sur SON tableau de bord,
-  # celui du membre rattaché au compte. Sur celui d'un autre, rien : le
-  # sélecteur montre la vue de n'importe qui, pas ses remboursements.
-  def load_my_expense_reports
-    return unless current_user.human_id.present? && @human.id == current_user.human_id
-
-    @my_expense_reports = ExpenseReportDecorator.decorate_collection(
-      ExpenseReport.for_human(@human.id).includes(:expense_lines).recent_first.limit(DASHBOARD_EXPENSE_REPORTS).to_a
-    )
-    @my_open_expense_reports_count = ExpenseReport.for_human(@human.id).where(status: %w[recorded processing]).count
-  end
-
-  # Le travail du membre dans le collectif (Michael 2026-10-18) : ses actions du
-  # cycle, ses actions de rassemblement, ses prochains rôles du jour. Ces écrans
-  # sont réservés aux Sourciers ; le tableau de bord ne les montre donc qu'à eux.
-  def load_collective_work
-    @cycle = Cycle.reference_for
-    if @cycle
-      @cycle_actions = @human.cycle_actions.for_cycle(@cycle).live.active.ordered.to_a
-      # Ce que d'autres membres ont confié à celui-ci, dans le même cycle.
-      @delegated_actions = CycleAction.for_cycle(@cycle).live.active
-                                      .where(delegate_to_human_id: @human.id)
-                                      .includes(:human).ordered.to_a
-    end
-    @gathering_actions = @human.gathering_actions.active.includes(:gathering)
-                               .order(created_at: :desc).to_a
-    # Les points qu'il porte aux prochains rassemblements, dans l'ordre des dates.
-    @carried_agenda_items = @human.carried_agenda_items.pending
-                                  .joins(:gathering).merge(Gathering.upcoming)
-                                  .includes(:gathering).to_a
-    @upcoming_roles = HumanRole.where(human_id: @human.id, date: Date.current..)
-                               .includes(:role).order(:date, :role_id)
-                               .limit(DASHBOARD_ROLES).to_a
-  end
-
-  # Toutes les demandes de cuisine dont CE membre est le responsable. Les séjours
-  # et leurs clients sont préchargés : chaque ligne affiche le nom du dossier.
-  def kitchen_scope
-    MealOrder.where(responsible_human_id: @human.id).includes(stay: :customer)
-  end
-
-  # « Mes prochains services » — accepté, non annulé, DATÉ et à partir
-  # d'aujourd'hui. Le scope `upcoming` ne convient pas ici : il garde les lignes
-  # sans date, qui n'ont pas leur place dans un ordre du jour.
-  def kitchen_upcoming_orders
-    kitchen_scope.where(validation: "accepted")
-                 .where.not(status: "cancelled")
-                 .where(date: Date.current..)
-                 .chronological
-                 .to_a
-  end
-
-  # « En attente du client » — ce que le membre a accepté et que le client n'a
-  # pas confirmé. `upcoming` (et non une borne stricte) : une demande sans date
-  # est justement celle dont on attend une réponse.
-  def kitchen_unconfirmed_orders
-    kitchen_scope.where(validation: "accepted", status: %w[inquiry requested])
-                 .upcoming
-                 .chronological
-                 .to_a
   end
 
   # Étale une collection de réservables « capacité globale » (camping / van), qui
@@ -432,14 +268,5 @@ class PagesController < BaseController
     @first = @date.beginning_of_month.beginning_of_day - 7.days
     @last = @date.end_of_month.end_of_day + 7.days
     # @dates = (@date.beginning_of_month..@date.end_of_month).map(&:to_date)
-  end
-
-  def set_presenters
-    @menu_presenter = Components::MenuPresenter.new(
-      active_primary: "dashboard",
-      controller_name: controller_name,
-      action_name: action_name,
-      view_context: view_context
-    )
   end
 end

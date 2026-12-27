@@ -53,14 +53,14 @@ RSpec.describe "Notifications", type: :request do
       get dashboard_path
 
       expect(response).to have_http_status(:ok)
-      expect(response.body).to include("Une notification")
-      expect(response.body).to include("Notifications")
+      expect(inertia.props[:notifications]).to include("unread" => 1)
+      expect(inertia.props[:notifications]["latest"].pluck("title")).to eq(["Une notification"])
     end
 
-    it "dit qu'il n'y a rien plutôt que de laisser un trou" do
+    it "reste là, vide, quand il n'y a rien" do
       get dashboard_path
 
-      expect(response.body).to include("Rien pour l'instant")
+      expect(inertia.props[:notifications]).to eq("unread" => 0, "latest" => [])
     end
 
     it "ne montre pas celles de quelqu'un d'autre" do
@@ -68,7 +68,7 @@ RSpec.describe "Notifications", type: :request do
 
       get dashboard_path
 
-      expect(response.body).not_to include("Pour quelqu&#39;un d&#39;autre")
+      expect(inertia.props[:notifications]["latest"]).to be_empty
     end
   end
 

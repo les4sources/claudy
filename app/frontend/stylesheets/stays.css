@@ -121,3 +121,39 @@
 .ui-sf-quote li { display: flex; justify-content: space-between; gap: 14px; padding: 6px 0; border-top: 1.5px solid var(--ui-line-soft); color: var(--ui-ink2); }
 .ui-sf-quote li span:last-child { flex: none; color: var(--ui-ink); font-variant-numeric: tabular-nums; }
 .ui-sf-quote[aria-busy="true"] { opacity: .55; transition: opacity .15s ease .2s; }
+
+/* La fiche d'un jour : rôles, chambres et espaces. */
+.ui-dy-nav { display: inline-flex; align-items: center; gap: 6px; }
+.ui-dy-role + .ui-dy-role { margin-top: 18px; }
+.ui-dy-people { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.ui-dy-who { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 4px 14px 4px 6px; border: 1px solid var(--ui-line); border-radius: 22px; background: #fff; color: var(--ui-ink2); font: inherit; font-size: var(--ui-t-small); text-align: left; }
+button.ui-dy-who { cursor: pointer; }
+button.ui-dy-who:hover { border-color: var(--ui-teal); }
+.ui-dy-who small { display: block; font-size: 12.5px; font-weight: 500; line-height: 1.2; }
+.ui-dy-who.is-backup { border: 1px dashed var(--ui-teal); color: var(--ui-ink); }
+.ui-dy-who.is-selected { border-color: var(--ui-teal); background: var(--ui-teal); color: #fff; font-weight: 600; }
+.ui-dy-act { display: flex; gap: 8px; margin-top: 12px; }
+.ui-dy-places { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; margin: 0; padding: 0; list-style: none; }
+.ui-dy-places > li { display: flex; gap: 12px; padding: 12px; border: 1px solid var(--ui-line); border-radius: 12px; }
+.ui-dy-places > li.is-taken { border-color: var(--ui-teal); background: var(--ui-surface); }
+.ui-dy-floor + .ui-dy-floor { margin-top: 20px; }
+.ui-dy-floor > .ui-dy-places { margin-top: 8px; }
+.ui-dy-places img { flex: none; width: 48px; height: 48px; border-radius: 10px; object-fit: cover; }
+.ui-dy-places > li:not(.is-taken) img { opacity: .55; }
+.ui-dy-places p { margin: 0; }
+.ui-dy-n { font-weight: 600; }
+.ui-dy-n small, .ui-dy-use small { display: block; font-size: var(--ui-t-small); font-weight: 400; color: var(--ui-ink3); }
+.ui-dy-free { font-size: var(--ui-t-small); color: var(--ui-ink3); }
+.ui-dy-use { margin-top: 6px; }
+.ui-dy-use a { font-weight: 600; color: var(--ui-teal); text-decoration: underline; text-underline-offset: 3px; }
+.ui-dy-lodgings { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.ui-dy-lodgings li { display: flex; justify-content: space-between; gap: 12px; }
+
+/* Le tableau de bord d'un membre. */
+.ui-dash-who { min-width: 230px; }
+.ui-dash-day + .ui-dash-day { margin-top: 18px; }
+.ui-dash-day h3 { display: flex; justify-content: space-between; gap: 12px; margin: 0; font-size: 15px; font-weight: 700; }
+.ui-dash-day h3 span { font-weight: 500; color: var(--ui-ink3); }
+
+/* Un texte tapé à la main garde ses retours à la ligne. */
+.ui-prewrap { margin: 0; white-space: pre-line; overflow-wrap: anywhere; }

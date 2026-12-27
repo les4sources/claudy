@@ -2,14 +2,11 @@
 // le calendrier garde toute la largeur. Replié, le tiroir ne montre que la date,
 // qui veille et les chambres libres ce soir ; il s'ouvre d'un clic sur sa barre
 // ou sur un jour de la grille, et se ferme par Échap. Aucun montant.
-import { useEffect, type AnchorHTMLAttributes, type ReactNode } from 'react'
+import { useEffect, type ReactNode } from 'react'
 
 import { Avatar, Button, Empty, IconButton, OPEN_STAY } from '../ui'
 import type { DayPanel, Note } from './types'
 
-// La fiche du jour (rôles, chambres, espaces) est encore en Slim : elle s'ouvre
-// dans le cadre Turbo « modal » de la coquille.
-const IN_MODAL = { 'data-turbo': 'true', 'data-turbo-frame': 'modal' } as AnchorHTMLAttributes<HTMLAnchorElement>
 const EXCERPT = 160
 
 export function DayDrawer({
@@ -33,7 +30,7 @@ export function DayDrawer({
     const onKey = (event: KeyboardEvent) => {
       if (event.key !== 'Escape' || event.defaultPrevented) return
       // Échap ferme d'abord une fenêtre ouverte par-dessus, pas le tiroir.
-      if (document.querySelector("dialog[open], turbo-frame#modal [role='dialog']")) return
+      if (document.querySelector('dialog[open]')) return
       onClose()
     }
     window.addEventListener('keydown', onKey)
@@ -58,7 +55,7 @@ export function DayDrawer({
           </div>
           {/* Les renforts d'abord : chacun passe sous le suivant, qui veille
               (le dernier) reste devant. */}
-          <a className="ui-ag-watch" href={day.sheetUrl} title={watch.label} aria-label={watch.label} {...IN_MODAL}>
+          <a className="ui-ag-watch" href={day.sheetUrl} title={watch.label} aria-label={watch.label}>
             {watch.more > 0 && (
               <span className="ui-av ui-av-s ui-av-more ui-ag-backup" aria-hidden="true">
                 +{watch.more}
@@ -146,7 +143,7 @@ export function DayDrawer({
               )}
             </div>
             <div className="ui-ag-panel-act">
-              <Button href={day.sheetUrl} {...(IN_MODAL as object)}>
+              <Button href={day.sheetUrl}>
                 Ouvrir la journée
               </Button>
               {onNewNote && (
