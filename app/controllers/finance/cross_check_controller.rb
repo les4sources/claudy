@@ -11,33 +11,40 @@ module Finance
   # est persisté au moment de la vente. Re-coter un vieux séjour donnerait un
   # montant qui n'a jamais été facturé, parce que deux moteurs de prix ont
   # coexisté dans l'application.
-  class CrossCheckController < Finance::AccountingBaseController
-    breadcrumb "Contrôle croisé", :finance_cross_check_path, match: :exact
+  #
+  # Écran React (`app/frontend/pages/finance/cross_check/index.tsx`).
+  class CrossCheckController < ::InertiaController
+    include AccountingReactScreen
 
     def index
       @month = parsed_month
       @from = @month.beginning_of_month
       @to = @month.end_of_month
 
-      @journal_rows = journal_revenue_by_team
-      @journal_total_cents = @journal_rows.sum { |row| row[:revenue_cents] }
-
-      @stays = Stay.where(departure_date: @from..@to)
-      @stays_total_cents = @stays.sum(:total_amount_cents)
-
-      @cashed_cents = Payment.where(created_at: @from.beginning_of_day..@to.end_of_day)
-                             .where(status: "paid").sum(:amount_cents)
-
+      rows = journal_revenue_by_team
+      journal_cents = rows.sum { |row| row[:revenue_cents] }
+      stays = Stay.where(departure_date: @from..@to)
+      stays_cents = stays.sum(:total_amount_cents)
       # Le reste à affecter DU MOIS : rapporter tout l'arriéré à l'écart d'un
       # mois donné ferait accuser ce mois-là d'un retard qui n'est pas le sien.
       pending = CashEntry.pending.in_period(@from, @to)
-      @pending_entries = pending.count
-      @pending_cents = pending.sum(:amount_cents)
-      @pending_all_count = CashEntry.pending.count
-      @delta_cents = @stays_total_cents - @journal_total_cents
+
+      render inertia: {
+        guide: guide_props,
+        month_label: I18n.l(@month, format: "%B %Y"),
+        urls: { previous: month_url(@month.prev_month), next: month_url(@month.next_month), unallocated: finance_unallocated_cash_entries_path },
+        journal_cents: journal_cents,
+        stays: { count: stays.count, cents: stays_cents },
+        cashed_cents: Payment.where(created_at: @from.beginning_of_day..@to.end_of_day).where(status: "paid").sum(:amount_cents),
+        pending: { count: pending.count, cents: pending.sum(:amount_cents), all_count: CashEntry.pending.count },
+        delta_cents: stays_cents - journal_cents,
+        rows: rows.map { |row| { id: row[:team]&.id, name: row[:team]&.name, revenue_cents: row[:revenue_cents] } }
+      }
     end
 
     private
+
+    def month_url(date) = finance_cross_check_path(month: date.strftime("%Y-%m"))
 
     def journal_revenue_by_team
       lignes = JournalLine.joins(:journal_entry, :general_account)

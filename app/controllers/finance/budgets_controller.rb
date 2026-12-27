@@ -1,16 +1,17 @@
 module Finance
   # Comptabilité › États › Budget (étape 4 du redressement, Michael,
   # 2026-10-18). Une entité et une année à la fois ; l'année par défaut est la
-  # prochaine, celle qu'on prépare.
-  class BudgetsController < Finance::AccountingBaseController
-    before_action :load_sheet
+  # prochaine, celle qu'on prépare. Écran React ; les données viennent de
+  # `Bookkeeping::BudgetProps`.
+  class BudgetsController < ::InertiaController
+    include AccountingReactScreen
 
-    breadcrumb "Budget", :finance_budget_path, match: :exact
+    before_action :load_sheet
 
     def show
       @entities = LegalEntity.actives.sort_by { |entity| [entity.form == "foundation" ? 0 : 1, entity.name] }
-      @teams = Team.ordered.to_a
-      @accounts = GeneralAccount.actives.where(klass: BudgetLine::CLASSES).ordered.to_a
+      render inertia: Bookkeeping::BudgetProps.new(@sheet, view: helpers).to_h
+                                              .merge(guide: guide_props, entities: entity_segments(param: :entity_id, all: false), years: year_segments)
     end
 
     # Toute la feuille d'un coup (`amounts`), ou une ligne ajoutée (`new_line`).
@@ -36,6 +37,15 @@ module Finance
 
       @entity = params[:entity_id].present? ? LegalEntity.find(params[:entity_id]) : default_entity
       @sheet = Finance::BudgetSheet.new(legal_entity: @entity, year: @year)
+    end
+
+    # L'an dernier, cette année, l'an prochain ; plus l'année demandée si elle
+    # est ailleurs (un lien depuis la page d'un pôle).
+    def year_segments
+      current = Date.current.year
+      [*(current - 1..current + 1), @year].uniq.sort.map do |year|
+        { label: year.to_s, href: finance_budget_path(entity_id: @entity.id, year: year), current: year == @year }
+      end
     end
 
     def default_entity

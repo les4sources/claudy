@@ -27,6 +27,8 @@ RSpec.describe "Finances > Justificatifs Stripe (epic #240, phase 5)", type: :re
     payout
   end
 
+  def fee_month = inertia.props[:feeMonths].first
+
   def pdf_upload
     Rack::Test::UploadedFile.new(StringIO.new("%PDF-1.4 fake"), "application/pdf", original_filename: "stripe.pdf")
   end
@@ -66,16 +68,14 @@ RSpec.describe "Finances > Justificatifs Stripe (epic #240, phase 5)", type: :re
   end
 
   describe "la page Coût d'encaissement" do
-    it "montre le mois, ce que Claudy a compté, et explique que rien n'est comptabilisé ici" do
+    it "montre le mois et ce que Claudy a compté" do
       build_payout(fee_cents: 3_100)
 
       get finance_collection_cost_path(from: month, to: month.end_of_month)
 
       expect(response).to have_http_status(:ok)
-      expect(response.body).to include("Justificatifs Stripe")
-      expect(response.body).to include("déjà comptabilisés")
-      expect(response.body).to include("Déposer le justificatif")
-      expect(response.body).to include(I18n.l(month, format: "%B %Y"))
+      expect(fee_month).to include("countedCents" => 3_100, "declaredCents" => nil, "gapCents" => nil, "documentUrl" => nil,
+                                   "monthLabel" => I18n.l(month, format: "%B %Y"))
     end
 
     it "dit qu'un montant prérempli vient de Stripe, jusqu'au dépôt du PDF avec le même montant" do
@@ -84,8 +84,7 @@ RSpec.describe "Finances > Justificatifs Stripe (epic #240, phase 5)", type: :re
                                declared_fee_fetched_at: Time.current)
 
       get finance_collection_cost_path(from: month, to: month.end_of_month)
-      expect(response.body).to include("relevé chez Stripe")
-      expect(response.body).to include("Montant relevé chez Stripe")
+      expect(fee_month).to include("fetched" => true, "declaredCents" => 3_100)
 
       post finance_stripe_fee_invoices_path, params: {
         account_key: "claudy", period_month: month.to_s,
@@ -98,7 +97,7 @@ RSpec.describe "Finances > Justificatifs Stripe (epic #240, phase 5)", type: :re
 
     it "n'affiche aucun mois vide" do
       get finance_collection_cost_path(from: month, to: month.end_of_month)
-      expect(response.body).to include("aucun justificatif déposé")
+      expect(inertia.props[:feeMonths]).to be_empty
     end
   end
 
@@ -126,10 +125,10 @@ RSpec.describe "Finances > Justificatifs Stripe (epic #240, phase 5)", type: :re
       }
 
       get finance_collection_cost_path(from: month, to: month.end_of_month)
-      expect(response.body).to include("1,50 €")
+      expect(fee_month).to include("gapCents" => 150, "hasGap" => true)
       # Rien n'a bougé du côté de ce que Claudy a compté.
       expect(StripeBalanceTransaction.sum(:fee_cents)).to eq(3_100)
-      expect(response.body).to include("Voir le PDF")
+      expect(fee_month["documentUrl"]).to be_present
     end
 
     it "dit « identique » quand les deux chiffres coïncident" do
@@ -140,7 +139,7 @@ RSpec.describe "Finances > Justificatifs Stripe (epic #240, phase 5)", type: :re
       }
 
       get finance_collection_cost_path(from: month, to: month.end_of_month)
-      expect(response.body).to include("identique")
+      expect(fee_month).to include("gapCents" => 0, "hasGap" => false)
     end
 
     it "met à jour le justificatif d'un mois déjà déposé plutôt que d'en créer un second" do
@@ -155,6 +154,14 @@ RSpec.describe "Finances > Justificatifs Stripe (epic #240, phase 5)", type: :re
       expect(StripeFeeInvoice.for_account("claudy").for_month(month).count).to eq(1)
       expect(StripeFeeInvoice.find_for("claudy", month).declared_fee_cents).to eq(3_100)
     end
+  end
+
+  it "dit ce qui ne va pas dans la fenêtre du dépôt" do
+    post finance_stripe_fee_invoices_path, params: { account_key: "monopoly", period_month: month.to_s, stripe_fee_invoice: { declared_fee: "3" } }
+
+    follow_redirect!
+    expect(inertia.props[:errors]).to have_key("accountKey")
+    expect(StripeFeeInvoice.count).to eq(0)
   end
 
   describe "le retrait" do

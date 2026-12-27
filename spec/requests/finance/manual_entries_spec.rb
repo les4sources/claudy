@@ -140,7 +140,7 @@ RSpec.describe "Comptabilité > Opérations diverses", type: :request do
 
     get finance_ledger_path(general_account_id: accrued.id, legal_entity_id: entity.id)
 
-    expect(response.body).to include(finance_manual_entry_path(od))
+    expect(inertia.props[:account]["lines"].map { |line| line["url"] }).to include(finance_manual_entry_path(od))
   end
 
   it "reste fermé à qui n'a pas le rôle Administratif" do

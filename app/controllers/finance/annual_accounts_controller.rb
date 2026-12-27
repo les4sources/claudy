@@ -2,17 +2,21 @@ module Finance
   # Comptabilité › États › Comptes annuels (revue expert-comptable du
   # 2026-10-20) : le bilan, le compte de résultats et l'affectation d'un
   # exercice au schéma abrégé de la BNB, en regard de l'exercice précédent.
-  class AnnualAccountsController < Finance::AccountingBaseController
-    breadcrumb "Comptes annuels", :finance_annual_accounts_path, match: :exact
+  # Écran React (`app/frontend/pages/finance/annual_accounts/show.tsx`).
+  class AnnualAccountsController < ::InertiaController
+    include AccountingReactScreen
+    include FiscalYearChoices
 
     def show
-      @years = FiscalYear.includes(:legal_entity).sort_by { |year| [year.legal_entity.form == "foundation" ? 0 : 1, year.legal_entity.name, -year.starts_on.jd] }
+      load_fiscal_years
       @year = params[:fiscal_year_id].present? ? FiscalYear.find(params[:fiscal_year_id]) : default_year
       @accounts = @year && Accounting::AnnualAccounts.new(@year)
-      @detail = params[:detail] == "1"
 
       respond_to do |format|
-        format.html
+        format.html do
+          render inertia: { guide: guide_props, years: fiscal_year_choices, year_id: @year&.id.to_s, detail: params[:detail] == "1",
+                            accounts: (Bookkeeping::AnnualAccountsProps.new(@accounts, view: helpers, detail: params[:detail] == "1").to_h if @accounts) }
+        end
         format.csv do
           raise ActiveRecord::RecordNotFound if @accounts.nil?
 

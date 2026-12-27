@@ -11,11 +11,14 @@ export function FilterForm({
   values,
   label,
   submitLabel = 'Filtrer',
+  compact = false,
   children,
 }: {
   values: Record<string, string>
   label: string
   submitLabel?: string
+  // Deux ou trois champs seulement (une période) : à leur largeur, à gauche.
+  compact?: boolean
   children: (draft: Record<string, string>, set: (name: string) => (value: string) => void) => ReactNode
 }) {
   const [draft, setDraft] = useState(values)
@@ -30,7 +33,7 @@ export function FilterForm({
   }
 
   return (
-    <form className="ui-bk-filters" role="search" aria-label={label} onSubmit={submit}>
+    <form className={`ui-bk-filters${compact ? ' is-compact' : ''}`} role="search" aria-label={label} onSubmit={submit}>
       {children(draft, set)}
       <Button type="submit">{submitLabel}</Button>
     </form>

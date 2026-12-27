@@ -65,6 +65,7 @@
    sa droite. Le journal, la file « À affecter », la revue des propositions. */
 .ui-bk-filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; align-items: end; }
 .ui-bk-filters > :first-child { grid-column: span 2; }
+.ui-bk-filters.is-compact { display: flex; flex-wrap: wrap; }
 .ui-bk-day { display: grid; grid-template-columns: 76px minmax(0, 1fr); gap: 18px; margin-bottom: 22px; }
 .ui-bk-date {
   position: sticky; top: 12px; align-self: start; display: flex; flex-direction: column; align-items: center; padding: 9px 4px 10px;
@@ -195,3 +196,35 @@ div.ui-bk-gestures:not(.ui-bk-start) { margin: 12px 0 0; }
   .ui-bk-sold { grid-template-columns: 90px minmax(0, 1fr) auto; }
   .ui-bk-sold > :first-child { grid-column: 1 / -1; }
 }
+
+/* Un état au schéma BNB : le code en marge, les rubriques en retrait selon leur
+   rang, les totaux en gras, l'exercice précédent en gris. */
+.ui-bk-bnb .is-section td { padding-top: 18px; border-bottom: 0; font-weight: 600; }
+.ui-bk-bnb .is-total td { font-weight: 600; }
+.ui-bk-bnb .is-account td { font-size: var(--ui-t-small); }
+.ui-bk-bnb td:last-child { color: var(--ui-ink3); }
+.ui-bk-code { color: var(--ui-ink3); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ui-bk-codes { display: inline-flex; flex-wrap: wrap; gap: 4px 10px; font-variant-numeric: tabular-nums; }
+.ui-bk-under { display: block; font-size: var(--ui-t-small); color: var(--ui-ink3); }
+
+/* Une note sous un tableau, dans une carte. */
+.ui-card .ui-table-wrap + .ui-hint { margin-top: 14px; }
+td > .ui-bk-gestures.is-line:not(.ui-bk-start) { margin: 0; }
+.ui-bk-filters.is-compact > .ui-field:has(.ui-select-input) { min-width: 300px; }
+
+/* Le budget : une case par compte, une ligne à ajouter, l'enregistrement sous la main. */
+.ui-bk-amount { display: inline-block; width: 140px; }
+.ui-bk-amount .ui-input { text-align: right; }
+.ui-bk-newline { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) 160px; gap: 14px; align-items: start; }
+.ui-bk-save {
+  position: sticky; bottom: 0; z-index: 3; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 14px 0; border-top: 1px solid var(--ui-line); background: var(--ui-paper);
+}
+.ui-bk-save .ui-hint { margin: 0; }
+
+@media (max-width: 767px) {
+  .ui-bk-newline { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* Le choix de l'à-nouveau, entre son explication et ses lignes. */
+.ui-bk-mode { margin: 14px 0; }

@@ -31,10 +31,9 @@ RSpec.describe "Finances > Balance tiers", type: :request do
     get finance_third_party_balance_path
 
     expect(response).to have_http_status(:ok)
-    corps = CGI.unescapeHTML(response.body)
-    expect(corps).to include("Balance tiers", "Nous devons", "Proximus", "Vivaqua")
-    expect(corps).to match(/Nous devons.{0,200}420/m)
-    expect(corps.index("Proximus")).to be < corps.index("Vivaqua")
+    expect_inertia.to render_component("finance/third_party_balance/index")
+    expect(inertia.props).to include(side: "suppliers", totalDueCents: 42_000, owedCents: 42_000, openCount: 2)
+    expect(inertia.props[:rows].map { |row| [row["name"], row["dueCents"]] }).to eq([["Proximus", 30_000], ["Vivaqua", 12_000]])
   end
 
   it "filtre par structure et garde le côté choisi" do
@@ -43,17 +42,15 @@ RSpec.describe "Finances > Balance tiers", type: :request do
 
     get finance_third_party_balance_path(side: "customers", legal_entity_id: autre.id)
 
-    corps = CGI.unescapeHTML(response.body)
-    expect(corps).to include("Aucun client avec un solde").and include("side=customers")
-    expect(corps).not_to include("Proximus")
+    expect(inertia.props).to include(side: "customers", rows: [])
+    expect(inertia.props[:entities].map { |pill| pill["href"] }).to all(include("side=customers"))
   end
 
   it "mène au grand livre du compte, filtré sur le tiers" do
     get finance_ledger_path(general_account_id: suppliers.id, third_party_id: proximus.id,
                             from: Date.current.beginning_of_year, to: Date.current.end_of_year)
 
-    corps = CGI.unescapeHTML(response.body)
-    expect(corps).to include("Facture Proximus").and match(/Solde au.{0,200}300/m)
-    expect(corps).not_to include("Facture Vivaqua")
+    expect(inertia.props[:account]["lines"].map { |line| line["label"] }).to eq(["Facture Proximus"])
+    expect(inertia.props[:account]["closingCents"]).to eq(-30_000)
   end
 end

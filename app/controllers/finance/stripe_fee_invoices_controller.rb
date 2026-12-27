@@ -3,7 +3,8 @@ module Finance
   # phase 5). Il n'y a ni validation, ni statut, ni paiement : ce document ne
   # produit aucune écriture, les frais sont déjà comptabilisés par la
   # ventilation des versements. On archive la pièce et on montre l'écart.
-  class StripeFeeInvoicesController < Finance::AccountingBaseController
+  class StripeFeeInvoicesController < ::InertiaController
+    include AccountingReactScreen
     def create
       @invoice = StripeFeeInvoice.find_for(params[:account_key], month) ||
                  StripeFeeInvoice.new(account_key: params[:account_key], period_month: month)
@@ -12,8 +13,7 @@ module Finance
       if @invoice.save
         redirect_to finance_collection_cost_path(anchor: "justificatifs"), notice: "Justificatif enregistré."
       else
-        redirect_to finance_collection_cost_path(anchor: "justificatifs"),
-                    alert: @invoice.errors.full_messages.to_sentence.presence || "Enregistrement impossible."
+        redirect_to finance_collection_cost_path, inertia: { errors: form_errors(@invoice) }
       end
     end
 

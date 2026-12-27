@@ -5,15 +5,26 @@ module Finance
   # est tout l'intérêt de la partie double : c'est la comptabilité qui se
   # contredit toute seule quand quelque chose cloche, au lieu d'attendre qu'un
   # humain remarque l'écart six mois plus tard.
-  class TrialBalanceController < Finance::AccountingBaseController
+  #
+  # Écran React (`app/frontend/pages/finance/trial_balance/index.tsx`).
+  class TrialBalanceController < ::InertiaController
+    include AccountingReactScreen
     include Finance::BooksPeriod
-
-    breadcrumb "Balance", :finance_trial_balance_path, match: :exact
 
     def index
       load_books_period
-      @balance = Accounting::TrialBalance.new(entities: @entity || @entities.to_a, from: @from, to: @to)
-      @rows = @balance.rows
+      balance = Accounting::TrialBalance.new(entities: @entity || @entities.to_a, from: @from, to: @to)
+
+      render inertia: {
+        **books_props([["Exporter la balance", finance_export_trial_balance_path(books_params)]]),
+        balanced: balance.balanced?,
+        rows: balance.rows.map do |row|
+          { id: row.account.id, code: row.account.code, name: row.account.name, url: finance_ledger_path(books_params(general_account_id: row.account.id)),
+            opening_cents: row.opening_cents, debit_cents: row.debit_cents, credit_cents: row.credit_cents, closing_cents: row.closing_cents }
+        end,
+        totals: { opening_cents: balance.opening_cents, debit_cents: balance.debit_cents, credit_cents: balance.credit_cents,
+                  closing_cents: balance.rows.sum(&:closing_cents) }
+      }
     end
 
     def export

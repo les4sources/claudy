@@ -81,7 +81,7 @@ RSpec.describe "Comptabilité > Journaux", type: :request do
 
   it "mène à la fiche depuis le grand livre et la ligne de trésorerie" do
     get finance_ledger_path(general_account_id: energie.id)
-    expect(response.body).to include(finance_journal_entry_path(ecriture))
+    expect(inertia.props[:account]["lines"].map { |line| line["url"] }).to include(finance_journal_entry_path(ecriture))
 
     get finance_cash_entry_path(ligne)
     expect(response.body).to include(finance_journal_entry_path(ecriture))

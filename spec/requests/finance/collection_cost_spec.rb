@@ -22,18 +22,14 @@ RSpec.describe "Finances > Coût d'encaissement", type: :request do
     get finance_collection_cost_path(from: Date.current.beginning_of_year, to: Date.current.end_of_year)
 
     expect(response).to have_http_status(:ok)
-    expect(response.body).to include("Claudy")
-    expect(response.body).to include("ne coûte aucune commission")
-    expect(response.body).to include("2,38 %")
-    # Le justificatif se dépose dans un formulaire multipart, sinon le PDF
-    # n'arrive jamais (même piège que la pièce d'une facture d'achat).
-    formulaire = Nokogiri::HTML(response.body).at_css("form:has(input[type=file][name='stripe_fee_invoice[document]'])")
-    expect(formulaire["enctype"]).to eq("multipart/form-data")
+    expect(inertia.props[:rows]).to contain_exactly(include("label" => "Claudy", "feesCents" => 3_100, "rateLabel" => "2,38 %", "basisLabel" => "par versement"))
+    expect(inertia.props[:total]).to include("grossCents" => 130_000, "feesCents" => 3_100, "rateLabel" => "2,38 %")
+    expect(inertia.props[:transferCents]).to eq(0)
   end
 
-  it "invite à lancer la synchronisation quand il n'y a rien" do
+  it "le dit quand il n'y a rien" do
     get finance_collection_cost_path
 
-    expect(response.body).to include("stripe:sync_payouts")
+    expect(inertia.props).to include(rows: [], feeMonths: [])
   end
 end

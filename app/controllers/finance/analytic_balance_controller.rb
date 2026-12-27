@@ -4,8 +4,10 @@ module Finance
   # La part NON AFFECTÉE est affichée comme telle et n'est jamais répartie
   # d'office. Un chiffre réparti au prorata a l'air complet et ne l'est pas ;
   # une ligne « non affecté » qui dérange est ce qui fait qu'on va l'affecter.
-  class AnalyticBalanceController < Finance::AccountingBaseController
-    breadcrumb "Balance analytique", :finance_analytic_balance_path, match: :exact
+  #
+  # Écran React (`app/frontend/pages/finance/analytic_balance/index.tsx`).
+  class AnalyticBalanceController < ::InertiaController
+    include AccountingReactScreen
 
     def index
       @entities = LegalEntity.ordered
@@ -23,7 +25,7 @@ module Finance
                     .pluck(Arel.sql("team_id, general_accounts.klass, SUM(debit_cents), SUM(credit_cents)"))
 
       teams = Team.where(id: totals.map(&:first).compact).index_by(&:id)
-      @rows = totals.group_by(&:first).map do |team_id, lines|
+      rows = totals.group_by(&:first).map do |team_id, lines|
         charges = lines.select { |l| l[1] == 6 }.sum { |l| l[2].to_i - l[3].to_i }
         produits = lines.select { |l| l[1] == 7 }.sum { |l| l[3].to_i - l[2].to_i }
 
@@ -31,9 +33,16 @@ module Finance
           net_cents: produits - charges }
       end.sort_by { |row| row[:team]&.name || "" }
 
-      @unallocated = @rows.find { |row| row[:team].blank? }
-      @rows = @rows.reject { |row| row[:team].blank? }
-      @pending_entries = CashEntry.pending.count
+      unallocated = rows.find { |row| row[:team].blank? }
+
+      render inertia: {
+        guide: guide_props,
+        entities: entity_segments,
+        period: { from: @from.iso8601, to: @to.iso8601 },
+        rows: rows.reject { |row| row[:team].blank? }.map { |row| row.except(:team).merge(id: row[:team].id, name: row[:team].name) },
+        unallocated: unallocated&.except(:team),
+        pending: { count: CashEntry.pending.count, url: finance_unallocated_cash_entries_path }
+      }
     end
 
     private

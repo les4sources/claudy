@@ -1,26 +1,24 @@
 module Finance
   # Les exercices. Leur clôture est ce qui rend une écriture définitivement
   # intouchable — sans elle, « verrouillé » resterait une politesse.
-  class FiscalYearsController < Finance::AccountingBaseController
+  # Écrans React ; les données viennent de `Bookkeeping::FiscalYearProps`.
+  class FiscalYearsController < ::InertiaController
+    include AccountingReactScreen
+
     before_action :get_year, only: [:edit, :update, :destroy, :closing, :close, :reopen]
-    breadcrumb "Exercices", :finance_fiscal_years_path, match: :exact
 
     def index
       # Le refus de supprimer une entité pointe ici avec `legal_entity_id` : on
       # arrive devant ses exercices à elle, pas devant la liste entière à
       # chercher lesquels la concernent.
-      @entities = LegalEntity.ordered
-      @entity_filter = LegalEntity.find_by(id: params[:legal_entity_id])
-      @years = FiscalYear.includes(:legal_entity, :journal_entries).ordered
-      @years = @years.where(legal_entity_id: @entity_filter.id) if @entity_filter
-      # Le seul exercice que chaque entité peut rouvrir : son dernier clôturé.
-      @reopenable_ids = FiscalYear.where(status: "closed").group(:legal_entity_id).maximum(:starts_on)
-                                  .filter_map { |entity_id, starts_on| FiscalYear.find_by(legal_entity_id: entity_id, starts_on: starts_on)&.id }
+      @entities = LegalEntity.ordered.to_a
+      @entity = @entities.find { |entity| entity.id == params[:legal_entity_id].to_i }
+      render inertia: page_props.index(entity: @entity).merge(guide: guide_props, entities: entity_segments)
     end
 
     def new
       year = Date.current.year
-      @year = FiscalYear.new(starts_on: Date.new(year, 1, 1), ends_on: Date.new(year, 12, 31))
+      render inertia: page_props.form(FiscalYear.new(legal_entity: LegalEntity.ordered.first, starts_on: Date.new(year, 1, 1), ends_on: Date.new(year, 12, 31)))
     end
 
     def create
@@ -29,28 +27,27 @@ module Finance
       if @year.save
         redirect_to finance_fiscal_years_path, notice: "Exercice #{@year.label} créé."
       else
-        flash.now[:alert] = @year.errors.full_messages.to_sentence
-        render :new, status: :unprocessable_entity
+        redirect_to new_finance_fiscal_year_path, inertia: { errors: form_errors(@year) }
       end
     end
 
-    def edit; end
+    def edit
+      render inertia: page_props.form(@year)
+    end
 
     def update
       if @year.update(year_params)
         redirect_to finance_fiscal_years_path, notice: "Exercice mis à jour."
       else
-        flash.now[:alert] = @year.errors.full_messages.to_sentence
-        render :edit, status: :unprocessable_entity
+        redirect_to edit_finance_fiscal_year_path(@year), inertia: { errors: form_errors(@year) }
       end
     end
 
     # L'aperçu de la clôture : le résultat et son affectation, l'à-nouveau qui
     # sera posé, ce qui bloque et ce qui mérite un regard. Rien n'est écrit.
     def closing
-      breadcrumb "Clôturer #{@year.label}", closing_finance_fiscal_year_path(@year)
-      @closing = Accounting::CloseFiscalYear.new(fiscal_year: @year, opening: params[:opening])
-      @preview = @closing.preview
+      render inertia: page_props.closing(Accounting::CloseFiscalYear.new(fiscal_year: @year, opening: params[:opening]))
+                                .merge(guide: guide_props)
     end
 
     def close
@@ -81,6 +78,8 @@ module Finance
     end
 
     private
+
+    def page_props = Bookkeeping::FiscalYearProps.new(view: helpers)
 
     def get_year = @year = FiscalYear.find(params[:id])
 

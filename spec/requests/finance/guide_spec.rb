@@ -41,8 +41,10 @@ RSpec.describe "Comptabilité > Guide", type: :request do
     it "dit à quoi sert l'écran, comment faire et les mots à connaître" do
       get finance_ledger_path
 
-      expect(page_guide).to be_present
-      expect(page_guide.text).to include("À quoi sert cette page ?", "Comment faire", "Grand livre")
+      guide = inertia.props[:guide]
+      expect(guide["purpose"]).to be_present
+      expect(guide["steps"]).to be_present
+      expect(guide["terms"].map { |term| term["word"] }).to include("Grand livre")
     end
 
     # La file « À affecter » n'est pas le journal : elle a sa propre aide.

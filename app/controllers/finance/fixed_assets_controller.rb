@@ -1,10 +1,12 @@
 module Finance
   # Comptabilité › États › Immobilisations (revue expert-comptable du
   # 2026-10-20) : le registre des biens amortis, et les dotations d'un exercice
-  # passées d'un geste.
-  class FixedAssetsController < Finance::AccountingBaseController
+  # passées d'un geste. Écrans React ; les données viennent de
+  # `Bookkeeping::FixedAssetProps`.
+  class FixedAssetsController < ::InertiaController
+    include AccountingReactScreen
+
     before_action :get_asset, only: %i[edit update destroy]
-    breadcrumb "Immobilisations", :finance_fixed_assets_path, match: :exact
 
     def index
       @entities = LegalEntity.actives.sort_by { |entity| [entity.form == "foundation" ? 0 : 1, entity.name] }
@@ -13,12 +15,14 @@ module Finance
       @year = @years.find { |year| year.id == params[:fiscal_year_id].to_i } || @years.find { |year| year.covers?(Date.current) } || @years.first
       @assets = FixedAsset.where(legal_entity: @entity).includes(:general_account, :depreciation_account, :team, depreciations: :fiscal_year).ordered.to_a
       @posting = @year && Accounting::PostDepreciations.new(fiscal_year: @year)
-      @ledger_check = ledger_check if @year
+      render inertia: page_props.index(entity: @entity, years: @years, year: @year, assets: @assets, posting: @posting,
+                                       ledger_check: @year ? ledger_check : [])
+                                .merge(guide: guide_props, entities: entity_segments(all: false, drop: [:fiscal_year_id]))
     end
 
     def new
-      @asset = FixedAsset.new(legal_entity_id: params[:legal_entity_id], useful_life_years: 5,
-                              expense_account: GeneralAccount.find_by(code: FixedAsset::DEFAULT_EXPENSE_CODE))
+      render inertia: page_props.form(FixedAsset.new(legal_entity_id: params[:legal_entity_id], useful_life_years: 5,
+                                                     expense_account: GeneralAccount.find_by(code: FixedAsset::DEFAULT_EXPENSE_CODE)))
     end
 
     def create
@@ -26,19 +30,19 @@ module Finance
       if @asset.save
         redirect_to finance_fixed_assets_path(legal_entity_id: @asset.legal_entity_id), notice: "Immobilisation « #{@asset.name} » ajoutée au registre."
       else
-        flash.now[:alert] = @asset.errors.full_messages.to_sentence
-        render :new, status: :unprocessable_entity
+        redirect_to new_finance_fixed_asset_path(legal_entity_id: @asset.legal_entity_id), inertia: { errors: form_errors(@asset) }
       end
     end
 
-    def edit; end
+    def edit
+      render inertia: page_props.form(@asset)
+    end
 
     def update
       if @asset.update(asset_params)
         redirect_to finance_fixed_assets_path(legal_entity_id: @asset.legal_entity_id), notice: "Immobilisation mise à jour."
       else
-        flash.now[:alert] = @asset.errors.full_messages.to_sentence
-        render :edit, status: :unprocessable_entity
+        redirect_to edit_finance_fixed_asset_path(@asset), inertia: { errors: form_errors(@asset) }
       end
     end
 
@@ -75,6 +79,8 @@ module Finance
     end
 
     private
+
+    def page_props = Bookkeeping::FixedAssetProps.new(view: helpers)
 
     def get_asset = @asset = FixedAsset.find(params[:id])
 
