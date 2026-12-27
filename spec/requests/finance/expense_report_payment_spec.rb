@@ -87,9 +87,7 @@ RSpec.describe "Comptabilité — paiement d'une note de frais (epic #241, phase
       get finance_payables_path
 
       expect(response).to have_http_status(:ok)
-      expect(response.body).to include("Sébastien Test")
-      expect(response.body).to include(report.reference)
-      expect(response.body).to include("BE68539007547034")
+      expect(inertia.props[:rows].sole).to include("beneficiary" => "Sébastien Test", "communication" => report.reference, "iban" => "BE68539007547034")
     end
 
     it "n'y fait pas figurer une note encore à l'état d'enregistrement" do
@@ -97,7 +95,8 @@ RSpec.describe "Comptabilité — paiement d'une note de frais (epic #241, phase
 
       get finance_payables_path
 
-      expect(response.body).not_to include(report.payable_label)
+      expect(report.status).to eq("recorded")
+      expect(inertia.props[:rows]).to be_empty
     end
 
     it "signale une note dont le bénéficiaire n'a pas d'IBAN" do
@@ -106,7 +105,8 @@ RSpec.describe "Comptabilité — paiement d'une note de frais (epic #241, phase
 
       get finance_payables_path
 
-      expect(response.body).to include("sans IBAN")
+      expect(inertia.props[:rows].sole["iban"]).to be_nil
+      expect(inertia.props[:totals]["withoutIban"]).to eq(1)
     end
   end
 

@@ -248,11 +248,11 @@ export function StatsDemo() {
         <Stats label="Janvier 2027">
           <Stat icon="bed" label="Nuitées" value="184" trend={{ direction: 'up', text: '+12 % sur un an', good: true }} sub="janvier 2027" />
           <Stat icon="calendar" label="Séjours" value="23" trend={{ direction: 'flat', text: 'comme l’an dernier' }} />
-          <Stat icon="receipt" label="Factures en retard" value="5" trend={{ direction: 'up', text: '+2 cette semaine', good: false }} href="#" />
+          <Stat icon="receipt" label="Factures en retard" value="5" trend={{ direction: 'up', text: '+2 cette semaine', good: false }} href="#" current />
           <Stat icon="wallet" label="En banque" value="12 450 €" sub="Fondation, au 21 décembre" />
         </Stats>
       </Specimen>
-      <Rules dos={['4 tuiles au plus sur une ligne.', 'Une tuile cliquable mène au détail du chiffre.']} donts={['Un chiffre sans libellé ni période.']} />
+      <Rules dos={['4 tuiles au plus sur une ligne.', 'Une tuile cliquable mène au détail du chiffre ; `current` quand elle filtre la liste dessous.']} donts={['Un chiffre sans libellé ni période.']} />
     </>
   )
 }

@@ -100,8 +100,7 @@ RSpec.describe "Événements — page comptable et règlement (epic #245, phase 
 
       get finance_payables_path
       expect(response).to have_http_status(:ok)
-      expect(response.body).to include("Sébastien", "Magali")
-      expect(response.body).to include("Stage low-tech")
+      expect(inertia.props[:rows].to_json).to include("Sébastien", "Magali", "Stage low-tech")
     end
 
     it "retire une part virée de la file" do
@@ -114,8 +113,8 @@ RSpec.describe "Événements — page comptable et règlement (epic #245, phase 
                                      legal_entity: entity, document: line)
 
       get finance_payables_path
-      expect(response.body).to include("Magali")
-      expect(response.body).not_to include(line.payable_reference)
+      expect(inertia.props[:rows].to_json).to include("Magali")
+      expect(inertia.props[:rows].to_json).not_to include(line.payable_reference)
     end
   end
 

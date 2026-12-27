@@ -14,6 +14,8 @@
 # Écrans React (pages `my_expense_reports/*`) ; les données viennent
 # d'`ExpenseReports::MemberProps`.
 class MyExpenseReportsController < InertiaController
+  include ExpenseReportFormScreen
+
   # Lire ses notes, c'est son espace personnel ; les corriger, c'est le même
   # droit que les saisir (`Finance::ExpenseReportsController#new`).
   access_section :everyone
@@ -47,17 +49,9 @@ class MyExpenseReportsController < InertiaController
   def edit
     render inertia: {
       report: props_for(@report).form,
-      options: {
-        entities: select_options(LegalEntity.actives.ordered, label: :name),
-        teams: select_options(Team.ordered, label: :name),
-        doc_kinds: ExpenseLine::DOC_KIND_LABELS.map { |value, label| { value: value, label: label } }
-      },
-      # Le barème du jour : le total d'une note de mission s'estime avec, et
-      # chaque ligne fige le sien à l'enregistrement.
-      rate_cents: Pricing::Catalog.mileage_per_km_cents,
-      today: Date.current.iso8601,
       url: my_expense_report_path(@report),
-      index_url: my_expense_reports_path
+      index_url: my_expense_reports_path,
+      **report_form_choices
     }
   end
 
@@ -66,7 +60,7 @@ class MyExpenseReportsController < InertiaController
       redirect_to my_expense_report_path(@report), notice: "Note mise à jour."
     else
       redirect_to edit_my_expense_report_path(@report),
-                  inertia: { errors: ExpenseReports::LineErrors.new(report: @report, submitted: submitted_lines).to_h }
+                  inertia: report_errors(@report)
     end
   end
 
@@ -95,7 +89,7 @@ class MyExpenseReportsController < InertiaController
 
   def props_for(report) = ExpenseReports::MemberProps.new(report: report.decorate, view: helpers)
 
-  # La saisie d'une nouvelle note vit encore en Comptabilité (écran Slim).
+  # La saisie d'une nouvelle note vit en Comptabilité, ouverte à tout membre.
   def new_urls(human)
     { expenses: new_finance_expense_report_path(kind: "expenses", human_id: human.id),
       mileage: new_finance_expense_report_path(kind: "mileage", human_id: human.id) }
@@ -110,15 +104,6 @@ class MyExpenseReportsController < InertiaController
                                    team_id distance_km distance_in_km
                                    position receipt receipt_on_paper _destroy]
     )
-  end
-
-  # Les lignes dans l'ordre du formulaire : un tableau en JSON, un objet
-  # indexé quand un fichier fait partir l'envoi en multipart.
-  def submitted_lines
-    lines = report_params[:expense_lines_attributes]
-    return [] if lines.blank?
-
-    lines.respond_to?(:values) ? lines.values : lines
   end
 
   # L'espace du membre : même section de la coquille que son tableau de bord.

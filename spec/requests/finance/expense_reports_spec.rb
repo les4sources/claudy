@@ -35,15 +35,14 @@ RSpec.describe "Comptabilité — Notes de frais", type: :request do
       get finance_expense_reports_path
 
       expect(response).to have_http_status(:ok)
-      expect(response.body).to include("Sébastien Test")
-      expect(response.body).to include("Aline Test")
-      expect(response.body).to include("Reste à payer")
+      expect_inertia.to render_component("finance/expense_reports/index")
+      reports = inertia.props[:reports].index_by { |report| report["beneficiary"] }
+      expect(reports.keys).to contain_exactly("Sébastien Test", "Aline Test")
+      expect(reports["Aline Test"]).to include("status" => { "kind" => "pre", "label" => "En traitement" }, "amountCents" => 2_000)
+      expect(inertia.props[:totals]).to eq("count" => 2, "cents" => 10_740, "toPayCents" => 2_000)
     end
 
-    # Les noms des personnes vivent AUSSI dans le sélecteur de filtre : on
-    # vérifie donc les lignes du tableau (leur lien vers la fiche), pas le
-    # corps de la page.
-    def listed?(report) = response.body.include?("/finance/expense_reports/#{report.id}\"")
+    def listed?(report) = inertia.props[:reports].any? { |row| row["id"] == report.id }
 
     it "filtre par statut" do
       brouillon = build_report
@@ -86,7 +85,8 @@ RSpec.describe "Comptabilité — Notes de frais", type: :request do
       get new_finance_expense_report_path(kind: "mileage", human_id: human.id)
 
       expect(response).to have_http_status(:ok)
-      expect(response.body).to match(/<option selected="selected" value="#{human.id}">Sébastien Test</)
+      expect_inertia.to render_component("finance/expense_reports/new")
+      expect(inertia.props[:report]).to include("humanId" => human.id.to_s, "kind" => "mileage", "mileage" => true, "lines" => [])
     end
 
     it "laisse le bénéficiaire vide sans human_id, ou quand il ne désigne personne" do
@@ -94,10 +94,8 @@ RSpec.describe "Comptabilité — Notes de frais", type: :request do
       get new_finance_expense_report_path(human_id: 0)
 
       expect(response).to have_http_status(:ok)
-      # On vise l'option de la personne : l'entité, présélectionnée dans la
-      # liste voisine, peut porter le même id qu'elle.
-      expect(response.body).to include(%(<option value="#{human.id}">Sébastien Test<))
-      expect(response.body).not_to match(/<option selected="selected" value="#{human.id}">Sébastien Test</)
+      expect(inertia.props[:report]["humanId"]).to eq("")
+      expect(inertia.props[:humans]).to include("value" => human.id.to_s, "label" => "Sébastien Test")
     end
 
     it "crée une note de trois lignes en une passe" do
@@ -131,8 +129,7 @@ RSpec.describe "Comptabilité — Notes de frais", type: :request do
     # Michael, 2026-10-18 : celui qui saisit ne choisit pas le compte.
     it "ne propose pas de compte de charge, et ignore un compte forgé" do
       get new_finance_expense_report_path(kind: "expenses")
-      expect(response.body).not_to include("general_account_id")
-      expect(response.body).to include("Fourni sur papier")
+      expect(inertia.props[:options].keys).to contain_exactly("entities", "teams", "docKinds")
 
       post finance_expense_reports_path, params: {
         expense_report: {
@@ -156,13 +153,13 @@ RSpec.describe "Comptabilité — Notes de frais", type: :request do
         }
       }.not_to change(ExpenseReport, :count)
 
-      expect(response).to have_http_status(:unprocessable_entity)
-      expect(CGI.unescapeHTML(response.body)).to include("Fourni sur papier")
+      follow_redirect!
+      expect(inertia.props[:errors]).to eq("lines.0.receipt" => "Dépose le ticket ou la facture, ou coche « Fourni sur papier ».")
     end
 
     # Sentry CLAUDY-86 : un formulaire refusé avec un ticket joint tombait en
     # 500 — le lien vers un fichier jamais enregistré n'existe pas.
-    it "réaffiche un formulaire refusé qui portait un ticket, sans erreur" do
+    it "refuse sans planter un formulaire qui portait un ticket" do
       post finance_expense_reports_path, params: {
         expense_report: {
           human_id: "", legal_entity_id: entity.id,
@@ -173,8 +170,9 @@ RSpec.describe "Comptabilité — Notes de frais", type: :request do
         }
       }
 
-      expect(response).to have_http_status(:unprocessable_entity)
-      expect(CGI.unescapeHTML(response.body)).to include("« ticket.pdf » n'a pas été enregistré")
+      follow_redirect!
+      expect(response).to have_http_status(:ok)
+      expect(inertia.props[:errors]).to eq("humanId" => "Choisis à qui on doit cet argent.")
     end
 
     it "refuse de modifier une note passée en traitement" do
@@ -216,8 +214,8 @@ RSpec.describe "Comptabilité — Notes de frais", type: :request do
 
         get finance_expense_report_path(report)
 
-        expect(response.body).to include(%(name="accounts[#{line.id}]"), 'form="traitement-note"')
-        expect(CGI.unescapeHTML(response.body)).to include("1 compte(s) à attribuer")
+        expect(inertia.props[:report]["lines"].sole).to include("id" => line.id, "accountId" => "", "account" => nil)
+        expect(inertia.props[:attribution]["accounts"]).to include("value" => fournitures.id.to_s, "label" => fournitures.to_s)
       end
 
       it "enregistre le compte choisi et passe la note en traitement" do
@@ -247,7 +245,7 @@ RSpec.describe "Comptabilité — Notes de frais", type: :request do
         nature = Team.create!(name: "Pôle Nature")
 
         get finance_expense_report_path(report)
-        expect(response.body).to include(%(name="teams[#{line.id}]"))
+        expect(inertia.props[:attribution]["teams"]).to include("value" => nature.id.to_s, "label" => "Pôle Nature")
 
         post start_processing_finance_expense_report_path(report),
              params: { accounts: { line.id.to_s => fournitures.id.to_s }, teams: { line.id.to_s => nature.id.to_s } }
@@ -311,19 +309,18 @@ RSpec.describe "Comptabilité — Notes de frais", type: :request do
   end
 
   describe "la fiche" do
-    it "donne le numéro de chaque ticket papier et la consigne du bac Admin, tant que la note attend" do
+    it "donne le numéro de chaque ticket papier tant que la note attend" do
       report = build_report
       line = report.expense_lines.sole
 
       get finance_expense_report_path(report)
 
-      body = CGI.unescapeHTML(response.body)
-      expect(body).to include("Tes tickets papier", "#{report.id}-1", "« Admin »", "farde plastique à ton nom")
+      expect(inertia.props[:report]["paperTickets"]).to eq([{ "number" => "#{report.id}-1", "label" => "Visserie", "amountCents" => 8_740 }])
       expect(line.paper_receipt_label).to eq("#{report.id}-1")
 
       ExpenseReports::Process.new(expense_report: report).run!
       get finance_expense_report_path(report)
-      expect(CGI.unescapeHTML(response.body)).not_to include("Tes tickets papier")
+      expect(inertia.props[:report]["paperTickets"]).to be_empty
     end
 
     it "signale une note dont le bénéficiaire n'a pas d'IBAN" do
@@ -331,7 +328,7 @@ RSpec.describe "Comptabilité — Notes de frais", type: :request do
 
       get finance_expense_report_path(report)
 
-      expect(response.body).to include("Pas d'IBAN sur la fiche")
+      expect(inertia.props[:report]["iban"]).to be_nil
     end
 
     it "montre l'IBAN masqué quand il existe" do
@@ -339,7 +336,7 @@ RSpec.describe "Comptabilité — Notes de frais", type: :request do
 
       get finance_expense_report_path(report)
 
-      expect(response.body).to include("7034")
+      expect(inertia.props[:report]["iban"]).to end_with("7034")
       expect(response.body).not_to include("BE68539007547034")
     end
   end

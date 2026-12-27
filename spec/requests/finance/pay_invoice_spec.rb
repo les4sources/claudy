@@ -101,9 +101,8 @@ RSpec.describe "Payer une facture d'achat", type: :request do
     it "propose le règlement en espèces sur la fiche d'une facture à payer" do
       get finance_purchase_invoice_path(facture)
 
-      expect(response.body).to include("Payée en caisse")
-      expect(response.body).to include("BE68539007547034")
-      expect(response.body).to include("Copier l'IBAN")
+      expect(inertia.props[:transfer]).to include("iban" => "BE68539007547034")
+      expect(inertia.props[:transfer]["cashAccounts"].size).to eq(1)
     end
 
     # « Compte de caisse à choisir » : quand l'entité en a plusieurs, prendre la
@@ -113,7 +112,7 @@ RSpec.describe "Payer une facture d'achat", type: :request do
       bar = build_cash_account(entity, caisse_compte, name: "Caisse bar", kind: "cash")
 
       get finance_purchase_invoice_path(facture)
-      expect(response.body).to include("Caisse bar", "Caisse épicerie")
+      expect(inertia.props[:transfer]["cashAccounts"].pluck("label")).to contain_exactly("Caisse bar", "Caisse épicerie")
 
       post pay_in_cash_finance_purchase_invoice_path(facture, cash_account_id: bar.id)
 
@@ -124,7 +123,7 @@ RSpec.describe "Payer une facture d'achat", type: :request do
       post pay_in_cash_finance_purchase_invoice_path(facture)
       get finance_purchase_invoice_path(facture.reload)
 
-      expect(response.body).not_to include("Payée en caisse")
+      expect(inertia.props[:transfer]).to be_nil
     end
   end
 
@@ -143,10 +142,10 @@ RSpec.describe "Payer une facture d'achat", type: :request do
       entry = sortie_orpheline
 
       get finance_purchase_invoice_path(facture)
-      expect(response.body).to include("Déjà payée ?", "Ligne ##{entry.id}", "Relier ce paiement")
+      expect(inertia.props[:orphanPayments].sole).to include("id" => entry.cash_allocations.sole.id, "title" => "Ligne ##{entry.id} du 20 juin 2026")
 
       get finance_payables_path
-      expect(response.body).to include("déjà payée ?")
+      expect(inertia.props[:rows].sole["notes"].sole["label"]).to start_with("déjà payée ?")
 
       post link_payment_finance_purchase_invoice_path(facture, allocation_id: entry.cash_allocations.sole.id)
 
@@ -162,10 +161,11 @@ RSpec.describe "Payer une facture d'achat", type: :request do
       PurchaseInvoices::Advance.new(purchase_invoice: doublon).submit!
 
       get finance_purchase_invoice_path(doublon)
-      expect(response.body).to include("Doublon probable", "Facture ##{originale.id}", "Défaire la passation")
+      expect(inertia.props[:alerts]["duplicates"].sole).to include("id" => originale.id, "reason" => "même montant, même date")
+      expect(inertia.props[:unpost]).to eq("refusal" => nil)
 
       get finance_payables_path
-      expect(response.body).to include("doublon probable de ##{originale.id}")
+      expect(inertia.props[:rows].flat_map { |row| row["notes"].pluck("label") }).to include("doublon probable de ##{originale.id}")
 
       post unpost_finance_purchase_invoice_path(doublon, reason: "Doublon de la facture ##{originale.id}", outcome: "disputed")
 
