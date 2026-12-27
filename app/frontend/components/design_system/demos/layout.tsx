@@ -199,6 +199,16 @@ export function TabsDemo() {
           ]}
         />
       </Specimen>
+      <Specimen title="Un choix vide" note="`disabled` : rien à voir de ce côté-là, la pastille reste à sa place mais ne se clique pas.">
+        <Segmented
+          label="Trimestre"
+          items={[
+            { label: 'Janvier à mars', href: '#t1', current: true, count: 14 },
+            { label: 'Avril à juin', href: '#t2', count: 31 },
+            { label: 'Juillet à septembre', href: '#t3', disabled: true },
+          ]}
+        />
+      </Specimen>
       <Specimen title="Beaucoup de pastilles" note="Sur téléphone, la rangée défile de côté, le choix en cours en vue.">
         <Segmented
           label="Structure"

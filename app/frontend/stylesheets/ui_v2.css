@@ -502,6 +502,7 @@ body.ui-v2 .ui-seg-i[aria-current="page"]:focus-visible { outline-color: var(--u
 }
 .ui-seg-i:hover { background: var(--ui-surface); color: var(--ui-ink); }
 .ui-seg-i[aria-current="page"] { background: var(--ui-teal); color: #fff; }
+.ui-seg-i.is-off, .ui-seg-i.is-off:hover { background: none; color: var(--ui-ink3); font-weight: 500; opacity: .7; cursor: default; }
 .ui-seg-n { font-size: var(--ui-t-label); font-weight: 700; opacity: .8; font-variant-numeric: tabular-nums; }
 
 /* Pile d'avatars */
@@ -1860,6 +1861,7 @@ dialog.ui-full { width: 100vw; max-width: none; height: 100dvh; max-height: none
    `border-collapse: separate` : sinon ses bordures défileraient sans elle. */
 @media (min-width: 768px) {
   .ui-table tr > :first-child:not([colspan]) { position: sticky; left: 0; z-index: 1; background: #fff; }
+  .ui-table tbody tr:hover > :first-child:not([colspan]) { background: var(--ui-paper-2); }
   @supports (animation-timeline: scroll(nearest inline)) {
     .ui-table tr > :first-child:not([colspan]) { animation: ui-table-stuck linear both; animation-timeline: scroll(nearest inline); animation-range: 0 12px; }
   }
@@ -1897,6 +1899,7 @@ dialog.ui-full { width: 100vw; max-width: none; height: 100dvh; max-height: none
   .ui-table tfoot td { order: 5; }
 }
 .ui-table .ui-table-more > td { background: var(--ui-paper-2); }
+.ui-table .ui-table-group > th { padding: 18px 12px 8px; font-family: var(--ui-f-d); font-size: 18px; letter-spacing: 0; text-transform: none; color: var(--ui-ink); }
 
 /* Messages flash des écrans React (`Flash`). */
 .ui-flash-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 20px; }

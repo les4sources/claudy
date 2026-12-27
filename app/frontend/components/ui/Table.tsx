@@ -1,5 +1,5 @@
 import { Link, router } from '@inertiajs/react'
-import { Fragment, type ReactNode } from 'react'
+import { Fragment, type HTMLAttributes, type ReactNode } from 'react'
 
 import { keep } from '../../utils/visits'
 import { SearchableSelect } from './SearchableSelect'
@@ -49,6 +49,8 @@ export function Table<T>({
   sort,
   detail,
   rowClass,
+  rowProps,
+  group,
 }: {
   columns: Column<T>[]
   rows: T[]
@@ -63,6 +65,11 @@ export function Table<T>({
   // repliée). L'écran tient l'état et pose le bouton (`aria-expanded`).
   detail?: (row: T) => ReactNode
   rowClass?: (row: T) => string | undefined
+  // Attributs posés sur la ligne (ouvrir la fiche d'un séjour au clic).
+  rowProps?: (row: T) => HTMLAttributes<HTMLTableRowElement>
+  // Lignes déjà triées, rangées sous un intertitre (« Décembre 2026 ») : il
+  // s'écrit quand il change.
+  group?: (row: T) => string
 }) {
   if (rows.length === 0 && empty) return <>{empty}</>
   return (
@@ -91,11 +98,19 @@ export function Table<T>({
           </tr>
         </thead>
         <tbody>
-          {rows.map((row) => {
+          {rows.map((row, index) => {
             const more = detail?.(row)
+            const heading = group?.(row)
             return (
               <Fragment key={rowKey(row)}>
-                <tr className={rowClass?.(row)}>
+                {heading !== undefined && (index === 0 || heading !== group?.(rows[index - 1])) && (
+                  <tr className="ui-table-group">
+                    <th scope="rowgroup" colSpan={columns.length}>
+                      {heading}
+                    </th>
+                  </tr>
+                )}
+                <tr {...rowProps?.(row)} className={rowClass?.(row)}>
                   {columns.map((column, index) => (
                     <td key={column.key} {...cellProps(column, index)}>
                       {column.render(row)}

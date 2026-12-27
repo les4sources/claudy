@@ -86,6 +86,16 @@ export function TablesDemo({ props }: { props: DsProps }) {
           />
         </div>
       </Specimen>
+      <Specimen
+        title="Lignes rangées par mois"
+        note="Une longue liste déjà triée se coupe par un intertitre, qui s’écrit quand il change."
+        code={'<Table … group={(row) => row.month} />'}
+        plain
+      >
+        <div className="ui-card ds-pad">
+          <Table columns={stayColumns(false)} rows={STAYS.slice(5, 10)} rowKey={(row) => row.id} caption="Séjours par mois" group={(row) => row.arrivalLabel.replace(/^\d+ /, '')} />
+        </div>
+      </Specimen>
       <Specimen title="Tableau vide" note="Jamais un tableau vide : une phrase, et l’action qui fait sortir du vide." plain>
         <Table
           columns={stayColumns(false)}

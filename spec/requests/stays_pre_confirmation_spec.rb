@@ -5,7 +5,7 @@ require Rails.root.join("spec/support/stay_sheet_helpers")
 # sur la fiche séjour, l'écran de saisie du montant, l'envoi, et le garde-fou du
 # formulaire d'édition (un séjour `pre_confirmed` ne doit pas retomber en
 # `pending` à la simple ouverture-enregistrement du form).
-RSpec.describe "Stays — pré-confirmation (issue #215)", type: :request do
+RSpec.describe "Stays — pré-confirmation (issue #215)", type: :request, inertia: true do
   include StaySheetHelpers
   include Devise::Test::IntegrationHelpers
 
@@ -58,8 +58,8 @@ RSpec.describe "Stays — pré-confirmation (issue #215)", type: :request do
       get pre_confirm_stay_path(stay)
 
       expect(response).to have_http_status(:ok)
-      expect(response.body).to include("745,00 €")  # total du séjour
-      expect(response.body).to include('value="373"') # 50 % arrondi à l'euro
+      expect(inertia.props[:stay]).to include("totalCents" => 74_500)
+      expect(inertia.props).to include(suggestedCents: 37_300, ratePercent: 50) # 50 % arrondi à l'euro
     end
   end
 
@@ -94,8 +94,8 @@ RSpec.describe "Stays — pré-confirmation (issue #215)", type: :request do
         post pre_confirm_stay_path(stay), params: { deposit_amount: "0" }
       }.not_to change(Payment, :count)
 
-      expect(response).to have_http_status(:unprocessable_entity)
-      expect(response.body).to match(/supérieur à 0/i)
+      follow_redirect!
+      expect(inertia.props[:errors]["depositAmount"]).to match(/supérieur à 0/i)
       expect(stay.reload.status).to eq("pending")
       expect(ActionMailer::Base.deliveries).to be_empty
     end
@@ -107,8 +107,8 @@ RSpec.describe "Stays — pré-confirmation (issue #215)", type: :request do
         post pre_confirm_stay_path(stay), params: { deposit_amount: "900" }
       }.not_to change(Payment, :count)
 
-      expect(response).to have_http_status(:unprocessable_entity)
-      expect(response.body).to match(/ne peut pas dépasser/i)
+      follow_redirect!
+      expect(inertia.props[:errors]["depositAmount"]).to match(/ne peut pas dépasser/i)
     end
 
     it "refuse un rejeu sur un séjour déjà pré-confirmé" do
@@ -118,7 +118,8 @@ RSpec.describe "Stays — pré-confirmation (issue #215)", type: :request do
         post pre_confirm_stay_path(stay), params: { deposit_amount: "373" }
       }.not_to change(Payment, :count)
 
-      expect(response).to have_http_status(:unprocessable_entity)
+      follow_redirect!
+      expect(inertia.props[:errors]["depositAmount"]).to be_present
     end
   end
 

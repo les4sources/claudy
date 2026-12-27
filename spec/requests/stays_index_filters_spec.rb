@@ -2,7 +2,7 @@ require "rails_helper"
 
 # Filtres de l'index Séjours (Michael 2026-10-15) : statut du dossier et
 # « Solde à payer ».
-RSpec.describe "Index Séjours — filtres statut et solde", type: :request do
+RSpec.describe "Index Séjours — filtres statut et solde", type: :request, inertia: true do
   include Devise::Test::IntegrationHelpers
 
   let(:user) { User.create!(email: "agent-filtres@les4sources.be", password: "password123") }
@@ -29,24 +29,31 @@ RSpec.describe "Index Séjours — filtres statut et solde", type: :request do
   end
 
   def noms_affiches
-    %w[Attente Preconf Solde Paye Annule Historic].select { |nom| response.body.include?("Client #{nom}") }
+    shown = inertia.props[:stays].map { |stay| stay["name"] }
+    %w[Attente Preconf Solde Paye Annule Historic].select { |nom| shown.include?("Client #{nom}") }
   end
+
+  def statut_choisi = inertia.props[:statuses].find { |status| status["current"] }["label"]
+
+  # Un trimestre où l'on peut aller, avec le nombre de séjours qu'on y trouvera.
+  def trimestre_compte(numero) = inertia.props[:period]["quarters"][numero - 1].values_at("count", "disabled")
 
   # Défaut (Michael 2026-10-18) : sans statut dans l'URL, les confirmés.
   it "montre les séjours confirmés par défaut et propose les pastilles" do
     get stays_path
     expect(response).to have_http_status(:ok)
     expect(noms_affiches).to eq(%w[Solde Paye])
-    expect(response.body).to include("Solde à payer")
-    expect(response.body).to include("Pré-confirmé")
-    expect(response.body).to match(%r{<a [^>]*aria-current="true"[^>]*>Confirmé</a>})
+    expect(inertia.props[:statuses].map { |status| status["label"] }).to eq(["Tous", "En attente", "Pré-confirmé", "Confirmé", "Annulé"])
+    expect(inertia.props[:toggles].map { |chip| chip["label"] }).to eq(["Solde à payer", "Via Semisto"])
+    expect(statut_choisi).to eq("Confirmé")
+    expect(inertia.props[:dueCents]).to be_nil
   end
 
   it "« Tous » montre tous les statuts et le reste dans la navigation" do
     get stays_path(status: "all")
     expect(noms_affiches).to eq(%w[Attente Preconf Solde Paye Annule Historic])
-    expect(response.body).to match(%r{<a [^>]*aria-current="true"[^>]*>Tous</a>})
-    expect(response.body).to include("status=all&amp;year=#{trimestre.year}")
+    expect(statut_choisi).to eq("Tous")
+    expect(inertia.props[:period]["next"]).to include("status=all")
   end
 
   it "filtre par statut" do
@@ -67,8 +74,7 @@ RSpec.describe "Index Séjours — filtres statut et solde", type: :request do
   it "ne garde que les séjours non annulés avec un solde exigible" do
     get stays_path(status: "all", solde: "1")
     expect(noms_affiches).to eq(%w[Attente Preconf Solde])
-    total = ApplicationController.helpers.humanized_money_with_symbol(Money.new(40_000))
-    expect(response.body).to include(total)
+    expect(inertia.props[:dueCents]).to eq(40_000)
   end
 
   it "combine statut et solde" do
@@ -83,7 +89,7 @@ RSpec.describe "Index Séjours — filtres statut et solde", type: :request do
 
   it "reporte les filtres dans la navigation par trimestre" do
     get stays_path(status: "confirmed", solde: "1")
-    expect(response.body).to include("solde=1&amp;status=confirmed&amp;year=#{trimestre.year}")
+    expect(inertia.props[:period]["quarters"].first["href"]).to include("solde=1&status=confirmed&year=#{trimestre.year}")
   end
 
   # Un trimestre qui n'a de séjours que hors filtre s'éteint.
@@ -93,18 +99,18 @@ RSpec.describe "Index Séjours — filtres statut et solde", type: :request do
                 arrival: Date.new(trimestre.year, (autre - 1) * 3 + 1, 10))
 
     get stays_path(status: "confirmed")
-    expect(response.body).to include("quarter=#{autre}&amp;status=confirmed")
+    expect(trimestre_compte(autre)).to eq([1, false])
 
     get stays_path(status: "pending")
-    expect(response.body).not_to include("quarter=#{autre}&amp;status=pending")
+    expect(trimestre_compte(autre)).to eq([0, true])
 
     get stays_path(status: "all", solde: "1")
-    expect(response.body).to include("quarter=#{autre}&amp;solde=1&amp;status=all")
+    expect(trimestre_compte(autre)).to eq([1, false])
   end
 
   it "dit quand aucun séjour ne correspond aux filtres" do
     get stays_path(status: "pre_confirmed", solde: "1", year: trimestre.year - 5, quarter: 1)
-    expect(response.body).to include("Aucun séjour ne correspond à ces filtres.")
+    expect(inertia.props).to include(stays: [], filtered: true)
   end
 
   # Recherche par NUMÉRO de séjour (Michael, 2026-10-19) : « 718 » ramène le
@@ -117,9 +123,8 @@ RSpec.describe "Index Séjours — filtres statut et solde", type: :request do
       get stays_path(q: ancien.id.to_s, status: "confirmed", solde: "1")
 
       expect(response).to have_http_status(:ok)
-      expect(response.body).to include("Client Ancien")
-      expect(noms_affiches).to eq([])
-      expect(response.body).to include("##{ancien.id}")
+      expect(inertia.props[:stays].map { |stay| stay["name"] }).to eq(["Client Ancien"])
+      expect(inertia.props[:number]).to eq(ancien.id)
     end
 
     it "accepte le numéro précédé de #" do
@@ -129,7 +134,7 @@ RSpec.describe "Index Séjours — filtres statut et solde", type: :request do
 
     it "retombe sur la recherche texte quand aucun séjour ne porte ce numéro" do
       get stays_path(q: (Stay.maximum(:id) + 1000).to_s, status: "all")
-      expect(response.body).to include("Aucun séjour ne correspond à cette recherche.")
+      expect(inertia.props).to include(stays: [], number: nil)
     end
   end
 end

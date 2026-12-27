@@ -5,7 +5,7 @@ require Rails.root.join("spec/support/stay_sheet_helpers")
 # couvert par `spec/services/stays/refuser_spec.rb` ; ici on verrouille le
 # CÂBLAGE admin : le bouton n'apparaît que là où il a un sens, l'écran s'ouvre,
 # un motif vide ne passe pas, et un refus valide redirige avec le bon message.
-RSpec.describe "Séjours — refus d'une demande", type: :request do
+RSpec.describe "Séjours — refus d'une demande", type: :request, inertia: true do
   include StaySheetHelpers
   include Devise::Test::IntegrationHelpers
 
@@ -70,9 +70,9 @@ RSpec.describe "Séjours — refus d'une demande", type: :request do
       get refuse_stay_path(stay)
 
       expect(response).to have_http_status(:ok)
-      expect(response.body).to include("Refuser la demande ##{stay.id}")
-      expect(response.body).to include("refusal_reason")
-      expect(response.body).to include("Motif (envoyé au client)")
+      expect_inertia.to render_component("stays/refuse")
+      expect(inertia.props[:stay]).to include("id" => stay.id)
+      expect(inertia.props).to include(reachable: true)
     end
 
     it "prévient AVANT le clic quand le client n'est pas joignable" do
@@ -81,18 +81,18 @@ RSpec.describe "Séjours — refus d'une demande", type: :request do
 
       get refuse_stay_path(stay)
 
-      expect(response.body).to include("AUCUN message ne partira")
+      expect(inertia.props[:reachable]).to be(false)
     end
   end
 
   describe "POST /stays/:id/refuse" do
-    it "sans motif : 422, l'écran est re-rendu et le séjour ne bouge pas" do
+    it "sans motif : le formulaire dit pourquoi et le séjour ne bouge pas" do
       stay = demande
 
       post refuse_stay_path(stay), params: { refusal_reason: "   " }
 
-      expect(response).to have_http_status(:unprocessable_entity)
-      expect(response.body).to include("refusal_reason")
+      follow_redirect!
+      expect(inertia.props[:errors]["refusalReason"]).to be_present
       expect(stay.reload.status).to eq("pending")
       expect(ActionMailer::Base.deliveries).to be_empty
     end
@@ -129,7 +129,8 @@ RSpec.describe "Séjours — refus d'une demande", type: :request do
 
       post refuse_stay_path(stay), params: { refusal_reason: "Trop tard." }
 
-      expect(response).to have_http_status(:unprocessable_entity)
+      follow_redirect!
+      expect(inertia.props[:errors]["refusalReason"]).to be_present
       expect(stay.reload.status).to eq("confirmed")
     end
   end

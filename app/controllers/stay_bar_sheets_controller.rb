@@ -8,11 +8,11 @@
 # Un écran pleine page plutôt qu'un bloc de la modale : on recopie une feuille
 # en regardant sa photo, et la colonne de la modale est trop étroite pour
 # montrer les deux côte à côte.
-class StayBarSheetsController < BaseController
+class StayBarSheetsController < InertiaController
   before_action :set_stay
 
   def show
-    load_sheet
+    render inertia: Stays::BarSheetProps.new(stay: @stay, view: helpers).to_h
   end
 
   def update
@@ -48,16 +48,9 @@ class StayBarSheetsController < BaseController
     @stay = Stay.find(params[:stay_id])
   end
 
-  # Les articles proposés : les articles ACTIFS du bar, plus ceux que le séjour
-  # porte déjà (un article retiré de la vente depuis reste lisible et
-  # corrigeable sur la feuille qui le contient).
-  def load_sheet
-    @price_date = BarConsumption.price_date_for(@stay)
-    @lines = @stay.bar_consumptions.includes(:catalog_item).index_by(&:catalog_item_id)
-    scope = BarConsumption.catalog_items
-    scope = @lines.any? ? scope.where(active: true).or(scope.where(id: @lines.keys)) : scope.active
-    @items = scope.includes(:catalog_prices).order(Arel.sql("catalog_items.category NULLS LAST"), :name)
-    @photos = @stay.bar_sheet_photos.attachments.includes(:blob).order(:created_at)
+  # La barre des écrans de l'Accueil, comme la fiche séjour.
+  def set_presenters
+    @home_view = true
   end
 
   def quantities_param
@@ -70,7 +63,4 @@ class StayBarSheetsController < BaseController
 
     "#{message} Sans prix au catalogue, donc non encodé : #{report.unpriced.join(', ')}."
   end
-
-  # Même menu que la fiche séjour.
-  def set_presenters; end
 end

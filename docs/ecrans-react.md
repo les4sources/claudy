@@ -156,7 +156,7 @@ Agenda, Notifications, fiche séjour ; lot 3 : Cuisine, Activités, Coworking, B
 | Pied de formulaire | `FormActions`, classes `.ui-form`, `.ui-form-row` | — |
 | Panneau latéral, fenêtre | `Dialog kind="drawer"` / `kind="modal"` (une saisie en cours est protégée ; `dirty` pour le dire soi-même), `FullScreen` | cadre Turbo `modal`, `render layout: "modal"` |
 | « Tu es sûr·e ? » | `Confirm` (« Annuler le séjour » : `cancelLabel="Garder le séjour"`) | `turbo_confirm` (le `confirm()` du navigateur) |
-| Tableau | `Table` (carte compacte par ligne sous `md`, rangée par `mobile` sur chaque colonne ; `totals`, `detail`) | tableaux + contrôleur `stacked-table` |
+| Tableau | `Table` (carte compacte par ligne sous `md`, rangée par `mobile` sur chaque colonne ; `totals`, `detail`, `group` pour un intertitre par mois, `rowProps`) | tableaux + contrôleur `stacked-table` |
 | Pastilles de choix (période, vue, structure) | `Segmented` (liens, l'adresse garde le choix) | `.ui-seg` en Slim, `finance/shared/entity_filter` |
 | Message flash | `Flash` (automatique, collé en haut de l'écran ; un refus reste jusqu'à la croix) | `layouts/components/messages` |
 | Geste sur la page | `router.patch(url, data, keep)` (`utils/visits`) puis `redirect_to` côté Rails | réponse Turbo Stream |

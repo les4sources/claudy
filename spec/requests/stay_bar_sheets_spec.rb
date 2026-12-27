@@ -3,7 +3,7 @@ require Rails.root.join("spec/support/stay_sheet_helpers")
 
 # Feuille de bar d'un groupe (Michael, 2026-10-13) : l'écran d'encodage, la
 # photo jointe et le bloc « Bar » de la fiche séjour.
-RSpec.describe "Fiche séjour — feuille de bar", type: :request do
+RSpec.describe "Fiche séjour — feuille de bar", type: :request, inertia: true do
   include StaySheetHelpers
   include Devise::Test::IntegrationHelpers
 
@@ -27,9 +27,8 @@ RSpec.describe "Fiche séjour — feuille de bar", type: :request do
     get stay_bar_sheet_path(stay)
 
     expect(response).to have_http_status(:ok)
-    expect(response.body).to include("Moinette")
-    expect(response.body).to include("Bières")
-    expect(response.body).to include("Enregistrer la feuille")
+    expect_inertia.to render_component("stay_bar_sheets/show")
+    expect(inertia.props[:items].sole).to include("name" => "Moinette", "category" => "Bières", "unitCents" => 350, "quantity" => "", "memberPrice" => false)
   end
 
   it "enregistre la feuille et l'ajoute au total du séjour" do
@@ -38,6 +37,9 @@ RSpec.describe "Fiche séjour — feuille de bar", type: :request do
     expect(response).to redirect_to(stay_bar_sheet_path(stay))
     expect(flash[:notice]).to include("1 ajoutée")
     expect(stay.reload.total_amount_cents).to eq(1_400)
+
+    follow_redirect!
+    expect(inertia.props[:items].sole["quantity"]).to eq("4")
   end
 
   it "joint puis retire une photo de la feuille" do
