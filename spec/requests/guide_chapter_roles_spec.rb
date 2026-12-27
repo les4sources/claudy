@@ -84,11 +84,11 @@ RSpec.describe "Chapitres du Guide par rôle", type: :request do
   it "montre le Guide dans la barre d'un porteur seulement quand un chapitre lui est ouvert" do
     sign_in porteur
     get experiences_path
-    expect(response.body).to include(%(href="#{guide_root_path}"))
+    expect(sidebar.pluck("url")).to include(guide_root_path)
 
     activites.update!(access_roles: %w[kid])
     get experiences_path
-    expect(response.body).not_to include(%(href="#{guide_root_path}"))
+    expect(sidebar.pluck("url")).not_to include(guide_root_path)
   end
 
   it "laisse le Sourcier tout lire, même un chapitre décoché pour tous" do

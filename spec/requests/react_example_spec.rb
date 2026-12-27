@@ -66,18 +66,17 @@ RSpec.describe "Écran d'exemple React", type: :request do
       expect(response.headers["X-Inertia-Location"]).to end_with(react_example_path)
     end
 
-    it "s'affiche dans la coquille de la nouvelle interface, avec son point d'entrée et sans Turbo Drive" do
+    it "s'affiche dans la coquille de la nouvelle interface, avec son point d'entrée" do
       expect(user.new_interface).to be(false)
 
       get react_example_path
 
       html = Nokogiri::HTML(response.body)
       expect(html.at_css("body")["class"]).to include("ui-v2")
-      expect(html.at_css("body")["data-turbo"]).to eq("false")
-      expect(html.at_css("meta[name='turbo-visit-control']")["content"]).to eq("reload")
-      expect(html.at_css("script[src*='inertia']")["data-turbo-track"]).to eq("reload")
+      expect(html.at_css("script[src*='inertia']")).to be_present
       expect(html.at_css("script[data-page='app'][type='application/json']")).to be_present
-      expect(html.at_css(".ui-app .ui-page #app")).to be_present
+      expect(html.at_css("body > #app")).to be_present
+      expect(shell).to include("title" => "Claudy", "fullScreen" => false)
     end
   end
 

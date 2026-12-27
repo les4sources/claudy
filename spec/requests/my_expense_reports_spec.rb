@@ -251,7 +251,7 @@ RSpec.describe "Mes notes de frais", type: :request do
       get today_path
 
       expect(inertia.props[:forMe]["items"]).to include(hash_including("title" => "1 note de frais en cours", "href" => my_expense_reports_path))
-      expect(response.body).to include(%(href="#{my_expense_reports_path}"))
+      expect(shell["account"]["links"].pluck("url")).to include(my_expense_reports_path)
     end
   end
 

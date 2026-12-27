@@ -1,100 +1,24 @@
+/ La page de Claudy : une enveloppe vide, que React remplit (Inertia,
+  `entrypoints/inertia.tsx` ; docs/ecrans-react.md). La barre latérale, les
+  onglets et les messages sont dans `components/shell`.
 doctype html
 html(lang="fr")
   head
     meta(charset="utf-8")
-    / `viewport-fit=cover` dans la nouvelle interface : elle tient compte de
-      l'encoche et de la barre d'accueil (`env(safe-area-inset-*)`).
-    meta(name="viewport" content="width=device-width, initial-scale=1#{', viewport-fit=cover' if new_interface?}")
-    title Claudy
+    / `viewport-fit=cover` : la coquille tient compte de l'encoche et de la
+      barre d'accueil (`env(safe-area-inset-*)`).
+    meta(name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover")
+    title(data-inertia="") Claudy
     = render "layouts/pwa_head"
     = csrf_meta_tags
     = csp_meta_tag
     link(rel="preconnect" href="https://fonts.googleapis.com")
     link(rel="preconnect" href="https://fonts.gstatic.com" crossorigin="crossorigin")
     link(href="https://fonts.googleapis.com/css2?family=Caveat:wght@700&display=swap" rel="stylesheet")
-    = vite_client_tag
-    = vite_javascript_tag "application", "data-turbo-track": "reload"
-    / Écran React (Inertia, 2026-12-15 ; docs/ecrans-react.md) : son point
-      d'entrée s'ajoute à `application`. Turbo ne doit jamais remplacer une
-      page React par morceaux, ni l'inverse : `turbo-visit-control` et le
-      `data-turbo-track` du script forcent un chargement complet à l'entrée
-      comme à la sortie, `data-turbo="false"` sur le body coupe Turbo Drive
-      pour les liens de la page.
-    / Sur toutes les pages : le panneau d'un séjour est en React, même posé sur
-      un écran Slim. Ne rend rien hors du serveur Vite de développement.
     = react_refresh_preamble_tag
-    - if inertia_rendering?
-      meta(name="turbo-visit-control" content="reload")
-      meta(name="turbo-cache-control" content="no-cache")
-      = vite_javascript_tag "inertia.tsx", "data-turbo-track": "reload"
-  / La carte du domaine (epic #348) occupe toute la fenêtre sous la navbar :
-    colonne flex sur la hauteur de l'écran, sans padding ni pied de page.
-  / `ui-v2` : la nouvelle interface (redesign, Michael 2026-10-24), choisie par
-    chacun (`users.new_interface`). Toute la mise en forme vit dans
-    `stylesheets/ui_v2.css`, scopée sous `.ui-v2` : l'ancienne interface ne
-    bouge pas d'un pixel.
-  body.bg-white.overflow-x-clip(id="body-#{controller_name}_#{action_name}" data-turbo=("false" if inertia_rendering?) class=[("ui-v2" if new_interface?), ("flex h-[100dvh] flex-col overflow-hidden" if @map_view && !new_interface?), ("ui-v2-map" if @map_view && new_interface?)].compact.join(" ").presence)
-    = render "layouts/components/tooltips"
-    = render "humans/tooltips"
-
-    / = turbo_frame_tag "modal", target: "_top"
-    / Rallumé sur un écran React, qui coupe Turbo sur le body : une fenêtre
-      Slim ouverte dedans garde ses liens et ses formulaires.
-    = turbo_frame_tag "modal", data: { turbo: (true if inertia_rendering?) }
-
-    - if new_interface?
-      .ui-app(data-controller="command-palette")
-        = render "layouts/v2/sidebar"
-        .ui-main
-          = render "layouts/v2/mobile_top"
-          = render "layouts/v2/offline_banner"
-          .ui-subnavs(data-controller="ui-subnav")
-            = render "layouts/v2/subnavs"
-          - if @map_view
-            main.ui-map-main
-              - unless inertia_rendering?
-                = render 'layouts/components/messages'
-              = yield
-          - else
-            main.ui-page
-              - if content_for?(:page_header)
-                .ui-page-header
-                  = yield :page_header
-
-              - if @accounting_view && !@page_guide_inline
-                = render "finance/shared/page_guide"
-
-              / Écran React : ses messages flash sont rendus par React (`Flash`,
-                posé sur toutes les pages par `PageFrame`), pas ici, sinon en double.
-              - unless inertia_rendering?
-                = render 'layouts/components/messages'
-              = yield
-
-              = render 'layouts/components/footer'
-        = render "layouts/v2/tabbar"
-        = render "layouts/v2/command_palette"
-    - else
-      = render "layouts/components/navbar"
-
-      - if @map_view
-        main.relative.min-h-0.flex-1
-          = render 'layouts/components/messages'
-          = yield
-      - else
-        .p-8
-          / sticky page header
-          - if content_for?(:page_header)
-            .mb-8
-              = yield :page_header
-
-          / L'aide de l'écran, sur toute la Comptabilité (2026-10-17) : sous le
-            titre, avant le contenu, pour que la personne qui démarre sache à quoi
-            sert la page avant d'y agir.
-          - if @accounting_view
-            = render "finance/shared/page_guide"
-
-          / main content
-          = render 'layouts/components/messages'
-          = yield
-
-          = render 'layouts/components/footer'
+    = vite_client_tag
+    = vite_javascript_tag "inertia.tsx"
+  / `ui-v2` : la mise en forme de `stylesheets/ui_v2.css`. `ui-v2-map` : la
+    carte tient dans la hauteur de l'écran ; la coquille le remet à jour ensuite.
+  body(class=["ui-v2", ("ui-v2-map" if interface_full_screen?)].compact.join(" "))
+    = yield

@@ -143,12 +143,4 @@ class StayPartyReservationsController < BaseController
 
     "#{service.changed} Pizza Party mise#{'s' if service.changed > 1} à jour depuis Tranches de Vie."
   end
-
-  def set_presenters
-    @menu_presenter = Components::MenuPresenter.new(
-      active_primary: "accounting",
-      active_secondary: "payments"
-    )
-    @home_view = true
-  end
 end

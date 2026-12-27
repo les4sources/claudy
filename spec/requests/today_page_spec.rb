@@ -26,35 +26,19 @@ RSpec.describe "Nouvelle interface et écran Aujourd'hui", type: :request do
     stay
   end
 
-  describe "interrupteur" do
-    it "ouvre la nouvelle interface pour tout le monde, sans bascule (2026-12-22)" do
-      user.update!(new_interface: false)
+  it "ouvre la même interface pour tout le monde, sans bascule (2026-12-22)" do
+    user.update!(new_interface: false)
 
-      get "/"
+    get "/"
 
-      expect(response.body).to include('class="ui-side"')
-      expect(response.body).to include("ui-tabbar")
-      expect(response.body).not_to include("Essayer la nouvelle interface")
-      expect(response.body).not_to include("Revenir à l’ancienne interface")
-      expect { patch "/interface", params: { new_interface: false } }.to raise_error(ActionController::RoutingError)
-    end
+    expect(shell["homeUrl"]).to eq(today_path)
+    expect { patch "/interface", params: { new_interface: false } }.to raise_error(ActionController::RoutingError)
+  end
 
-    it "montre la barre latérale en icônes, sans bouton pour la déplier, avec une infobulle par entrée" do
-      user.update!(new_interface: true)
+  it "marque l'écran courant dans la barre latérale" do
+    get today_path
 
-      get "/aujourdhui"
-
-      expect(response.body).to include('data-tip="Aujourd’hui"')
-      expect(response.body).not_to include("ui-side-toggle")
-    end
-
-    it "marque l'écran courant dans la barre latérale" do
-      user.update!(new_interface: true)
-
-      get "/aujourdhui"
-
-      expect(response.body).to match(%r{<a aria-current="page" href="/aujourdhui">})
-    end
+    expect(current_sidebar_label).to eq("Aujourd’hui")
   end
 
   describe "Aujourd'hui" do

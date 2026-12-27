@@ -14,8 +14,8 @@ RSpec.describe "Paramètres > Pôles", type: :request do
       get teams_path
 
       expect_inertia.to render_component("teams/index")
-      expect(response.body).to include("subnav-settings")
-      expect(response.body).not_to include("subnav-projects")
+      expect(subnav(:settings)).to be_present
+      expect(subnav(:projects)).to be_nil
     end
 
     it "liste type, code analytique, référent·e·s et membres" do

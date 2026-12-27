@@ -1,9 +1,6 @@
-// Pictogrammes et formes de statut du design system v2, pour React.
-//
-// COPIES À L'IDENTIQUE de `InterfaceHelper::ICONS` et `STATUS_SHAPES` (Ruby),
-// la source de vérité : `spec/frontend/design_system_parity_spec.rb` échoue si
-// une valeur diffère. Pour un nouveau pictogramme, copier sa ligne depuis
-// app/helpers/interface_helper.rb (même nom, même tracé).
+// Pictogrammes et formes de statut du design system v2. Rails les nomme
+// (`icon: :calendar`), leur tracé ne vit qu'ici. Un nouveau pictogramme : une
+// ligne de plus, trait Lucide dans un carré de 24.
 
 export const ICONS = {
   sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>',

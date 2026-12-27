@@ -11,10 +11,4 @@ class MapUnifiController < BaseController
     client = Unifi::Client.new
     render json: { configured: client.configured?, available: client.available?, devices: client.devices.as_json }
   end
-
-  private
-
-  def set_presenters
-    @menu_presenter = Components::MenuPresenter.new(active_primary: "map")
-  end
 end

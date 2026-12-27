@@ -85,8 +85,4 @@ class MapTilesController < BaseController
     token = params[:sejour]
     @stay_token_valid = token.is_a?(String) && token.present? && Stay.exists?(token: token)
   end
-
-  def set_presenters
-    @menu_presenter = Components::MenuPresenter.new(active_primary: "map")
-  end
 end

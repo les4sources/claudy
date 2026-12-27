@@ -1,5 +1,5 @@
 # Un écran React de la section Reporting : la barre « Reporting » de la coquille
-# v2 (`layouts/components/_subnavs`) et l'année demandée. Sans
+# (`SubnavHelper`) et l'année demandée. Sans
 # `access_section` : réservé aux Sourciers, comme tout le Reporting.
 module ReportingScreen
   extend ActiveSupport::Concern

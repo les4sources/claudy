@@ -91,11 +91,7 @@ RSpec.describe "Paramètres > Entités juridiques", type: :request do
       get finance_legal_entities_path
 
       expect(finance_legal_entities_path).to eq("/parametres/entites-juridiques")
-      nav = Nokogiri::HTML(response.body).at_css("#subnav-settings")
-      expect(nav).to be_present
-      lien = nav.css("a").find { |a| a.text.strip == "Entités juridiques" }
-      expect(lien["href"]).to eq(finance_legal_entities_path)
-      expect(lien["class"]).to include("bg-teal-100")
+      expect(subnav_links(:settings)).to include(hash_including("label" => "Entités juridiques", "path" => finance_legal_entities_path, "current" => true))
     end
 
     it "garde l'aide de l'écran" do

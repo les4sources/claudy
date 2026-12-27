@@ -12,28 +12,24 @@ RSpec.describe "Sections de navigation", type: :request do
 
   before { sign_in user }
 
-  def subnav(section)
-    Nokogiri::HTML(response.body).at_css("#subnav-#{section}")&.text.to_s
-  end
-
   # Les libellés qui n'appartiennent qu'à une seule des deux barres.
   SOURCIER = ["Fiches papier", "Décomptes", "Charges récurrentes"].freeze
-  COMPTABLE = ["Grand livre", "Contrôle croisé", "Balance", "CODA"].freeze
+  COMPTABLE = ["Grand livre", "Contrôle croisé", "Balance", "Relevés CODA"].freeze
 
   describe "la section Finances" do
     it "ne montre que les onglets du quotidien d'un sourcier" do
       get finance_accounts_path
 
       expect(response).to have_http_status(:ok)
-      SOURCIER.each { |onglet| expect(subnav("finance")).to include(onglet) }
-      COMPTABLE.each { |onglet| expect(subnav("finance")).not_to include(onglet) }
+      SOURCIER.each { |onglet| expect(subnav_labels(:finance)).to include(onglet) }
+      COMPTABLE.each { |onglet| expect(subnav_labels(:finance)).not_to include(onglet) }
     end
 
     it "garde les décomptes chez les sourciers" do
       get finance_statements_path
 
-      expect(subnav("finance")).to include("Fiches papier")
-      expect(subnav("finance")).not_to include("Grand livre")
+      expect(subnav_labels(:finance)).to include("Fiches papier")
+      expect(subnav_labels(:finance)).not_to include("Grand livre")
     end
   end
 
@@ -42,8 +38,8 @@ RSpec.describe "Sections de navigation", type: :request do
       get finance_accounting_path
 
       expect(response).to have_http_status(:ok)
-      COMPTABLE.each { |onglet| expect(subnav("accounting")).to include(onglet) }
-      SOURCIER.each { |onglet| expect(subnav("accounting")).not_to include(onglet) }
+      COMPTABLE.each { |onglet| expect(subnav_labels(:accounting)).to include(onglet) }
+      SOURCIER.each { |onglet| expect(subnav_labels(:accounting)).not_to include(onglet) }
     end
 
     # La trésorerie est l'écran le plus fréquenté de la section : si un seul
@@ -51,8 +47,8 @@ RSpec.describe "Sections de navigation", type: :request do
     it "vaut pour la trésorerie comme pour le tableau de bord" do
       get finance_cash_entries_path
 
-      expect(subnav("accounting")).to include("Grand livre")
-      expect(subnav("accounting")).not_to include("Décomptes")
+      expect(subnav_labels(:accounting)).to include("Grand livre")
+      expect(subnav_labels(:accounting)).not_to include("Décomptes")
     end
   end
 
@@ -61,7 +57,7 @@ RSpec.describe "Sections de navigation", type: :request do
   it "propose les deux entrées primaires depuis n'importe quel écran" do
     get finance_accounts_path
 
-    expect(response.body).to include(">Comptes<").and include(">Comptabilité<")
+    expect(sidebar.pluck("label")).to include("Comptes", "Comptabilité")
   end
 end
 

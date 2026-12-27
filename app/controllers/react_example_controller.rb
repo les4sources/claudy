@@ -26,7 +26,7 @@ class ReactExampleController < InertiaController
   private
 
   def arrival_props(stay)
-    kind, label = CommandPaletteHelper::STAY_STATUS_UI.fetch(stay.status.to_s, [:wait, stay.status.to_s.humanize])
+    kind, label = helpers.command_stay_status(stay)
     {
       id: stay.id,
       name: stay.customer&.display_name.presence || "Séjour ##{stay.id}",

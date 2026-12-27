@@ -14,8 +14,7 @@ RSpec.describe "Nav admin — entrée Séjours", type: :request do
   it "expose « Séjours » et retire « Hébergements » du menu principal" do
     get recent_stays_path
     expect(response).to have_http_status(:ok)
-    expect(response.body).to include("Séjours")
-    expect(response.body).to include(%(href="#{stays_path}"))
-    expect(response.body).not_to include("Hébergements")
+    expect(subnav_links(:home)).to include(hash_including("label" => "Séjours", "path" => stays_path))
+    expect(subnav_labels(:home) + sidebar.pluck("label")).not_to include("Hébergements")
   end
 end

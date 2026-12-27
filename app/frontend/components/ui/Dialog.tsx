@@ -164,6 +164,42 @@ export function FullScreen({
   )
 }
 
+// Une fenêtre nue, ouverte tant qu'elle est rendue : la palette ⌘K, la feuille
+// « Plus » du téléphone, le panneau d'un séjour. Elle ne fournit que la
+// fermeture (Échap, clic sur le fond) ; le reste est à son contenu.
+export function Overlay({
+  label,
+  className,
+  onClose,
+  children,
+}: {
+  label: string
+  className: string
+  onClose: () => void
+  children: ReactNode
+}) {
+  const ref = useRef<HTMLDialogElement>(null)
+  useModal(ref, true)
+  return (
+    <dialog
+      ref={ref}
+      className={className}
+      aria-label={label}
+      onCancel={(event) => {
+        if (event.target !== ref.current) return
+        event.preventDefault()
+        onClose()
+      }}
+      onKeyDown={(event) => onEscape(event, onClose)}
+      onMouseDown={(event) => {
+        if (event.target === ref.current) onClose()
+      }}
+    >
+      {children}
+    </dialog>
+  )
+}
+
 // `showModal` à l'ouverture, `close` à la fermeture ET quand le composant s'en
 // va encore ouvert : c'est `close` qui rend le focus au bouton d'où l'on vient.
 // Un champ marqué `data-autofocus` reçoit le focus à la place de la croix.

@@ -40,8 +40,7 @@ RSpec.describe "Comptabilité — À faire", type: :request do
   it "ne propose pas la Situation financière à l'Administratif seul" do
     get finance_accounting_path
 
-    labels = page.css("a").map { |a| a.text.squish }
-    expect(labels).to include("Comptabilité")
-    expect(labels).not_to include("Situation financière")
+    expect(sidebar.pluck("label")).to include("Comptabilité")
+    expect(sidebar.pluck("label")).not_to include("Situation")
   end
 end

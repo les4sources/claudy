@@ -30,7 +30,7 @@ test('dit qui occupe une chambre et ouvre son séjour en panneau', () => {
 
   const link = screen.getByRole('link', { name: 'Les Randonneurs' })
   expect(link.getAttribute('href')).toBe('/stays/9')
-  expect(link.getAttribute('data-action')).toBe('stay-details#open')
+  expect(link.hasAttribute('data-open-stay')).toBe(true)
   expect(screen.getByText('1 chambre sur 2 et 0 espace sur 0 occupés.')).toBeTruthy()
 })
 

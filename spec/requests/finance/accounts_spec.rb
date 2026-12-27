@@ -35,8 +35,8 @@ RSpec.describe "Finances > Comptes", type: :request do
     it "affiche l'entrée primaire Comptes et sa sous-navigation" do
       get finance_accounts_path
 
-      expect(response.body).to include(">Comptes<")
-      expect(response.body).to include(finance_accounts_path)
+      expect(current_sidebar_label).to eq("Comptes")
+      expect(current_subnav_label(:finance)).to eq("Comptes courants")
     end
 
     it "filtre les comptes inactifs" do

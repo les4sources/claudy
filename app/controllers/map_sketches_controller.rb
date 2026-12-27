@@ -69,10 +69,6 @@ class MapSketchesController < BaseController
 
   private
 
-  def set_presenters
-    @menu_presenter = Components::MenuPresenter.new(active_primary: "map")
-  end
-
   def get_sketch
     @sketch = MapSketch.find_by(id: params[:id])
     head :not_found unless @sketch

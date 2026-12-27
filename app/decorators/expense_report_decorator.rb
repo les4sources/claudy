@@ -5,7 +5,7 @@
 class ExpenseReportDecorator < ApplicationDecorator
   delegate_all
 
-  # La forme du statut dans la nouvelle interface (`InterfaceHelper#ui_status`) :
+  # La forme du statut (`Status`) :
   # pointillé = pas encore vue, demi-plein = validée et en attente du paiement,
   # plein = payée, carré = refusée.
   STATUS_SHAPES = {

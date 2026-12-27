@@ -126,8 +126,4 @@ class CommentsController < BaseController
       end
     end
   end
-
-  def set_presenters
-    @menu_presenter = Components::MenuPresenter.new
-  end
 end

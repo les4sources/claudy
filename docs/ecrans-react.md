@@ -1,11 +1,9 @@
-# Écrans React de la nouvelle interface
+# Écrans React de Claudy
 
-Décision de Michael (2026-12-15) : **les nouveaux écrans de la nouvelle interface
-s'écrivent en React**. Élargie le 2026-12-21 : **toute la nouvelle interface passe
-en React**, lot par lot (plan : 11 lots, le socle commun d'abord). Tant qu'un
-écran n'est pas porté, il reste en Slim + Turbo + Stimulus : les deux mondes
-cohabitent. Un écran porté garde son adresse, son contrôleur et ses services ;
-sa vue Slim est supprimée quand l'écran React est en production.
+Toute l'interface interne de Claudy est en React, coquille comprise (décisions de
+Michael du 2026-12-15, du 2026-12-21 et du 2026-12-26 ; terminé le 2026-12-27).
+Un écran, c'est une adresse, un contrôleur et des services Rails comme partout,
+et une page React à la place de la vue Slim.
 
 Hors périmètre : le tunnel public (réservation, bons cadeaux, page séjour du
 client), le portail des artisans, les pages Devise et les emails.
@@ -26,7 +24,7 @@ chemin et partage ses blocs (`components/retreats`), au tutoiement.
 | Navigateur | `@inertiajs/react` 3, React 19 | Monte la page, fait les visites suivantes en JSON (liens, formulaires) sans recharger la page. |
 | Langage | TypeScript (`tsconfig.json`, mode strict) | Props typées ; `yarn typecheck`. |
 | Build | Vite (déjà là, `vite_rails`) + `@vitejs/plugin-react` | JSX et Fast Refresh en dev. Point d'entrée : `app/frontend/entrypoints/inertia.tsx`. |
-| Style | Tailwind + les classes `.ui-*` du design system v2 | Les mêmes que les vues Slim (`stylesheets/ui_v2.css`), via `app/frontend/components/ui`. |
+| Style | Tailwind + les classes `.ui-*` du design system v2 | `stylesheets/ui_v2.css`, via `app/frontend/components/ui`. |
 | Tests | RSpec (request specs) + Vitest / Testing Library | Côté Rails : composant et props. Côté React : rendu et interactions. |
 
 Authentification (Devise), rôles d'accès (`access_section`), cloisonnement des
@@ -92,31 +90,33 @@ Exemple complet à recopier : `ReactExampleController` + `app/frontend/pages/rea
 
 ## Règles
 
-- **Nouvelle interface seulement.** Un écran React s'affiche toujours dans la
-  coquille v2 (barre latérale, palette ⌘K), même pour qui est resté sur
-  l'ancienne interface (`InterfaceHelper#new_interface?`).
-- **La fenêtre allumée** (Michael, 2026-12-21) : la fenêtre du logo est le signe de l'interface. Le jaune plein y veut dire « ça attend une réponse » : `PageHeader waiting={['le repas']}` (une vitre par chose, `[]` = rien n'attend, absent = l'écran n'en sait rien), `Card waiting={3}` (la carte s'allume ; `badge` = un simple compte). Quand `waiting` tombe à zéro en place (`preserveState`), la lumière baisse et le bloc dit « Plus rien n’attend » tout seul (`useWentOut`) : rien à coder. Pas de `.ui-hl` dans la phrase d'un écran React. Les vues Slim gardent l'ancien en-tête jusqu'à leur portage.
+- **La coquille** (`components/shell`) : barre latérale, onglets du téléphone,
+  barres de section, menu du compte, palette ⌘K, bandeau « Hors ligne ». Elle
+  entoure toutes les pages (`layout` de `createInertiaApp`) et reste en place d'un
+  écran à l'autre. Ce qu'elle montre vient de Rails, dans la donnée partagée
+  `shell` (`Shell::Props`, d'après `InterfaceHelper`, `SubnavHelper` et
+  `AccountingNavHelper`), recalculée à chaque visite sauf partielle (`only`). Un
+  contrôleur dit sa section par ses drapeaux (`@settings_view = true`…). En spec :
+  `spec/support/shell_helpers.rb` (`sidebar`, `subnav(:home)`, `current_subnav_label(:home)`).
+- **La fenêtre allumée** (Michael, 2026-12-21) : la fenêtre du logo est le signe de l'interface. Le jaune plein y veut dire « ça attend une réponse » : `PageHeader waiting={['le repas']}` (une vitre par chose, `[]` = rien n'attend, absent = l'écran n'en sait rien), `Card waiting={3}` (la carte s'allume ; `badge` = un simple compte). Quand `waiting` tombe à zéro en place (`preserveState`), la lumière baisse et le bloc dit « Plus rien n’attend » tout seul (`useWentOut`) : rien à coder. Pas de `.ui-hl` dans la phrase d'un écran React.
 - **Huit rôles de texte** (2026-12-21) : `--ui-t-display`, `-large`, `-phrase`, `-head`, `-read`, `-body`, `-small`, `-label`. Jamais de `text-[13px]` ni de `font-size` en px dans un écran ; `.ui-body` et `.ui-small` suffisent presque toujours.
 - **Les quatre familles** (2026-12-21) : séjour, table, activité, argent. `Row` et `Stat` teintent leur pictogramme tout seuls (`components/ui/family.ts`) ; `Badge tone="table"` pour une étiquette. Jamais pour un état (`Status`).
 - **Design system v2** : réutiliser `app/frontend/components/ui` (PageHeader,
-  Card, Rows/Row, Status, Icon), qui posent les mêmes classes `.ui-*` que les vues
-  Slim. Un nouveau composant commun va là, pas dans une page. Pictogrammes et
-  formes de statut sont des copies exactes d'`InterfaceHelper::ICONS` /
-  `STATUS_SHAPES` : copier la ligne Ruby dans `components/ui/glyphs.ts`
-  (`spec/frontend/design_system_parity_spec.rb` vérifie l'égalité).
+  Card, Rows/Row, Status, Icon). Un nouveau composant commun va là, pas dans une
+  page. Pictogrammes et formes de statut : `components/ui/glyphs.ts` ; Rails les
+  nomme (`icon: :calendar`).
 - **Tutoiement** et textes en français, comme partout dans Claudy.
 - **Listes déroulantes cherchables** : la règle de Claudy vaut aussi en React,
   jamais de `<select>` nu : `SearchableSelect` (`spec/lib/searchable_selects_spec.rb`
   refuse un `<select>` dans `app/frontend/pages` et `components`).
 - **Données partagées** (`usePage().props`) : concern `InertiaShared` (inclus par
   `InertiaController`), typées dans `app/frontend/types/inertia.d.ts`. Garder les
-  deux alignés. Un contrôleur qui ne peut pas hériter d'`InertiaController` (ex.
-  `StaysController`, dont une partie des écrans est encore en Slim) inclut `InertiaShared`.
-- **Liens** : `<Link>` d'Inertia entre écrans React d'une MÊME section (visite
-  JSON, sans rechargement) ; un simple `<a href>` vers un écran Slim ou vers une
-  autre section (chargement complet). La coquille v2 (barre latérale, onglets
-  de section) est rendue par Rails une fois, au chargement : une visite Inertia
-  ne la met pas à jour.
+  deux alignés.
+- **Liens** : `<Link>` d'Inertia vers un écran React, quelle que soit sa section
+  (visite JSON, la coquille suit) ; un simple `<a href>` vers un fichier, une page
+  à imprimer ou une page publique. Une page qui n'est pas en React et qui répond
+  quand même à une visite (session finie, erreur de Rails) s'ouvre pour de bon
+  (`utils/full_load`).
 - **Formulaires** : `useForm` ou `<Form>` d'Inertia. Le contrôleur répond par
   `redirect_to … notice:` en cas de succès, et par `redirect_to …, inertia: { errors: … }`
   (ou `render inertia:` avec `errors`) en cas d'échec. Les clés d'erreur passent
@@ -124,8 +124,7 @@ Exemple complet à recopier : `ReactExampleController` + `app/frontend/pages/rea
   jeton CSRF passe tout seul (cookie `XSRF-TOKEN`, lu par le client Inertia).
 - **Messages flash** : `notice`, `info`, `alert` arrivent dans `page.flash`
   (`config.flash_keys`) et s'affichent par `Flash`, posé sur toutes les pages
-  par `PageFrame` (`layout` de `createInertiaApp`). La mise en page ne rend pas
-  `layouts/components/messages` sur un écran React (sinon en double).
+  par la coquille.
 - **Connexion coupée** : `Flash` le dit tout seul pour toute visite Inertia
   (« Réessayer » pour une page ; jamais pour un envoi, qui a pu arriver). Ne pas
   vider un champ ni fermer une fenêtre dans `onFinish`, qui vient aussi après un
@@ -185,22 +184,12 @@ liste, pré-confirmation, feuille de bar et formulaire.
 
 Un besoin qui revient sur deux écrans devient un composant ici, jamais une copie.
 
-## Cohabitation avec Turbo
+## Hors ligne
 
-Les écrans Slim gardent Turbo Drive et Stimulus. Pour qu'aucun des deux ne
-remplace l'autre par morceaux, la mise en page (`layouts/application.html.slim`)
-ajoute sur un écran React :
-
-- le script `inertia.tsx` avec `data-turbo-track="reload"` et
-  `<meta name="turbo-visit-control" content="reload">` : arriver sur un écran
-  React depuis Turbo, ou en partir, fait un chargement complet ;
-- `<body data-turbo="false">` : les liens de la page (barre latérale comprise)
-  ne passent pas par Turbo Drive ;
-- `utils/inertia_turbo.ts` : le bouton « Précédent » qui revient sur une page
-  Turbo recharge cette page au lieu de laisser Inertia la chercher en JSON.
-
-`application.js` (Stimulus, CSS, palette ⌘K) reste chargé sur les écrans React :
-la coquille v2 en a besoin.
+Le service worker (`public/service-worker.js`, en production) garde la dernière
+page HTML d'Aujourd'hui, de l'Agenda et de la Cuisine. Comme on passe d'un écran à
+l'autre en JSON, `utils/offline_copies` lui demande d'aller la chercher. Sans
+réseau, les liens de la coquille font un chargement complet : la copie s'ouvre.
 
 ## Développement, CI, déploiement
 
@@ -226,9 +215,9 @@ d'objets `lignes[][id]`. Rails recolle alors l'`id` d'une ligne à sa voisine
 neuve. Envoyer les `*_attributes` en objet numéroté (`{ 0: …, 1: … }`), comme
 `components/expense_reports/ReportForm.tsx`.
 
-## Piège : finir un envoi sur un écran Slim
+## Piège : finir un envoi hors de React
 
-`redirect_to` vers une page Slim après un `form.post` arrive en HTML dans la fenêtre
+`redirect_to` vers une page à imprimer ou publique après un `form.post` arrive en HTML dans la fenêtre
 d'erreur d'Inertia. Utiliser `redirect_out url, notice: …` (`InertiaController`).
 
 ## Piège : une valeur calculée à la demande
@@ -242,8 +231,9 @@ objet n'existent plus. Donner une méthode à la place, `weeks: method(:weeks).t
 ## La fiche séjour, en page et en panneau
 
 Une seule fiche (`components/stays/StaySheet`) sert `/stays/:id` et le panneau
-latéral, ouvert depuis n'importe quel écran, React ou Slim, par le contrôleur
-Stimulus `stay-details` (`components/stays/mount.tsx`, chargé à la demande).
+latéral, ouvert depuis n'importe quel écran par `StayModal` (la fiche,
+`components/stays/StayPanel`, se charge à la première ouverture). `?open_stay=<id>`
+dans l'adresse la rouvre au retour d'un formulaire.
 
 - `Stays::SheetProps` calcule toute la fiche ; `GET /stays/:id.json` la donne au panneau.
 - Un geste est un `fetch` JSON (`components/stays/sheet.ts`). Le contrôleur inclut

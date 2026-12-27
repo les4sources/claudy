@@ -117,6 +117,7 @@
 
 /* --- 2. Coquille ------------------------------------------------------------- */
 body.ui-v2 {
+  overflow-x: clip;
   background: var(--ui-paper);
   color: var(--ui-ink);
   font-family: var(--ui-f-ui);
@@ -124,6 +125,8 @@ body.ui-v2 {
 }
 body.ui-v2 :focus-visible { outline: 2px solid var(--ui-teal); outline-offset: 2px; }
 
+/* Le temps que React arrive : la barre est déjà là, l'écran ne saute pas. */
+body.ui-v2 > #app:empty { min-height: 100dvh; background: linear-gradient(to right, var(--ui-teal) var(--ui-side-w), transparent var(--ui-side-w)); }
 .ui-app {
   display: flex; align-items: stretch; min-height: 100dvh;
   /* La barre latérale est collante : sous elle, le fond teal continue jusqu'en
@@ -139,6 +142,9 @@ body.ui-v2 :focus-visible { outline: 2px solid var(--ui-teal); outline-offset: 2
 .ui-v2 .ui-page > .lg\:px-8 { padding-left: 0; padding-right: 0; }
 @media (max-width: 1280px) { .ui-page { padding-left: 32px; padding-right: 32px; } }
 .ui-page-header { margin-bottom: 28px; }
+
+.ui-foot { margin-top: 48px; padding-top: 16px; border-top: 1px solid var(--ui-line); text-align: center; font-size: var(--ui-t-small); color: var(--ui-ink3); }
+.ui-foot a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
 
 /* La carte occupe tout ce qui reste à droite de la barre latérale. */
 body.ui-v2-map .ui-app { height: 100dvh; overflow: hidden; }
@@ -222,60 +228,52 @@ body.ui-v2 .ui-side .ui-me-menu :focus-visible { outline-color: var(--ui-teal); 
 .ui-av-o { background: #ffd3c0; }
 .ui-av-sand { background: #ddbfa1; }
 
-/* Sous-navigations de section : un fil discret sous le titre, l'entrée active
-   soulignée de jaune (au lieu des pastilles teal de l'ancienne barre). */
-.ui-subnavs nav { background: var(--ui-paper) !important; border-color: var(--ui-line) !important; }
-.ui-subnavs nav > div { max-width: 1280px; padding-left: 28px; padding-right: 28px; }
-.ui-subnavs nav > div > div { min-width: 0; overflow: visible; } /* sinon le menu « Plus » est coupé */
-/* Une seule ligne, jamais de barre de défilement : ce qui ne tient pas passe
-   dans « Plus ▾ » (`ui_subnav_controller.js`, Michael 2026-10-24). */
-.ui-subnav-list { flex: 1 1 0; min-width: 0; flex-wrap: nowrap !important; gap: 2px !important; }
-.ui-subnav-list > li { flex: none; }
-.ui-subnav-list > li[hidden] { display: none; }
-.ui-subnav-list > li > a, .ui-subnav-list > li > button {
-  display: inline-flex; align-items: center; min-height: 40px; white-space: nowrap; border-radius: 0 !important;
-  background: none !important; color: var(--ui-ink2) !important; font-weight: 600 !important; font-size: 14px;
-  border-bottom: 3px solid transparent;
+/* Les barres d'une section (`components/shell/Subnavs`) : un fil discret,
+   l'entrée active soulignée de jaune. Une seule ligne, jamais de barre de
+   défilement : ce qui ne tient pas passe dans « Plus » (Michael 2026-10-24). */
+.ui-subnavs nav { background: var(--ui-paper); border-bottom: 1px solid var(--ui-line); }
+.ui-subnavs nav > ul { display: flex; align-items: center; gap: 2px; max-width: 1280px; margin: 0 auto; padding: 10px 28px; }
+.ui-subnavs li { flex: none; }
+.ui-subnavs li[hidden] { display: none; }
+.ui-subnavs li.is-aside { margin-left: auto; }
+.ui-subnavs li.is-aside ~ li.is-aside, .ui-subnavs li.is-aside ~ .ui-subnav-more { margin-left: 0; }
+.ui-subnavs li > a, .ui-subnav-drop > button {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 12px; white-space: nowrap;
+  background: none; border: 0; border-bottom: 3px solid transparent; cursor: pointer;
+  color: var(--ui-ink2); font: 600 14px/1.2 var(--ui-f-ui); text-decoration: none;
 }
-.ui-subnav-list > li > a:hover, .ui-subnav-list > li > button:hover { color: var(--ui-ink) !important; border-bottom-color: var(--ui-line); }
-.ui-subnav-list > li > :is(a, button).bg-teal-100 { color: var(--ui-ink) !important; font-weight: 700 !important; border-bottom-color: var(--ui-yellow); }
-/* Compteur d'une file dans la barre de la Comptabilité (2026-11-12). */
-.ui-subnav-n { display: inline-flex; align-items: center; justify-content: center; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; background: var(--ui-yellow-tint); color: var(--ui-warn-ink); font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1; }
-.ui-subnav-list > li > :is(a, button) .ui-subnav-n { margin-left: 2px; }
-.ui-subnav-list > li.ui-subnav-gear { margin-left: auto; }
-/* Les menus déroulants de la Comptabilité gardent leur forme de liste. */
-.ui-subnav-list ul a { border-radius: 8px; color: var(--ui-ink) !important; }
-.ui-subnav-list ul a.bg-teal-100 { background: var(--ui-yellow-tint) !important; font-weight: 700 !important; }
+.ui-subnavs :is(li > a:hover, .ui-subnav-drop > button:is(:hover, [aria-expanded="true"])) { color: var(--ui-ink); border-bottom-color: var(--ui-line); }
+.ui-subnavs :is(li > a[aria-current="page"], .ui-subnav-drop > button[data-current]) { color: var(--ui-ink); font-weight: 700; border-bottom-color: var(--ui-yellow); }
+/* Ce qui attend dans une file (Comptabilité, 2026-11-12). */
+.ui-subnav-n { display: inline-flex; align-items: center; justify-content: center; min-width: 20px; height: 20px; margin-left: 2px; padding: 0 6px; border-radius: 999px; background: var(--ui-yellow-tint); color: var(--ui-warn-ink); font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1; }
 
-.ui-subnav-more { position: relative; margin-left: auto; }
-.ui-subnav-more > button { gap: 6px; padding: 0 12px; cursor: pointer; }
-.ui-subnav-more > button[aria-expanded="true"] { color: var(--ui-ink) !important; border-bottom-color: var(--ui-line); }
+.ui-subnav-more { margin-left: auto; }
+.ui-subnav-drop { position: relative; }
 .ui-subnav-menu {
-  position: absolute; right: 0; top: calc(100% + 6px); z-index: 45; min-width: 220px; max-height: 70vh; overflow-y: auto;
+  position: absolute; left: 0; top: calc(100% + 6px); z-index: 45; min-width: 220px; max-height: 70vh; overflow-y: auto;
   padding: 6px; background: #fff; border: 1.5px solid var(--ui-line); border-radius: 14px;
   box-shadow: 0 16px 40px -12px rgba(24, 47, 50, .35);
 }
-.ui-subnav-menu[hidden] { display: none; }
+.ui-subnav-menu:has(small) { min-width: 290px; }
+.ui-subnav-menu.is-right { left: auto; right: 0; }
 .ui-subnav-menu a {
-  display: flex; align-items: center; min-height: 40px; padding: 0 12px; border-radius: 9px;
+  display: flex; flex-direction: column; justify-content: center; gap: 2px; min-height: 40px; padding: 6px 12px; border-radius: 9px;
   color: var(--ui-ink); font-size: 14px; font-weight: 500; text-decoration: none; white-space: nowrap;
 }
-.ui-subnav-menu a:hover { background: var(--ui-surface); color: var(--ui-ink); }
+.ui-subnav-menu a:hover { background: var(--ui-surface); }
 .ui-subnav-menu a[aria-current="page"] { background: var(--ui-yellow-tint); font-weight: 700; }
+.ui-subnav-menu small { max-width: 300px; color: var(--ui-ink3); font-size: var(--ui-t-small); font-weight: 400; white-space: normal; }
 .ui-subnav-menu p { margin: 8px 12px 2px; font-size: 11.5px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--ui-ink3); }
 
-/* Second niveau (Michael, 2026-12-22) : une barre SOUS une autre (Reporting,
-   Cuisine…) ne reprend pas le trait jaune. Plus basse et plus petite, l'entrée
-   active y est une pastille. */
-.ui-subnavs nav + nav > div { padding-top: 6px; padding-bottom: 6px; }
-.ui-subnavs nav + nav .ui-subnav-list > li > :is(a, button) {
-  min-height: 32px; padding: 0 12px; border-bottom: 0; border-radius: 999px !important;
-  font-size: 13px; font-weight: 500 !important; color: var(--ui-ink3) !important;
-}
-.ui-subnavs nav + nav .ui-subnav-list > li > :is(a, button):is(:hover, [aria-expanded="true"]) { background: var(--ui-line-soft) !important; color: var(--ui-ink) !important; }
-.ui-subnavs nav + nav .ui-subnav-list > li > :is(a, button).bg-teal-100 { background: var(--ui-teal) !important; color: #fff !important; font-weight: 600 !important; }
+/* Second niveau (Michael, 2026-12-22) : une barre SOUS une autre (Reporting) ne
+   reprend pas le trait jaune. Plus basse et plus petite, l'entrée active y est
+   une pastille. */
+.ui-subnavs nav + nav > ul { padding-top: 6px; padding-bottom: 6px; }
+.ui-subnavs nav + nav :is(li > a, .ui-subnav-drop > button) { min-height: 32px; border-bottom: 0; border-radius: 999px; font-size: 13px; font-weight: 500; color: var(--ui-ink3); }
+.ui-subnavs nav + nav :is(li > a:hover, .ui-subnav-drop > button:is(:hover, [aria-expanded="true"])) { background: var(--ui-line-soft); color: var(--ui-ink); }
+.ui-subnavs nav + nav li > a[aria-current="page"] { background: var(--ui-teal); color: #fff; font-weight: 600; }
 @media (max-width: 640px) {
-  .ui-subnavs nav + nav .ui-subnav-list > li > :is(a, button) { min-height: 40px; }
+  .ui-subnavs nav + nav :is(li > a, .ui-subnav-drop > button) { min-height: 40px; }
 }
 
 /* Téléphone : barre du haut et onglets, cachés au-delà */
@@ -468,7 +466,6 @@ a.ui-row-t { margin-block: -4px; padding-block: 4px; }
   content: ""; position: absolute; left: -5px; top: 50%; width: 10px; height: 10px;
   background: inherit; transform: translateY(-50%) rotate(45deg); border-radius: 2px;
 }
-.ui-tip[hidden] { display: none; }
 
 
 /* --- Projets, façon Basecamp (Michael 2026-10-24) ------------------------------
@@ -1074,7 +1071,7 @@ button.ui-rib.is-dim:is(:hover, :focus-visible) { opacity: 1; }
 /* --- Téléphone (PWA) ------------------------------------------------------------ */
 @media (max-width: 760px) {
   .ui-side { display: none; }
-  .ui-app { background: none; }
+  .ui-app, body.ui-v2 > #app:empty { background: none; }
   .ui-only-d { display: none !important; }
   .ui-hide-m { display: none !important; }
   .ui-mtop {
@@ -1098,7 +1095,7 @@ button.ui-rib.is-dim:is(:hover, :focus-visible) { opacity: 1; }
   .ui-tabbar > a .ui-cnt { position: absolute; top: 0; left: 50%; margin-left: 10px; min-width: 18px; height: 18px; font-size: 11px; padding: 0 5px; border: 2px solid #fff; }
   .ui-page { padding: 18px 16px calc(var(--ui-tab-h) + 36px); }
   body.ui-v2-map .ui-main { padding-bottom: var(--ui-tab-h); }
-  .ui-subnavs nav > div { padding-left: 12px; padding-right: 12px; }
+  .ui-subnavs nav > ul { padding-left: 12px; padding-right: 12px; }
   .ui-page-header { margin-bottom: 18px; }
   .ui-v2 .ui-page-header h2.font-averia { font-size: 26px; }
   .ui-phead { margin-bottom: 18px; }
@@ -1134,15 +1131,15 @@ button.ui-rib.is-dim:is(:hover, :focus-visible) { opacity: 1; }
    :not([hidden])`, plus forte que celle-ci) lui ajoutait 32 px en haut : le
    panneau descendait d'autant et son pied sortait de l'écran (Michael
    2026-11-12). Le panneau colle aux bords, quelle que soit la page. */
-body.ui-v2 dialog[data-stay-details-target="dialog"] {
+dialog.ui-sd-panel {
   position: fixed; inset: 0 0 0 auto; margin: 0 !important; width: min(640px, 100vw); max-width: 100vw; height: 100dvh; max-height: 100dvh;
   border-radius: 0; border: 0; padding: 0; overflow-y: auto; overscroll-behavior: contain;
   background: #fff; color: var(--ui-ink); box-shadow: -18px 0 40px -18px rgba(24, 47, 50, .45);
   outline: none;
 }
-body.ui-v2 dialog[data-stay-details-target="dialog"]::backdrop { background: rgba(24, 47, 50, .38); }
+dialog.ui-sd-panel::backdrop { background: rgba(24, 47, 50, .38); }
 @media (prefers-reduced-motion: no-preference) {
-  body.ui-v2 dialog[data-stay-details-target="dialog"][open] { animation: ui-sd-in .22s ease-out; }
+  dialog.ui-sd-panel[open] { animation: ui-sd-in .22s ease-out; }
 }
 @keyframes ui-sd-in { from { transform: translateX(48px); opacity: 0; } to { transform: none; opacity: 1; } }
 
@@ -1677,9 +1674,7 @@ button.ui-adm-amount { border: 0; background: none; padding: 0; cursor: pointer;
 .ui-line-tip .is-out { color: #f3dc7c; }
 
 /* --- Claudy installable (redesign, Michael 2026-10-29) ------------------------
-   Le bandeau « Hors ligne » et l'invitation à installer, tous deux cachés
-   tant que leur contrôleur ne les montre pas. */
-.ui-offline[hidden], .ui-install[hidden], .ui-install [hidden] { display: none !important; }
+   Le bandeau « Hors ligne » et l'invitation à installer. */
 .ui-offline {
   display: flex; align-items: flex-start; gap: 10px; margin: 16px 44px 0; padding: 12px 16px;
   border: 1.5px dashed var(--ui-control); border-radius: 14px; background: #fff; color: var(--ui-ink2); font-size: 14px; line-height: 1.45;

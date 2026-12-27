@@ -224,7 +224,7 @@ RSpec.describe "Situation financière", type: :request do
       get finance_situation_path(entity: fondation.id)
 
       expect(response).to have_http_status(:ok)
-      paths = props.to_json.scan(%r{"(/finance/[^"]*)"}).flatten
+      paths = props.except(:shell).to_json.scan(%r{"(/finance/[^"]*)"}).flatten
       expect(paths).not_to be_empty
       expect(paths.reject { |path| path.start_with?(finance_situation_path) }).to eq([])
     end

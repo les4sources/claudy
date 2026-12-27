@@ -1,6 +1,5 @@
 # La personne telle que les écrans React l'attendent (`AvatarPerson`) : sa
-# photo, sinon ses initiales sur une teinte. Même calcul que
-# `InterfaceHelper#ui_avatar`, pour que l'avatar soit le même partout.
+# photo, sinon ses initiales sur une teinte.
 module AvatarProps
   TONES = %w[o g b y sand].freeze
 

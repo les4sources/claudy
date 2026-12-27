@@ -201,7 +201,7 @@ RSpec.describe "Comptabilité — factures de vente (epic #240, phase 6)", type:
     it "pose l'entrée « Ventes » dans la sous-navigation Comptabilité" do
       get finance_sales_invoices_path
 
-      expect(response.body).to include(">Ventes</a>")
+      expect(current_subnav_label(:accounting)).to eq("Ventes")
     end
   end
 

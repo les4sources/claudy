@@ -44,6 +44,10 @@ class BaseController < ActionController::Base
 
   private
 
+  # Les drapeaux de section d'un écran (`@home_view`, `@settings_view`…), que
+  # chaque contrôleur pose ici : la coquille y lit où l'on est.
+  def set_presenters; end
+
   # Coupe la session d'un compte dont le membre d'équipe a été désactivé — même
   # si la session était déjà ouverte avant la désactivation. Le refus au moment
   # du sign-in est géré par `User#active_for_authentication?`.

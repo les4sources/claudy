@@ -2,7 +2,6 @@
 // période. Une ligne ouvre la fiche du séjour en panneau.
 // Rendu par `StaysController#index` (`Stays::ListProps`).
 import { Head, Link } from '@inertiajs/react'
-import type { HTMLAttributes } from 'react'
 
 import { CategoryCell } from '../../components/stays/CategoryCell'
 import { Composition, type Slot } from '../../components/stays/Composition'
@@ -16,6 +15,7 @@ import {
   Icon,
   Money,
   OPEN_STAY,
+  openStayRow,
   PageHeader,
   PLATFORMS,
   PlatformIcon,
@@ -121,7 +121,7 @@ export default function Index({ stays, dueCents, query, number, filtered, period
             rowKey={(stay) => stay.id}
             group={(stay) => stay.month}
             rowClass={(stay) => (stay.canceled ? 'is-muted' : undefined)}
-            rowProps={(stay) => ({ 'data-stay-url': stay.url, 'data-action': 'click->stay-details#openFromRow' }) as HTMLAttributes<HTMLTableRowElement>}
+            rowProps={(stay) => openStayRow(stay.url)}
             empty={
               <Empty title="Aucun séjour">
                 {query ? 'Rien ne correspond à cette recherche avec ces filtres.' : filtered ? 'Rien ne correspond à ces filtres sur ce trimestre.' : 'Rien sur ce trimestre.'}

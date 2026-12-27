@@ -73,9 +73,8 @@ RSpec.describe "Carte du domaine — liste des plantes (epic #348, phase 7)", ty
       { map_carnet_path => "Carnet", map_recoltes_path => "Récoltes", map_plantes_path => "Plantes",
         map_especes_path => "Espèces", map_biodiversite_path => "Biodiversité" }.each do |path, label|
         get path
-        nav = html.at_css("#subnav-map")
-        expect(nav.css("a").map(&:text).map(&:strip)).to eq(["Carte", "Carnet", "Récoltes", "Plantes", "Espèces", "Biodiversité", "Relief 3D"])
-        expect(nav.at_css("a[aria-current='page']").text.strip).to eq(label)
+        expect(subnav_labels(:map)).to eq(["Carte", "Carnet", "Récoltes", "Plantes", "Espèces", "Biodiversité", "Relief 3D"])
+        expect(current_subnav_label(:map)).to eq(label)
       end
     end
 

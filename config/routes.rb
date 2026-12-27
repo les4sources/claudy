@@ -148,7 +148,6 @@ Rails.application.routes.draw do
     end
     resources :experience_availabilities, only: [:create, :destroy], path: :disponibilites
   end
-  resources :lodgings
   resources :humans do
     member do
       patch :toggle_cycle_active

@@ -11,8 +11,9 @@ RSpec.describe "Palette ⌘K", type: :request, inertia: true do
   let(:user) { User.create!(email: "palette@les4sources.be", password: "password123", new_interface: true) }
   let!(:claire) { Customer.create!(email: "claire@example.com", first_name: "Claire", last_name: "Dubois") }
 
-  def page = Nokogiri::HTML(response.body)
-  def groups = page.css(".ui-cmd-gl").map { |label| label.text.squish }
+  def groups = response.parsed_body["groups"].pluck("label")
+  def item(url) = response.parsed_body["groups"].flat_map { |group| group["items"] }.find { |found| found["url"] == url }
+  def text(item) = item["label"].map(&:first).join
 
   it "trouve le séjour, le client et propose un séjour pour lui" do
     stay = Stay.create!(customer: claire, source: "manual", status: "pre_confirmed",
@@ -23,13 +24,12 @@ RSpec.describe "Palette ⌘K", type: :request, inertia: true do
 
     expect(response).to have_http_status(:ok)
     expect(groups).to include("Séjours", "Personnes", "Actions")
-    séjour = page.at_css(".ui-cmd-i[href='#{stay_path(stay)}']")
-    expect(séjour.text.squish).to include("Claire Dubois", "##{stay.id}", "Pré-confirmé")
-    expect(séjour.at_css("mark").text).to eq("Dub")
-    expect(page.at_css(".ui-cmd-i[href='#{customer_path(claire)}']").text).to include("1 séjour")
-    expect(page.at_css(".ui-cmd-i[href='#{new_stay_path(customer_id: claire.id)}']").text.squish)
-      .to eq("Nouveau séjour pour Claire Dubois")
-    expect(page.css("[data-command-item]").map { |item| item["id"] }.uniq.size).to eq(page.css("[data-command-item]").size)
+    found = item(stay_path(stay))
+    expect(found).to include("number" => "##{stay.id}", "status" => hash_including("label" => "Pré-confirmé"))
+    expect(text(found)).to eq("Claire Dubois")
+    expect(found["label"].select(&:last)).to eq([["Dub", true]])
+    expect(item(customer_path(claire))["hint"]).to include("1 séjour")
+    expect(text(item(new_stay_path(customer_id: claire.id)))).to eq("Nouveau séjour pour Claire Dubois")
   end
 
   it "retrouve un séjour par son numéro et un écran de la compta par son nom" do
@@ -37,10 +37,11 @@ RSpec.describe "Palette ⌘K", type: :request, inertia: true do
     sign_in user
 
     get command_search_path(q: "##{stay.id}")
-    expect(page.at_css(".ui-cmd-i[href='#{stay_path(stay)}']")).to be_present
+    expect(item(stay_path(stay))).to be_present
 
     get command_search_path(q: "grand livre")
-    expect(page.at_css(".ui-cmd-i[href='#{finance_ledger_path}']").text).to include("Grand livre", "Toutes les écritures")
+    expect(text(item(finance_ledger_path))).to eq("Grand livre")
+    expect(item(finance_ledger_path)["hint"]).to include("Toutes les écritures")
   end
 
   it "sans requête, propose où aller et quoi faire" do
@@ -49,7 +50,7 @@ RSpec.describe "Palette ⌘K", type: :request, inertia: true do
     get command_search_path
 
     expect(groups).to eq(["Aller à", "Actions"])
-    expect(page.at_css(".ui-cmd-i[href='#{today_path}']")).to be_present
+    expect(item(today_path)).to be_present
   end
 
   it "ne montre ni séjours ni clients à un compte qui ne les lit pas" do
@@ -61,13 +62,6 @@ RSpec.describe "Palette ⌘K", type: :request, inertia: true do
 
     expect(groups).not_to include("Séjours", "Personnes")
     expect(response.body).not_to include("Claire")
-  end
-
-  it "pose la palette et ses déclencheurs dans la coquille" do
-    sign_in user
-    get today_path
-    expect(page.at_css(".ui-app[data-controller~='command-palette'] dialog.ui-cmd")).to be_present
-    expect(page.css("[data-action='command-palette#open']").size).to eq(2)
   end
 
   it "présélectionne le client d'un nouveau séjour" do

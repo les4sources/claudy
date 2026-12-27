@@ -33,7 +33,7 @@ RSpec.describe "Comptabilité > Motifs de caisse", type: :request do
         a_hash_including("label" => "Bar", "directionLabel" => "Entrée", "generalAccount" => "700300 Bar et cellier", "active" => true),
         a_hash_including("label" => "Dépôt en banque", "directionLabel" => "Sortie", "active" => false)
       ])
-      expect(response.body).to include("subnav-accounting")
+      expect(subnav(:accounting)).to be_present
     end
 
     it "propose les motifs au formulaire, le prochain rang prérempli" do

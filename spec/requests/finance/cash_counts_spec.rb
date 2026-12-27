@@ -39,7 +39,7 @@ RSpec.describe "Comptabilité > Caisse — le comptage", type: :request do
       expect(inertia.props[:coins].size).to eq(8)
       expect(inertia.props[:expectedCents]).to eq(13_000)
       # L'entrée « Caisse » de la sous-navigation reste active sur le comptage.
-      expect(response.body).to include("subnav-accounting")
+      expect(current_subnav_label(:accounting)).to eq("Caisse")
     end
 
     it "lit le solde théorique de la date comptée" do
