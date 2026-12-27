@@ -95,12 +95,12 @@ function Head({ sheet, onClose }: { sheet: Sheet; onClose?: () => void }) {
         </div>
       </div>
       <h2 className="ui-sd-title">
-        {sheet.title}
         {sheet.platform && (
           <span role="img" className={`ui-sd-pf is-${sheet.platform}`} aria-label={PLATFORMS[sheet.platform]} title={`Réservation provenant de ${PLATFORMS[sheet.platform]}`}>
             <PlatformIcon platform={sheet.platform} />
           </span>
         )}
+        {sheet.title}
       </h2>
       <p className="ui-sd-when">{sheet.when}</p>
       {/* Annulé sort du chemin : ce n'est plus une étape. */}

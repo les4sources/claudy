@@ -123,3 +123,9 @@ it('cherche les Pizza Parties seulement quand on le demande', async () => {
   expect(sent()).toMatchObject({ url: '/parties', method: 'GET' })
   expect(screen.getByText('Pas encore payée')).toBeTruthy()
 })
+
+it('pose le logo de la plateforme à gauche du nom', () => {
+  render(<StaySheet initial={{ ...sheetOf(), platform: 'airbnb' }} />)
+  const logo = screen.getByRole('img', { name: 'Airbnb' })
+  expect(logo.nextSibling?.textContent).toBe(sheetOf().title)
+})
