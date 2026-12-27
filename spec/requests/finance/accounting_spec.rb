@@ -75,7 +75,7 @@ RSpec.describe "Finances > Comptabilité", type: :request do
   describe "les exercices" do
     it "les liste et en clôture un" do
       get finance_fiscal_years_path
-      expect(response.body).to include(entity.name)
+      expect(inertia.props[:years]).to include(include("entityName" => entity.name))
 
       post close_finance_fiscal_year_path(fiscal_year)
       expect(fiscal_year.reload).to be_closed
@@ -190,7 +190,7 @@ RSpec.describe "Finances > Comptabilité", type: :request do
 
       get finance_fiscal_years_path
 
-      expect(response.body).not_to include(%(action="#{finance_fiscal_year_path(fiscal_year)}"))
+      expect(inertia.props[:years].find { |year| year["id"] == fiscal_year.id }["urls"]["destroy"]).to be_nil
     end
   end
 end

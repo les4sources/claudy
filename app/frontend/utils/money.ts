@@ -33,3 +33,16 @@ const euros = new Intl.NumberFormat('fr-BE', { style: 'currency', currency: 'EUR
 export function formatCents(cents: number): string {
   return euros.format(cents / 100).replace('-', '−')
 }
+
+const wholeEuros = new Intl.NumberFormat('fr-BE', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 })
+
+// À l'euro près, quand les centimes n'apprennent rien (un budget annuel).
+export function formatEuros(cents: number): string {
+  return wholeEuros.format(roundToEuro(cents) / 100).replace('-', '−')
+}
+
+// Un demi-euro s'arrondit pareil au-dessus et au-dessous de zéro : sinon une
+// charge de 185,50 € se lit 186 € et le résultat −185 €.
+export function roundToEuro(cents: number): number {
+  return Math.sign(cents) * Math.round(Math.abs(cents) / 100) * 100 || 0
+}

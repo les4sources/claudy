@@ -210,4 +210,21 @@ div.ui-bk-gestures:not(.ui-bk-start) { margin: 12px 0 0; }
 /* Une note sous un tableau, dans une carte. */
 .ui-card .ui-table-wrap + .ui-hint { margin-top: 14px; }
 td > .ui-bk-gestures.is-line:not(.ui-bk-start) { margin: 0; }
-.ui-bk-filters.is-compact > .ui-field:has(.ui-ss) { min-width: 300px; }
+.ui-bk-filters.is-compact > .ui-field:has(.ui-select-input) { min-width: 300px; }
+
+/* Le budget : une case par compte, une ligne à ajouter, l'enregistrement sous la main. */
+.ui-bk-amount { display: inline-block; width: 140px; }
+.ui-bk-amount .ui-input { text-align: right; }
+.ui-bk-newline { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) 160px; gap: 14px; align-items: start; }
+.ui-bk-save {
+  position: sticky; bottom: 0; z-index: 3; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 14px 0; border-top: 1px solid var(--ui-line); background: var(--ui-paper);
+}
+.ui-bk-save .ui-hint { margin: 0; }
+
+@media (max-width: 767px) {
+  .ui-bk-newline { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* Le choix de l'à-nouveau, entre son explication et ses lignes. */
+.ui-bk-mode { margin: 14px 0; }

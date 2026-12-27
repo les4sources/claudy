@@ -14,14 +14,7 @@ RSpec.describe "Finances > filtre « Structure »", type: :request do
 
   Pill = Struct.new(:text, :href, :current)
 
-  # Un écran React donne ses pastilles en props, un écran Slim les rend.
-  def pills
-    if inertia&.props&.key?(:entities)
-      return inertia.props[:entities].map { |pill| Pill.new(pill["label"], pill["href"], pill["current"]) }
-    end
-
-    Nokogiri::HTML(response.body).css("nav[data-entity-filter] a").map { |a| Pill.new(a.text, a["href"], a["aria-current"] == "page") }
-  end
+  def pills = inertia.props[:entities].map { |pill| Pill.new(pill["label"], pill["href"], pill["current"]) }
 
   def active_pill = pills.find(&:current)
   def pill(name) = pills.find { |pill| pill.text == name }

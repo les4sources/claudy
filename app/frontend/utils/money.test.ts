@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { centsToInput, toCents } from './money'
+import { centsToInput, formatEuros, toCents } from './money'
 
 describe('toCents', () => {
   it.each([
@@ -26,5 +26,11 @@ describe('centsToInput', () => {
     expect(centsToInput(1200)).toBe('12')
     expect(centsToInput(-305)).toBe('-3,05')
     expect(centsToInput(null)).toBe('')
+  })
+})
+
+describe('formatEuros', () => {
+  it('arrondit un demi-euro pareil des deux côtés de zéro', () => {
+    expect([18_550, -18_550, 0, -20].map((cents) => formatEuros(cents).replace(/\s/g, ' '))).toEqual(['186 €', '−186 €', '0 €', '0 €'])
   })
 })

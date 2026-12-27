@@ -134,5 +134,5 @@ const feeColumns = (open: (row: FeeMonth) => void): Column<FeeMonth>[] => [
 
 function Gap({ row }: { row: FeeMonth }) {
   if (row.gapCents === null) return '—'
-  return row.hasGap ? <Money cents={row.gapCents} signed strong /> : <Status kind="ok" label="Identique" />
+  return row.hasGap ? <Money cents={row.gapCents} strong /> : <Status kind="ok" label="Identique" />
 }

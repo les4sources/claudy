@@ -23,10 +23,11 @@ RSpec.describe "Finances > Budget", type: :request do
   it "ouvre l'an prochain en brouillon, prérempli avec le réel" do
     get finance_budget_path
 
-    corps = CGI.unescapeHTML(response.body)
-    expect(response).to have_http_status(:ok)
-    expect(corps).to include("Budget #{year}", "Brouillon", "613000", "Sans pôle")
-    expect(corps).to include('value="2 400"')
+    expect_inertia.to render_component("finance/budgets/show")
+    expect(inertia.props).to include(year: year, draft: true, entityName: entity.name)
+    group = inertia.props[:groups].sole
+    expect(group["name"]).to eq("Sans pôle")
+    expect(group["rows"].sole).to include("key" => "0-#{loyer.id}", "code" => "613000", "expense" => true, "budgetCents" => 240_000)
   end
 
   it "enregistre la feuille et une ligne ajoutée" do
@@ -39,9 +40,16 @@ RSpec.describe "Finances > Budget", type: :request do
       .to contain_exactly([nil, loyer.id, 260_000], [cuisine.id, repas.id, 500_000])
 
     follow_redirect!
-    corps = CGI.unescapeHTML(response.body)
-    expect(corps).not_to include("Brouillon")
-    expect(corps).to include("Pôle Cuisine")
+    expect(inertia.props[:draft]).to be(false)
+    expect(inertia.props[:groups].map { |group| group["name"] }).to eq(["Pôle Cuisine", "Sans pôle"])
+  end
+
+  it "garde l'année demandée dans les pastilles, même ancienne" do
+    get finance_budget_path(entity_id: entity.id, year: 2022)
+
+    current = Date.current.year
+    expect(inertia.props[:years].map { |item| item["label"] }).to eq(["2022", (current - 1).to_s, current.to_s, (current + 1).to_s])
+    expect(inertia.props[:years].find { |item| item["current"] }["label"]).to eq("2022")
   end
 
   it "le budget détaillé d'un pôle remplace ses deux montants sur la page du pôle" do

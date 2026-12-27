@@ -73,8 +73,8 @@ RSpec.describe "Appartenance des contrôleurs Finance::", type: :model do
   # La comptabilité générale, écran par écran. Ajouter un contrôleur ici est
   # une décision : « la trésorière, pas les habitants ».
   COMPTABILITE = %w[
-    allocation_rules allocation_suggestions budgets
-    cash_accounts cash_allocations cash_motifs fiscal_years fixed_assets
+    allocation_rules allocation_suggestions
+    cash_accounts cash_allocations cash_motifs
     general_accounts stripe stripe_category_mappings
   ].freeze
 
@@ -92,7 +92,7 @@ RSpec.describe "Appartenance des contrôleurs Finance::", type: :model do
   # Les écrans React de la Comptabilité (2026-12-22) : même accès, mais le
   # socle `InertiaController` (la page est rendue par React).
   COMPTABILITE_REACT = %w[
-    accountant_exports accounting analytic_balance annual_accounts collection_cost cross_check ledger stripe_fee_invoices third_party_balance trial_balance bank_reconciliations carrier_statement_lines carrier_statements cash_counts cash_entries cash_reallocations cash_sheet coda_imports compliance_deadlines compliance_obligations consignment_reports guide journal_entries journals letterings
+    budgets fiscal_years fixed_assets accountant_exports accounting analytic_balance annual_accounts collection_cost cross_check ledger stripe_fee_invoices third_party_balance trial_balance bank_reconciliations carrier_statement_lines carrier_statements cash_counts cash_entries cash_reallocations cash_sheet coda_imports compliance_deadlines compliance_obligations consignment_reports guide journal_entries journals letterings
     liabilities mail_messages manual_entries monthly_close payables purchase_invoices recurring_expenses expense_reports revenue_share_agreements revenue_share_statements sales_invoices third_parties treasury vat_listings vat_returns
   ].freeze
 

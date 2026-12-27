@@ -23,14 +23,24 @@ RSpec.describe "Finances > Clôture et états annuels", type: :request do
     post_simple_entry(entity: entity, debit_account: rent, credit_account: bank, amount_cents: 200_000, entry_date: Date.new(2025, 4, 1))
   end
 
-  def body = CGI.unescapeHTML(response.body)
-
   describe "la clôture" do
     it "montre l'aperçu : résultat, affectation et à-nouveau" do
       get closing_finance_fiscal_year_path(year_2025)
 
       expect(response).to have_http_status(:ok)
-      expect(body).to include("Clôturer l'exercice 2025", "693000", "140000", "À-nouveau 2026, par compte", "550000")
+      expect_inertia.to render_component("finance/fiscal_years/closing")
+      expect(inertia.props).to include(resultCents: 300_000, opening: "generate", blockers: [], openingDebitCents: 300_000, openingCreditCents: 300_000)
+      expect(inertia.props[:appropriation]).to contain_exactly(include("code" => "693000", "debitCents" => 300_000), include("code" => "140000", "creditCents" => 300_000))
+      expect(inertia.props[:openingLines]).to include(include("code" => "550000", "cents" => 300_000))
+      expect(inertia.props[:urls]["close"]).to eq(close_finance_fiscal_year_path(year_2025))
+    end
+
+    it "ne propose pas de clôturer dans le désordre, et dit pourquoi" do
+      get closing_finance_fiscal_year_path(build_fiscal_year(entity, year: 2026), opening: "none")
+
+      expect(inertia.props[:blockers]).to include(a_string_including("Clôture d'abord l'exercice 2025"))
+      expect(inertia.props[:urls]["close"]).to be_nil
+      expect(inertia.props).to include(opening: "none", openingLines: [], openingCount: 0)
     end
 
     it "clôture, pose l'à-nouveau, puis rouvre avec un motif" do
@@ -42,7 +52,9 @@ RSpec.describe "Finances > Clôture et états annuels", type: :request do
       expect(Accounting::Balances.opening?(year_2026)).to be(true)
 
       follow_redirect!
-      expect(body).to include("clôturé", "Rouvrir")
+      row = inertia.props[:years].find { |year| year["id"] == year_2025.id }
+      expect(row).to include("closed" => true)
+      expect(row["urls"]).to include("reopen" => reopen_finance_fiscal_year_path(year_2025), "closing" => nil, "edit" => nil, "destroy" => nil)
 
       post reopen_finance_fiscal_year_path(year_2025), params: { reason: "Correction d'une facture oubliée" }
       expect(response).to redirect_to(finance_fiscal_years_path)
@@ -56,6 +68,22 @@ RSpec.describe "Finances > Clôture et états annuels", type: :request do
       post reopen_finance_fiscal_year_path(year_2025), params: { reason: "" }
       expect(year_2025.reload).to be_closed
       expect(flash[:alert]).to be_present
+    end
+
+    it "crée un exercice, et dit ce qui le bloque" do
+      post finance_fiscal_years_path, params: { fiscal_year: { legal_entity_id: entity.id, starts_on: "2025-06-01", ends_on: "2026-05-31" } }
+
+      expect(response).to redirect_to(new_finance_fiscal_year_path)
+      follow_redirect!
+      expect_inertia.to render_component("finance/fiscal_years/new")
+      expect(inertia.props[:errors]["base"]).to include("chevauche")
+
+      post finance_fiscal_years_path, params: { fiscal_year: { legal_entity_id: entity.id, starts_on: "2027-01-01", ends_on: "2027-12-31" } }
+      expect(response).to redirect_to(finance_fiscal_years_path)
+      expect(entity.fiscal_years.reload.map(&:label)).to include("2027")
+
+      get edit_finance_fiscal_year_path(year_2025)
+      expect(inertia.props[:year]).to eq("legalEntityId" => entity.id.to_s, "startsOn" => "2025-01-01", "endsOn" => "2025-12-31")
     end
 
     it "ne clôture plus par le formulaire de l'exercice" do
@@ -103,10 +131,19 @@ RSpec.describe "Finances > Clôture et états annuels", type: :request do
       expect(asset).to have_attributes(acquisition_cents: 120_000, prior_depreciation_cents: 0)
 
       get finance_fixed_assets_path(legal_entity_id: entity.id, fiscal_year_id: year_2025.id)
-      expect(body).to include("Poêle de masse", "Passer les dotations 2025", "à passer : 80 €")
+      expect_inertia.to render_component("finance/fixed_assets/index")
+      expect(inertia.props[:year]).to include("label" => "2025", "closed" => false, "due" => { "count" => 1, "cents" => 8_000, "catchUps" => 0 })
+      expect(inertia.props[:assets]).to contain_exactly(include("name" => "Poêle de masse", "dueCents" => 8_000, "doneCents" => nil, "netCents" => 120_000))
+      # Le bien est au registre, pas encore au grand livre.
+      expect(inertia.props[:ledgerCheck]).to include(include("code" => "240000", "registryCents" => 120_000, "ledgerCents" => 0))
 
       post depreciate_finance_fixed_assets_path, params: { fiscal_year_id: year_2025.id }
       expect(asset.reload.depreciations.sum(:amount_cents)).to eq(8_000)
+
+      get finance_fixed_assets_path(legal_entity_id: entity.id, fiscal_year_id: year_2025.id)
+      expect(inertia.props[:assets].first).to include("doneCents" => 8_000, "dueCents" => 0, "cancelUrl" => finance_cancel_fixed_asset_depreciation_path(asset.depreciations.first))
+      get edit_finance_fixed_asset_path(asset)
+      expect(inertia.props[:urls]["destroy"]).to be_nil
 
       delete finance_fixed_asset_path(asset)
       expect(FixedAsset.exists?(asset.id)).to be(true)
@@ -118,15 +155,19 @@ RSpec.describe "Finances > Clôture et états annuels", type: :request do
     it "refuse un bien sans valeur" do
       post finance_fixed_assets_path, params: { fixed_asset: asset_params.merge(acquisition: "") }
 
-      expect(response).to have_http_status(:unprocessable_content)
       expect(FixedAsset.count).to eq(0)
+      expect(response).to redirect_to(new_finance_fixed_asset_path(legal_entity_id: entity.id))
+      follow_redirect!
+      expect(inertia.props[:errors]).to have_key("acquisitionCents")
     end
 
     it "corrige un bien" do
       asset = FixedAsset.create!(asset_params.except(:acquisition, :prior_depreciation).merge(acquisition_cents: 120_000))
 
       get edit_finance_fixed_asset_path(asset)
-      expect(response).to have_http_status(:ok)
+      expect_inertia.to render_component("finance/fixed_assets/edit")
+      expect(inertia.props[:asset]).to include("name" => "Poêle de masse", "acquisitionCents" => 120_000, "usefulLifeYears" => "5")
+      expect(inertia.props[:urls]["destroy"]).to eq(finance_fixed_asset_path(asset))
 
       patch finance_fixed_asset_path(asset), params: { fixed_asset: { useful_life_years: 10 } }
       expect(asset.reload.useful_life_years).to eq(10)
