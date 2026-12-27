@@ -15,12 +15,11 @@ InertiaRails.configure do |config|
   config.always_include_errors_hash = true
 
   # Les messages flash qui passent aux écrans React (`page.flash`, composant
-  # `Flash`) : les mêmes que `layouts/components/messages`.
+  # `Flash`).
   config.flash_keys = %i[notice info alert]
 
   # Le cookie XSRF-TOKEN (lu par le client Inertia pour ses requêtes) n'est
-  # réécrit que s'il manque ou ne vaut plus rien : pas de Set-Cookie sur chaque
-  # page de l'ancienne interface.
+  # réécrit que s'il manque ou ne vaut plus rien.
   config.xsrf_cookie_refresh = :lazy
 
   # Ruby écrit en snake_case, TypeScript lit en camelCase : `day_choices` côté

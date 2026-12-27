@@ -66,9 +66,7 @@ RSpec.describe "Écran d'exemple React", type: :request do
       expect(response.headers["X-Inertia-Location"]).to end_with(react_example_path)
     end
 
-    it "s'affiche dans la coquille de la nouvelle interface, avec son point d'entrée" do
-      expect(user.new_interface).to be(false)
-
+    it "s'affiche dans la coquille, avec son point d'entrée" do
       get react_example_path
 
       html = Nokogiri::HTML(response.body)

@@ -198,9 +198,6 @@ GEM
     i18n (1.15.2)
       concurrent-ruby (~> 1.0)
     image_processing (2.2.2)
-    importmap-rails (1.1.5)
-      actionpack (>= 6.0.0)
-      railties (>= 6.0.0)
     inertia_rails (3.24.0)
       railties (>= 6)
     io-console (0.8.2)
@@ -509,7 +506,6 @@ DEPENDENCIES
   dotenv-rails
   draper
   image_processing (~> 2.2)
-  importmap-rails
   inertia_rails (~> 3.24)
   jbuilder
   lexxy (~> 0.9.32)

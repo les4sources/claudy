@@ -14,14 +14,4 @@ class CycleActionDecorator < ApplicationDecorator
     style = CATEGORY_STYLES[object.category]
     style ? style[:label] : object.category.humanize
   end
-
-  def category_icon
-    style = CATEGORY_STYLES[object.category]
-    style ? style[:icon] : "📋"
-  end
-
-  def formatted_hours
-    return nil unless object.hours.present? && object.hours > 0
-    "#{object.hours.to_f}h"
-  end
 end

@@ -1,6 +1,6 @@
 // La courbe d'un solde : l'historique en trait plein, la projection en marches
 // pointillées, « aujourd'hui » entre les deux, le point le plus bas en jaune.
-// La géométrie vient de `Charts::BalanceLineComponent#to_props` (Rails), la même
+// La géométrie vient de `Charts::BalanceLine#to_props` (Rails), la même
 // que sur les écrans Slim. Au survol, on suit le point le plus proche : sa
 // date, son solde et les mouvements du jour.
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent } from 'react'

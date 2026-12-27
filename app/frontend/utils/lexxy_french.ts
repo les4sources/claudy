@@ -2,7 +2,7 @@
 // ses libellés sont écrits en anglais dans son code. On les remplace à l'écran,
 // dans SES commandes seulement (barre d'outils, outils de tableau, pièces
 // jointes), jamais dans le texte que la personne écrit. Chargé une fois par
-// application.js : vaut pour les éditeurs des vues Slim et des écrans React.
+// inertia.tsx : vaut pour tous les éditeurs.
 // Un libellé ajouté par une mise à jour de Lexxy fait échouer lexxy_french.test.ts.
 export const FRENCH: Record<string, string> = {
   'Add images and video': 'Ajouter des images ou une vidéo',

@@ -142,8 +142,6 @@ RSpec.describe "Fiche séjour — souhaits et cautions", type: :request do
   end
 
   describe "alertes" do
-    before { user.update!(new_interface: true) }
-
     it "rappelle la mise au vert dont le délai s'achève, et la caution à rendre" do
       retreat = Stay.create!(customer: customer, status: "pending", category: "retreat", source: "reservation",
                              arrival_date: arrival, departure_date: arrival + 1, created_at: 10.days.ago)

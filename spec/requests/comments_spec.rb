@@ -1,6 +1,6 @@
 require "rails_helper"
 
-# Epic #242, phase 1 — le contrôleur des commentaires : Turbo Stream, liste
+# Epic #242, phase 1 — le contrôleur des commentaires : retour à la page, liste
 # blanche des types commentables, et « seulement les miens ».
 RSpec.describe "Commentaires", type: :request do
   include Devise::Test::IntegrationHelpers
@@ -15,7 +15,7 @@ RSpec.describe "Commentaires", type: :request do
                       gathering_category: GatheringCategory.create!(name: "Collectif", color: "emerald"),
                       starts_at: Time.current, ends_at: 1.hour.from_now)
   end
-  let(:turbo) { { "Accept" => "text/vnd.turbo-stream.html" } }
+  let(:from_page) { { "Referer" => gathering_path(gathering) } }
 
   before { sign_in user }
 
@@ -25,29 +25,27 @@ RSpec.describe "Commentaires", type: :request do
   end
 
   describe "POST /comments" do
-    it "ajoute le commentaire et renvoie le fil entier en Turbo Stream" do
-      expect { post comments_path, params: create_params, headers: turbo }
+    it "ajoute le commentaire et revient à la page de l'objet" do
+      expect { post comments_path, params: create_params, headers: from_page }
         .to change(Comment, :count).by(1)
 
-      expect(response).to have_http_status(:ok)
-      expect(response.media_type).to eq("text/vnd.turbo-stream.html")
-      expect(response.body).to include(Comment.thread_dom_id(gathering))
-      expect(response.body).to include("Il manque le ticket du 12/08.")
-      expect(Comment.last.author).to eq(user)
+      expect(response).to redirect_to(gathering_path(gathering))
+      expect(Comment.last).to have_attributes(author: user)
+      expect(Comment.last.body.to_plain_text).to eq("Il manque le ticket du 12/08.")
     end
 
-    it "refuse un corps vide et renvoie le fil avec l'erreur" do
-      expect { post comments_path, params: create_params(body: ""), headers: turbo }
+    it "refuse un corps vide et dit pourquoi" do
+      expect { post comments_path, params: create_params(body: ""), headers: from_page }
         .not_to change(Comment, :count)
 
-      expect(response).to have_http_status(:unprocessable_entity)
-      expect(response.body).to include("ne peut pas être vide")
+      expect(response).to redirect_to(gathering_path(gathering))
+      expect(flash[:alert]).to include("ne peut pas être vide")
     end
 
     it "refuse un type hors liste blanche sans jamais l'instancier" do
       post comments_path,
            params: { comment: { commentable_type: "User", commentable_id: user.id, body: "hop" } },
-           headers: turbo
+           headers: from_page
 
       expect(response).to have_http_status(:not_found)
       expect(Comment.count).to eq(0)
@@ -59,16 +57,10 @@ RSpec.describe "Commentaires", type: :request do
 
       post comments_path,
            params: { comment: { commentable_type: "Stay", commentable_id: stay.id, body: "Groupe sympa" } },
-           headers: turbo
-
-      expect(response).to have_http_status(:ok)
-      expect(stay.comments.count).to eq(1)
-    end
-
-    it "sans Turbo, revient à la page de l'objet" do
-      post comments_path, params: create_params, headers: { "Referer" => gathering_path(gathering) }
+           headers: from_page
 
       expect(response).to redirect_to(gathering_path(gathering))
+      expect(stay.comments.count).to eq(1)
     end
   end
 
@@ -76,16 +68,16 @@ RSpec.describe "Commentaires", type: :request do
     let!(:comment) { Comment.create!(commentable: gathering, author: user, body: "premier jet") }
 
     it "met à jour le sien" do
-      patch comment_path(comment), params: { comment: { body: "corrigé" } }, headers: turbo
+      patch comment_path(comment), params: { comment: { body: "corrigé" } }, headers: from_page
 
-      expect(response).to have_http_status(:ok)
+      expect(response).to redirect_to(gathering_path(gathering))
       expect(comment.reload.body.to_plain_text).to eq("corrigé")
     end
 
     it "refuse celui d'un autre" do
       sign_in other
 
-      patch comment_path(comment), params: { comment: { body: "détourné" } }, headers: turbo
+      patch comment_path(comment), params: { comment: { body: "détourné" } }, headers: from_page
 
       expect(response).to have_http_status(:forbidden)
       expect(comment.reload.body.to_plain_text).to eq("premier jet")
@@ -95,16 +87,16 @@ RSpec.describe "Commentaires", type: :request do
       autre_admin = User.create!(email: "accueil@les4sources.be", password: "password123")
       sign_in autre_admin
 
-      patch comment_path(comment), params: { comment: { body: "modéré" } }, headers: turbo
+      patch comment_path(comment), params: { comment: { body: "modéré" } }, headers: from_page
 
-      expect(response).to have_http_status(:ok)
+      expect(response).to redirect_to(gathering_path(gathering))
       expect(comment.reload.body.to_plain_text).to eq("modéré")
     end
 
     it "refuse un corps vide" do
-      patch comment_path(comment), params: { comment: { body: "" } }, headers: turbo
+      patch comment_path(comment), params: { comment: { body: "" } }, headers: from_page
 
-      expect(response).to have_http_status(:unprocessable_entity)
+      expect(flash[:alert]).to be_present
       expect(comment.reload.body.to_plain_text).to eq("premier jet")
     end
   end
@@ -113,9 +105,9 @@ RSpec.describe "Commentaires", type: :request do
     let!(:comment) { Comment.create!(commentable: gathering, author: user, body: "à retirer") }
 
     it "supprime le sien en douceur" do
-      delete comment_path(comment), headers: turbo
+      delete comment_path(comment), headers: from_page
 
-      expect(response).to have_http_status(:ok)
+      expect(response).to redirect_to(gathering_path(gathering))
       expect(Comment.count).to eq(0)
       expect(Comment.with_deleted { Comment.count }).to eq(1)
     end
@@ -123,7 +115,7 @@ RSpec.describe "Commentaires", type: :request do
     it "refuse celui d'un autre" do
       sign_in other
 
-      delete comment_path(comment), headers: turbo
+      delete comment_path(comment), headers: from_page
 
       expect(response).to have_http_status(:forbidden)
       expect(Comment.count).to eq(1)

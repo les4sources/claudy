@@ -12,38 +12,6 @@ class SpaceBookingDecorator < ApplicationDecorator
     h.humanized_money_with_symbol(object.advance_amount)
   end
 
-  def calendar_class
-    classes = ["shadow", "border-l-4", "border-l-orange-500", "bg-orange-50"]
-    if !object.confirmed?
-      classes << ["opacity-50"] 
-    end
-    classes.join(" ")
-  end
-
-  # Classe structurelle du bloc calendrier (epic #66, Phase 4). Voir la note
-  # jumelle dans `BookingDecorator#calendar_block_class` : couleur par séjour en
-  # style inline quand un `Stay` groupe l'occupation, sinon `calendar_class`
-  # (orange espace) historique.
-  def calendar_block_class
-    return calendar_class if object.stay.nil?
-
-    classes = ["shadow", "border-l-4"]
-    classes << "opacity-50" unless object.confirmed?
-    classes.join(" ")
-  end
-
-  def dates_counter(current_date)
-    if object.to_date != object.from_date
-      total_days = (object.to_date - object.from_date).to_i + 1
-      if object.from_date == current_date
-        "(1/#{total_days})"
-      else
-        day = (current_date - object.from_date + 1).to_i
-        "(#{day}/#{total_days})"
-      end
-    end
-  end
-
   # Rendu i18n (issue #15, Phase 3) : la page client à jeton s'affiche en FR/NL/EN.
   # Hors de cette page (admin, comptabilité, mailers), la locale reste le FR par
   # défaut, donc le rendu est inchangé au caractère près.
@@ -58,23 +26,6 @@ class SpaceBookingDecorator < ApplicationDecorator
           else "unspecified"
           end
     h.t("public.space_bookings.duration.#{key}")
-  end
-
-  def event_name_with_color
-    if object.event.presence
-      h.link_to(
-        object.event.decorate.name_with_color, 
-        h.event_path(object.event),
-        class: "text-blue-500 border-b-2 border-blue-200 hover:text-blue-700 focus:text-blue-700"
-      )
-    else
-      ""
-    end
-  end
-
-  def tr_border_class
-    classes = ["border-l-8", "border-green-500"]
-    classes.join(" ")
   end
 
   # Rendu i18n (issue #15, Phase 3) : les connecteurs « le / du … au … » vivent
@@ -123,60 +74,8 @@ class SpaceBookingDecorator < ApplicationDecorator
     "#{object.firstname} #{object.lastname}"
   end
 
-  def options_emojis
-    emojis = []
-    if object.option_kitchenware?
-      emojis << "🍽"
-    end
-    if object.option_beamer?
-      emojis << "🎥"
-    end
-    if object.option_wifi?
-      emojis << "👩‍💻"
-    end
-    if object.option_tables?
-      emojis << "🪑"
-    end
-    emojis.join(" ")
-  end
-
   def paid_amount
     h.humanized_money_with_symbol(object.paid_amount)
-  end
-
-  def payment_background
-    case object.payment_status
-    when "pending"
-      "bg-red-100"
-    when "partially_paid"
-      "bg-yellow-100"
-    when "paid"
-      "bg-green-100"
-    end
-  end
-
-  def payment_badge
-    case object.payment_method
-    when "cash"
-      label = "Liquide"
-    when "bank_transfer"
-      label = "Virement"
-    when "airbnb"
-      label = "Airbnb"
-    when "bookingdotcom"
-      label = "Booking.com"
-    else
-      label = "?"
-    end
-    shared_classes = "text-xs font-medium mr-2 px-2.5 py-0.5 rounded"
-    case object.payment_status
-    when "pending"
-      h.content_tag(:span, label, class: "#{shared_classes} bg-red-200 text-red-800")
-    when "partially_paid"
-      h.content_tag(:span, label, class: "#{shared_classes} bg-yellow-200 text-yellow-800")
-    when "paid"
-      h.content_tag(:span, label, class: "#{shared_classes} bg-green-200 text-green-800")
-    end
   end
 
   # Rendu i18n (issue #15, Phase 3). FR par défaut hors page client à jeton.
@@ -215,25 +114,6 @@ class SpaceBookingDecorator < ApplicationDecorator
     "#{object.firstname} #{object.lastname}"
   end
 
-  def spaces_badges(font_size: "xs")
-    spaces = Space.where(id: object.space_reservations.map(&:space_id).uniq)
-    shared_classes = "text-#{font_size} font-semibold text-center py-0.5 px-1 rounded"
-    html = +""
-    spaces.each do |space|
-      html << h.content_tag(
-        :span,
-        space.code,
-        class: "#{shared_classes} bg-indigo-100 text-indigo-800",
-        data: {
-          controller: "tooltip",
-          action: "mouseenter->tooltip#show mouseleave->tooltip#hide focus->tooltip#show blur->tooltip#hide",
-          "tooltip-target-value": "tooltip-space-#{space.id}"
-        }
-      )
-    end
-    h.raw(html)
-  end
-
   def status
     shared_classes = "text-sm font-medium mr-2 px-2.5 py-0.5 rounded"
     if object.deleted?
@@ -252,21 +132,6 @@ class SpaceBookingDecorator < ApplicationDecorator
     end
   end
 
-  def status_emoji
-    case object.status
-    when "canceled"
-      h.content_tag(:span, "❌", data: { controller: "tooltip", action: "mouseenter->tooltip#show mouseleave->tooltip#hide focus->tooltip#show blur->tooltip#hide", "tooltip-target-value": "tooltip-status-canceled" })
-    when "confirmed"
-      h.content_tag(:span, "✅", data: { controller: "tooltip", action: "mouseenter->tooltip#show mouseleave->tooltip#hide focus->tooltip#show blur->tooltip#hide", "tooltip-target-value": "tooltip-status-confirmed" })
-    when "pending"
-      h.content_tag(:span, "⏳", data: { controller: "tooltip", action: "mouseenter->tooltip#show mouseleave->tooltip#hide focus->tooltip#show blur->tooltip#hide", "tooltip-target-value": "tooltip-status-pending" })
-    when "declined"
-      h.content_tag(:span, "🙅‍♀️", data: { controller: "tooltip", action: "mouseenter->tooltip#show mouseleave->tooltip#hide focus->tooltip#show blur->tooltip#hide", "tooltip-target-value": "tooltip-status-declined" })
-    else
-      object.status
-    end
-  end
-
   def to_date(format: :short)
     l(object.to_date, format: format)
   end
@@ -278,17 +143,5 @@ class SpaceBookingDecorator < ApplicationDecorator
       target: "_blank",
       class: "text-blue-500 border-b-2 border-blue-200 hover:text-blue-700 focus:text-blue-700"
     )
-  end
-
-  def tr_class
-    if object.deleted?
-      "bg-stone-50 opacity-50"
-    elsif object.confirmed?
-      "bg-white"
-    elsif object.declined?
-      "bg-red-50 opacity-75"
-    else
-      "bg-yellow-50 opacity-75"
-    end
   end
 end

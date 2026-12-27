@@ -79,11 +79,6 @@ module Calendar
         block.space_groups.map { |group| raw(group.space_booking).persons.to_i }.max.to_i
       end
 
-      # Durées des espaces occupés ce jour-là (« journée + soirée »), dédoublonnées.
-      def space_durations
-        block.space_groups.map { |group| group.space_booking.duration.presence }.compact.uniq
-      end
-
       private
 
       def raw(bookable)

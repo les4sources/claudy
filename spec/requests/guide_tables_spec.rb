@@ -5,8 +5,8 @@ require "rails_helper"
 RSpec.describe "Tableaux du Guide", type: :request do
   include Devise::Test::IntegrationHelpers
 
-  let(:sourcier) { User.create!(email: "michael@les4sources.be", password: "password123", access_roles: %w[sourcier], new_interface: true) }
-  let(:kid) { User.create!(email: "kid@les4sources.be", password: "password123", access_roles: %w[kid], new_interface: true) }
+  let(:sourcier) { User.create!(email: "michael@les4sources.be", password: "password123", access_roles: %w[sourcier]) }
+  let(:kid) { User.create!(email: "kid@les4sources.be", password: "password123", access_roles: %w[kid]) }
   let!(:section) { GuideChapter.create!(title: "Passation Mag & Seb", access_roles: %w[kid]) }
   let!(:seb) { Human.create!(name: "Sébastien Durand") }
   let(:columns) do

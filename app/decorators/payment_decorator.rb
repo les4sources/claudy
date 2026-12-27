@@ -40,12 +40,6 @@ class PaymentDecorator < ApplicationDecorator
     object.stay ? h.stay_path(object.stay) : nil
   end
 
-  def linked_payment_status
-    return booking_payment_status if linked_to_booking?
-
-    StayDecorator.new(object.stay).payment_status_badge if object.stay
-  end
-
   def linked_date_range
     return booking_date_range if linked_to_booking?
 
@@ -120,13 +114,6 @@ class PaymentDecorator < ApplicationDecorator
   rescue
     booking = get_deleted_booking(booking_id)
     booking.group_or_name
-  end
-
-  def booking_payment_status
-    booking.payment_status
-  rescue
-    booking = get_deleted_booking(booking_id)
-    booking.payment_status
   end
 
   def created_at(format: :default)
@@ -237,14 +224,6 @@ class PaymentDecorator < ApplicationDecorator
       h.content_tag(:span, "Payé", class: "#{shared_classes} bg-green-200 text-green-800")
     when "refunded"
       h.content_tag(:span, "Remboursé", class: "#{shared_classes} bg-gray-200 text-gray-600 line-through")
-    end
-  end
-
-  def tr_class
-    if object.status == "paid"
-      "text-gray-900"
-    else
-      "text-gray-500"
     end
   end
 

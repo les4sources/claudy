@@ -5,7 +5,7 @@ require "rails_helper"
 # Comptes), Guide, Documents, Argent (Situation, Comptabilité). « Accueil » et
 # « Situation » portent leurs écrans en ONGLETS sur la page.
 RSpec.describe "Barre latérale de la nouvelle interface", type: :request do
-  let(:user) { User.create!(email: "side@les4sources.be", password: "password123", new_interface: true) }
+  let(:user) { User.create!(email: "side@les4sources.be", password: "password123") }
 
   before { sign_in user }
 

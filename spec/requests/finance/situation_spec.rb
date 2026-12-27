@@ -9,7 +9,7 @@ RSpec.describe "Situation financière", type: :request do
   include FinanceBuilders
   include ActiveSupport::Testing::TimeHelpers
 
-  let(:user) { User.create!(email: "compta-v2@les4sources.be", password: "password123", new_interface: true) }
+  let(:user) { User.create!(email: "compta-v2@les4sources.be", password: "password123") }
   let(:fondation) { build_legal_entity(name: "Fondation Les 4 Sources") }
   let!(:bank) { build_general_account(code: "550000", name: "Banque") }
 

@@ -23,7 +23,7 @@ module InterfaceHelper
   # regroupent leurs écrans en ONGLETS sur la page (`interface_section_tabs`)
   # au lieu d'une entrée chacun ; « Carte du domaine » et « Mon tableau de
   # bord » quittent la barre (toujours ouverts par leur adresse). La carte y
-  # revient le 2026-12-22, quand l'ancienne interface est coupée.
+  # revient le 2026-12-22.
   def interface_nav_groups
     @interface_nav_groups ||= [
       [nil, [

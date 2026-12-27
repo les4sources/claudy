@@ -245,7 +245,6 @@ RSpec.describe "Mes notes de frais", type: :request do
     end
 
     it "les annonce dans « Pour toi » et le menu du compte de la nouvelle interface" do
-      user.update!(new_interface: true)
       build_report
 
       get today_path

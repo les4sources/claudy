@@ -4,7 +4,7 @@ require "rails_helper"
 # directes avec leurs compteurs, les menus pour le reste, les réglages derrière
 # l'engrenage.
 RSpec.describe "Barre de la Comptabilité", type: :request do
-  let(:user) { User.create!(email: "barre-compta@les4sources.be", password: "password123", new_interface: true) }
+  let(:user) { User.create!(email: "barre-compta@les4sources.be", password: "password123") }
 
   before { sign_in user }
 

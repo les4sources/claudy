@@ -1,6 +1,6 @@
 import { ICONS, type IconName } from './glyphs'
 
-// Équivalent React de `ui_icon` (InterfaceHelper) : trait Lucide en currentColor.
+// Trait Lucide en currentColor.
 export function Icon({ name, size = 20, className }: { name: IconName; size?: number; className?: string }) {
   return (
     <svg
