@@ -44,13 +44,14 @@ RSpec.describe "Carte du domaine — carte du jour (epic #348, phase 3)", type: 
   context "connecté" do
     before { sign_in user }
 
-    it "la page carte ouvre la carte du jour, avec la couche des lieux et le sélecteur de date" do
+    it "la page carte ouvre la carte du jour, avec la couche des lieux, à la date demandée" do
       MapBaseLayer.create!(key: "test-layer", name: "Couche de test", min_zoom: 12, max_zoom: 20,
                            bounds: { "south" => 50.339, "west" => 4.903, "north" => 50.343, "east" => 4.912 })
       get map_path(date: "2026-10-14")
       expect(response).to have_http_status(:ok)
       expect(MapLayer.where(kind: "venues").count).to eq(1)
-      expect(response.body).to include("Hébergements et salles", "Jour suivant", %(data-map-date-value="2026-10-14"))
+      expect(inertia.props[:map]["layers"]).to include(a_hash_including("kind" => "venues", "name" => "Hébergements et salles"))
+      expect(inertia.props[:map]["date"]).to eq("2026-10-14")
     end
 
     it "relie un tracé à un gîte, et un seul" do

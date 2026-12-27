@@ -91,7 +91,7 @@ RSpec.describe "Design System", type: :request do
   end
 
   it "n'enlève pas les messages des écrans Slim" do
-    get map_path
+    get map_relief_path
 
     expect(Nokogiri::HTML(response.body).at_css("#messages")).to be_present
   end

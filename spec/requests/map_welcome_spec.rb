@@ -77,16 +77,16 @@ RSpec.describe "Carte du domaine — couche Accueil, côté équipe (epic #348, 
   end
 
   describe "la page /map" do
-    it "crée la couche Accueil, la propose dans le panneau et affiche sa légende" do
+    it "crée la couche Accueil, la propose dans le panneau et donne sa légende" do
       MapBaseLayer.create!(key: "test-layer", name: "Couche de test", min_zoom: 12, max_zoom: 20,
                            bounds: { "south" => 50.339, "west" => 4.903, "north" => 50.343, "east" => 4.912 })
       get map_path
 
       expect(MapLayer.where(kind: "welcome").count).to eq(1)
-      expect(response.body).to include('data-layer-kind="welcome"', 'data-map-target="welcomeLegend"')
-      expect(response.body).to include("Accessible sur demande")
-      # Point et ligne sont proposés à la couche Accueil comme à la Gestion.
-      expect(response.body.scan('data-tool-kinds="management welcome"').size).to eq(2)
+      expect(inertia.props[:map]["layers"].pluck("kind")).to include("welcome")
+      expect(inertia.props[:legend]).to eq(
+        MapFeature::ACCESS_LEVELS.map { |access, label| { "label" => label, "color" => MapFeature::ACCESS_COLORS[access] } }
+      )
     end
   end
 

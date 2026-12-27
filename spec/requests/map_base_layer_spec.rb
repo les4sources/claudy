@@ -185,10 +185,9 @@ RSpec.describe "Carte du domaine — fond de carte (epic #348, phase 1)", type: 
       get map_path
 
       expect(response).to have_http_status(:ok)
-      expect(response.body).to include('data-controller="map"')
-      expect(response.body).to include("/map/tiles/#{couche.key}/{kind}/{z}/{x}/{y}.png")
-      expect(response.body).to include("Couches")
-      expect(response.body).to include("Ma position")
+      expect_inertia.to render_component("maps/show")
+      expect(inertia.props[:map]).to include("tilesUrl" => "/map/tiles/#{couche.key}/{kind}/{z}/{x}/{y}.png", "minZoom" => 12, "maxZoom" => 20)
+      expect(inertia.props[:map]["bounds"]).to eq(couche.leaflet_bounds)
     end
 
     it "liste les fonds disponibles, du plus récent au plus ancien" do
@@ -197,7 +196,8 @@ RSpec.describe "Carte du domaine — fond de carte (epic #348, phase 1)", type: 
 
       get map_path
 
-      expect(response.body.index("Ahinvaux (avril 2027)")).to be < response.body.index("Ahinvaux (mai 2023)")
+      expect(inertia.props[:baseLayers].map { |layer| layer.values_at("name", "capturedOn", "current") })
+        .to eq([["Ahinvaux (avril 2027)", "04/2027", true], ["Ahinvaux (mai 2023)", "05/2023", false]])
     end
 
     it "permet de choisir un fond plus ancien" do
@@ -206,29 +206,27 @@ RSpec.describe "Carte du domaine — fond de carte (epic #348, phase 1)", type: 
 
       get map_path(base_layer_id: vieux.id)
 
-      expect(response.body).to include("/map/tiles/vol-2023/{kind}/{z}/{x}/{y}.png")
+      expect(inertia.props[:map]["tilesUrl"]).to eq("/map/tiles/vol-2023/{kind}/{z}/{x}/{y}.png")
     end
 
     # La bascule Relief n'a de sens que pour une couche qui en a.
     it "n'offre le relief que quand la couche en a" do
       build_layer(has_relief: false)
       get map_path
-      # La case, pas le mot : « Relief, sol et eau » titre un groupe du Géoportail.
-      expect(response.body).not_to include("map#toggleRelief")
+      expect(inertia.props[:hasRelief]).to be(false)
 
       MapBaseLayer.update_all(has_relief: true)
       get map_path
-      expect(response.body).to include("map#toggleRelief")
+      expect(inertia.props[:hasRelief]).to be(true)
     end
 
     # Aucun fond installé n'est pas une erreur : c'est l'état d'une production
     # fraîchement déployée, avant que la tâche rake ne tourne.
-    it "explique quoi faire quand aucun fond n'est installé" do
+    it "s'ouvre sans carte quand aucun fond n'est installé" do
       get map_path
 
       expect(response).to have_http_status(:ok)
-      expect(response.body).to include("Aucun fond de carte n'est installé")
-      expect(response.body).to include("map:base_layer:import")
+      expect(inertia.props).to include("map" => nil, "baseLayers" => [])
     end
 
     it "exige une session" do

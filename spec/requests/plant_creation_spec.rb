@@ -114,11 +114,11 @@ RSpec.describe "Carte du domaine — nouvelle plante", type: :request do
       MapBaseLayer.create!(key: "test-layer", name: "Couche de test", min_zoom: 12, max_zoom: 20,
                            bounds: { "south" => 50.339, "west" => 4.903, "north" => 50.343, "east" => 4.912 })
       get map_path(plant: "new")
-      expect(response.body).to include(%(data-map-open-new-plant-value="true"), %(data-map-new-plant-url-value="#{new_plant_path}"))
-      expect(response.body).to include(%(data-map-new-plant-link="true"), %(data-placement-new-plant="true"))
+      expect(inertia.props[:map]).to include("openNewPlant" => true, "focusPlant" => nil)
+      expect(inertia.props[:map]["urls"]["newPlant"]).to eq(new_plant_path)
 
       get map_path
-      expect(response.body).not_to include("data-map-open-new-plant-value")
+      expect(inertia.props[:map]["openNewPlant"]).to be(false)
 
       get map_plantes_path
       expect(inertia.props[:urls]["new"]).to eq(map_path(plant: "new"))

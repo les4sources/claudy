@@ -79,17 +79,6 @@ export class MeasureTool {
     this.L = L;
     this.active = false;
     this.points = [];
-    this.root = controller.element.querySelector('[data-map-measure]');
-    if (!this.root) return;
-    this.toggleButton = this.root.querySelector('[data-map-measure-toggle]');
-    this.actions = this.root.querySelector('[data-map-measure-actions]');
-    this.onButton = (event) => {
-      if (event.target.closest('[data-map-measure-toggle]')) this.toggle();
-      else if (event.target.closest('[data-map-measure-close]')) this.finish(true);
-      else if (event.target.closest('[data-map-measure-finish]')) this.finish(false);
-      else if (event.target.closest('[data-map-measure-clear]')) this.clearAll();
-    };
-    this.root.addEventListener('click', this.onButton);
     this.onClick = (event) => this.addPoint(event.latlng);
     this.onMove = (event) => this.preview(event.latlng);
     this.onDblClick = (event) => {
@@ -101,7 +90,6 @@ export class MeasureTool {
 
   destroy() {
     this.stop();
-    this.root?.removeEventListener('click', this.onButton);
     this.group?.remove();
   }
 
@@ -125,7 +113,7 @@ export class MeasureTool {
     map.on('mousemove', this.onMove);
     map.on('dblclick', this.onDblClick);
     document.addEventListener('keydown', this.onKeydown);
-    this.c.showNotice?.('Mesure : touchez la carte pour poser des points. Double-clic ferme une surface.');
+    this.c.showNotice?.('Mesure : touche la carte pour poser des points. Double-clic ferme une surface.');
     this.update();
   }
 
@@ -264,17 +252,7 @@ export class MeasureTool {
   }
 
   update() {
-    if (!this.root) return;
-    this.toggleButton?.setAttribute('aria-pressed', this.active ? 'true' : 'false');
-    this.toggleButton?.classList.toggle('text-4s-main', this.active);
-    this.toggleButton?.classList.toggle('ring-2', this.active);
-    this.toggleButton?.classList.toggle('ring-orange-300', this.active);
-    const hasMeasures = Boolean(this.group?.getLayers().length);
-    const show = this.active || hasMeasures;
-    this.actions?.classList.toggle('hidden', !show);
-    this.actions?.classList.toggle('flex', show);
-    this.root.querySelectorAll('[data-map-measure-close], [data-map-measure-finish]').forEach((button) => {
-      button.classList.toggle('hidden', !this.active);
-    });
+    const shown = this.active || Boolean(this.group?.getLayers().length);
+    this.c.setState({ measure: { active: this.active, shown } });
   }
 }

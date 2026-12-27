@@ -34,20 +34,20 @@ RSpec.describe "Carte du domaine — couches du Géoportail de Wallonie", type: 
   end
 
   describe "la page /map" do
-    it "propose une case par couche, avec tout ce qu'il faut pour la construire" do
+    it "donne chaque couche, avec tout ce qu'il faut pour la construire, et les groupes du panneau" do
       MapBaseLayer.create!(key: "test-layer", name: "Couche de test", min_zoom: 12, max_zoom: 20,
                            bounds: { "south" => 50.339, "west" => 4.903, "north" => 50.343, "east" => 4.912 })
       get map_path
 
       expect(response).to have_http_status(:ok)
-      expect(response.body).to include("Géoportail de Wallonie")
-      expect(response.body.scan('data-action="change-&gt;map#toggleGeoportail"').size).to eq(MapGeoportailLayer.all.size)
-      expect(response.body).to include(
-        'data-geoportail-key="cadastre"',
-        'data-geoportail-url="https://geoservices.wallonie.be/arcgis/services/PLAN_REGLEMENT/CADMAP_PARCELLES/MapServer/WMSServer"',
-        'data-geoportail-z-index="14"'
+      layers = inertia.props[:map]["geoportail"]
+      expect(layers.pluck("key")).to match_array(MapGeoportailLayer.all.map(&:key))
+      expect(layers.find { |layer| layer["key"] == "cadastre" }).to include(
+        "url" => "https://geoservices.wallonie.be/arcgis/services/PLAN_REGLEMENT/CADMAP_PARCELLES/MapServer/WMSServer",
+        "zIndex" => 14
       )
-      expect(response.body).to include("Photos aériennes", "Relief, sol et eau", "Milieux et règles")
+      expect(inertia.props[:geoportailGroups].map { |group| [group["name"], group["keys"].size] })
+        .to eq(MapGeoportailLayer.grouped.map { |name, group| [name, group.size] })
     end
 
     # L'information au clic : chaque couche sauf les photos dit quel service REST
@@ -57,10 +57,10 @@ RSpec.describe "Carte du domaine — couches du Géoportail de Wallonie", type: 
                            bounds: { "south" => 50.339, "west" => 4.903, "north" => 50.343, "east" => 4.912 })
       get map_path
 
-      expect(response.body.scan("data-geoportail-info-service=").size).to eq(MapGeoportailLayer.all.count(&:info_service))
+      services = inertia.props[:map]["geoportail"].pluck("infoService").compact
+      expect(services.size).to eq(MapGeoportailLayer.all.count(&:info_service))
       expect(MapGeoportailLayer.all.reject(&:info_service).map(&:group).uniq).to eq([:photos])
-      expect(response.body).to include('data-geoportail-info-service="RELIEF/WALLONIE_MNT_2021_2022"')
-      expect(response.body).to include("touchez la carte pour en lire le détail")
+      expect(services).to include("RELIEF/WALLONIE_MNT_2021_2022")
     end
   end
 end

@@ -37,9 +37,9 @@ RSpec.describe "Carte du domaine — relevés de biodiversité (epic #348, phase
       MapBaseLayer.create!(key: "test-layer", name: "Couche de test", min_zoom: 12, max_zoom: 20,
                            bounds: { "south" => 50.339, "west" => 4.903, "north" => 50.343, "east" => 4.912 })
       expect { get map_path }.to change { MapLayer.where(kind: "biodiversity").count }.from(0).to(1)
-      expect(html.at_css(%([data-map-target="layerName"][data-layer-kind="biodiversity"]))).to be_present
-      expect(html.at_css("[data-new-observation-url]")["data-new-observation-url"]).to eq(new_map_observation_path)
-      expect(html.at_css("turbo-frame#map_observations")["src"]).to eq(map_observations_path)
+      expect(inertia.props[:map]["layers"].pluck("kind")).to include("biodiversity")
+      expect(inertia.props[:map]["urls"]["newObservation"]).to eq(new_map_observation_path)
+      expect(inertia.props[:frames]["observations"]).to eq(map_observations_path)
     end
 
     it "sert la fiche d'un relevé pas encore créé, sans rien enregistrer" do

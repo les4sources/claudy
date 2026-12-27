@@ -18,12 +18,10 @@ RSpec.describe "Carte du domaine en nouvelle interface", type: :request do
     get "/map"
 
     expect(response).to have_http_status(:ok)
-    doc = Nokogiri::HTML(response.body)
-    expect(doc.at_css("iframe.ui-tn-frame")).to be_nil
-    expect(doc.at_css("[data-controller~='map']")).to be_present
-    expect(doc.at_css("body")["class"]).to include("ui-v2-map")
-    terranova = doc.at_css("a[data-map-terranova-link]")
+    expect_inertia.to render_component("maps/show")
+    expect(Nokogiri::HTML(response.body).at_css("body")["class"]).to include("ui-v2-map")
+    terranova = inertia.props[:pages].last
+    expect(terranova).to include("label" => "Terranova", "external" => true)
     expect(terranova["href"]).to start_with("https://terranova.semisto.org/p/les-4-sources")
-    expect(terranova["target"]).to eq("_blank")
   end
 end

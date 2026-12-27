@@ -26,24 +26,14 @@ RSpec.describe "Carte du domaine — objets (epic #348, phase 2)", type: :reques
   context "connecté" do
     before { sign_in user }
 
-    it "la page carte liste la couche Gestion et sa barre d'outils" do
+    it "la page carte liste la couche Gestion" do
       MapBaseLayer.create!(key: "test-layer", name: "Couche de test", min_zoom: 12, max_zoom: 20,
                            bounds: { "south" => 50.339, "west" => 4.903, "north" => 50.343, "east" => 4.912 })
       get map_path
       expect(response).to have_http_status(:ok)
       expect(MapLayer.where(kind: "management").count).to eq(1)
-      expect(response.body).to include("Gestion", "Outils de la couche Gestion", "feature_panel")
-    end
-
-    # Michael, 2026-09-30 : pouvoir regarder la carte seule, sans couche active.
-    it "propose « Aucune » en tête des couches" do
-      MapBaseLayer.create!(key: "test-layer", name: "Couche de test", min_zoom: 12, max_zoom: 20,
-                           bounds: { "south" => 50.339, "west" => 4.903, "north" => 50.343, "east" => 4.912 })
-      get map_path
-
-      aucune = Nokogiri::HTML(response.body).at_css('button[data-map-target="layerNone"]')
-      expect(aucune.text.strip).to eq("Aucune")
-      expect(aucune["data-action"]).to eq("click->map#clearActiveLayer")
+      expect_inertia.to render_component("maps/show")
+      expect(inertia.props[:map]["layers"]).to include(a_hash_including("kind" => "management", "name" => "Gestion", "network" => nil))
     end
 
     it "renvoie une FeatureCollection GeoJSON filtrée par couche" do

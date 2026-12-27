@@ -74,19 +74,16 @@ RSpec.describe "Carte du domaine — placer les plantes (epic #348, phase 7)", t
                              bounds: { "south" => 50.339, "west" => 4.903, "north" => 50.343, "east" => 4.912 })
       end
 
-      it "montre le compteur « À placer », le tiroir et le bandeau du mode Placement" do
+      it "reçoit le nombre de plantes à placer, la plante à montrer et l'adresse du placement" do
         get map_path(plant: medlar.id)
 
-        body = response.body
-        expect(body).to include(%(data-map-placement-link="true"), %(data-action="map#openPlacement"))
-        expect(body).to include(%(data-map-target="unplacedCount"), %(data-map-target="placementDrawer"), %(data-placement-banner="true"))
-        expect(body).to match(%r{data-map-target="unplacedCount">\s*3\s*<})
-        expect(body).to include(%(data-map-focus-plant-value="#{medlar.id}"), %(data-map-place-url-value="/map/plants/__ID__/place"))
+        expect(inertia.props[:map]).to include("unplaced" => 3, "focusPlant" => medlar.id)
+        expect(inertia.props[:map]["urls"]["place"]).to eq("/map/plants/__ID__/place")
       end
 
       it "ignore une plante inconnue dans l'URL" do
         get map_path(plant: "999999")
-        expect(response.body).not_to include("data-map-focus-plant-value=")
+        expect(inertia.props[:map]["focusPlant"]).to be_nil
       end
 
       it "propose « Placer sur la carte » et « Je suis devant » dans la fiche d'une plante à placer" do

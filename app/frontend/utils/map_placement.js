@@ -44,10 +44,9 @@ export class PlantPlacement {
       }
     };
     document.addEventListener('keydown', this.onKeydown);
-    if (this.c.hasUnplacedFrameTarget) {
-      this.c.unplacedFrameTarget.addEventListener('turbo:frame-load', () => this.onListLoad());
-      this.c.unplacedFrameTarget.addEventListener('turbo:before-frame-render', (event) => this.keepSearchFocus(event));
-    }
+    this.frame = this.c.frame('plants_unplaced');
+    this.frame?.addEventListener('turbo:frame-load', () => this.onListLoad());
+    this.frame?.addEventListener('turbo:before-frame-render', (event) => this.keepSearchFocus(event));
   }
 
   get map() {
@@ -70,57 +69,44 @@ export class PlantPlacement {
   // ── Le tiroir ────────────────────────────────────────────────────────────
 
   open() {
-    if (!this.c.hasPlacementDrawerTarget) return;
-    this.c.placementDrawerTarget.classList.remove('hidden');
-    this.c.placementDrawerTarget.classList.add('flex');
+    this.c.setPart('placement', { open: true });
     this.showPlantsLayer();
-    const frame = this.c.unplacedFrameTarget;
-    if (!frame.getAttribute('src')) frame.src = this.c.unplacedUrlValue;
-    else frame.reload();
+    if (!this.frame.getAttribute('src')) this.frame.src = this.c.urls.unplaced;
+    else this.frame.reload();
     // Sur un téléphone, la fiche plein écran et le panneau des couches
     // cacheraient la carte : on pose au doigt, il faut la voir.
     if (!this.wide) {
       this.c.closePanel();
       this.c.collapsePanelOnPhone();
     }
-    this.c.updateModeBar();
   }
 
   // Une couche Plantes masquée cacherait les points qu'on pose.
   showPlantsLayer() {
-    const toggle = this.c.layerToggleTargets.find((t) => this.c.layerKinds?.[t.dataset.layerId] === 'plants');
-    if (toggle && !toggle.checked) {
-      toggle.checked = true;
-      toggle.dispatchEvent(new Event('change'));
-    }
+    this.c.ensureLayer(this.c.layerOfKind('plants')?.id);
   }
 
   // La zone filtrée dans le tiroir, reprise par « Nouvelle plante ».
   get zone() {
     if (!this.drawerOpen) return null;
-    return this.c.unplacedFrameTarget.querySelector('select[name="zone"]')?.value || null;
+    return this.frame.querySelector('select[name="zone"]')?.value || null;
   }
 
   close() {
     this.cancel();
-    if (!this.c.hasPlacementDrawerTarget) return;
-    this.c.placementDrawerTarget.classList.add('hidden');
-    this.c.placementDrawerTarget.classList.remove('flex');
-    this.c.updateModeBar();
+    this.c.setPart('placement', { open: false });
   }
 
   get drawerOpen() {
-    return this.c.hasPlacementDrawerTarget && !this.c.placementDrawerTarget.classList.contains('hidden');
+    return this.c.state.placement.open;
   }
 
   items() {
-    return this.c.hasUnplacedFrameTarget
-      ? [...this.c.unplacedFrameTarget.querySelectorAll('[data-unplaced-item]')]
-      : [];
+    return this.frame ? [...this.frame.querySelectorAll('[data-unplaced-item]')] : [];
   }
 
   onListLoad() {
-    const list = this.c.unplacedFrameTarget.querySelector('[data-unplaced-list]');
+    const list = this.frame.querySelector('[data-unplaced-list]');
     if (list) this.setCount(Number(list.dataset.unplacedTotal));
     this.markSelection();
   }
@@ -129,7 +115,7 @@ export class PlantPlacement {
   // le clavier. Tant qu'un champ des filtres a le focus, on ne remplace donc
   // que les résultats : le formulaire, vivant, ne quitte jamais la page.
   keepSearchFocus(event) {
-    const form = this.c.unplacedFrameTarget.querySelector('form');
+    const form = this.frame.querySelector('form');
     if (!form?.contains(document.activeElement)) return;
     event.detail.render = (current, next) => {
       const list = current.querySelector('[data-unplaced-list]');
@@ -155,9 +141,9 @@ export class PlantPlacement {
   // Recharge la liste en gardant ses filtres (la frame garde l'URL de sa
   // dernière navigation) et la plante choisie.
   reloadList(selectedId) {
-    if (!this.c.hasUnplacedFrameTarget || !this.drawerOpen) return;
-    const frame = this.c.unplacedFrameTarget;
-    const url = new URL(frame.getAttribute('src') || this.c.unplacedUrlValue, window.location.origin);
+    if (!this.drawerOpen) return;
+    const { frame } = this;
+    const url = new URL(frame.getAttribute('src') || this.c.urls.unplaced, window.location.origin);
     if (selectedId) url.searchParams.set('selected', selectedId);
     else url.searchParams.delete('selected');
     frame.src = url.pathname + url.search;
@@ -165,15 +151,11 @@ export class PlantPlacement {
 
   setCount(count) {
     if (!Number.isFinite(count)) return;
-    this.c.unplacedCountTargets.forEach((el) => {
-      el.textContent = String(count);
-      el.classList.toggle('hidden', count === 0);
-    });
+    this.c.setState({ unplaced: count });
   }
 
   bumpCount(delta) {
-    const current = Number(this.c.unplacedCountTargets[0]?.textContent);
-    if (Number.isFinite(current)) this.setCount(Math.max(0, current + delta));
+    this.setCount(Math.max(0, this.c.state.unplaced + delta));
     this.reloadList(this.target?.mode === 'place' ? this.target.id : null);
   }
 
@@ -203,7 +185,7 @@ export class PlantPlacement {
     const { layer } = found;
     this.target = { id: plantId, name: plantName, mode: 'move', featureId: String(featureId), layer };
     this.markSelection();
-    if (!this.wide && this.c.hasPanelContainerTarget) this.c.panelContainerTarget.classList.add('hidden');
+    if (!this.wide) this.c.setState({ sheetOpen: false });
 
     this.map.setView(layer.getLatLng(), Math.max(this.map.getZoom(), 19));
     if (layer.dragging) {
@@ -266,7 +248,7 @@ export class PlantPlacement {
       const response = await this.post(this.c.placeUrl(target.id), { latitude: latlng.lat, longitude: latlng.lng });
       const data = await response.json().catch(() => ({}));
       if (!response.ok) {
-        this.setHint(data.error || "L'enregistrement a échoué : réessayez.", true);
+        this.setHint(data.error || "L'enregistrement a échoué : réessaie.", true);
         return;
       }
       this.stopGps();
@@ -322,7 +304,7 @@ export class PlantPlacement {
       const response = await this.post(this.c.unplaceUrl(last.id));
       const data = await response.json().catch(() => ({}));
       if (!response.ok) {
-        this.c.showNotice("L'annulation a échoué — rechargez la page.");
+        this.c.showNotice("L'annulation a échoué : recharge la page.");
         return;
       }
       this.last = null;
@@ -366,13 +348,13 @@ export class PlantPlacement {
   startGps() {
     if (!this.target) return;
     if (!navigator.geolocation) {
-      this.setHint("Ce navigateur ne donne pas la position : touchez la carte à l'endroit de la plante.", true);
+      this.setHint("Ce navigateur ne donne pas la position : touche la carte à l'endroit de la plante.", true);
       return;
     }
     this.stopGps();
     this.fix = null;
     this.forceArmed = false;
-    this.setHint('Recherche de la position… restez à côté de la plante.');
+    this.setHint('Recherche de la position… reste à côté de la plante.');
     this.renderGpsConfirm();
     this.gpsStartedAt = Date.now();
     this.watchId = navigator.geolocation.watchPosition(
@@ -395,8 +377,8 @@ export class PlantPlacement {
     const precise = accuracy <= GPS_MAX_ACCURACY;
     this.setHint(
       precise
-        ? `Position à ± ${Math.round(accuracy)} m : confirmez, ou attendez qu'elle s'affine.`
-        : `Position encore floue (± ${Math.round(accuracy)} m) : attendez quelques secondes à découvert, ou touchez la carte.`,
+        ? `Position à ± ${Math.round(accuracy)} m : confirme, ou attends qu'elle s'affine.`
+        : `Position encore floue (± ${Math.round(accuracy)} m) : attends quelques secondes à découvert, ou touche la carte.`,
       !precise
     );
     this.renderGpsConfirm();
@@ -407,8 +389,8 @@ export class PlantPlacement {
     this.stopGps();
     this.setHint(
       error?.code === 1
-        ? 'Géolocalisation refusée : autorisez-la pour ce site, ou touchez la carte.'
-        : 'Position introuvable : touchez la carte à l’endroit de la plante.',
+        ? 'Géolocalisation refusée : autorise-la pour ce site, ou touche la carte.'
+        : 'Position introuvable : touche la carte à l’endroit de la plante.',
       true
     );
   }
@@ -456,75 +438,44 @@ export class PlantPlacement {
 
   // ── Le bandeau ──────────────────────────────────────────────────────────
 
+  // « Je suis devant » ou « Placer ici » : l'écran l'écrit d'après `mode`.
   showBanner() {
-    if (!this.c.hasPlacementBannerTarget) return;
-    const banner = this.c.placementBannerTarget;
-    banner.classList.remove('hidden');
-    this.map.getContainer().style.cursor = this.target ? 'crosshair' : '';
-
-    const message = this.c.placementMessageTarget;
-    message.replaceChildren();
-    if (this.target) {
-      const verb = this.target.mode === 'move' ? 'Glissez ou touchez la carte pour déplacer ' : 'Touchez la carte pour placer ';
-      const name = document.createElement('strong');
-      name.className = 'font-semibold text-forest';
-      name.textContent = this.target.name;
-      message.append(verb, name);
-      this.setHint(this.target.mode === 'move' ? 'Échap ou × pour annuler.' : 'Échap ou × pour arrêter. La suivante sera choisie d’office.');
-    } else {
-      message.textContent = 'Plus aucune plante dans cette liste.';
-      this.setHint('Changez de zone ou de recherche dans le tiroir, ou fermez-le.');
-    }
-    this.c.placementGpsTarget.classList.toggle('hidden', !this.target);
-    this.c.placementGpsTarget.textContent = this.target?.mode === 'move' ? 'Placer ici (GPS)' : 'Je suis devant';
+    const { target } = this;
+    this.map.getContainer().style.cursor = target ? 'crosshair' : '';
+    this.c.setPart('placement', { banner: true, name: target?.name || null, mode: target?.mode || null, last: this.last?.name || null });
+    if (!target) this.setHint('Change de zone ou de recherche dans le tiroir, ou ferme-le.');
+    else if (target.mode === 'move') this.setHint('Échap ou × pour annuler.');
+    else this.setHint('Échap ou × pour arrêter. La suivante sera choisie d’office.');
     this.renderGpsConfirm();
   }
 
   hideBanner() {
     this.last = null;
-    if (this.c.hasPlacementLastTarget) this.c.placementLastTarget.classList.add('hidden');
-    if (this.c.hasPlacementBannerTarget) this.c.placementBannerTarget.classList.add('hidden');
+    this.c.setPart('placement', { banner: false, last: null });
     if (this.map) this.map.getContainer().style.cursor = '';
   }
 
-  setHint(text, warn = false) {
-    if (!this.c.hasPlacementHintTarget) return;
-    this.c.placementHintTarget.textContent = text;
-    this.c.placementHintTarget.classList.toggle('text-ember', warn);
-    this.c.placementHintTarget.classList.toggle('text-stone-500', !warn);
+  setHint(hint, warn = false) {
+    this.c.setPart('placement', { hint, warn });
   }
 
   renderGpsConfirm() {
-    if (!this.c.hasPlacementGpsConfirmTarget) return;
-    const button = this.c.placementGpsConfirmTarget;
     const fix = this.target ? this.fix : null;
-    button.classList.toggle('hidden', !fix);
-    if (!fix) return;
+    if (!fix) {
+      this.c.setPart('placement', { confirm: null });
+      return;
+    }
     const meters = Math.round(fix.accuracy);
     const precise = fix.accuracy <= GPS_MAX_ACCURACY;
-    button.textContent = precise
+    const label = precise
       ? `Placer ici · ± ${meters} m`
       : this.forceArmed
         ? `Toucher encore pour forcer (± ${meters} m)`
         : `Précision faible (± ${meters} m)`;
-    button.classList.toggle('bg-forest', precise);
-    button.classList.toggle('bg-ember', !precise);
+    this.c.setPart('placement', { confirm: { label, precise } });
   }
 
   showLast() {
-    if (!this.c.hasPlacementLastTarget) return;
-    const row = this.c.placementLastTarget;
-    row.classList.toggle('hidden', !this.last);
-    if (this.last) this.c.placementLastMessageTarget.textContent = `${this.last.name} placée.`;
     this.showBanner();
-  }
-
-  dismissLast() {
-    if (!this.target) {
-      this.hideBanner();
-      return;
-    }
-    this.last = null;
-    if (this.c.hasPlacementLastTarget) this.c.placementLastTarget.classList.add('hidden');
   }
 }

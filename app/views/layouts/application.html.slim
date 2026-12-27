@@ -54,7 +54,8 @@ html(lang="fr")
             = render "layouts/v2/subnavs"
           - if @map_view
             main.ui-map-main
-              = render 'layouts/components/messages'
+              - unless inertia_rendering?
+                = render 'layouts/components/messages'
               = yield
           - else
             main.ui-page

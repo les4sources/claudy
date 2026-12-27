@@ -54,6 +54,7 @@
 @import 'teams.css';
 @import 'stays.css';
 @import 'map_pages.css';
+@import 'map_shell.css';
 @import 'reports.css';
 /* Fiche du bar à imprimer (Catalogue), au Design System des 4 Sources. */
 @import 'bar_sheet.css';

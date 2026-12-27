@@ -1,6 +1,6 @@
 // La couche Accueil de la carte du domaine (epic #348, phase 4).
 //
-// Partagée entre la carte de l'équipe (`map_controller.js`, où l'on trace) et
+// Partagée entre la carte de l'équipe (`map_engine.js`, où l'on trace) et
 // la page publique d'un séjour (`public/stay_map_controller.js`, où les hôtes
 // lisent) : une zone doit avoir la même couleur des deux côtés, sinon la légende
 // ment à l'un des deux.

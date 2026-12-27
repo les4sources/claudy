@@ -39,9 +39,9 @@ RSpec.describe "Carte du domaine — plantes bio-indicatrices", type: :request d
       MapBaseLayer.create!(key: "test-layer", name: "Couche de test", min_zoom: 12, max_zoom: 20,
                            bounds: { "south" => 50.339, "west" => 4.903, "north" => 50.343, "east" => 4.912 })
       expect { get map_path }.to change { MapLayer.where(kind: "bioindicators").count }.from(0).to(1)
-      expect(html.at_css(%([data-map-target="layerName"][data-layer-kind="bioindicators"])).text).to include("Bio-indicatrices")
-      expect(html.at_css("[data-new-bioindicator-url]")["data-new-bioindicator-url"]).to eq(new_map_bioindicator_path)
-      expect(html.at_css("turbo-frame#map_bioindicators")["src"]).to eq(map_bioindicators_path)
+      expect(inertia.props[:map]["layers"]).to include(a_hash_including("kind" => "bioindicators", "name" => "Bio-indicatrices"))
+      expect(inertia.props[:map]["urls"]["newBioindicator"]).to eq(new_map_bioindicator_path)
+      expect(inertia.props[:frames]["bioindicators"]).to eq(map_bioindicators_path)
     end
 
     it "sert la fiche d'un relevé pas encore créé : photos (JPEG/PNG, iPhone), date du jour, notes" do

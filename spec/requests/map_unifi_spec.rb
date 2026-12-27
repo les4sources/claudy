@@ -175,7 +175,7 @@ RSpec.describe "Carte du domaine — statut UniFi (epic #348, phase 10)", type: 
     get map_path
 
     expect(response).to have_http_status(:ok)
-    expect(response.body).to include(%(data-map-unifi-devices-url-value="/map/unifi/devices"))
+    expect(inertia.props[:map]["urls"]["unifiDevices"]).to eq("/map/unifi/devices")
     expect(a_request(:any, //)).not_to have_been_made
   end
 

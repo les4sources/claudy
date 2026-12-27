@@ -23,65 +23,37 @@ import { syncPointLabel } from '~/utils/map_labels';
 
 const DEBOUNCE_MS = 250;
 
-// Ce que chaque mode cherche — les mêmes champs que `Maps::Search`.
-export const SEARCH_PLACEHOLDERS = {
-  management: 'Chercher dans la Gestion : nom, consigne, tâche…',
-  plants: 'Chercher une plante : nom, espèce, n°…',
-  network: 'Chercher un nœud : nom, type, consigne…',
-  comments: 'Chercher dans les commentaires…',
-  biodiversity: 'Chercher une espèce observée…',
-  venues: 'Chercher un gîte, une salle, un client du jour…',
-  welcome: "Chercher dans l'Accueil : nom, description…",
-};
-
-export function resultsLabel(count) {
-  if (count === 0) return 'Aucun résultat';
-  return count === 1 ? '1 résultat' : `${count} résultats`;
-}
+// Les modes où l'on cherche, les mêmes que `Maps::Search`. Le libellé du champ
+// et l'affichage sont dans `components/map/shell/Search`.
+const KINDS = ['management', 'plants', 'network', 'comments', 'biodiversity', 'venues', 'welcome'];
 
 export class MapSearch {
   constructor(controller) {
     this.c = controller;
-    this.root = controller.element.querySelector('[data-map-search]');
     this.kind = null;
     this.layerId = null;
+    this.query = '';
+    this.values = {};
     this.hits = null; // Set des ids allumés, ou null sans recherche.
     this.results = [];
     this.index = -1;
     this.timer = null;
     this.sequence = 0;
-    if (!this.root) return;
-
-    this.url = this.root.dataset.url;
-    this.input = this.root.querySelector('[data-map-search-input]');
-    this.counter = this.root.querySelector('[data-map-search-count]');
-    this.nav = this.root.querySelector('[data-map-search-nav]');
-    this.clearButton = this.root.querySelector('[data-map-search-clear]');
-    this.filtersBox = this.root.querySelector('[data-map-search-filters]');
-    this.filterFields = Array.from(this.root.querySelectorAll('[data-map-search-filter]'));
-
-    this.onInput = () => this.schedule();
-    this.onKeydown = (event) => this.keydown(event);
-    this.onFilterChange = () => this.run();
-    this.onClick = (event) => {
-      const step = event.target.closest('[data-map-search-step]');
-      if (step) this.step(Number(step.dataset.mapSearchStep));
-      if (event.target.closest('[data-map-search-clear]')) this.clear();
-    };
-    this.input?.addEventListener('input', this.onInput);
-    this.input?.addEventListener('keydown', this.onKeydown);
-    this.filterFields.forEach((field) => field.addEventListener('change', this.onFilterChange));
-    this.root.addEventListener('click', this.onClick);
     this.update();
+  }
+
+  setQuery(query) {
+    this.query = query;
+    this.schedule();
+  }
+
+  setFilter(name, value) {
+    this.values = { ...this.values, [name]: value };
+    this.run();
   }
 
   destroy() {
     clearTimeout(this.timer);
-    if (!this.root) return;
-    this.input?.removeEventListener('input', this.onInput);
-    this.input?.removeEventListener('keydown', this.onKeydown);
-    this.filterFields.forEach((field) => field.removeEventListener('change', this.onFilterChange));
-    this.root.removeEventListener('click', this.onClick);
   }
 
   get active() {
@@ -93,7 +65,7 @@ export class MapSearch {
     const changed = String(layerId) !== String(this.layerId) || kind !== this.kind;
     this.layerId = layerId == null ? null : String(layerId);
     this.kind = kind;
-    if (changed) this.clear({ keepFocus: false });
+    if (changed) this.clear();
     this.update();
   }
 
@@ -103,18 +75,18 @@ export class MapSearch {
   }
 
   supported() {
-    return Boolean(this.kind && SEARCH_PLACEHOLDERS[this.kind]);
+    return KINDS.includes(this.kind);
   }
 
   filters() {
     if (this.kind !== 'plants') return {};
     return Object.fromEntries(
-      this.filterFields.filter((field) => field.value).map((field) => [field.dataset.mapSearchFilter, field.value])
+      Object.entries(this.values).filter(([, value]) => value)
     );
   }
 
   hasCriteria() {
-    return Boolean(this.input?.value.trim()) || Object.keys(this.filters()).length > 0;
+    return Boolean(this.query.trim()) || Object.keys(this.filters()).length > 0;
   }
 
   schedule() {
@@ -126,11 +98,11 @@ export class MapSearch {
   async run() {
     clearTimeout(this.timer);
     this.timer = null;
-    if (!this.url || !this.supported() || !this.hasCriteria()) {
+    if (!this.supported() || !this.hasCriteria()) {
       this.reset();
       return;
     }
-    const params = new URLSearchParams({ mode: this.kind, q: this.input.value.trim() });
+    const params = new URLSearchParams({ mode: this.kind, q: this.query.trim() });
     if (this.kind === 'network' && this.layerId) params.set('layer_id', this.layerId);
     if (this.kind === 'venues' && this.c.dateValue) params.set('date', this.c.dateValue);
     Object.entries(this.filters()).forEach(([key, value]) => params.set(key, value));
@@ -139,14 +111,14 @@ export class MapSearch {
     const sequence = ++this.sequence;
     let data;
     try {
-      const response = await fetch(`${this.url}?${params}`, {
+      const response = await fetch(`${this.c.urls.search}?${params}`, {
         headers: { Accept: 'application/json' },
         credentials: 'same-origin',
       });
       if (!response.ok) throw new Error(String(response.status));
       data = await response.json();
     } catch {
-      if (sequence === this.sequence) this.c.showNotice('La recherche ne répond pas — réessayez.');
+      if (sequence === this.sequence) this.c.showNotice('La recherche ne répond pas : réessaie.');
       return;
     }
     if (sequence !== this.sequence || !this.c.map || data.mode !== this.kind) return;
@@ -204,16 +176,13 @@ export class MapSearch {
   }
 
   // Efface la saisie, les filtres et l'effet sur la carte.
-  clear({ keepFocus = true } = {}) {
+  clear() {
     clearTimeout(this.timer);
     this.timer = null;
     this.sequence++;
-    if (this.input) this.input.value = '';
-    this.filterFields.forEach((field) => {
-      field.value = '';
-    });
+    this.query = '';
+    this.values = {};
     this.reset();
-    if (keepFocus && this.input && document.activeElement === this.input) this.input.focus();
   }
 
   reset() {
@@ -255,31 +224,16 @@ export class MapSearch {
   }
 
   update() {
-    if (!this.root) return;
-    const supported = this.supported();
-    if (this.input) {
-      this.input.disabled = !supported;
-      this.input.placeholder = supported
-        ? SEARCH_PLACEHOLDERS[this.kind]
-        : this.kind
-          ? 'Pas de recherche dans cette couche'
-          : 'Choisissez une couche pour chercher';
-    }
-    if (this.filtersBox) this.filtersBox.classList.toggle('hidden', this.kind !== 'plants');
-    const pending = Boolean(this.timer);
-    if (this.counter) {
-      this.counter.classList.toggle('hidden', !this.active && !pending);
-      this.counter.textContent = pending
-        ? 'Recherche…'
-        : this.index >= 0
-          ? `${this.index + 1} / ${this.results.length}`
-          : resultsLabel(this.results.length);
-    }
-    if (this.nav) {
-      const navigable = this.active && this.results.length > 0;
-      this.nav.classList.toggle('hidden', !navigable);
-      this.nav.classList.toggle('flex', navigable);
-    }
-    if (this.clearButton) this.clearButton.classList.toggle('hidden', !this.active && !this.hasCriteria());
+    this.c.setState({
+      search: {
+        query: this.query,
+        filters: this.values,
+        supported: this.supported(),
+        active: this.active,
+        pending: Boolean(this.timer),
+        count: this.results.length,
+        index: this.index,
+      },
+    });
   }
 }

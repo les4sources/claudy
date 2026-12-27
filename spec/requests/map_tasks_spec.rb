@@ -134,7 +134,7 @@ RSpec.describe "Carte du domaine — tâches et carnet (epic #348, phase 6)", ty
         MapBaseLayer.create!(key: "test-layer", name: "Couche de test", min_zoom: 12, max_zoom: 20,
                              bounds: { "south" => 50.339, "west" => 4.903, "north" => 50.343, "east" => 4.912 })
         get map_path
-        expect(Nokogiri::HTML(response.body).at_css(%(a[data-map-carnet-link][href="#{map_carnet_path}"]))).to be_present
+        expect(inertia.props[:pages]).to include({ "label" => "Carnet", "href" => map_carnet_path })
       end
     end
 
@@ -144,13 +144,11 @@ RSpec.describe "Carte du domaine — tâches et carnet (epic #348, phase 6)", ty
                              bounds: { "south" => 50.339, "west" => 4.903, "north" => 50.343, "east" => 4.912 })
       end
 
-      def map_root = Nokogiri::HTML(response.body).at_css("[data-controller='map']")
-
       it "transmet l'objet à montrer à la carte" do
         get map_path(feature: feature.id)
         expect(response).to have_http_status(:ok)
-        expect(map_root["data-map-focus-feature-value"]).to eq(feature.id.to_s)
-        expect(map_root["data-map-current-tasks-url-value"]).to eq(map_tasks_current_path(format: :json))
+        expect(inertia.props[:map]["focusFeature"]).to eq(feature.id)
+        expect(inertia.props[:map]["urls"]["currentTasks"]).to eq(map_tasks_current_path(format: :json))
       end
 
       it "ignore sans erreur un id inconnu, supprimé ou illisible" do
@@ -158,13 +156,8 @@ RSpec.describe "Carte du domaine — tâches et carnet (epic #348, phase 6)", ty
         [gone.id, 999_999, "abc", "1 OR 1=1"].each do |value|
           get map_path(feature: value)
           expect(response).to have_http_status(:ok)
-          expect(map_root["data-map-focus-feature-value"]).to be_nil
+          expect(inertia.props[:map]["focusFeature"]).to be_nil
         end
-      end
-
-      it "propose la case « ce mois-ci » dans le panneau" do
-        get map_path
-        expect(Nokogiri::HTML(response.body).at_css("input[data-map-month-toggle][data-action='change->map#toggleMonthFocus']")).to be_present
       end
 
       it "liste en JSON les objets porteurs d'une tâche du mois courant, objets supprimés exclus" do

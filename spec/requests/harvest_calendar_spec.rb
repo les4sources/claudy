@@ -96,7 +96,7 @@ RSpec.describe "Carte du domaine — calendrier des récoltes (epic #348, phase 
       MapBaseLayer.create!(key: "test-layer", name: "Couche de test", min_zoom: 12, max_zoom: 20,
                            bounds: { "south" => 50.339, "west" => 4.903, "north" => 50.343, "east" => 4.912 })
       get map_path
-      expect(html.at_css(%(a[data-map-recoltes-link][href="#{map_recoltes_path}"]))).to be_present
+      expect(inertia.props[:pages]).to include({ "label" => "Récoltes", "href" => map_recoltes_path })
     end
   end
 end
