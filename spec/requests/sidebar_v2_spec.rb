@@ -56,6 +56,17 @@ RSpec.describe "Barre latérale de la nouvelle interface", type: :request do
     end
   end
 
+  it "montre la barre des Paramètres dès leur porte d'entrée, les activités" do
+    [experiences_path, new_experience_path].each do |path|
+      get path
+
+      expect(tabs(:settings)).to include("Expériences", "Cuisine", "Tarifs", "Accès", "Équipe"), path
+      expect(page.at_css("#subnav-settings a.bg-teal-100")&.text&.strip).to eq("Expériences"), path
+      expect(page.at_css(".ui-side a[aria-current='page'] .ui-nav-t")&.text).to eq("Paramètres"), path
+      expect(page.at_css(".ui-mtop-t")&.text&.strip).to eq("Paramètres"), path
+    end
+  end
+
   it "range Facturation et Paiements sous Situation, plus sous Accueil" do
     [finance_situation_path, invoicing_path, payments_path].each do |path|
       get path

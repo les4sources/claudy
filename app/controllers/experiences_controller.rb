@@ -90,6 +90,12 @@ class ExperiencesController < InertiaController
     end
   end
 
+  # La section « Paramètres » de la coquille : sa barre d'onglets, son entrée
+  # allumée et le titre de la barre du haut sur téléphone.
+  def set_presenters
+    @settings_view = true
+  end
+
   # Un compte restreint à ses activités les gère sans rôle d'accès.
   def can_edit? = helpers.section_writable?(:events) || current_user.restricted_to_own_activities?
 
