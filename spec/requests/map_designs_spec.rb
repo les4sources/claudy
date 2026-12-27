@@ -121,9 +121,8 @@ RSpec.describe "Carte du domaine — aménagements à l'essai", type: :request d
 
       get map_relief_path
 
-      scene = Nokogiri::HTML(response.body).at_css('[data-controller="map-relief"]')
-      expect(scene["data-map-relief-designs-url-value"]).to eq("/map/relief/designs")
-      expect(response.body).to include("Aménagements à l'essai")
+      expect(inertia.props.dig("relief", "urls", "designs")).to eq("/map/relief/designs")
+      expect(inertia.props["canEdit"]).to be(true)
     ensure
       FileUtils.rm_rf(root)
     end

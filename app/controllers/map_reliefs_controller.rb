@@ -4,29 +4,16 @@
 # l'ortho qui le drape sont des fichiers de `storage/map-terrain/`, installés
 # par `rake map:terrain:import` (voir `Maps::Terrain`), que le navigateur lit en
 # binaire. Axes d'écoulement, cuvettes et pluie se calculent chez lui.
-class MapReliefsController < BaseController
+class MapReliefsController < InertiaController
   access_section :map
   # Les fichiers changent seulement quand on relance l'import : leur URL porte
   # la date du téléchargement (`?v=`), donc un an de cache sans risque.
   CACHE_CONTROL = "private, max-age=31536000, immutable".freeze
 
-  # Les couches dont les objets se dessinent sur le relief : les lieux, la
-  # gestion, l'accueil et les réseaux. Plantes, commentaires et relevés sont des
-  # nuées de points qui masqueraient l'eau.
-  OVERLAY_KINDS = %w[venues management welcome network].freeze
-
   before_action :set_terrain
 
   def show
-    @meta = @terrain.metadata
-    @version = @meta["fetched_at"].to_s
-    # L'emprise du domaine (le fond de carte), pour compter l'eau qu'on y garde.
-    @domain_bounds = MapBaseLayer.default_layer&.bounds || {}
-    # Les plantes nourricières placées, dessinées en 3D (repères ou à maturité).
-    @plants_layer_id = MapLayer.find_by(kind: "plants")&.id
-    @feature_layers = MapLayer.where(kind: OVERLAY_KINDS).ordered.map do |layer|
-      { id: layer.id, kind: layer.kind, name: layer.name }
-    end
+    render inertia: Maps::ReliefProps.new(terrain: @terrain, view: helpers).to_h
   end
 
   def grid
@@ -67,8 +54,8 @@ class MapReliefsController < BaseController
     @terrain = Maps::Terrain.current
   end
 
+  # Le relief prend tout l'écran (`layouts/application`).
   def set_presenters
-    @menu_presenter = Components::MenuPresenter.new(active_primary: "map")
     @map_view = true
   end
 end

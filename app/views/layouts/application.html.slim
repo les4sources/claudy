@@ -29,13 +29,11 @@ html(lang="fr")
       = vite_javascript_tag "inertia.tsx", "data-turbo-track": "reload"
   / La carte du domaine (epic #348) occupe toute la fenêtre sous la navbar :
     colonne flex sur la hauteur de l'écran, sans padding ni pied de page.
-  / `map-read-only` : la carte et ses pages ouvertes en lecture seule (rôle
-    Kid), cf. `AccessControl#map_read_only_page?` et `map.css`.
   / `ui-v2` : la nouvelle interface (redesign, Michael 2026-10-24), choisie par
     chacun (`users.new_interface`). Toute la mise en forme vit dans
     `stylesheets/ui_v2.css`, scopée sous `.ui-v2` : l'ancienne interface ne
     bouge pas d'un pixel.
-  body.bg-white.overflow-x-clip(id="body-#{controller_name}_#{action_name}" data-turbo=("false" if inertia_rendering?) class=[("ui-v2" if new_interface?), ("flex h-[100dvh] flex-col overflow-hidden" if @map_view && !new_interface?), ("ui-v2-map" if @map_view && new_interface?), ("map-read-only" if respond_to?(:map_read_only_page?) && map_read_only_page?)].compact.join(" ").presence)
+  body.bg-white.overflow-x-clip(id="body-#{controller_name}_#{action_name}" data-turbo=("false" if inertia_rendering?) class=[("ui-v2" if new_interface?), ("flex h-[100dvh] flex-col overflow-hidden" if @map_view && !new_interface?), ("ui-v2-map" if @map_view && new_interface?)].compact.join(" ").presence)
     = render "layouts/components/tooltips"
     = render "humans/tooltips"
 
