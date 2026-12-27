@@ -2,7 +2,8 @@ module Finance
   # Les affectations d'une ligne de trésorerie. Une allocation ne naît que d'un
   # geste humain : il n'existe aucun compte par défaut, aucune règle qui affecte
   # d'office. C'est le défaut de Winbooks éliminé par le schéma.
-  class CashAllocationsController < Finance::AccountingBaseController
+  class CashAllocationsController < ::InertiaController
+    include AccountingReactScreen
     include Finance::UnallocatedQueue
 
     before_action :get_entry

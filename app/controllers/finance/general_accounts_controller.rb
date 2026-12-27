@@ -1,19 +1,23 @@
 module Finance
   # Le plan comptable, éditable. C'est un référentiel de DÉPART : le plan réel de
   # la Fondation appartient au comptable, et cet écran existe pour qu'il le
-  # corrige sans qu'on ait à écrire une migration.
-  class GeneralAccountsController < Finance::AccountingBaseController
+  # corrige sans qu'on ait à écrire une migration. Écrans React ; les données
+  # viennent de `Bookkeeping::GeneralAccountProps`.
+  class GeneralAccountsController < ::InertiaController
+    include AccountingReactScreen
+
     before_action :get_account, only: [:edit, :update, :destroy]
-    breadcrumb "Plan comptable", :finance_general_accounts_path, match: :exact
 
     def index
-      @klass = params[:klass].presence
-      @accounts = GeneralAccount.ordered
-      @accounts = @accounts.in_class(@klass) if @klass
+      klass = params[:klass].presence
+      accounts = GeneralAccount.ordered
+      accounts = accounts.in_class(klass) if klass
+      render inertia: page_props.index(accounts, klass: klass&.to_i).merge(guide: guide_props)
     end
 
     def new
-      @account = GeneralAccount.new(klass: params[:klass].presence || 6, nature: "expense")
+      klass = (params[:klass].presence || 6).to_i
+      render inertia: page_props.form(GeneralAccount.new(klass: klass, nature: GeneralAccount::NATURE_BY_KLASS[klass]))
     end
 
     def create
@@ -22,19 +26,19 @@ module Finance
       if @account.save
         redirect_to finance_general_accounts_path, notice: "Compte #{@account.code} créé."
       else
-        flash.now[:alert] = @account.errors.full_messages.to_sentence
-        render :new, status: :unprocessable_entity
+        redirect_to new_finance_general_account_path, inertia: { errors: form_errors(@account) }
       end
     end
 
-    def edit; end
+    def edit
+      render inertia: page_props.form(@account)
+    end
 
     def update
       if @account.update(account_params)
         redirect_to finance_general_accounts_path, notice: "Compte #{@account.code} mis à jour."
       else
-        flash.now[:alert] = @account.errors.full_messages.to_sentence
-        render :edit, status: :unprocessable_entity
+        redirect_to edit_finance_general_account_path(@account), inertia: { errors: form_errors(@account) }
       end
     end
 
@@ -50,6 +54,8 @@ module Finance
     end
 
     private
+
+    def page_props = Bookkeeping::GeneralAccountProps.new(view: helpers)
 
     def get_account = @account = GeneralAccount.find(params[:id])
 

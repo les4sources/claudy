@@ -11,7 +11,7 @@ module Finance
   #     canal admin.
   #
   # Hors du namespace `finance` habituel : ce contrôleur ne demande pas de
-  # connexion, il n'hérite donc pas de `Finance::AccountingBaseController`.
+  # connexion, il n'hérite donc pas d'`InertiaController`.
   class PurchaseInvoiceValidationsController < ActionController::Base
     layout "public"
 

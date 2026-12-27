@@ -28,17 +28,20 @@ RSpec.describe "Comptabilité > Motifs de caisse", type: :request do
       get finance_cash_motifs_path
 
       expect(response).to have_http_status(:ok)
-      expect(response.body).to include("Bar", "Dépôt en banque")
-      expect(response.body).to include("Entrée", "Sortie")
-      expect(response.body).to include("700300")
-      expect(response.body).to include("Actif", "Inactif")
+      expect_inertia.to render_component("finance/cash_motifs/index")
+      expect(inertia.props[:motifs]).to match([
+        a_hash_including("label" => "Bar", "directionLabel" => "Entrée", "generalAccount" => "700300 Bar et cellier", "active" => true),
+        a_hash_including("label" => "Dépôt en banque", "directionLabel" => "Sortie", "active" => false)
+      ])
       expect(response.body).to include("subnav-accounting")
     end
 
-    it "renvoie vers le seed quand la liste est vide" do
-      get finance_cash_motifs_path
+    it "propose les motifs au formulaire, le prochain rang prérempli" do
+      create_motif("Bar", 4)
 
-      expect(response.body).to include("rake finance:seed_cash_motifs")
+      get new_finance_cash_motif_path
+
+      expect(inertia.props[:motif]).to include("position" => "5", "direction" => "in", "legalEntityId" => entity.id.to_s, "active" => true)
     end
   end
 
@@ -54,7 +57,9 @@ RSpec.describe "Comptabilité > Motifs de caisse", type: :request do
       expect { post finance_cash_motifs_path, params: base_params(general_account_id: "") }
         .not_to change(CashMotif, :count)
 
-      expect(response).to have_http_status(:unprocessable_entity)
+      expect(response).to redirect_to(new_finance_cash_motif_path)
+      follow_redirect!
+      expect(inertia.props[:errors]).to have_key("generalAccount")
     end
   end
 

@@ -7,16 +7,16 @@ module Finance
   #
   # Pas de `destroy` dur : une correspondance se retire en douceur (soft-delete),
   # parce que les lignes déjà affectées portent une COPIE de ses attributs et
-  # doivent rester relisibles.
-  class StripeCategoryMappingsController < AccountingBaseController
-    breadcrumb "Stripe", :finance_stripe_path, match: :exact
+  # doivent rester relisibles. Écrans React ; les données viennent de
+  # `Bookkeeping::StripeProps`.
+  class StripeCategoryMappingsController < ::InertiaController
+    include AccountingReactScreen
 
     before_action :get_mapping, only: %i[edit update destroy]
-    before_action :get_collections, only: %i[new create edit update]
 
     def new
-      @mapping = StripeCategoryMapping.new(account_key: params[:account_key],
-                                           category: params[:category].presence)
+      render inertia: page_props.form(StripeCategoryMapping.new(account_key: params[:account_key],
+                                                                category: params[:category].presence))
     end
 
     def create
@@ -25,19 +25,20 @@ module Finance
       if @mapping.save
         redirect_to finance_stripe_path, notice: "Correspondance enregistrée."
       else
-        flash.now[:alert] = @mapping.errors.full_messages.to_sentence
-        render :new, status: :unprocessable_entity
+        redirect_to new_finance_stripe_category_mapping_path(account_key: @mapping.account_key, category: @mapping.category),
+                    inertia: { errors: form_errors(@mapping) }
       end
     end
 
-    def edit; end
+    def edit
+      render inertia: page_props.form(@mapping)
+    end
 
     def update
       if @mapping.update(mapping_params)
         redirect_to finance_stripe_path, notice: "Correspondance mise à jour."
       else
-        flash.now[:alert] = @mapping.errors.full_messages.to_sentence
-        render :edit, status: :unprocessable_entity
+        redirect_to edit_finance_stripe_category_mapping_path(@mapping), inertia: { errors: form_errors(@mapping) }
       end
     end
 
@@ -49,14 +50,10 @@ module Finance
 
     private
 
+    def page_props = Bookkeeping::StripeProps.new(view: helpers)
+
     def get_mapping
       @mapping = StripeCategoryMapping.find(params[:id])
-    end
-
-    def get_collections
-      @general_accounts = GeneralAccount.actives.ordered
-      @teams = Team.ordered
-      @entities = LegalEntity.actives.ordered
     end
 
     # `category` vide vaut « sans catégorie » — le modèle normalise en `nil`,
@@ -65,7 +62,5 @@ module Finance
       params.require(:stripe_category_mapping)
             .permit(:account_key, :category, :general_account_id, :team_id, :legal_entity_id, :notes)
     end
-
-    def accounting_secondary = "stripe"
   end
 end

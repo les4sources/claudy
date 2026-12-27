@@ -71,7 +71,7 @@ RSpec.describe "Menus de la sous-navigation Comptabilité", type: :request do
 
     def ecrans_de_comptabilite
       Finance.constants.map { |c| Finance.const_get(c) }
-             .select { |k| k.is_a?(Class) && (k < Finance::AccountingBaseController || comptabilite_react?(k)) }
+             .select { |k| k.is_a?(Class) && comptabilite_react?(k) }
              .map(&:controller_path)
     end
 

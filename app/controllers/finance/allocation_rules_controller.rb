@@ -1,18 +1,21 @@
 module Finance
   # Les règles d'affectation (issue #183). Elles proposent, elles ne décident
   # jamais — et le compteur d'acceptations / refus de chaque règle est là pour
-  # qu'on puisse juger, dans six mois, si elle mérite encore d'exister.
-  class AllocationRulesController < Finance::AccountingBaseController
+  # qu'on puisse juger, dans six mois, si elle mérite encore d'exister. Écrans
+  # React ; les données viennent de `Bookkeeping::AllocationRuleProps`.
+  class AllocationRulesController < ::InertiaController
+    include AccountingReactScreen
+
     before_action :get_rule, only: [:edit, :update, :destroy, :move]
-    breadcrumb "Règles d'affectation", :finance_allocation_rules_path, match: :exact
 
     def index
-      @rules = AllocationRule.ordered.includes(:general_account, :team, :legal_entity, :cash_account)
-      @pending_suggestions = AllocationSuggestion.pending.count
+      rules = AllocationRule.ordered.includes(:general_account, :team, :legal_entity, :cash_account)
+      render inertia: page_props.index(rules).merge(guide: guide_props)
     end
 
     def new
-      @rule = AllocationRule.new(confidence: 80, position: (AllocationRule.maximum(:position) || 0) + 1)
+      render inertia: page_props.form(AllocationRule.new(confidence: 80, position: (AllocationRule.maximum(:position) || 0) + 1,
+                                                         legal_entity: LegalEntity.actives.ordered.first))
     end
 
     def create
@@ -21,11 +24,12 @@ module Finance
       redirect_to finance_allocation_rules_path,
                   notice: "Règle « #{@rule.label} » créée — #{resultat.proposed} ligne(s) reçoivent sa suggestion."
     rescue ActiveRecord::RecordInvalid
-      flash.now[:alert] = @rule.errors.full_messages.to_sentence
-      render :new, status: :unprocessable_entity
+      redirect_to new_finance_allocation_rule_path, inertia: { errors: form_errors(@rule) }
     end
 
-    def edit; end
+    def edit
+      render inertia: page_props.form(@rule)
+    end
 
     # Les suggestions encore en attente suivent la règle corrigée : celles
     # qu'elle ne justifie plus disparaissent, les nouvelles apparaissent.
@@ -35,8 +39,7 @@ module Finance
       redirect_to finance_allocation_rules_path,
                   notice: "Règle mise à jour — #{resultat.proposed} ligne(s) reçoivent sa suggestion."
     rescue ActiveRecord::RecordInvalid
-      flash.now[:alert] = @rule.errors.full_messages.to_sentence
-      render :edit, status: :unprocessable_entity
+      redirect_to edit_finance_allocation_rule_path(@rule), inertia: { errors: form_errors(@rule) }
     end
 
     # L'ordre est signifiant : la première règle qui matche gagne, ce qui permet
@@ -63,6 +66,8 @@ module Finance
     end
 
     private
+
+    def page_props = Bookkeeping::AllocationRuleProps.new(view: helpers)
 
     def get_rule = @rule = AllocationRule.find(params[:id])
 

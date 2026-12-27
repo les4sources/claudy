@@ -6,12 +6,13 @@ module Finance
   # et les correspondances par catégorie se créaient au rake — ce qui revenait à
   # demander un accès serveur pour une décision de gestion. La lecture et le
   # changement de mode vivent dans `Finance::StripeAccounts`, que le connecteur
-  # Claude appelle aussi.
-  class StripeController < AccountingBaseController
-    breadcrumb "Stripe", :finance_stripe_path, match: :exact
+  # Claude appelle aussi. Écran React ; les données viennent de
+  # `Bookkeeping::StripeProps`.
+  class StripeController < ::InertiaController
+    include AccountingReactScreen
 
     def index
-      @accounts = Finance::StripeAccounts.new.blocks
+      render inertia: page_props.index(Finance::StripeAccounts.new.blocks).merge(guide: guide_props)
     end
 
     def update_mode
@@ -24,6 +25,6 @@ module Finance
 
     private
 
-    def accounting_secondary = "stripe"
+    def page_props = Bookkeeping::StripeProps.new(view: helpers)
   end
 end

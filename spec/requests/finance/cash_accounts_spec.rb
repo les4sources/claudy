@@ -19,9 +19,10 @@ RSpec.describe "Comptabilité > Comptes de trésorerie", type: :request do
     get finance_cash_accounts_path
 
     expect(response).to have_http_status(:ok)
-    expect(CGI.unescapeHTML(response.body)).to include("Fondation — Compte épargne", "Pas d'IBAN")
-    expect(response.body).to include(edit_finance_cash_account_path(epargne))
-    expect(response.body).not_to include(edit_finance_cash_account_path(caisse))
+    expect_inertia.to render_component("finance/cash_accounts/index")
+    comptes = inertia.props[:accounts].index_by { |account| account["id"] }
+    expect(comptes[epargne.id]).to include("name" => "Fondation — Compte épargne", "iban" => nil, "editUrl" => edit_finance_cash_account_path(epargne))
+    expect(comptes[caisse.id]).to include("kindLabel" => "Caisse", "editUrl" => nil)
   end
 
   it "enregistre l'IBAN, rangé par groupes de quatre" do
@@ -34,8 +35,9 @@ RSpec.describe "Comptabilité > Comptes de trésorerie", type: :request do
   it "refuse un IBAN mal recopié" do
     patch finance_cash_account_path(epargne), params: { cash_account: { iban: "BE57 5230 4480 0336" } }
 
-    expect(response).to have_http_status(:unprocessable_entity)
-    expect(CGI.unescapeHTML(response.body)).to include("n'est pas un IBAN valide")
+    expect(response).to redirect_to(edit_finance_cash_account_path(epargne))
+    follow_redirect!
+    expect(inertia.props[:errors]["iban"]).to include("n'est pas un IBAN valide")
     expect(epargne.reload.iban).to be_nil
   end
 
@@ -45,8 +47,9 @@ RSpec.describe "Comptabilité > Comptes de trésorerie", type: :request do
 
     patch finance_cash_account_path(epargne), params: { cash_account: { iban: "BE57523044800335" } }
 
-    expect(response).to have_http_status(:unprocessable_entity)
-    expect(CGI.unescapeHTML(response.body)).to include("déjà porté par « Triodos courant »")
+    follow_redirect!
+    expect(inertia.props[:errors]["iban"]).to include("déjà porté par « Triodos courant »")
+    expect(epargne.reload.iban).to be_nil
   end
 
   it "efface l'IBAN laissé vide" do
