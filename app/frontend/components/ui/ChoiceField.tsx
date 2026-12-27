@@ -4,7 +4,9 @@ import { Dot } from './Dot'
 import type { SelectOption } from './SearchableSelect'
 
 // `color` : une pastille de couleur devant le libellé (le type d'un rassemblement).
-export type ChoiceOption = SelectOption & { color?: string }
+// `postit` : tout le choix prend la couleur du post-it (`.ui-postit-*`), son
+// bouton radio visible (le type d'une note).
+export type ChoiceOption = SelectOption & { color?: string; postit?: string }
 
 type Common = { label: string; options: ChoiceOption[]; hint?: string; error?: string }
 
@@ -47,7 +49,7 @@ function Choices({ label, options, hint, error, input }: Common & { input: (opti
         {options.map((option, index) => {
           const attributes = input(option)
           return (
-            <label key={option.value} className="ui-chip" data-chosen={attributes.checked || undefined}>
+            <label key={option.value} className={option.postit ? `ui-chip ui-chip-postit ui-postit-${option.postit}` : 'ui-chip'} data-chosen={attributes.checked || undefined}>
               <input
                 className="ui-sr"
                 name={id}
@@ -57,6 +59,7 @@ function Choices({ label, options, hint, error, input }: Common & { input: (opti
                 aria-describedby={error ? `${id}-help` : undefined}
                 {...attributes}
               />
+              {option.postit && <i className="ui-chip-radio" aria-hidden="true" />}
               {option.color && <Dot color={option.color} />}
               {option.label}
             </label>

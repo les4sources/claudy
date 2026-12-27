@@ -720,6 +720,13 @@ button.ui-xp-slot:hover { background: var(--ui-surface); color: var(--ui-ink); }
 .ui-dot { display: inline-block; flex: none; width: 11px; height: 11px; margin-right: 7px; border-radius: 50%; }
 .ui-chip .ui-dot { margin-right: 0; box-shadow: 0 0 0 2px #fff; }
 .ui-ag-add-l .ui-dot { margin-right: 0; }
+/* Un choix dans la couleur de son post-it (type d'une note), radio visible. */
+.ui-chip.ui-chip-postit, .ui-chip.ui-chip-postit:hover, .ui-chip.ui-chip-postit[data-chosen] { background: var(--postit); }
+.ui-chip.ui-chip-postit { padding: 0 14px 0 11px; border-color: transparent; color: var(--ui-ink); }
+.ui-chip.ui-chip-postit:hover { border-color: var(--ui-ink3); }
+.ui-chip.ui-chip-postit[data-chosen] { border-color: var(--ui-teal); font-weight: 700; }
+.ui-chip-radio { flex: none; width: 16px; height: 16px; border: 1.5px solid var(--ui-ink3); border-radius: 50%; background: #fff; }
+[data-chosen] > .ui-chip-radio { border: 5px solid var(--ui-teal); }
 .ui-choice .ui-chip:focus-within { outline: 3px solid var(--ui-yellow); outline-offset: 2px; }
 
 .ui-ag-grid { display: flex; flex-direction: column; gap: 14px; }
@@ -779,7 +786,7 @@ button.ui-xp-slot:hover { background: var(--ui-surface); color: var(--ui-ink); }
    légèrement penchés, un sur deux de l'autre côté. */
 .ui-postit {
   display: block; position: relative; padding: 9px 11px 11px; border-radius: 2px 2px 3px 10px;
-  background: #fff1a6; color: var(--ui-ink); text-decoration: none; overflow-wrap: break-word;
+  background: var(--postit, #fff1a6); color: var(--ui-ink); text-decoration: none; overflow-wrap: break-word;
   box-shadow: 0 1px 1px rgba(24, 47, 50, .08), 0 6px 12px -8px rgba(24, 47, 50, .45);
 }
 .ui-postit a, .ui-postit > span { color: var(--ui-ink); text-decoration: none; }
@@ -787,11 +794,11 @@ button.ui-xp-slot:hover { background: var(--ui-surface); color: var(--ui-ink); }
 button.ui-postit, .ui-postit > button { width: 100%; text-align: left; color: var(--ui-ink); font: inherit; cursor: pointer; }
 button.ui-ag-dnote { font-size: 12.5px; line-height: 1.35; }
 :is(a, button).ui-postit:hover, .ui-postit:has(button:hover), .ui-postit:has(a:hover) { box-shadow: 0 1px 1px rgba(24, 47, 50, .08), 0 10px 18px -8px rgba(24, 47, 50, .55); }
-.ui-postit-yellow { background: #fff1a6; }
-.ui-postit-pink { background: #ffd9e7; }
-.ui-postit-green { background: #d3f0dc; }
-.ui-postit-blue { background: #d9e6ff; }
-.ui-postit-orange { background: #ffdcc6; }
+.ui-postit-yellow { --postit: #fff1a6; }
+.ui-postit-pink { --postit: #ffd9e7; }
+.ui-postit-green { --postit: #d3f0dc; }
+.ui-postit-blue { --postit: #d9e6ff; }
+.ui-postit-orange { --postit: #ffdcc6; }
 .ui-postits { display: flex; flex-direction: column; gap: 12px; margin: 8px 2px 4px; padding: 0; list-style: none; }
 .ui-postits .ui-postit { font-size: 14px; line-height: 1.4; transform: rotate(-.8deg); }
 .ui-postits .ui-postit:nth-child(even) { transform: rotate(.7deg); }

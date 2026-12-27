@@ -31,6 +31,10 @@ const SERVICES = [
   { value: 'soir', label: 'Soir' },
 ]
 
+const NOTES = [
+  { value: 'yellow', label: 'Nettoyages', postit: 'yellow' },
+  { value: 'pink', label: 'Activités', postit: 'pink' },
+]
 const TYPES = [
   { value: 'conseil', label: 'Conseil', color: '#047857' },
   { value: 'chantier', label: 'Chantier', color: '#b45309' },
@@ -50,6 +54,7 @@ export function FieldsDemo() {
   const [files, setFiles] = useState<File[]>([])
   const [service, setService] = useState('midi')
   const [type, setType] = useState('chantier')
+  const [note, setNote] = useState('yellow')
   const [teams, setTeams] = useState(['accueil', 'terrain'])
   return (
     <>
@@ -76,6 +81,7 @@ export function FieldsDemo() {
       <Specimen title="Avec une couleur, ou plusieurs choix" note="La couleur du type devant son nom. Plusieurs choix : les mêmes pastilles, de vraies cases dessous." code={'<MultiChoiceField label="Pôles concernés" options={teams} values={values} onChange={setValues} />'}>
         <div className="ui-form-row">
           <ChoiceField label="Type de rassemblement" options={TYPES} value={type} onChange={setType} />
+          <ChoiceField label="Type de note" options={NOTES} value={note} onChange={setNote} />
           <MultiChoiceField label="Pôles concernés" options={TEAMS} values={teams} onChange={setTeams} hint="Aucun pôle : le rassemblement est transversal." />
         </div>
       </Specimen>
