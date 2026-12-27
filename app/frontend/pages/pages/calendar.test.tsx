@@ -167,3 +167,14 @@ it('en lecture seule, montre les notes sans rien proposer', () => {
   expect(screen.queryByRole('link', { name: 'Séjour ce jour-là' })).toBeNull()
   expect(screen.queryByText('Fusionner des séjours')).toBeNull()
 })
+
+it('signale le jour actuel par un onglet, même quand un autre jour est choisi', () => {
+  const current = week(19)
+  current.days[3] = { ...current.days[3], today: true }
+  const { container } = render(<Calendar {...props({ weeks: [week(12), current] })} />)
+
+  expect(screen.getByRole('link', { name: 'Aujourd’hui · Jour 22' }).getAttribute('aria-current')).toBe('date')
+  const tabs = container.querySelectorAll<HTMLElement>('.ui-ag-now')
+  expect(tabs).toHaveLength(1)
+  expect(tabs[0].closest<HTMLElement>('.ui-ag-week')?.style.getPropertyValue('--today')).toBe('3')
+})

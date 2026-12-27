@@ -731,8 +731,20 @@ button.ui-xp-slot:hover { background: var(--ui-surface); color: var(--ui-ink); }
 .ui-ag-cols i { border-left: 1.5px solid var(--ui-line-soft); }
 .ui-ag-cols i:first-child { border-left: 0; }
 .ui-ag-cols i.is-out { background: var(--ui-paper-2); }
-.ui-ag-cols i.is-today { background: #fffbe8; }
 .ui-ag-cols i.is-sel { background: var(--ui-surface); }
+/* Le jour actuel (Malau, 2026-12-27) : un onglet « Aujourd'hui » au-dessus de sa
+   colonne, l'en-tête en jaune plein, la colonne teintée et encadrée jusqu'en bas.
+   Il est choisi d'office à l'ouverture : ces règles passent donc après `.is-sel`. */
+.ui-ag-cols i.is-today { background: #fffbe8; border: solid var(--ui-yellow); border-width: 0 2px 2px; }
+.ui-ag-week.has-today { margin-top: 26px; overflow: visible; }
+.ui-ag-week.is-today-first { border-top-left-radius: 0; }
+.ui-ag-week.is-today-last { border-top-right-radius: 0; }
+.ui-ag-week.has-today .ui-ag-cols i:first-child { border-top-left-radius: 14px; border-bottom-left-radius: 14px; }
+.ui-ag-week.has-today .ui-ag-cols i:last-child { border-top-right-radius: 14px; border-bottom-right-radius: 14px; }
+.ui-ag-now {
+  position: absolute; bottom: 100%; left: calc(100% / 7 * var(--today)); width: calc(100% / 7); padding: 5px 10px 3px;
+  border-radius: 10px 10px 0 0; background: var(--ui-yellow); color: var(--ui-ink); font-size: 13px; font-weight: 700; line-height: 18px;
+}
 .ui-ag-days { position: relative; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); border-bottom: 1.5px solid var(--ui-line-soft); }
 .ui-ag-day {
   display: flex; align-items: baseline; gap: 6px; min-height: 44px; padding: 10px 10px 8px; min-width: 0;
@@ -741,7 +753,9 @@ button.ui-xp-slot:hover { background: var(--ui-surface); color: var(--ui-ink); }
 .ui-ag-day b { font-family: var(--ui-f-d); font-weight: 700; font-size: 19px; line-height: 1; font-variant-numeric: tabular-nums; }
 .ui-ag-day span { font-size: 12.5px; font-weight: 600; color: var(--ui-ink3); }
 .ui-ag-day.is-out b { color: var(--ui-ink3); }
-.ui-ag-day.is-today b { background: linear-gradient(transparent 55%, var(--ui-yellow) 55%, var(--ui-yellow) 92%, transparent 92%); padding: 0 .1em; }
+.ui-ag-day.is-today { background: var(--ui-yellow); }
+.ui-ag-day.is-today :is(b, span) { color: var(--ui-ink); }
+.ui-ag-day.is-today:hover b { text-decoration-color: var(--ui-ink); }
 .ui-ag-day.is-sel { box-shadow: inset 0 -3px 0 var(--ui-teal); }
 .ui-ag-day-w { display: inline-flex; align-self: center; margin-left: auto; flex: none; }
 .ui-ag-day-w .ui-av { box-shadow: 0 0 0 2px #fff; }
