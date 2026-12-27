@@ -29,10 +29,7 @@ class GatheringActionsController < BaseController
 
   def toggle_completed
     @gathering_action.toggle_completed!
-    respond_to do |format|
-      format.turbo_stream
-      format.html { redirect_back fallback_location: gathering_path(@gathering) }
-    end
+    redirect_back fallback_location: gathering_path(@gathering)
   end
 
   private

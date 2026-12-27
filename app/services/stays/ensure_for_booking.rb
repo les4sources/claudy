@@ -10,9 +10,8 @@ module Stays
   # admin/OTA — l'idempotence repose sur la présence du Stay vivant, pas sur un
   # marqueur d'import.
   #
-  # Appelé par Bookings::CreateService (tout nouveau booking admin/OTA), par
-  # Payments::CreateService (garantir un stay avant de rattacher le paiement) et
-  # par la rake stays:backfill_missing (rattrapage rétroactif).
+  # Appelé par Bookings::CreateService (tout nouveau booking admin/OTA) et par la
+  # rake stays:backfill_missing (rattrapage rétroactif).
   class EnsureForBooking
     def self.call(booking)
       new(booking).call

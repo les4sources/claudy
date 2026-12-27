@@ -1,62 +1,42 @@
-class BookingsController < BaseController
-  breadcrumb "Hébergements", :bookings_path, match: :exact
+# Les réservations d'hébergement d'avant les séjours : on les consulte, on ne les
+# crée ni ne les modifie plus d'ici. Le séjour est le seul point d'entrée (epic
+# #81, issue #99), paiements compris.
+class BookingsController < InertiaController
+  before_action { @home_view = true }
 
   def index
-    @bookings = BookingDecorator
-      .decorate_collection(Booking.unscoped.current_and_future)
+    render_list(with_places(Booking.unscoped.current_and_future), past: false)
   end
 
   def past
-    @bookings = BookingDecorator
-      .decorate_collection(Booking.past.paginate(page: params[:page], per_page: 40))
+    render_list(with_places(Booking.past).paginate(page: params[:page], per_page: 40), past: true)
   end
 
   def show
-    @booking = Booking.unscoped.find_by!(id: params[:id]).decorate
-    @reservations_by_date = @booking.reservations.decorate.to_a.group_by { |r| r.date }
+    render inertia: Bookings::SheetProps.new(view: helpers).to_h(Booking.unscoped.find(params[:id]))
   end
 
-  # Épic #81, Phase 9 — création directe retirée. `#new`/`#create` supprimés :
-  # tout nouveau booking naît désormais du séjour (`StaysController`) ou du funnel
-  # natif. La duplication est disponible au niveau du séjour
-  # (`new_stay_path(duplicate_from:)`).
-
-  # Édition unifiée (issue #99, aboutissement epic #81 Phase 8) : `#edit` est une
-  # PURE redirection — l'écran d'édition legacy n'existe plus. Un vieux favori /
-  # lien email vers /bookings/:id/edit atterrit sur le form séjour. Cas résiduel
-  # (séjour soft-deleté à la main, avant que le backfill ait tourné) : on renvoie
-  # sur la fiche `#show` avec une alerte plutôt que de servir un form disparu.
+  # Un vieux favori ou un lien d'email arrive sur le formulaire du séjour. Cas
+  # résiduel (séjour supprimé à la main) : la fiche, avec une alerte.
   def edit
-    @booking = Booking.find_by!(id: params[:id])
+    booking = Booking.find(params[:id])
+    return redirect_to(edit_stay_path(booking.stay)) if booking.stay
 
-    if (stay = @booking.stay)
-      redirect_to edit_stay_path(stay)
-    else
-      redirect_to booking_path(@booking),
-                  alert: "Ce booking n'est plus rattaché à un séjour — relancer rake stays:backfill_missing."
-    end
+    redirect_to booking_path(booking), alert: "Ce booking n'est plus rattaché à un séjour — relancer rake stays:backfill_missing."
   end
-
-  # `#update` retiré (issue #99) : le form legacy n'existe plus, aucune
-  # soumission possible. L'édition passe exclusivement par le séjour.
 
   def destroy
-    @booking = Booking.find_by!(id: params[:id])
-    @booking.soft_delete!(validate: false)
-    @booking.create_activity(:destroy)
-    redirect_to bookings_url,
-                status: :see_other,
-                notice: "La réservation a été supprimée."
+    booking = Booking.find(params[:id])
+    booking.soft_delete!(validate: false)
+    booking.create_activity(:destroy)
+    redirect_to bookings_url, status: :see_other, notice: "La réservation a été supprimée."
   end
 
   private
 
-  def set_presenters
-    @menu_presenter = Components::MenuPresenter.new(
-      active_primary: "bookings",
-      controller_name: controller_name,
-      action_name: action_name,
-      view_context: view_context
-    )
+  def with_places(scope) = scope.includes(:lodging, :stay, reservations: :room)
+
+  def render_list(bookings, past:)
+    render inertia: "bookings/index", props: Bookings::ListProps.new(view: helpers).to_h(bookings, kind: "lodging", past: past)
   end
 end

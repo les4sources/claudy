@@ -86,9 +86,8 @@ module CalendarHelper
   # et modale ne peuvent plus se contredire. Le calcul est repris tel quel de
   # `Stay#set_payment_status`. Mesuré le 2026-08-21 : cette colonne-là ne ment sur
   # AUCUN des 1378 séjours, le recalcul est donc une ceinture, pas une réparation
-  # — mais tous les chemins d'encaissement ne l'entretiennent pas
-  # (`Payments::UpdateService` et `DestroyService` ne mettent à jour que celle du
-  # BOOKING), et une carte du jour qui contredit la modale est précisément ce
+  # — mais rien ne garantit que tous les chemins d'encaissement l'entretiennent,
+  # et une carte du jour qui contredit la modale est précisément ce
   # qu'on vient de corriger.
   #
   # COÛT : deux requêtes par carte, et seulement pour une occupation RATTACHÉE à

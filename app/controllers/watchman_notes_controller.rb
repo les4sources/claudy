@@ -1,117 +1,28 @@
-class WatchmanNotesController < BaseController
-  before_action :get_watchman_note, only: [:edit, :update, :destroy]
-  before_action :ensure_frame_response, only: [:new, :edit]
-
-  layout "modal"
-
-  def new
-    @watchman_note = WatchmanNote.new(date: Date.parse(params[:date]))
-  end
-
+# La note du jour pour la personne qui veille, écrite depuis la fiche du jour.
+# Une seule par jour ; vidée, elle s'efface.
+class WatchmanNotesController < InertiaController
   def create
-    @watchman_note = WatchmanNote.new(watchman_note_params)
-    respond_to do |format|
-      if @watchman_note.save
-        format.turbo_stream { 
-          render turbo_stream: [
-            turbo_stream.replace("watchman-notes-#{@watchman_note.date}", 
-                               partial: 'watchman_notes/edit', 
-                               locals: { date: @watchman_note.date }),
-            turbo_stream.update("watchman-notes-message-#{@watchman_note.date}", 
-                               partial: 'watchman_notes/message', 
-                               locals: { message: "Note enregistrée avec succès", type: :notice, date: @watchman_note.date }),
-            turbo_stream.replace("calendar-day-#{@watchman_note.date.iso8601}", 
-                               partial: 'simple_calendar/day', 
-                               locals: { date: @watchman_note.date })
-          ]
-        }
-        format.html { redirect_to day_details_path(date: @watchman_note.date.strftime("%Y-%m-%d")), notice: "Note de veilleur créée avec succès." }
-        format.json { render :show, status: :created, location: @watchman_note }
-      else
-        format.turbo_stream { 
-          render turbo_stream: turbo_stream.update("watchman-notes-message-#{@watchman_note.date}", 
-                                                 partial: 'watchman_notes/message', 
-                                                 locals: { message: @watchman_note.errors.full_messages.join(", "), type: :error, date: @watchman_note.date })
-        }
-        format.html { render :new, status: :unprocessable_entity }
-        format.json { render json: @watchman_note.errors, status: :unprocessable_entity }
-      end
-    end
-  end
-
-  def edit
+    save WatchmanNote.find_or_initialize_by(date: Date.iso8601(watchman_note_params[:date]))
   end
 
   def update
-    respond_to do |format|
-      if @watchman_note.update(watchman_note_params)
-        format.turbo_stream { 
-          render turbo_stream: [
-            turbo_stream.replace("watchman-notes-#{@watchman_note.date}", 
-                               partial: 'watchman_notes/edit', 
-                               locals: { date: @watchman_note.date }),
-            turbo_stream.update("watchman-notes-message-#{@watchman_note.date}", 
-                               partial: 'watchman_notes/message', 
-                               locals: { message: "Note mise à jour avec succès", type: :notice, date: @watchman_note.date }),
-            turbo_stream.replace("calendar-day-#{@watchman_note.date.iso8601}", 
-                               partial: 'simple_calendar/day', 
-                               locals: { date: @watchman_note.date })
-          ]
-        }
-        format.html { redirect_to day_details_path(date: @watchman_note.date.strftime("%Y-%m-%d")), notice: "Note de veilleur mise à jour avec succès." }
-        format.json { render :show, status: :ok, location: @watchman_note }
-      else
-        format.turbo_stream { 
-          render turbo_stream: turbo_stream.update("watchman-notes-message-#{@watchman_note.date}", 
-                                                 partial: 'watchman_notes/message', 
-                                                 locals: { message: @watchman_note.errors.full_messages.join(", "), type: :error, date: @watchman_note.date })
-        }
-        format.html { render :edit, status: :unprocessable_entity }
-        format.json { render json: @watchman_note.errors, status: :unprocessable_entity }
-      end
-    end
-  end
-
-  def destroy
-    date = @watchman_note.date
-    @watchman_note.destroy
-    respond_to do |format|
-      format.turbo_stream { 
-        render turbo_stream: [
-          turbo_stream.replace("watchman-notes-#{date}", 
-                             partial: 'watchman_notes/edit', 
-                             locals: { date: date }),
-          turbo_stream.update("watchman-notes-message-#{date}", 
-                             partial: 'watchman_notes/message', 
-                             locals: { message: "Note supprimée avec succès", type: :notice, date: date }),
-          turbo_stream.replace("calendar-day-#{date.iso8601}", 
-                             partial: 'simple_calendar/day', 
-                             locals: { date: date })
-        ]
-      }
-      format.html { redirect_to day_details_path(date: date.strftime("%Y-%m-%d")), notice: "Note de veilleur supprimée avec succès." }
-      format.json { head :no_content }
-    end
+    save WatchmanNote.find(params[:id])
   end
 
   private
 
-  def get_watchman_note
-    @watchman_note = WatchmanNote.find(params[:id])
+  def save(note)
+    text = watchman_note_params[:note].to_s
+    if ActionText::Content.new(text).then { |content| content.to_plain_text.blank? && content.attachables.empty? }
+      note.destroy if note.persisted?
+      return redirect_to(day_path(note), notice: "Pas de note pour ce jour.")
+    end
+
+    note.update!(note: text)
+    redirect_to day_path(note), notice: "Note enregistrée."
   end
 
-  def ensure_frame_response
-    return unless Rails.env.development?
-    redirect_to root_path unless turbo_frame_request?
-  end
+  def day_path(note) = day_details_path(date: note.date.iso8601)
 
-  def watchman_note_params
-    params.require(:watchman_note).permit(:date, :note)
-  end
-
-  def set_presenters
-    @menu_presenter = Components::MenuPresenter.new(
-      active_primary: "dashboard"
-    )
-  end
+  def watchman_note_params = params.require(:watchman_note).permit(:date, :note)
 end

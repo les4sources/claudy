@@ -96,7 +96,7 @@ module Stays
     # après « Annuler le séjour » serait encore PAYABLE — et
     # `Stripe::CompletedCheckoutService` reconfirmerait à l'encaissement un
     # séjour annulé, sur des dates peut-être reprises. On soft-delete les
-    # `Payment` `pending`, comme `Payments::DestroyService` : le lien public
+    # `Payment` `pending` : le lien public
     # résout par `Payment.find`, que le `default_scope` rend introuvable ; la
     # trace reste en base. Jamais un `paid` : l'argent encaissé se rembourse,
     # il ne s'efface pas. `.to_a` : `Stay#payments` est une union `OR`.

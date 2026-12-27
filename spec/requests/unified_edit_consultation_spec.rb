@@ -1,10 +1,8 @@
 require "rails_helper"
 
 # Epic #81, Phase 8 — Édition unifiée, liens de CONSULTATION sur les pages SANS
-# la modale séjour (day, index). Décision : ces pages renvoient vers le form
-# séjour (`edit_stay_path`, page pleine avec layout) quand un Stay VIVANT porte
-# le record — `stays#show` rend un fragment sans layout, inexploitable en
-# navigation directe, et le form séjour EST le point d'entrée unifié de l'epic.
+# la modale séjour (day, index). Ces pages ouvrent la fiche du séjour quand un Stay VIVANT porte
+# le record.
 # Sans Stay VIVANT (cas résiduel post-backfill : séjour soft-deleté à la main),
 # le lien mène à la fiche `#show` — l'édition legacy n'existe plus (issue #99) —
 # et aucune page ne rend de lien mort.
@@ -111,46 +109,6 @@ RSpec.describe "Édition unifiée — consultation hors modale (epic #81, Phase 
       expect(response.body).to include(booking_path(booking))
       # booking_path est une sous-chaîne de edit_booking_path : on distingue.
       expect(response.body).not_to include(edit_booking_path(booking))
-    end
-  end
-
-  describe "toast « autres réservations » (pages#other_bookings)" do
-    it "renvoie un booking à séjour vers la fiche séjour" do
-      from = Date.today.next_occurring(:friday)
-      other = confirmed_booking(from: from, to: from + 2)
-      stay = Stays::EnsureForBooking.call(other)
-
-      get "/pages/other_bookings", params: { from_date: from.iso8601, to_date: (from + 2).iso8601, booking_id: 0 }
-
-      expect(response).to have_http_status(:ok)
-      expect(response.body).to include(stay_path(stay))
-      expect(response.body).not_to include(booking_path(other))
-    end
-
-    it "renvoie vers la fiche show pour un booking sans séjour" do
-      from = Date.today.next_occurring(:friday)
-      other = confirmed_booking(from: from, to: from + 2)
-
-      get "/pages/other_bookings", params: { from_date: from.iso8601, to_date: (from + 2).iso8601, booking_id: 0 }
-
-      expect(response).to have_http_status(:ok)
-      expect(response.body).to include(booking_path(other))
-      # booking_path est une sous-chaîne de edit_booking_path : on distingue.
-      expect(response.body).not_to include(edit_booking_path(other))
-    end
-  end
-
-  describe "toast « autres réservations » espaces (pages#other_space_bookings)" do
-    it "renvoie une résa d'espace à séjour vers la fiche séjour" do
-      from = Date.today.next_occurring(:friday)
-      sb = confirmed_space_booking(on: from)
-      stay = Stays::EnsureForSpaceBooking.call(sb)
-
-      get "/pages/other_space_bookings", params: { from_date: from.iso8601, to_date: (from + 1).iso8601, space_booking_id: 0 }
-
-      expect(response).to have_http_status(:ok)
-      expect(response.body).to include(stay_path(stay))
-      expect(response.body).not_to include(space_booking_path(sb))
     end
   end
 

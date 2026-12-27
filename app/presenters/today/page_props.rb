@@ -202,7 +202,7 @@ module Today
         agenda: view.root_path,
         kitchen: (view.kitchen_orders_path if full),
         dashboard: view.dashboard_path,
-        planning: (view.human_roles_path if full),
+        planning: (view.day_details_path(date: Date.current.iso8601) if full),
         cycle: (view.organisation_path if full)
       }
     end
