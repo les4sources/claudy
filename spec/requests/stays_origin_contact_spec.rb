@@ -1,4 +1,5 @@
 require "rails_helper"
+require Rails.root.join("spec/support/stay_form_helpers")
 
 # Contact d'origine porté par les réservables (Michael 2026-07-26).
 #
@@ -6,7 +7,8 @@ require "rails_helper"
 # exploitable : le seul nom réel du dossier vit alors sur le Booking /
 # SpaceBooking. Sans rappel dans la fiche, l'édition d'un séjour legacy
 # n'affiche AUCUN nom.
-RSpec.describe "Fiche séjour — contact d'origine", type: :request do
+RSpec.describe "Fiche séjour — contact d'origine", type: :request, inertia: true do
+  include StayFormHelpers
   include Devise::Test::IntegrationHelpers
 
   let(:user) { User.create!(email: "agent-origine@les4sources.be", password: "password123") }
@@ -33,15 +35,11 @@ RSpec.describe "Fiche séjour — contact d'origine", type: :request do
     before { attach_space_booking(stay) }
 
     it "remonte le nom et le groupe portés par le réservable" do
-      get edit_stay_path(stay)
-      expect(response).to have_http_status(:ok)
-      expect(response.body).to include("Mailys Buts")
-      expect(response.body).to include("Mariage")
+      expect(form_of(stay)[:stay]["origin"]["contacts"].sole).to include("Mailys Buts", "Mariage")
     end
 
     it "signale explicitement l'absence de vrai client" do
-      get edit_stay_path(stay)
-      expect(response.body).to include("aucun vrai client")
+      expect(form_of(stay)[:stay]["origin"]["catchAll"]).to be(true)
     end
   end
 
@@ -53,15 +51,12 @@ RSpec.describe "Fiche séjour — contact d'origine", type: :request do
 
     it "n'affiche pas le rappel quand le réservable ne dit rien de plus" do
       attach_space_booking(stay, group_name: nil)
-      get edit_stay_path(stay)
-      expect(response.body).not_to include("Contact d'origine")
+      expect(form_of(stay)[:stay]["origin"]).to be_nil
     end
 
     it "affiche le rappel quand le réservable porte un nom de groupe" do
       attach_space_booking(stay, group_name: "Fanfare communale")
-      get edit_stay_path(stay)
-      expect(response.body).to include("Contact d'origine")
-      expect(response.body).to include("Fanfare communale")
+      expect(form_of(stay)[:stay]["origin"]).to include("catchAll" => false, "contacts" => [a_string_including("Fanfare communale")])
     end
   end
 
@@ -122,8 +117,7 @@ RSpec.describe "Fiche séjour — contact d'origine", type: :request do
     let!(:stay) { stay_for(catch_all) }
 
     it "n'affiche aucun rappel (rien à rappeler)" do
-      get edit_stay_path(stay)
-      expect(response.body).not_to include("Contact d'origine")
+      expect(form_of(stay)[:stay]["origin"]).to be_nil
     end
   end
 end

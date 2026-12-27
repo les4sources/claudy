@@ -47,3 +47,77 @@
 .ui-sy-total .ui-search { flex: 0 1 300px; }
 @media (min-width: 1000px) { .ui-sy-stick { position: sticky; top: 16px; } }
 @media (max-width: 999px) { .ui-sy-decide { grid-template-columns: minmax(0, 1fr); } }
+
+/* Le formulaire d'un séjour : la composition à gauche, le devis et le bouton
+   d'enregistrement en vue à droite (Michael, 2026-07-27). */
+.ui-sf { display: grid; grid-template-columns: minmax(0, 1fr) 330px; gap: 20px; align-items: start; }
+.ui-sf-main { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
+.ui-sf-rail { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.ui-sf-act { display: flex; flex-direction: column; gap: 8px; }
+.ui-sf-act .ui-btn { justify-content: center; width: 100%; }
+.ui-notice + .ui-sf { margin-top: 20px; }
+@media (min-width: 1000px) {
+  .ui-sf-rail { position: sticky; top: 16px; max-height: calc(100vh - 32px); overflow-y: auto; }
+  .ui-sf-dates { grid-template-columns: 1.4fr 1.4fr 1fr 1fr; }
+  .ui-sf-people { grid-template-columns: 1fr 1fr 1fr 2fr; }
+}
+@media (max-width: 999px) { .ui-sf { grid-template-columns: minmax(0, 1fr); } }
+
+.ui-sf-new { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 8px; }
+
+/* Une partie de la composition, repliée tant qu'elle est vide. */
+.ui-sf-secs { margin: -8px 0; }
+.ui-sf-sec + .ui-sf-sec { border-top: 1.5px solid var(--ui-line-soft); }
+.ui-sf-sec > summary { display: flex; align-items: center; gap: 12px; min-height: 56px; list-style: none; cursor: pointer; }
+.ui-sf-sec > summary::-webkit-details-marker { display: none; }
+.ui-sf-sec > summary > svg { flex: none; color: var(--ui-ink2); }
+.ui-sf-sec > summary > svg:last-child { transition: transform .15s ease; }
+.ui-sf-sec[open] > summary > svg:last-child { transform: rotate(180deg); }
+.ui-sf-sec-t { font: 700 var(--ui-t-head)/1.2 var(--ui-f-d); }
+.ui-sf-sec > summary:hover .ui-sf-sec-t { text-decoration: underline; text-decoration-color: var(--ui-yellow); text-decoration-thickness: 2px; text-underline-offset: 3px; }
+.ui-sf-sec-s { flex: 1; min-width: 0; text-align: right; font-size: var(--ui-t-small); font-weight: 600; }
+.ui-sf-sec-s.is-empty { font-weight: 500; color: var(--ui-ink3); }
+.ui-sf-sec > .ui-form { padding: 4px 0 22px; }
+
+/* Les grilles par nuit et par jour. */
+.ui-sf-grid tbody th { min-width: 190px; vertical-align: middle; font-weight: 600; }
+.ui-sf-grid tbody th small { display: block; font-size: 12.5px; font-weight: 500; line-height: 1.35; color: var(--ui-ink3); }
+.ui-sf-grid tbody th .ui-btn { display: flex; width: fit-content; margin-left: -14px; }
+.ui-sf-grid :is(thead th, td) { min-width: 84px; }
+.ui-sf-grid .ui-input { margin-inline: auto; width: 68px; min-height: 40px; height: auto; border-radius: 10px; color: var(--ui-ink); text-align: center; cursor: text; }
+.ui-sf-rowact { display: flex; flex-wrap: wrap; column-gap: 12px; }
+.ui-sf-cell { display: inline-flex; vertical-align: middle; align-items: center; justify-content: center; min-width: 56px; height: 42px; padding: 0 8px; border: 1.5px solid var(--ui-control); border-radius: 10px; background: #fff; color: var(--ui-ink); font: 700 13.5px/1 var(--ui-f-ui); cursor: pointer; }
+.ui-sf-cell.is-wide { min-width: 70px; }
+.ui-sf-cell:hover { border-color: var(--ui-teal); background: var(--ui-surface); }
+.ui-sf-cell:is([aria-pressed="true"], [data-period]) { border-color: var(--ui-teal); background: var(--ui-teal); color: #fff; }
+/* Une demi-journée ou une soirée n'est pas la journée entière : plus claire. */
+.ui-sf-cell:is([data-period="demi_journee"], [data-period="soiree"]) { background: var(--ui-green-tint); color: var(--ui-ink); }
+.ui-sf-cell.is-taken { border-style: dashed; background: var(--ui-surface); color: var(--ui-ink3); font-weight: 500; }
+.ui-sf-cell.is-taken[aria-pressed="true"] { border-color: var(--ui-red-ink); background: var(--ui-red-tint); color: var(--ui-red-ink); }
+.ui-sf-said { margin: 0; padding: 0; list-style: none; font-size: var(--ui-t-small); color: var(--ui-ink2); }
+.ui-sf-said b { color: var(--ui-ink); }
+.ui-sf-rooms { display: flex; flex-direction: column; gap: 4px; margin: 0; padding: 0; border: 0; }
+
+/* Une ligne ajoutée : ses champs côte à côte, la corbeille au bout. */
+.ui-sf-line { display: grid; grid-template-columns: 1.5fr 1fr 1fr 44px; gap: 10px 12px; align-items: start; }
+.ui-sf-line > .ui-ibtn { margin-top: 25px; }
+.ui-sf-line.is-meal { grid-template-columns: 2fr 1.2fr 1.2fr 100px 44px; padding-bottom: 16px; border-bottom: 1.5px solid var(--ui-line-soft); }
+.ui-sf-line.is-meal > :last-child { grid-column: 1 / -2; }
+.ui-sf-line.is-terrace { grid-template-columns: 200px 140px 44px; }
+.ui-sf-line.is-activity { grid-template-columns: minmax(0, 1fr) 130px 44px; }
+.ui-sf-line.is-activity p { margin: 0; align-self: center; }
+.ui-sf-line.is-activity small { display: block; color: var(--ui-red-ink); }
+@media (max-width: 760px) {
+  .ui-sf-line, .ui-sf-line.is-meal { grid-template-columns: minmax(0, 1fr) 44px; }
+  .ui-sf-line > .ui-field { grid-column: 1; }
+  .ui-sf-line.is-meal > :last-child { grid-column: 1; }
+  .ui-sf-line > .ui-ibtn { grid-column: 2; grid-row: 1; }
+}
+
+.ui-sf-quote p { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 0; }
+.ui-sf-quote p b { font: 700 26px/1.1 var(--ui-f-d); }
+.ui-sf-quote p.ui-hint { display: block; margin-top: 8px; }
+.ui-sf-quote ul { margin: 12px 0 0; padding: 0; list-style: none; font-size: var(--ui-t-small); }
+.ui-sf-quote li { display: flex; justify-content: space-between; gap: 14px; padding: 6px 0; border-top: 1.5px solid var(--ui-line-soft); color: var(--ui-ink2); }
+.ui-sf-quote li span:last-child { flex: none; color: var(--ui-ink); font-variant-numeric: tabular-nums; }
+.ui-sf-quote[aria-busy="true"] { opacity: .55; transition: opacity .15s ease .2s; }

@@ -1,4 +1,5 @@
 require "rails_helper"
+require Rails.root.join("spec/support/stay_form_helpers")
 require Rails.root.join("spec/support/stay_sheet_helpers")
 
 # Annulation d'un séjour depuis sa fiche (Michael 2026-09-05). « Annulé » est un
@@ -6,8 +7,9 @@ require Rails.root.join("spec/support/stay_sheet_helpers")
 # sortir le séjour de l'agenda et libérer ses dates (propagation aux
 # réservables), rester silencieux (aucun email, quel que soit le réservable),
 # éteindre les activités encore actives, et se réactiver en attente.
-RSpec.describe "Stays — annulation d'un séjour", type: :request do
+RSpec.describe "Stays — annulation d'un séjour", type: :request, inertia: true do
   include StaySheetHelpers
+  include StayFormHelpers
   include Devise::Test::IntegrationHelpers
 
   let(:user) { User.create!(email: "admin-cancel@les4sources.be", password: "password123") }
@@ -118,9 +120,8 @@ RSpec.describe "Stays — annulation d'un séjour", type: :request do
     cancel!(stay)
 
     get edit_stay_path(stay)
-    expect(response).to have_http_status(:ok)
-    expect(response.body).to include('data-stay-status-canceled="true"')
-    expect(response.body).not_to include('id="stay_status_toggle"')
+    expect(form[:stay]).to include("canceled" => true)
+    expect(initial["status"]).to eq("canceled")
 
     # Le formulaire renvoie le statut courant : corriger une note ne ressuscite
     # pas un séjour annulé.

@@ -44,7 +44,7 @@ RSpec.describe "Index Séjours — filtres statut et solde", type: :request, ine
     expect(response).to have_http_status(:ok)
     expect(noms_affiches).to eq(%w[Solde Paye])
     expect(inertia.props[:statuses].map { |status| status["label"] }).to eq(["Tous", "En attente", "Pré-confirmé", "Confirmé", "Annulé"])
-    expect(inertia.props[:toggles].map { |chip| chip["label"] }).to eq(["Solde à payer", "Via Semisto"])
+    expect(inertia.props[:toggles].map { |chip| chip["label"] }).to eq(["Solde à payer"])
     expect(statut_choisi).to eq("Confirmé")
     expect(inertia.props[:dueCents]).to be_nil
   end

@@ -1,9 +1,11 @@
 require "rails_helper"
+require Rails.root.join("spec/support/stay_form_helpers")
 
 # Epic #66, Phase 3 — Camping / van / repas dans la composition du Séjour admin.
 # Le CRUD admin crée/édite un CampingBooking, un VanBooking (StayItem) et des
 # MealOrder (direct), permet un séjour camping-seul, et n'appelle jamais Stripe.
-RSpec.describe "Stays — camping / van / repas (epic #66, Phase 3)", type: :request do
+RSpec.describe "Stays — camping / van / repas (epic #66, Phase 3)", type: :request, inertia: true do
+  include StayFormHelpers
   include Devise::Test::IntegrationHelpers
 
   let(:user) { User.create!(email: "admin-camping@les4sources.be", password: "password123") }
@@ -28,7 +30,7 @@ RSpec.describe "Stays — camping / van / repas (epic #66, Phase 3)", type: :req
   describe "POST /stays — séjour camping-seul" do
     it "crée un CampingBooking + StayItem, sans Booking, avec dates au séjour" do
       expect {
-        post stays_path, params: base_params(camping: { people: 4 })
+        post stays_path, params: base_params(per_night_resources: { tente: %w[4 4] })
       }.to change(Stay, :count).by(1)
        .and change(CampingBooking, :count).by(1)
        .and change(Booking, :count).by(0)
@@ -50,7 +52,7 @@ RSpec.describe "Stays — camping / van / repas (epic #66, Phase 3)", type: :req
       expect {
         post stays_path, params: base_params(
           lodging_id: lodging.id,
-          van: { vehicles: 2 },
+          per_night_resources: { van: %w[2 2] },
           meals: { "0" => { kind: "buffet_vege", date: arrival.iso8601, people: 3 } }
         )
       }.to change(VanBooking, :count).by(1)
@@ -88,24 +90,15 @@ RSpec.describe "Stays — camping / van / repas (epic #66, Phase 3)", type: :req
     end
 
     it "préremplit la GRILLE d'édition avec le camping existant" do
-      # Réécrit (Michael 2026-07-20) : le séjour ayant des dates, le form rend la
-      # grille camping/van par nuit (parité funnel) — plus les champs pleine-fenêtre.
-      # Le camping [3 pers × 2 nuits] est reconstruit en `per_night_resources`
-      # {tente:[3,3]} par le DraftReconstructor → les steppers affichent 3 par nuit.
       stay = create_camping_only_stay
-      get edit_stay_path(stay)
-      expect(response).to have_http_status(:ok)
-      expect(response.body).to include("Camping / Van")
-      # Cellules de grille préremplies à 3 (name per_night_resources) + display.
-      expect(response.body).to include('name="stay[per_night_resources][tente][]"')
-      expect(response.body).to include('value="3"')
+      expect(form_of(stay)[:initial]["nights"].first).to eq(%w[3 3])
     end
 
     it "change le nombre de personnes et recalcule le total" do
       stay = create_camping_only_stay
       expect(stay.total_amount_cents).to eq(4_500) # 3 × 2 × 7,50 €
 
-      patch stay_path(stay), params: update_params(stay, camping: { people: 5 })
+      patch stay_path(stay), params: update_params(stay, per_night_resources: { tente: %w[5 5] })
       expect(response).to redirect_to(recent_stays_path)
 
       stay.reload
@@ -116,7 +109,7 @@ RSpec.describe "Stays — camping / van / repas (epic #66, Phase 3)", type: :req
 
     it "retire le camping (0 pers) sans autre composant → séjour vide (Michael 2026-10-19)" do
       stay = create_camping_only_stay
-      patch stay_path(stay), params: update_params(stay, camping: { people: 0 })
+      patch stay_path(stay), params: update_params(stay, per_night_resources: { tente: %w[0 0] })
       expect(response).to redirect_to(recent_stays_path)
 
       stay.reload
@@ -127,9 +120,8 @@ RSpec.describe "Stays — camping / van / repas (epic #66, Phase 3)", type: :req
 
     it "refuse un séjour vide sans dates" do
       stay = create_camping_only_stay
-      patch stay_path(stay), params: update_params(stay, camping: { people: 0 }, arrival_date: "", departure_date: "")
-      expect(response).to have_http_status(:unprocessable_entity)
-      expect(response.body).to include("Veuillez choisir les dates du séjour.")
+      patch stay_path(stay), params: update_params(stay, per_night_resources: { tente: %w[0 0] }, arrival_date: "", departure_date: "")
+      expect_refusal("Veuillez choisir les dates du séjour.")
     end
   end
 
@@ -139,7 +131,7 @@ RSpec.describe "Stays — camping / van / repas (epic #66, Phase 3)", type: :req
         firstname: "Occ", from_date: arrival, to_date: departure,
         people: CampingBooking::TOTAL_CAPACITY, status: "confirmed", kind: "tente"
       )
-      post stays_path, params: base_params(camping: { people: 2 }, force_availability: "1")
+      post stays_path, params: base_params(per_night_resources: { tente: %w[2 2] }, force_availability: "1")
       expect(response).to redirect_to(recent_stays_path)
       expect(flash[:alert]).to match(/forçant la disponibilité/i)
       expect(CampingBooking.where(status: "pending").count).to eq(1)
@@ -151,10 +143,9 @@ RSpec.describe "Stays — camping / van / repas (epic #66, Phase 3)", type: :req
         people: CampingBooking::TOTAL_CAPACITY, status: "confirmed", kind: "tente"
       )
       expect {
-        post stays_path, params: base_params(camping: { people: 2 })
+        post stays_path, params: base_params(per_night_resources: { tente: %w[2 2] })
       }.not_to change(Stay, :count)
-      expect(response).to have_http_status(:unprocessable_entity)
-      expect(response.body).to match(/complet/i)
+      expect_refusal("complet")
     end
   end
 end

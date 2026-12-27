@@ -1,8 +1,10 @@
 require "rails_helper"
+require Rails.root.join("spec/support/stay_form_helpers")
 
 # Epic #81, Phase 5 — CRUD Séjour admin en mode CHAMBRES SEULES + endpoint de
 # disponibilité par chambres. Parité avec le gîte entier, DANS le séjour.
-RSpec.describe "Stays — chambres seules (epic #81, Phase 5)", type: :request do
+RSpec.describe "Stays — chambres seules (epic #81, Phase 5)", type: :request, inertia: true do
+  include StayFormHelpers
   include Devise::Test::IntegrationHelpers
 
   let(:user) { User.create!(email: "admin-rooms@les4sources.be", password: "password123") }
@@ -36,13 +38,10 @@ RSpec.describe "Stays — chambres seules (epic #81, Phase 5)", type: :request d
   end
 
   describe "GET /stays/new" do
-    it "affiche le mode chambres seules et les chambres du gîte" do
-      get new_stay_path
-      expect(response).to have_http_status(:ok)
-      expect(response.body).to include('value="rooms"')
-      expect(response.body).to include("Chambres seules")
-      expect(response.body).to include('name="stay[room_ids][]"')
-      expect(response.body).to include("Chambre 1")
+    it "propose les chambres du gîte" do
+      rooms = new_form[:options]["lodgings"].sole["rooms"]
+      expect(rooms.map { |room| room["value"] }).to match_array([@room_1.id, @room_2.id, @room_3.id])
+      expect(rooms.first["label"]).to include("Chambre 1")
     end
   end
 
@@ -69,43 +68,36 @@ RSpec.describe "Stays — chambres seules (epic #81, Phase 5)", type: :request d
       expect {
         post stays_path, params: base_params(booking_type: "rooms", room_ids: [])
       }.not_to change(Stay, :count)
-      expect(response).to have_http_status(:unprocessable_entity)
-      expect(response.body).to include("au moins une chambre")
+      expect_refusal("au moins une chambre")
     end
 
-    it "affiche le message « pas de devis automatique » via le devis live" do
-      post quote_stays_path, params: base_params(booking_type: "rooms", room_ids: [@room_1.id]), as: :turbo_stream
-      expect(response.body).to include("Pas de calcul automatique pour des chambres seules")
+    it "ne calcule rien pour des chambres seules" do
+      expect(live_form(base_params(booking_type: "rooms", room_ids: [@room_1.id]))["quote"]["totalCents"]).to eq(0)
     end
   end
 
-  describe "veto croisé (endpoint availability)" do
-    def get_availability(overrides = {})
-      get availability_stays_path, params: {
-        lodging_id: hulotte.id, arrival_date: arrival.iso8601, departure_date: departure.iso8601
-      }.merge(overrides)
-      JSON.parse(response.body)
+  describe "veto croisé pendant la saisie" do
+    def rooms_free(*rooms, exclude: nil)
+      live_form(base_params(booking_type: "rooms", room_ids: rooms.map(&:id)), exclude: exclude)["roomsFree"]
     end
 
-    it "chambre libre → available:true ; chambre prise → available:false (granulaire)" do
+    it "dit si les chambres cochées sont libres, sans compter le séjour modifié" do
       # Occupe la chambre 1 (confirmée) via un séjour chambres seules.
       post stays_path, params: base_params(booking_type: "rooms", room_ids: [@room_1.id], price_override: "100")
 
-      taken = get_availability(booking_type: "rooms", "room_ids[]": [@room_1.id])
-      free  = get_availability(booking_type: "rooms", "room_ids[]": [@room_2.id])
-      expect(taken["available"]).to be(false)
-      expect(free["available"]).to be(true)
+      expect(rooms_free(@room_1)).to be(false)
+      expect(rooms_free(@room_2)).to be(true)
+      expect(rooms_free(@room_1, exclude: Stay.order(:created_at).last.id)).to be(true)
     end
 
     it "un gîte entier confirmé rend TOUTES ses chambres indisponibles" do
       post stays_path, params: base_params(booking_type: "lodging")
 
-      body = get_availability(booking_type: "rooms", "room_ids[]": [@room_2.id])
-      expect(body["available"]).to be(false)
+      expect(rooms_free(@room_2)).to be(false)
     end
 
-    it "checkable:false en mode rooms sans chambre transmise" do
-      expect(get_availability(booking_type: "rooms")["checkable"]).to be(false)
+    it "ne dit rien tant qu'aucune chambre n'est cochée" do
+      expect(rooms_free).to be_nil
     end
   end
 
@@ -115,10 +107,7 @@ RSpec.describe "Stays — chambres seules (epic #81, Phase 5)", type: :request d
       stay = Stay.order(:created_at).last
 
       # Le form d'édition restitue le mode chambres + la chambre cochée.
-      get edit_stay_path(stay)
-      expect(response.body).to include('value="rooms"')
-      # Slim ordonne les attributs alphabétiquement : checked="" … value="ID".
-      expect(response.body).to match(/<input checked[^>]*name="stay\[room_ids\]\[\]"[^>]*value="#{@room_1.id}"/)
+      expect(form_of(stay)[:initial]).to include("roomsMode" => true, "lodgingId" => hulotte.id.to_s, "roomIds" => [@room_1.id])
 
       patch stay_path(stay), params: {
         stay: {

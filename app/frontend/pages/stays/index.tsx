@@ -15,7 +15,6 @@ import {
   FilterBar,
   Icon,
   Money,
-  Notice,
   OPEN_STAY,
   PageHeader,
   PLATFORMS,
@@ -64,14 +63,13 @@ export type Props = {
   period: { year: number; previous: string; next: string; today: string | null; quarters: Segment[] } | null
   statuses: Segment[]
   toggles: Chip[]
-  referral: { label: string; rateLabel: string; dueCents: number; dueCount: number; pendingCount: number } | null
   categories: SelectOption[]
   urls: { new: string; recent: string; clear: string; bookings: string; spaceBookings: string }
 }
 
 const plural = (count: number, word: string) => `${count} ${word}${count > 1 ? 's' : ''}`
 
-export default function Index({ stays, dueCents, query, number, filtered, period, statuses, toggles, referral, categories, urls }: Props) {
+export default function Index({ stays, dueCents, query, number, filtered, period, statuses, toggles, categories, urls }: Props) {
   const phrase = number
     ? `Le séjour numéro ${number}. Les filtres ne s’appliquent pas.`
     : `${plural(stays.length, query ? 'résultat' : 'séjour')} ${query ? 'sur toute la période' : 'sur ce trimestre'}${dueCents === null ? '' : `, ${formatCents(dueCents)} à encaisser`}.`
@@ -115,12 +113,6 @@ export default function Index({ stays, dueCents, query, number, filtered, period
               </Button>
             )}
           </div>
-        )}
-        {referral && (
-          <Notice tone="ok" title={`Commission ${referral.label} due : ${formatCents(referral.dueCents)}, sur ${plural(referral.dueCount, 'séjour')}`}>
-            {referral.rateLabel} de l’hébergement, sur les séjours confirmés et entièrement payés.
-            {referral.pendingCount > 0 && ` Pas encore due pour ${plural(referral.pendingCount, 'autre')}.`}
-          </Notice>
         )}
         <section className="ui-card ui-list-card ui-sy-list" aria-label="Les séjours">
           <Table

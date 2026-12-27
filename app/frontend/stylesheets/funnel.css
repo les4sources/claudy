@@ -188,9 +188,7 @@
 
 /* --- Cellules « nuit » de la grille de composition -------------------------- */
 
-/* Déplacées dans `night_cells.css`, importé par public.css ET application.css :
-   le formulaire admin de séjour rend la même grille et avait besoin des mêmes
-   règles, qui n'existaient que dans le bundle public. */
+/* Elles vivent dans `night_cells.css`. */
 
 /* --- Cases du calendrier de disponibilités ---------------------------------- */
 
@@ -521,8 +519,8 @@
 /* --- Lisibilité (Michael, 2026-10-03) ---------------------------------------
 
    Le 12 px (`text-xs`) est trop petit pour nos visiteurs. Les vues du funnel
-   n'en utilisent plus ; ce plancher couvre les partiels PARTAGÉS avec l'admin
-   (grilles espaces et camping, stepper), qui gardent leur `text-xs` là-bas. */
+   n'en utilisent plus ; ce plancher couvre les grilles et les compteurs, qui
+   gardent leur `text-xs`. */
 .funnel-page .text-xs {
   font-size: 0.875rem;
   line-height: 1.25rem;
@@ -633,8 +631,8 @@
 
 /* Cases de nuit du funnel : l'état est ÉCRIT dans la case. La coche seule
    (sélectionné) et le tiret gris (indisponible) obligeaient à cliquer pour
-   comprendre qu'un gîte était pris. Les règles de base (night_cells.css)
-   restent partagées avec l'admin ; ceci ne s'applique qu'ici. */
+   comprendre qu'un gîte était pris. Les règles de base sont dans
+   night_cells.css. */
 .funnel-night-cell.stay-cell {
   width: 100%;
   max-width: 7rem;

@@ -32,16 +32,6 @@
 @import '../../../node_modules/@37signals/lexxy/dist/stylesheets/lexxy.css';
 @import 'portal.css';
 @import 'finance_tables.css';
-/* Grille « Espaces » du formulaire séjour admin — le MÊME partial que le funnel
-   (`public/reservations/_spaces_calendar`). Sans cet import, les créneaux se
-   rendaient ici en boutons nus (epic #234, phase 3). */
-@import 'spaces_grid.css';
-/* Cellules « nuit » de la grille hébergement — MÊME contrat que le funnel :
-   le contrôleur Stimulus n'écrit que `aria-pressed`, tout le dessin est ici.
-   Sans cet import, cocher une nuit dans le formulaire admin ne se voyait pas. */
-@import 'night_cells.css';
-/* Mêmes grilles sur téléphone : une colonne à la fois, sans défilement de côté. */
-@import 'day_pager.css';
 /* Le Guide des 4 Sources : page lue et éditeur Markdown. */
 @import 'guide.css';
 /* Corps des mails de la Boite de réception (HTML assaini). */

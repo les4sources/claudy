@@ -1,8 +1,7 @@
 require "rails_helper"
 
-# Epic #234, Phase 3 — parité funnel. Le funnel public rend le MÊME partial que
-# le formulaire admin : les gestes de ligne, le résumé en clair et les bornes du
-# séjour doivent s'y retrouver à l'identique (décision 7 de l'epic).
+# Epic #234, Phase 3 — parité funnel. Les gestes de ligne, le résumé en clair
+# et les bornes du séjour, comme au formulaire de l'équipe (décision 7 de l'epic).
 RSpec.describe "Public::Reservations — UX de la grille Espaces (epic #234, Phase 3)", type: :request do
   let!(:hulotte) do
     l = Lodging.create!(name: "La Hulotte", price_night_cents: 48_500)
@@ -24,11 +23,10 @@ RSpec.describe "Public::Reservations — UX de la grille Espaces (epic #234, Pha
     get "/reservation/composer"
   end
 
-  it "porte les mêmes gestes de ligne qu'en admin" do
+  it "porte « Tous les jours » sur chaque ligne" do
     doc = Nokogiri::HTML(response.body)
 
     expect(doc.css(%(button[data-action*="public--spaces-calendar#fillRow"])).size).to eq(3)
-    expect(doc.css(%(button[data-action*="public--spaces-calendar#clearRow"])).size).to eq(3)
   end
 
   it "porte le résumé par espace et les bornes du séjour" do

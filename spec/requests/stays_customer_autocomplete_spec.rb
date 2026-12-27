@@ -1,9 +1,7 @@
 require "rails_helper"
 
 # Issue #74 — autocomplete client dans le form de composition Séjour admin.
-# Réutilise l'endpoint existant customers/search (JSON) ; le form câble un champ
-# de recherche piloté par le contrôleur Stimulus customer-search, avec fallback
-# <select> sans-JS.
+# Le formulaire cherche dans l'adresse existante customers/search (JSON).
 RSpec.describe "Stays — autocomplete client (issue #74)", type: :request do
   include Devise::Test::IntegrationHelpers
 
@@ -76,39 +74,6 @@ RSpec.describe "Stays — autocomplete client (issue #74)", type: :request do
       }
       expect(response).to redirect_to(recent_stays_path)
       expect(Stay.order(:created_at).last.customer).to eq(customer)
-    end
-  end
-
-  describe "câblage du form" do
-    it "le form new expose la recherche client (controller + select fallback)" do
-      get new_stay_path
-      expect(response).to have_http_status(:ok)
-      expect(response.body).to include('data-controller="customer-search"')
-      expect(response.body).to include("customer-search-target=\"select\"")
-      expect(response.body).to include("customer-search-target=\"searchInput\"")
-      expect(response.body).to include(search_customers_path)
-    end
-
-    it "le form edit pré-affiche le client courant dans le <select> de repli" do
-      customer = Customer.create!(first_name: "Bob", last_name: "Durand", email: "bob@example.com", customer_type: "individual")
-      stay = Stay.create!(customer: customer, source: "manual", status: "pending",
-                          arrival_date: arrival, departure_date: departure, total_amount_cents: 0)
-
-      get edit_stay_path(stay)
-      expect(response).to have_http_status(:ok)
-      expect(response.body).to include("selected=\"selected\" value=\"#{customer.id}\"")
-    end
-
-    it "pré-affiche le contact (email · téléphone) du client courant dans le panneau choisi" do
-      customer = Customer.create!(first_name: "Bob", last_name: "Durand", email: "bob@example.com",
-                                  phone: "0470333444", customer_type: "individual")
-      stay = Stay.create!(customer: customer, source: "manual", status: "pending",
-                          arrival_date: arrival, departure_date: departure, total_amount_cents: 0)
-
-      get edit_stay_path(stay)
-      expect(response).to have_http_status(:ok)
-      expect(response.body).to include('data-customer-search-target="chosenContact"')
-      expect(response.body).to include("bob@example.com · 0470333444")
     end
   end
 end

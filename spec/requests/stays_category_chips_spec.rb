@@ -1,13 +1,9 @@
 require "rails_helper"
+require Rails.root.join("spec/support/stay_form_helpers")
 
-# Choix de la catégorie au formulaire séjour : des TAGS cliquables (Michael
-# 2026-07-26) et non plus un <select>. Ce sont de vrais `input[type=radio]`
-# masqués — l'exclusivité du choix est garantie par le navigateur.
-#
-# Le point que ces specs verrouillent : le NOM du champ reste `stay[category]`,
-# contrat partagé avec `build_draft` (`params[:stay][:category]`). Changer de
-# widget ne doit rien changer au serveur.
-RSpec.describe "Formulaire séjour — tags de catégorie", type: :request do
+# Choix de la catégorie au formulaire séjour : des pastilles (Michael, 2026-07-26).
+RSpec.describe "Formulaire séjour — tags de catégorie", type: :request, inertia: true do
+  include StayFormHelpers
   include Devise::Test::IntegrationHelpers
 
   let(:user) { User.create!(email: "agent-chips@les4sources.be", password: "password123") }
@@ -41,44 +37,13 @@ RSpec.describe "Formulaire séjour — tags de catégorie", type: :request do
   describe "rendu des tags" do
     let!(:stay) { create_stay(category: "retreat") }
 
-    it "rend un radio par catégorie, plus une puce « Aucune »" do
-      get edit_stay_path(stay)
-      expect(response).to have_http_status(:ok)
-
-      radios = response.body.scan(%r{<input[^>]*name="stay\[category\]"[^>]*>})
-      expect(radios.size).to eq(Stay::CATEGORIES.size + 1)
-      expect(radios).to all(include('type="radio"'))
+    it "propose toutes les catégories, celle du séjour choisie" do
+      expect(form_of(stay)[:initial]["category"]).to eq("retreat")
+      expect(choices("categories")).to eq(Stay::CATEGORIES.keys)
     end
 
-    it "n'utilise plus un <select> pour la catégorie" do
-      get edit_stay_path(stay)
-      expect(response.body).not_to match(%r{<select[^>]*name="stay\[category\]"})
-    end
-
-    # Slim TRIE les attributs : `checked` sort avant `value`. On isole donc la
-    # balise puis on teste ses deux marqueurs, plutôt que de présumer un ordre.
-    it "coche la catégorie courante du séjour" do
-      get edit_stay_path(stay)
-      cochee = response.body.scan(%r{<input[^>]*name="stay\[category\]"[^>]*>}).select { |t| t.include?("checked") }
-      expect(cochee.size).to eq(1)
-      expect(cochee.first).to include(%(value="retreat"))
-    end
-
-    it "coche « Aucune » quand le séjour n'a pas de catégorie" do
-      sans_categorie = create_stay
-      get edit_stay_path(sans_categorie)
-      cochee = response.body.scan(%r{<input[^>]*name="stay\[category\]"[^>]*>}).select { |t| t.include?("checked") }
-      expect(cochee.size).to eq(1)
-      expect(cochee.first).to include(%(value=""))
-    end
-
-    # Les variantes `peer-checked:` doivent apparaître EN TOUTES LETTRES dans le
-    # HTML : Tailwind génère son CSS en scannant les sources, une classe
-    # assemblée au rendu ne serait jamais produite.
-    it "porte les classes d'état cochée en littéral" do
-      get edit_stay_path(stay)
-      expect(response.body).to include("peer-checked:bg-indigo-600")
-      expect(response.body).to include("peer-checked:text-white")
+    it "n'en choisit aucune quand le séjour n'en a pas" do
+      expect(form_of(create_stay)[:initial]["category"]).to eq("")
     end
   end
 

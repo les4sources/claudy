@@ -1,11 +1,6 @@
 /* --- Grille « Espaces » ------------------------------------------------------
-   PARTAGÉE entre le funnel public, la modification client et le formulaire
-   ADMIN : les trois rendent `public/reservations/_spaces_calendar`. Ces règles
-   vivaient dans `funnel.css`, que seul `public.css` importe — côté admin, les
-   créneaux se rendaient donc en boutons nus, sans couleur ni état visible.
-   Elles sont ici pour être importées des deux côtés (epic #234, phase 3).
-   Elles consomment les tokens `--p-*` de `portal.css`, qui doit précéder. */
-
+   Partagée par la réservation en ligne et la demande de modification d'un
+   client. Elle consomme les jetons `--p-*` de `portal.css`, qui doit précéder. */
 
 /* --- Créneaux d'espaces (journée / soirée / les deux) ----------------------- */
 
@@ -61,14 +56,6 @@
   border-color: var(--p-primary);
   color: var(--p-primary-contrast);
 }
-/* Pastille de légende — même dessin, plus petite et non cliquable. */
-.funnel-slot--legend {
-  width: 3.5rem;
-  height: 2rem;
-  cursor: default;
-}
-
-
 /* Focus clavier — la grille se parcourt au `Tab`, chaque case se change à
    `Espace` / `Entrée` (ce sont de vrais `<button>`). Sans anneau visible, on
    perd le fil dès la deuxième colonne. */
@@ -84,7 +71,7 @@
   background: var(--p-bg);
 }
 
-/* « Tous les jours » / « Effacer » — un geste par ligne, sous le nom de
+/* « Tous les jours » — un geste par ligne, sous le nom de
    l'espace. Assez petits pour ne pas concurrencer les cases, assez hauts pour
    rester cliquables au pouce (cible étendue par le pseudo-élément). */
 .spaces-grid-row-action {
@@ -108,10 +95,6 @@
 }
 .spaces-grid-row-action:hover {
   color: var(--p-primary-soft);
-}
-.spaces-grid-row-action--quiet {
-  color: var(--p-muted);
-  font-weight: 500;
 }
 .spaces-grid-row-action:focus-visible {
   outline: 2px solid var(--p-primary);

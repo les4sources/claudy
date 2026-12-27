@@ -1,10 +1,12 @@
 require "rails_helper"
+require Rails.root.join("spec/support/stay_form_helpers")
 
 # Epic #66, Phase 2 — Espaces dans la composition du Séjour admin. Le CRUD admin
 # crée/édite un SpaceBooking + StayItem depuis les espaces choisis (form `halls`),
 # permet un séjour « espaces seuls » (sans hébergement), et n'appelle jamais
 # Stripe ni d'email client forcé.
-RSpec.describe "Stays — espaces (epic #66, Phase 2)", type: :request do
+RSpec.describe "Stays — espaces (epic #66, Phase 2)", type: :request, inertia: true do
+  include StayFormHelpers
   include Devise::Test::IntegrationHelpers
 
   let(:user) { User.create!(email: "admin-spaces@les4sources.be", password: "password123") }
@@ -94,13 +96,7 @@ RSpec.describe "Stays — espaces (epic #66, Phase 2)", type: :request do
 
     it "préremplit la grille date-par-date avec l'espace existant" do
       stay = create_spaces_only_stay
-      get edit_stay_path(stay)
-      expect(response).to have_http_status(:ok)
-      expect(response.body).to include("Espaces")
-      # Le séjour a des dates → grille date-par-date : la cellule Grande Salle de
-      # la nuit d'arrivée porte la période « journee » (input caché prérempli).
-      # Attributs triés par Slim → name/type/value consécutifs.
-      expect(response.body).to include('name="stay[space_slots][grande_salle][]" type="hidden" value="journee"')
+      expect(form_of(stay)[:initial]["spaces"].first.first).to eq("journee")
     end
 
     it "change la période de l'espace et recalcule le total" do
@@ -155,16 +151,6 @@ RSpec.describe "Stays — espaces (epic #66, Phase 2)", type: :request do
       by_date = sb.space_reservations.index_by(&:date)
       expect(by_date[arrival].duration).to eq("day")
       expect(by_date[arrival + 1].duration).to eq("evening")
-    end
-
-    it "le devis live reflète l'espace saisi via la grille (space_slots)" do
-      post quote_stays_path,
-           params: base_params(space_slots: { grande_salle: ["journee", ""] }),
-           headers: { "Accept" => "text/vnd.turbo-stream.html" }
-      expect(response).to have_http_status(:ok)
-      expect(response.body).to include("stay-quote-panel")
-      # Hulotte 2 nuits (745 €) + grande salle journée (290 €) = 1 035 €.
-      expect(response.body).to include("1 090").or include("1090")
     end
   end
 

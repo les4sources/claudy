@@ -2,10 +2,9 @@ import { Controller } from "@hotwired/stimulus"
 
 // Grille « Espaces » — la ligne, pas seulement la cellule (epic #234, phase 3).
 //
-// Trois gestes vivent ici, au-dessus des `public--space-slot` de chaque case :
+// Deux gestes vivent ici, au-dessus des `public--space-slot` de chaque case :
 //   · « Tous les jours » pose « journée » sur les cases ENCORE VIDES d'une ligne
 //     (une soirée déjà choisie n'est pas écrasée) ;
-//   · « Effacer » vide la ligne ;
 //   · le résumé en clair sous la grille se recalcule à chaque changement.
 // La navigation par flèches reste, pour les séjours de plus de 7 jours.
 //
@@ -42,11 +41,6 @@ export default class extends Controller {
     this.cellsFor(event.params.key).forEach((cell) => {
       if (!this.periodOf(cell)) this.setCell(cell, "journee")
     })
-    this.refreshSummary()
-  }
-
-  clearRow(event) {
-    this.cellsFor(event.params.key).forEach((cell) => this.setCell(cell, ""))
     this.refreshSummary()
   }
 

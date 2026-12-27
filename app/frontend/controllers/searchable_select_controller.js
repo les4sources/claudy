@@ -10,7 +10,7 @@ import { Controller } from "@hotwired/stimulus"
 //
 // LE <select> RESTE LA SOURCE DE VÉRITÉ. Il est masqué quand JS est actif,
 // jamais retiré : c'est lui que le formulaire soumet, et sans JS il reste
-// utilisable tel quel — même dégradation gracieuse que `customer-search`.
+// utilisable tel quel — même dégradation gracieuse que partout ailleurs.
 //
 // La recherche ignore les accents ET la casse : « evenement » trouve
 // « Événement », « epicerie » trouve « Épicerie ». Sans ça, il faut taper

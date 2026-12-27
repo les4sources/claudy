@@ -1,9 +1,11 @@
 require "rails_helper"
+require Rails.root.join("spec/support/stay_form_helpers")
 
 # Cuisine (epic #219, phase 1) — le formulaire du séjour porte désormais le
 # moment, les notes et surtout l'IDENTIFIANT de chaque ligne. Ces exemples
 # couvrent le chemin réel (params du form → contrôleur → réconciliation).
-RSpec.describe "Séjour — section Cuisine du formulaire", type: :request do
+RSpec.describe "Séjour — section Cuisine du formulaire", type: :request, inertia: true do
+  include StayFormHelpers
   include Devise::Test::IntegrationHelpers
 
   let(:user) { User.create!(email: "admin-kitchen@les4sources.be", password: "password123") }
@@ -75,18 +77,16 @@ RSpec.describe "Séjour — section Cuisine du formulaire", type: :request do
       expect(line.people).to eq(30)                     # rien n'a été refusé
       expect(line.responsible_human).to eq(steph)
       expect(flash[:info]).to include(
-        a_string_including("Au-delà du plafond de 25 convives"),
-        a_string_including("Date à moins de 7 jours")
+        "Au-delà du plafond de 25 convives", "Date à moins de 7 jours"
       )
     end
 
     it "retire du sélecteur les types d'une famille désactivée" do
       Setting.set("kitchen.apero.enabled", "0")
 
-      get new_stay_path
-
-      expect(response.body).to include("Buffet végétarien")
-      expect(response.body).not_to include("Apéro produits locaux")
+      labels = new_form[:options]["mealKinds"].map { |option| option["label"] }
+      expect(labels).to include("Buffet végétarien")
+      expect(labels).not_to include("Apéro produits locaux")
     end
   end
 

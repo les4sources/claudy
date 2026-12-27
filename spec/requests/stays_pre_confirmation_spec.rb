@@ -1,4 +1,5 @@
 require "rails_helper"
+require Rails.root.join("spec/support/stay_form_helpers")
 require Rails.root.join("spec/support/stay_sheet_helpers")
 
 # Issue #215 — la pré-confirmation par le Pôle Accueil, côté admin : le bouton
@@ -7,6 +8,7 @@ require Rails.root.join("spec/support/stay_sheet_helpers")
 # `pending` à la simple ouverture-enregistrement du form).
 RSpec.describe "Stays — pré-confirmation (issue #215)", type: :request, inertia: true do
   include StaySheetHelpers
+  include StayFormHelpers
   include Devise::Test::IntegrationHelpers
 
   let(:user) { User.create!(email: "accueil@les4sources.be", password: "password123") }
@@ -135,14 +137,13 @@ RSpec.describe "Stays — pré-confirmation (issue #215)", type: :request, inert
       stay.reload
     end
 
-    it "rend un select qui inclut le statut courant, présélectionné" do
+    it "propose le statut courant, déjà choisi" do
       stay = stay_with_booking(status: "pre_confirmed")
 
       get edit_stay_path(stay)
 
-      expect(response.body).to include('name="stay[status]"')
-      expect(response.body).to include("Pré-confirmé")
-      expect(response.body).to match(/<option selected(="selected")? value="pre_confirmed">/)
+      expect(initial["status"]).to eq("pre_confirmed")
+      expect(choices("statuses")).to include("pre_confirmed")
     end
 
     it "laisse le séjour en pre_confirmed quand on enregistre sans y toucher" do
@@ -160,13 +161,12 @@ RSpec.describe "Stays — pré-confirmation (issue #215)", type: :request, inert
       expect(stay.reload.status).to eq("pre_confirmed")
     end
 
-    it "garde le switch à deux états sur un séjour pending (comportement historique)" do
+    it "ne le propose pas sur un séjour en attente" do
       stay = stay_with_booking(status: "pending")
 
       get edit_stay_path(stay)
 
-      expect(response.body).to include('id="stay_status_toggle"')
-      expect(response.body).not_to include("Pré-confirmé")
+      expect(choices("statuses")).to eq(%w[pending confirmed])
     end
   end
 
