@@ -10,33 +10,30 @@ module Finance
   # La fiche d'un relevé, sa vérification et son règlement sont arrivés en
   # phase 3 : on y corrige les lignes tant que rien n'est figé, on fige, puis on
   # règle — par virement, ou en liant la facture que l'artisan a envoyée.
-  class ConsignmentReportsController < Finance::AccountingBaseController
+  #
+  # Écrans React : `Bookkeeping::ConsignmentReportProps`.
+  class ConsignmentReportsController < ::InertiaController
+    include AccountingReactScreen
+
     before_action :get_report, only: %i[show update resend verify settle repost link_invoice unlink_invoice]
 
-    breadcrumb "Dépôt-vente", :finance_consignment_reports_path, match: :exact
-
     def index
-      @month = parsed_month
-      @reports = ConsignmentReport.for_month(@month)
-                                  .includes(:consignor, :consignment_report_lines)
-                                  .joins(:consignor).merge(Consignor.ordered)
+      month = parsed_month
+      reports = ConsignmentReport.for_month(month)
+                                 .includes(:consignor, :consignment_report_lines)
+                                 .joins(:consignor).merge(Consignor.ordered)
       # Les artisans dont le contrat court ce mois-là et qui n'ont pas encore de
       # relevé : sans eux, l'écran dirait « tout le monde a déclaré » alors que
       # le rake n'a simplement pas été lancé.
-      @missing = Consignor.actives.ordered.select { |c| c.running_on?(@month.end_of_month) } -
-                 @reports.map(&:consignor)
+      missing = Consignor.actives.ordered.select { |c| c.running_on?(month.end_of_month) } -
+                reports.map(&:consignor)
+      render inertia: props.index(reports, month: month, missing: missing).merge(guide: guide_props)
     end
 
     # La fiche d'un relevé : les lignes déclarées, les totaux, l'écriture liée et
     # ce qu'il reste à faire.
     def show
-      breadcrumb @report.reference, finance_consignment_report_path(@report), match: :exact
-
-      @lines = @report.consignment_report_lines.ordered
-      # Les factures d'achat candidates en mode « l'artisan facture » : celles du
-      # tiers de l'artisan, ou de n'importe quel tiers quand il n'en a pas — on
-      # ne devine pas à sa place, on propose et il choisit.
-      @candidate_invoices = candidate_invoices
+      render inertia: props.sheet(@report, invoices: candidate_invoices).merge(guide: guide_props)
     end
 
     # Correction des lignes par l'administration, tant que rien n'est figé.
@@ -52,10 +49,7 @@ module Finance
       if @report.update(report_params)
         redirect_to finance_consignment_report_path(@report), notice: "Relevé mis à jour."
       else
-        @lines = @report.consignment_report_lines.ordered
-        @candidate_invoices = candidate_invoices
-        flash.now[:alert] = @report.errors.full_messages.to_sentence
-        render :show, status: :unprocessable_entity
+        redirect_to finance_consignment_report_path(@report), inertia: { errors: form_errors(@report) }
       end
     end
 
@@ -126,14 +120,14 @@ module Finance
     # envoie au comptable en fin d'exercice, et ce que l'artisan demande pour sa
     # propre déclaration.
     def yearly
-      @year = params[:year].presence&.to_i || Date.current.year
-      @rows = yearly_rows(@year)
+      year = params[:year].presence&.to_i || Date.current.year
+      rows = yearly_rows(year)
 
       respond_to do |format|
-        format.html
+        format.html { render inertia: props.yearly(rows, year: year).merge(guide: guide_props) }
         format.csv do
-          send_data yearly_csv(@rows),
-                    filename: "depot-vente-#{@year}.csv",
+          send_data yearly_csv(rows),
+                    filename: "depot-vente-#{year}.csv",
                     type: "text/csv; charset=utf-8"
         end
       end
@@ -156,6 +150,8 @@ module Finance
 
     private
 
+    def props = Bookkeeping::ConsignmentReportProps.new(view: helpers)
+
     def get_report
       @report = ConsignmentReport.find(params[:id])
     end
@@ -173,9 +169,9 @@ module Finance
       end
     end
 
-    # Les factures candidates pour le mode « l'artisan facture ». On privilégie
-    # celles du tiers de l'artisan ; sans tiers connu, on propose les factures
-    # non encore liées plutôt que rien.
+    # Les factures d'achat candidates en mode « l'artisan facture » : celles du
+    # tiers de l'artisan, ou de n'importe quel tiers quand il n'en a pas. On ne
+    # devine pas à sa place, on propose et il choisit.
     def candidate_invoices
       return PurchaseInvoice.none unless @report.consignor.invoice?
 
@@ -232,7 +228,5 @@ module Finance
     rescue Date::Error
       Date.current.beginning_of_month
     end
-
-    def accounting_secondary = "consignment_reports"
   end
 end

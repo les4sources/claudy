@@ -4,25 +4,15 @@ module Finance
   # Deux gestes seulement, et l'ordre compte : générer produit un BROUILLON
   # qu'on relit, émettre en fait un document. Le second est irréversible — d'où
   # le premier.
-  class RevenueShareStatementsController < Finance::AccountingBaseController
+  #
+  # Écran React : `Bookkeeping::RevenueShareProps`.
+  class RevenueShareStatementsController < ::InertiaController
+    include AccountingReactScreen
+
     before_action :get_statement, only: %i[show issue destroy mark_paid]
 
-    breadcrumb "Partages de revenus", :finance_revenue_share_agreements_path, match: :exact
-
     def show
-      @agreement = @statement.revenue_share_agreement
-      @lines = @statement.revenue_share_statement_lines.chronological.includes(:booking)
-      # Les écartées ne sont recalculées que sur un brouillon : sur un relevé
-      # émis, elles n'auraient plus de sens — le document est figé, la période
-      # a bougé depuis.
-      @excluded = if @statement.draft?
-                    RevenueShares::Selection.new(agreement: @agreement,
-                                                 period_from: @statement.period_from,
-                                                 period_to: @statement.period_to,
-                                                 except_statement: @statement).excluded
-                  else
-                    []
-                  end
+      render inertia: Bookkeeping::RevenueShareProps.new(view: helpers).statement(@statement).merge(guide: guide_props)
     end
 
     def create
@@ -87,7 +77,5 @@ module Finance
     private
 
     def get_statement = @statement = RevenueShareStatement.find(params[:id])
-
-    def accounting_secondary = "revenue_shares"
   end
 end

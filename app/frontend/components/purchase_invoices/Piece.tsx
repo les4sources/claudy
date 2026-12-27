@@ -8,7 +8,7 @@ export type PieceDocument = { name: string; format: string; viewer: 'pdf' | 'ima
 // La PIÈCE à côté des champs : on relit la saisie contre le document. Elle est
 // déjà là (venue du mail), ou on la fait glisser depuis l'onglet d'à côté ; un
 // fichier déposé s'affiche tout de suite, avant tout envoi.
-export function Piece({ document, file, error, onFile }: { document: PieceDocument | null; file: File | null; error?: string; onFile: (file: File | null) => void }) {
+export function Piece({ document, file, error, accept = 'application/pdf,image/*', label = 'Le PDF ou la photo de la facture', onFile }: { document: PieceDocument | null; file: File | null; error?: string; accept?: string; label?: string; onFile: (file: File | null) => void }) {
   const [over, setOver] = useState(false)
   const [preview, setPreview] = useState<string | null>(null)
 
@@ -39,8 +39,8 @@ export function Piece({ document, file, error, onFile }: { document: PieceDocume
           onDrop={drop}
         >
           <FileField
-            label={document ? 'Remplacer la pièce' : 'Le PDF ou la photo de la facture'}
-            accept="application/pdf,image/*"
+            label={document ? 'Remplacer la pièce' : label}
+            accept={accept}
             error={error}
             hint={file ? `${file.name} partira avec la facture.` : document ? `${document.name} est déjà là. Glisse un autre fichier ici pour le remplacer.` : 'Glisse le fichier ici, ou choisis-le.'}
             onFiles={(files) => onFile(files[0] ?? null)}

@@ -1,12 +1,13 @@
 // LA FEUILLE DE CAISSE d'un mois : la saisie en tête (elle se fait au bar, sur
 // un téléphone), les lignes avec leur solde courant, la photo de la feuille
 // papier. Rendu par `Finance::CashSheetController#show`.
-import { Head, Link, router, useForm } from '@inertiajs/react'
+import { Head, router, useForm } from '@inertiajs/react'
 import { useState, type FormEvent } from 'react'
 
 import { CashLineDialog, type EditableLine } from '../../../components/finance/CashLineDialog'
 import { CashLineFields, cashLineParams, type Motif } from '../../../components/finance/CashLineFields'
 import { PageGuide, type GuideProps } from '../../../components/finance/PageGuide'
+import { PeriodArrows } from '../../../components/finance/PeriodArrows'
 import {
   ActionButton,
   Button,
@@ -74,12 +75,7 @@ export default function Show({ guide, sheet, defaultDate, accountsUrl }: Props) 
         title={`Caisse : ${month.label}`}
         actions={
           <>
-            <Link className="ui-btn ui-btn-g" href={month.previousUrl} aria-label="Mois précédent">
-              <Icon name="left" size={18} />
-            </Link>
-            <Link className="ui-btn ui-btn-g" href={month.nextUrl} aria-label="Mois suivant">
-              <Icon name="right" size={18} />
-            </Link>
+            <PeriodArrows unit="Mois" previousUrl={month.previousUrl} nextUrl={month.nextUrl} />
             <Button variant="ghost" href={urls.motifs}>
               Motifs
             </Button>

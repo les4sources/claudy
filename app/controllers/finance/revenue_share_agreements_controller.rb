@@ -4,47 +4,48 @@ module Finance
   # Un accord par hébergement partagé, et la liste de ses relevés. On ne
   # supprime pas un accord : on le désactive. Des relevés passés le portent, et
   # un trimestre reversé doit rester lisible trois ans plus tard.
-  class RevenueShareAgreementsController < Finance::AccountingBaseController
+  #
+  # Écrans React : `Bookkeeping::RevenueShareProps`.
+  class RevenueShareAgreementsController < ::InertiaController
+    include AccountingReactScreen
+
     before_action :get_agreement, only: %i[show edit update deactivate reactivate]
 
-    breadcrumb "Partages de revenus", :finance_revenue_share_agreements_path, match: :exact
-
     def index
-      @agreements = RevenueShareAgreement.ordered
-                                         .includes(:lodging, :revenue_share_statements)
+      agreements = RevenueShareAgreement.ordered.includes(:lodging, :revenue_share_statements)
+      render inertia: props.index(agreements).merge(guide: guide_props)
     end
 
     def show
-      @statements = @agreement.revenue_share_statements.recent_first
-      @next_period = @agreement.next_period_to_report
-      breadcrumb @agreement.lodging&.name.to_s, finance_revenue_share_agreement_path(@agreement)
+      render inertia: props.agreement(@agreement).merge(guide: guide_props)
     end
 
     def new
-      @agreement = RevenueShareAgreement.new(share_percent: 50, period: "quarterly",
-                                             starts_on: Date.current.beginning_of_year)
+      agreement = RevenueShareAgreement.new(share_percent: 50, period: "quarterly",
+                                            starts_on: Date.current.beginning_of_year)
+      render inertia: props.form(agreement).merge(guide: guide_props)
     end
 
     def create
-      @agreement = RevenueShareAgreement.new(agreement_params)
+      agreement = RevenueShareAgreement.new(agreement_params)
 
-      if @agreement.save
-        redirect_to finance_revenue_share_agreement_path(@agreement),
-                    notice: "Accord de partage créé pour #{@agreement.lodging&.name}."
+      if agreement.save
+        redirect_to finance_revenue_share_agreement_path(agreement),
+                    notice: "Accord de partage créé pour #{agreement.lodging&.name}."
       else
-        flash.now[:alert] = @agreement.errors.full_messages.to_sentence
-        render :new, status: :unprocessable_entity
+        redirect_to new_finance_revenue_share_agreement_path, inertia: { errors: form_errors(agreement) }
       end
     end
 
-    def edit; end
+    def edit
+      render inertia: props.form(@agreement).merge(guide: guide_props)
+    end
 
     def update
       if @agreement.update(agreement_params)
         redirect_to finance_revenue_share_agreement_path(@agreement), notice: "Accord mis à jour."
       else
-        flash.now[:alert] = @agreement.errors.full_messages.to_sentence
-        render :edit, status: :unprocessable_entity
+        redirect_to edit_finance_revenue_share_agreement_path(@agreement), inertia: { errors: form_errors(@agreement) }
       end
     end
 
@@ -60,6 +61,8 @@ module Finance
 
     private
 
+    def props = Bookkeeping::RevenueShareProps.new(view: helpers)
+
     def get_agreement = @agreement = RevenueShareAgreement.find(params[:id])
 
     def agreement_params
@@ -67,7 +70,5 @@ module Finance
             .permit(:lodging_id, :beneficiary_name, :beneficiary_email, :beneficiary_iban,
                     :beneficiary_third_party_id, :share_percent, :period, :starts_on, :ends_on, :active)
     end
-
-    def accounting_secondary = "revenue_shares"
   end
 end

@@ -215,7 +215,7 @@ RSpec.describe "Porteurs — relevé de rémunération (epic #244, phase 3)", ty
 
       delete finance_carrier_statement_path(statement)
       follow_redirect!
-      expect(response.body).to include("contre-passation")
+      expect(inertia.flash[:alert]).to include("contre-passation")
       expect(CarrierStatement.find_by(id: statement.id)).to be_present
     end
 
@@ -341,16 +341,15 @@ RSpec.describe "Porteurs — relevé de rémunération (epic #244, phase 3)", ty
       entry = virement(statement.total_fee_cents)
 
       get finance_carrier_statement_path(statement)
-      expect(response.body).to include("Déjà payé ?")
-      expect(response.body).to include("Virement Sébastien")
+      expect(inertia.props[:candidates].sole["label"]).to include("Virement Sébastien")
 
       post pay_finance_carrier_statement_path(statement), params: { cash_entry_id: entry.id }
       expect(response).to redirect_to(finance_carrier_statement_path(statement))
       expect(statement.reload).to be_paid
 
       get finance_carrier_statement_path(statement)
-      expect(response.body).to include("Paiements")
-      expect(response.body).not_to include("Déjà payé ?")
+      expect(inertia.props[:payments].sole).to include("cents" => statement.total_fee_cents)
+      expect(inertia.props[:candidates]).to eq([])
     end
   end
 
@@ -429,15 +428,15 @@ RSpec.describe "Porteurs — relevé de rémunération (epic #244, phase 3)", ty
       carrier.update!(carrier_payee: srl)
 
       get finance_carrier_statement_path(statement)
-      expect(response.body).to include("Repasser au nom de SPRL Domaine d&#39;Ahinvaux")
+      expect(inertia.props[:repost]).to include("to" => "SPRL Domaine d'Ahinvaux")
 
       post repost_finance_carrier_statement_path(statement)
 
       expect(response).to redirect_to(finance_carrier_statement_path(statement))
       expect(statement.reload.third_party).to eq(srl)
       follow_redirect!
-      expect(response.body).to include("Adressé à SPRL Domaine d&#39;Ahinvaux")
-      expect(response.body).not_to include("Repasser au nom de")
+      expect(inertia.props[:statement]["payee"]).to eq("SPRL Domaine d'Ahinvaux")
+      expect(inertia.props[:repost]).to be_nil
     end
   end
 
@@ -533,15 +532,15 @@ RSpec.describe "Porteurs — relevé de rémunération (epic #244, phase 3)", ty
 
     it "se fait depuis la page du relevé : rouvrir, corriger, retirer" do
       get finance_carrier_statement_path(statement)
-      expect(response.body).to include("Rouvrir en brouillon")
+      expect(inertia.props[:reopen]).to include("refusal" => nil)
 
       post reopen_finance_carrier_statement_path(statement), params: { reason: "rémunérations fausses" }
       expect(response).to redirect_to(finance_carrier_statement_path(statement))
       expect(statement.reload).to be_draft
 
       get finance_carrier_statement_path(statement)
-      expect(response.body).to include("Ne pas payer")
-      expect(response.body).to include("Reporter")
+      expect(inertia.props[:statement]["stage"]).to eq("draft")
+      expect(inertia.props[:reopen]).to be_nil
 
       ligne = statement.carrier_statement_lines.find_by(experience_booking: premiere)
       patch finance_carrier_statement_line_path(statement, ligne), params: { fee: "55,50" }
@@ -550,7 +549,7 @@ RSpec.describe "Porteurs — relevé de rémunération (epic #244, phase 3)", ty
 
       patch finance_carrier_statement_line_path(statement, ligne), params: { fee: "beaucoup" }
       follow_redirect!
-      expect(CGI.unescapeHTML(response.body)).to include("Montant illisible")
+      expect(inertia.flash[:alert]).to include("Montant illisible")
 
       autre = statement.carrier_statement_lines.find_by(experience_booking: seconde)
       delete finance_carrier_statement_line_path(statement, autre, pay: 0)
@@ -564,9 +563,9 @@ RSpec.describe "Porteurs — relevé de rémunération (epic #244, phase 3)", ty
       held_booking
       get finance_carrier_statements_path
 
-      expect(response).to have_http_status(:ok)
-      expect(response.body).to include("Sébastien")
-      expect(response.body).to include("Générer le relevé")
+      expect_inertia.to render_component("finance/carrier_statements/index")
+      expect(inertia.props[:carriers].sole["name"]).to include("Sébastien")
+      expect(inertia.props[:carriers].sole["pending"].sole).to include("activity" => "Initiation vannerie")
     end
 
     it "affiche un relevé et son détail" do
@@ -574,9 +573,9 @@ RSpec.describe "Porteurs — relevé de rémunération (epic #244, phase 3)", ty
       statement = CarrierStatements::Generate.new(human: carrier, period_from: Date.current - 60, period_to: Date.current).run!
 
       get finance_carrier_statement_path(statement)
-      expect(response.body).to include("Initiation vannerie")
-      expect(response.body).to include(statement.reference)
-      expect(CGI.unescapeHTML(response.body)).to include("Émettre le relevé")
+      expect_inertia.to render_component("finance/carrier_statements/show")
+      expect(inertia.props[:lines].sole["label"]).to include("Initiation vannerie")
+      expect(inertia.props[:statement]).to include("reference" => statement.reference, "stage" => "draft")
     end
 
     it "ouvre la page à jeton sans connexion" do

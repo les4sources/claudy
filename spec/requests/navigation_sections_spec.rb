@@ -74,11 +74,10 @@ RSpec.describe "Appartenance des contrôleurs Finance::", type: :model do
   # une décision : « la trésorière, pas les habitants ».
   COMPTABILITE = %w[
     accountant_exports allocation_rules allocation_suggestions analytic_balance annual_accounts budgets
-    carrier_statement_lines carrier_statements
     cash_accounts cash_allocations cash_motifs collection_cost
-    consignment_reports cross_check fiscal_years fixed_assets
+    cross_check fiscal_years fixed_assets
     general_accounts ledger
-    revenue_share_agreements revenue_share_statements sales_invoices stripe stripe_category_mappings stripe_fee_invoices
+    stripe stripe_category_mappings stripe_fee_invoices
     third_party_balance trial_balance
   ].freeze
 
@@ -96,8 +95,8 @@ RSpec.describe "Appartenance des contrôleurs Finance::", type: :model do
   # Les écrans React de la Comptabilité (2026-12-22) : même accès, mais le
   # socle `InertiaController` (la page est rendue par React).
   COMPTABILITE_REACT = %w[
-    accounting bank_reconciliations cash_counts cash_entries cash_reallocations cash_sheet coda_imports compliance_deadlines compliance_obligations guide journal_entries journals letterings
-    liabilities mail_messages manual_entries monthly_close payables purchase_invoices recurring_expenses expense_reports third_parties treasury vat_listings vat_returns
+    accounting bank_reconciliations carrier_statement_lines carrier_statements cash_counts cash_entries cash_reallocations cash_sheet coda_imports compliance_deadlines compliance_obligations consignment_reports guide journal_entries journals letterings
+    liabilities mail_messages manual_entries monthly_close payables purchase_invoices recurring_expenses expense_reports revenue_share_agreements revenue_share_statements sales_invoices third_parties treasury vat_listings vat_returns
   ].freeze
 
   # Les écrans React des Comptes des habitants (2026-12-26) : même accès que le

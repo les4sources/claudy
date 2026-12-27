@@ -115,7 +115,8 @@ img.ui-bk-source { background: none; }
 .ui-bk-part + .ui-bk-part { padding-top: 14px; border-top: 1px dashed var(--ui-line); }
 .ui-bk-part-n { grid-column: 1 / -1; margin: 0; }
 .ui-bk-gestures { align-items: center; }
-p.ui-bk-gestures { margin: 12px 0 0; }
+div.ui-bk-gestures:not(.ui-bk-start) { margin: 12px 0 0; }
+.ui-bk-gestures.is-line { flex-wrap: nowrap; gap: 0; }
 .ui-bk-rest { margin: 0; font-size: var(--ui-t-body); font-weight: 600; color: var(--ui-warn-ink); font-variant-numeric: tabular-nums; }
 .ui-bk-rest.is-done { color: var(--ui-green-ink); }
 .ui-bk-rest.is-over { color: var(--ui-red-ink); }
@@ -174,4 +175,23 @@ p.ui-bk-gestures { margin: 12px 0 0; }
 @media (max-width: 1000px) {
   .ui-bk-encode { grid-template-columns: minmax(0, 1fr); }
   .ui-bk-piece { position: static; }
+}
+
+/* Rattacher une écriture à sa facture : le numéro et le client dans la ligne. */
+.ui-bk-attach { align-items: flex-end; }
+.ui-bk-attach > .ui-bk-entry-m { align-self: center; }
+.ui-bk-attach > .ui-money-v { align-self: center; }
+.ui-bk-attach > .ui-field { flex: 0 1 220px; }
+
+/* Corriger un montant dans sa ligne. */
+.ui-bk-fee { display: inline-flex; align-items: flex-start; gap: 8px; text-align: left; }
+.ui-bk-fee > .ui-field { width: 120px; }
+
+/* Corriger les ventes déclarées par un artisan. */
+.ui-bk-sold { display: grid; grid-template-columns: minmax(0, 1fr) 90px 130px auto; gap: 12px; align-items: end; }
+.ui-bk-sold .ui-checkbox { min-height: 44px; }
+
+@media (max-width: 767px) {
+  .ui-bk-sold { grid-template-columns: 90px minmax(0, 1fr) auto; }
+  .ui-bk-sold > :first-child { grid-column: 1 / -1; }
 }

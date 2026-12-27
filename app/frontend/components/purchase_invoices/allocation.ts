@@ -1,5 +1,5 @@
-// La VENTILATION d'une facture d'achat, calculée pendant qu'on tape. Les mêmes
-// règles que `PurchaseInvoice#compute_vat`, qui a le dernier mot : la TVA se
+// La VENTILATION d'une facture d'achat ou de vente, calculée pendant qu'on tape. Les mêmes
+// règles que `PurchaseInvoice#compute_vat` et `SalesInvoice#compute_vat`, qui ont le dernier mot : la TVA se
 // calcule taux par taux sur la somme des bases, comme le fournisseur l'a fait.
 import { centsToInput, toCents } from '../../utils/money'
 
@@ -18,7 +18,7 @@ export type InvoiceLine = {
 export const DEFAULT_VAT_RATE = '21'
 
 let added = 0
-export const blankLine = (): InvoiceLine => ({ key: `ajout-${(added += 1)}`, id: null, accountId: '', teamId: '', label: '', amount: '', vatRate: DEFAULT_VAT_RATE })
+export const blankLine = (vatRate = DEFAULT_VAT_RATE): InvoiceLine => ({ key: `ajout-${(added += 1)}`, id: null, accountId: '', teamId: '', label: '', amount: '', vatRate })
 
 // Une ligne ajoutée où rien n'est tapé ne part pas : la facture s'enregistre
 // aussi sans ventilation, on la complète plus tard.
