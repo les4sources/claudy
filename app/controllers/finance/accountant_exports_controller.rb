@@ -1,12 +1,16 @@
 module Finance
   # Comptabilité › États › Export comptable (revue expert-comptable du
   # 2026-10-20) : un exercice d'une entité, en un ZIP de CSV pour le comptable.
-  class AccountantExportsController < Finance::AccountingBaseController
-    breadcrumb "Export comptable", :finance_accountant_export_path, match: :exact
+  # Écran React (`app/frontend/pages/finance/accountant_exports/show.tsx`).
+  class AccountantExportsController < ::InertiaController
+    include AccountingReactScreen
+    include FiscalYearChoices
 
     def show
-      @years = FiscalYear.includes(:legal_entity).sort_by { |year| [year.legal_entity.form == "foundation" ? 0 : 1, year.legal_entity.name, -year.starts_on.jd] }
-      @year = FiscalYear.find_by(id: params[:fiscal_year_id]) || @years.find { |year| year.covers?(Date.current) } || @years.first
+      load_fiscal_years
+      year = FiscalYear.find_by(id: params[:fiscal_year_id]) || @years.find { |candidate| candidate.covers?(Date.current) } || @years.first
+
+      render inertia: { guide: guide_props, years: fiscal_year_choices, year_id: year&.id.to_s, download_url: finance_download_accountant_export_path }
     end
 
     def download

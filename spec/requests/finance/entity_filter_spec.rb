@@ -40,7 +40,7 @@ RSpec.describe "Finances > filtre « Structure »", type: :request do
     end
   end
 
-  it "garde les autres filtres de l'URL et pose la structure dans le formulaire voisin" do
+  it "garde les autres filtres de l'URL" do
     get finance_trial_balance_path(from: "2026-01-01", to: "2026-06-30")
 
     href = pill("Domaine d'Ahinvaux SRL").href
@@ -48,7 +48,7 @@ RSpec.describe "Finances > filtre « Structure »", type: :request do
 
     get href
     expect(active_pill.text).to eq("Domaine d'Ahinvaux SRL")
-    expect(Nokogiri::HTML(response.body).at_css("input[type='hidden'][name='legal_entity_id']")["value"]).to eq(srl.id.to_s)
+    expect(inertia.props[:period]).to include("from" => "2026-01-01", "to" => "2026-06-30")
     expect(URI(pill("Toutes").href).query).to eq("from=2026-01-01&to=2026-06-30")
   end
 

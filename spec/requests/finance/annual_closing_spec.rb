@@ -69,7 +69,17 @@ RSpec.describe "Finances > Clôture et états annuels", type: :request do
       get finance_annual_accounts_path(fiscal_year_id: year_2025.id)
 
       expect(response).to have_http_status(:ok)
-      expect(body).to include("Actif", "Passif", "Compte de résultats", "54/58", "9904")
+      accounts = inertia.props[:accounts]
+      expect(accounts).to include("balanced" => true, "assetsCents" => 300_000, "liabilitiesCents" => 300_000, "resultCents" => 300_000)
+      expect(accounts["statements"]["assets"]["rows"].find { |row| row["code"] == "54/58" }).to include("cents" => 300_000, "accounts" => [])
+      expect(accounts["statements"]["income"]["rows"].find { |row| row["code"] == "9904" }).to include("cents" => 300_000, "kind" => "total")
+    end
+
+    it "déplie les comptes de chaque rubrique à la demande" do
+      get finance_annual_accounts_path(fiscal_year_id: year_2025.id, detail: "1")
+
+      cash = inertia.props[:accounts]["statements"]["assets"]["rows"].find { |row| row["code"] == "54/58" }
+      expect(cash["accounts"]).to contain_exactly(include("code" => "550000", "cents" => 300_000))
     end
 
     it "s'exporte en CSV, rubrique par rubrique" do
@@ -126,7 +136,7 @@ RSpec.describe "Finances > Clôture et états annuels", type: :request do
   describe "l'export pour le comptable" do
     it "livre un ZIP de CSV" do
       get finance_accountant_export_path(fiscal_year_id: year_2025.id)
-      expect(response).to have_http_status(:ok)
+      expect(inertia.props).to include(yearId: year_2025.id.to_s, downloadUrl: finance_download_accountant_export_path)
 
       get finance_download_accountant_export_path(fiscal_year_id: year_2025.id)
       expect(response.media_type).to eq("application/zip")

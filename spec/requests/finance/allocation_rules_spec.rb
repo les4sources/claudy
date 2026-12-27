@@ -217,13 +217,14 @@ RSpec.describe "Finances > Rapprochement assisté", type: :request do
 
   describe "le contrôle croisé" do
     it "montre les deux mesures et ce qui reste à affecter" do
-      build_cash_entry(cash_account, amount_cents: 50_000, label: "Virement client")
+      build_cash_entry(cash_account, amount_cents: 50_000, label: "Virement client", entry_date: Date.current)
 
       get finance_cross_check_path(month: Date.current.strftime("%Y-%m"))
 
       expect(response).to have_http_status(:ok)
-      expect(response.body).to include("encaissé et ventilé").and include("facturé")
-      expect(response.body).to include("Reste à affecter")
+      expect_inertia.to render_component("finance/cross_check/index")
+      expect(inertia.props).to include(journalCents: 0, deltaCents: 0)
+      expect(inertia.props[:pending]).to include("count" => 1, "cents" => 50_000)
     end
   end
 end

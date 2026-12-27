@@ -2,30 +2,23 @@ module Finance
   # Le grand livre général : toutes les lignes d'un compte, dans l'ordre, avec le
   # solde qui court. C'est la lecture qui permet de répondre « d'où vient ce
   # chiffre » sans rouvrir un tableur.
-  class LedgerController < Finance::AccountingBaseController
+  # Écran React (`app/frontend/pages/finance/ledger/index.tsx`).
+  class LedgerController < ::InertiaController
+    include AccountingReactScreen
     include Finance::BooksPeriod
-
-    breadcrumb "Grand livre", :finance_ledger_path, match: :exact
 
     def index
       load_books_period
       load_account_filters
-      @accounts = GeneralAccount.ordered
-      @third_parties = ThirdParty.ordered
 
-      @lines = []
-      return if @account.blank?
-
-      # Le solde d'ouverture est celui d'AVANT la période lue, sinon la première
-      # ligne affichée semblerait sortir de nulle part. Il suit la convention
-      # de `Accounting::Balances` : l'à-nouveau de l'exercice quand il existe,
-      # et des charges et produits qui repartent de zéro chaque année.
-      section = Accounting::GeneralLedger.new(
-        entities: @entity || @entities.to_a, from: @from, to: @to, account: @account, third_party_id: third_party_filter
-      ).section(@account)
-      @opening_cents = section.opening_cents
-      @lines = section.running
-      @closing_cents = section.closing_cents
+      render inertia: {
+        **books_props([(["Exporter ce compte", finance_export_ledger_path(books_params)] if @account),
+                       ["Exporter tout le grand livre", finance_export_ledger_path(books_params(general_account_id: nil, third_party_id: nil))]].compact),
+        filter: { account_id: @account&.id.to_s, third_party_id: @without_third_party ? "none" : @third_party&.id.to_s },
+        accounts: GeneralAccount.ordered.map { |account| { value: account.id.to_s, label: account.to_s } },
+        third_parties: [{ value: "none", label: "(sans tiers)" }] + ThirdParty.ordered.map { |party| { value: party.id.to_s, label: party.name } },
+        account: (section_props if @account)
+      }
     end
 
     # Tout le grand livre de la structure ; avec un compte, ce que l'écran montre.
@@ -40,6 +33,32 @@ module Finance
     end
 
     private
+
+    # Le solde d'ouverture est celui d'AVANT la période lue, sinon la première
+    # ligne affichée semblerait sortir de nulle part. Il suit la convention
+    # de `Accounting::Balances` : l'à-nouveau de l'exercice quand il existe,
+    # et des charges et produits qui repartent de zéro chaque année.
+    def section_props
+      section = Accounting::GeneralLedger.new(
+        entities: @entity || @entities.to_a, from: @from, to: @to, account: @account, third_party_id: third_party_filter
+      ).section(@account)
+
+      { label: @account.to_s, opening_cents: section.opening_cents, closing_cents: section.closing_cents,
+        lines: section.running.map { |line, running| line_props(line, running) } }
+    end
+
+    def line_props(line, running)
+      entry = line.journal_entry
+      { id: line.id, date_label: long_date(entry.entry_date), reference: entry.reference, url: entry_url(entry),
+        label: line.label.presence || entry.label, third_party: line.third_party&.name, team: line.team&.name,
+        debit_cents: line.debit_cents, credit_cents: line.credit_cents, balance_cents: running }
+    end
+
+    # La fiche de l'écriture ; pour une opération diverse, la sienne (motif,
+    # pièce, extourne).
+    def entry_url(entry)
+      entry.source_type == "ManualEntry" ? finance_manual_entry_path(entry.source_id) : finance_journal_entry_path(entry)
+    end
 
     def load_account_filters
       @account = GeneralAccount.find_by(id: params[:general_account_id])

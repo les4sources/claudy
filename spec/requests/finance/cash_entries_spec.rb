@@ -288,8 +288,8 @@ RSpec.describe "Finances > Trésorerie", type: :request do
       get finance_analytic_balance_path(from: "2026-01-01", to: "2026-12-31")
 
       expect(response).to have_http_status(:ok)
-      expect(response.body).to include("Pôle Accueil")
-      expect(response.body).to include("non affecté")
+      expect(inertia.props[:rows]).to contain_exactly(include("name" => "Pôle Accueil", "revenueCents" => 60_000, "netCents" => 60_000))
+      expect(inertia.props[:unallocated]).to include("revenueCents" => 40_000)
     end
   end
 

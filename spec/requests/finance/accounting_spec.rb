@@ -101,13 +101,16 @@ RSpec.describe "Finances > Comptabilité", type: :request do
       get finance_ledger_path(general_account_id: bank.id, from: "2026-01-01", to: "2026-12-31")
 
       expect(response).to have_http_status(:ok)
-      expect(response.body).to include("123,45")
+      expect_inertia.to render_component("finance/ledger/index")
+      expect(inertia.props[:account]).to include("closingCents" => 12_345)
+      expect(inertia.props[:account]["lines"].first).to include("debitCents" => 12_345, "balanceCents" => 12_345)
     end
 
     it "demande un compte plutôt que de tout déverser" do
       get finance_ledger_path
 
-      expect(response.body).to include("Choisis un compte")
+      expect(inertia.props[:account]).to be_nil
+      expect(inertia.props[:accounts].map { |account| account["value"] }).to include(bank.id.to_s)
     end
   end
 
@@ -118,7 +121,8 @@ RSpec.describe "Finances > Comptabilité", type: :request do
       get finance_trial_balance_path(from: "2026-01-01", to: "2026-12-31")
 
       expect(response).to have_http_status(:ok)
-      expect(response.body).to include("équilibrée")
+      expect(inertia.props).to include(balanced: true)
+      expect(inertia.props[:totals]).to include("debitCents" => 50_000, "creditCents" => 50_000)
     end
   end
 

@@ -83,19 +83,23 @@ RSpec.describe "Finances > Export du grand livre et de la balance", type: :reque
     expect(flash[:alert]).to include("un seul exercice")
 
     get finance_trial_balance_path(annee.merge(from: "2025-07-01"))
-    expect(response.body).to include("touche deux exercices")
-    expect(response.body).not_to include("Exporter la balance")
+    expect(inertia.props[:export]).to include("state" => "straddle", "links" => [])
+
+    get finance_trial_balance_path(from: "2026-01-01", to: "2026-12-31")
+    expect(inertia.props[:export]).to include("state" => "no_entity", "links" => [])
   end
 
   it "montre à l'écran le même solde que le grand livre" do
     get finance_trial_balance_path(annee)
-    corps = CGI.unescapeHTML(response.body)
-    expect(corps).to include("Exporter la balance", "Report", "équilibrée", "n'est pas à zéro")
-    expect(corps).to match(/550000.*-?195,50/m)
+    expect(inertia.props[:export]).to include("state" => "ready", "entityName" => "Fondation Les 4 Sources")
+    expect(inertia.props[:export]["links"].map { |link| link["label"] }).to eq(["Exporter la balance"])
+    expect(inertia.props[:balanced]).to be(true)
+    expect(inertia.props[:totals]["openingCents"]).to eq(-7_000)
+    banque = inertia.props[:rows].find { |row| row["code"] == "550000" }
+    expect(banque).to include("openingCents" => -7_000, "closingCents" => -19_550)
 
     get finance_ledger_path(annee.merge(general_account_id: bank.id))
-    corps = CGI.unescapeHTML(response.body)
-    expect(corps).to include("Exporter ce compte", "Exporter tout le grand livre")
-    expect(corps).to match(/Solde au.*?195,50/m)
+    expect(inertia.props[:export]["links"].map { |link| link["label"] }).to eq(["Exporter ce compte", "Exporter tout le grand livre"])
+    expect(inertia.props[:account]).to include("openingCents" => -7_000, "closingCents" => -19_550)
   end
 end
