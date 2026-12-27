@@ -23,7 +23,7 @@ const list = (overrides: Partial<IndexProps> = {}): IndexProps => ({
   stays: [stay(1), stay(2, { dueCents: 10000, settled: false, composition: ['lodging', 'kitchen'] }), stay(3, { month: 'Novembre 2026', category: 'family' })],
   dueCents: null, query: '', number: null, filtered: true,
   period: { year: 2026, previous: '/stays?year=2025', next: '/stays?year=2027', today: null, quarters: [{ label: 'Janvier à mars', href: '/stays?quarter=1', disabled: true }, { label: 'Octobre à décembre', href: '/stays?quarter=4', current: true, count: 3 }] },
-  statuses: [], toggles: [], referral: null, categories: [{ value: 'family', label: 'Famille' }, { value: 'wedding', label: 'Mariage' }],
+  statuses: [], toggles: [], categories: [{ value: 'family', label: 'Famille' }, { value: 'wedding', label: 'Mariage' }],
   urls: { new: '/stays/new', recent: '/stays/recents', clear: '/stays', bookings: '/bookings', spaceBookings: '/space_bookings' },
   ...overrides,
 })

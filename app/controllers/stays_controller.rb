@@ -1,5 +1,4 @@
-class StaysController < BaseController
-  include InertiaShared
+class StaysController < InertiaController
   include StaySheetResponse
 
   # Section « Accueil » (Michael 2026-07-26) : ses pages affichent la
@@ -43,7 +42,7 @@ class StaysController < BaseController
     @quarter   = requested_quarter
 
     # Un NUMÉRO de séjour (« 718 ») ramène ce séjour seul, quels que soient le
-    # statut, le solde ou l'apporteur filtrés (Michael, 2026-10-19) : on sait
+    # statut ou le solde filtrés (Michael, 2026-10-19) : on sait
     # quel séjour on veut, les filtres le cacheraient pour rien.
     @stay_id_match = Stays::Search.stay_id(@query) if @searching
 
@@ -68,23 +67,9 @@ class StaysController < BaseController
 
     @amounts = Stays::IndexAmounts.new(@stays).call
     @stays   = @stays.select { |stay| @filter.keep?(stay, @amounts[stay.id]) } if @filter.balance_due? && !@stay_id_match
-    # Commissions de l'apporteur filtré (Michael, 2026-10-18) : total de ce qui
-    # est DÛ sur la liste affichée, et combien de séjours n'y sont pas encore.
-    # Lecture seule — rien n'est versé ni émis d'ici.
-    if @filter.referral && !@stay_id_match
-      commissions = @stays.map { |stay| Stays::ReferralCommission.new(stay, paid_cents: @amounts[stay.id]&.paid_cents.to_i) }
-      due = commissions.select(&:due?)
-      referral = {
-        label:         Stay::REFERRALS.dig(@filter.referral, :label),
-        rate_label:    commissions.first&.rate_label || Stays::ReferralCommission.new(Stay.new(referral: @filter.referral)).rate_label,
-        due_cents:     due.sum(&:amount_cents),
-        due_count:     due.size,
-        pending_count: commissions.size - due.size
-      }
-    end
     render inertia: Stays::ListProps.new(view: helpers).index(
       StayDecorator.decorate_collection(@stays),
-      amounts: @amounts, filter: @filter, query: @query, quarter: @quarter, counts: counts, number: @stay_id_match, referral: referral
+      amounts: @amounts, filter: @filter, query: @query, quarter: @quarter, counts: counts, number: @stay_id_match
     )
   end
 
@@ -134,8 +119,8 @@ class StaysController < BaseController
     @draft = build_prefilled_draft
     # « Nouveau séjour pour Claire Dubois » depuis la palette ⌘K : le client
     # arrive présélectionné, comme pour une duplication.
-    @preselected_customer_id ||= Customer.where(id: params[:customer_id]).pick(:id) if params[:customer_id].present?
-    prepare_form
+    render inertia: form_props.new(customer_id: @duplicate_source ? @duplicate_source.customer_id : params[:customer_id],
+                                   copy_of: @duplicate_source, duplicate: @duplicate_service)
   end
 
   def create
@@ -165,21 +150,15 @@ class StaysController < BaseController
       flash[:notice] = "Séjour créé."
       flash[:alert]  = combined_warning(builder)
       flash[:info]   = kitchen_warnings(builder.stay)
-      redirect_to recent_stays_path
+      redirect_out recent_stays_path
     else
-      @stay  = Stay.new(status: requested_status.presence || "pending")
-      @quote = safe_quote(@draft)
-      flash.now[:alert] = builder.error_message(default: "Le séjour n'a pas pu être créé.")
-      keep_submitted_form
-      prepare_form
-      render :new, status: :unprocessable_entity
+      refuse_form new_stay_path, builder.error_message(default: "Le séjour n'a pas pu être créé.")
     end
   end
 
   def edit
     @draft = Stays::DraftReconstructor.new(@stay).to_draft
-    @return_to = stay_return_path(params[:return_to]) || stay_return_path(request.referer)
-    prepare_form
+    render inertia: form_props.edit(return_to: stay_return_path(params[:return_to]) || stay_return_path(request.referer))
   end
 
   # Approbation d'une demande de modification client (issue #133). C'est ICI —
@@ -220,7 +199,6 @@ class StaysController < BaseController
     # vers `confirmed`, jamais sur un simple ré-enregistrement du formulaire
     # d'un séjour déjà confirmé (cf. `Stays::ConfirmationNotifier`).
     was_confirmed = @stay.status == "confirmed"
-    @return_to = stay_return_path(params[:return_to])
     @draft  = build_draft
     updater = Stays::AdminUpdater.new(
       stay:                 @stay,
@@ -242,154 +220,19 @@ class StaysController < BaseController
       flash[:notice] = "Séjour mis à jour."
       flash[:alert]  = combined_warning(updater)
       flash[:info]   = kitchen_warnings(@stay)
-      redirect_to @return_to || recent_stays_path
+      # Souvent un écran d'une autre section, avec la fiche à rouvrir.
+      redirect_out stay_return_path(params[:return_to]) || recent_stays_path
     else
-      @quote = safe_quote(@draft)
-      flash.now[:alert] = updater.error_message(default: "Le séjour n'a pas pu être mis à jour.")
-      keep_submitted_form
-      prepare_form
-      render :edit, status: :unprocessable_entity
+      refuse_form edit_stay_path(@stay), updater.error_message(default: "Le séjour n'a pas pu être mis à jour.")
     end
   end
 
-  # Grilles de composition datées (hébergement + espaces + camping/van/hamacs) —
-  # rechargées quand les dates changent dans le form (bug 2026-07-20 : les
-  # grilles restaient figées sur les dates de chargement, on ne pouvait composer
-  # que la 1re nuit sur un séjour rallongé).
-  #
-  # Le form POSTe sa composition COMPLÈTE (mêmes params que `#quote`) et on
-  # rebâtit le Draft avec `build_draft` : le frame se re-rend sur les NOUVELLES
-  # colonnes SANS perdre la saisie (Michael 2026-07-27). Avant, le Draft ne
-  # portait que les deux dates — changer une date après avoir composé vidait
-  # tout ce qui vit dans le frame : tentes, vans, hamacs, nuits de gîte, grille
-  # espaces et note « précision du besoin ».
-  #
-  # Les valeurs de grille sont conservées PAR INDEX DE NUIT (nuit 1 reste nuit 1),
-  # ce qui préserve la composition quand on décale ou rallonge le séjour ; les
-  # nuits ajoutées arrivent à zéro et celles retirées tombent (le Draft borne les
-  # grilles à la fenêtre, cf. `Reservations::Draft#night_values`).
-  #
-  # Repli GET dates-seules conservé : sans JS (ou si le frame est navigué
-  # directement), on retombe sur l'ancien comportement.
-  def compose_grids
-    @draft = if params[:stay].present?
-               build_draft
-             else
-               Reservations::Draft.new(
-                 arrival_date:   params[:arrival_date],
-                 departure_date: params[:departure_date]
-               )
-             end
-    @stay_nights = stay_nights_for_grid
-    @stay_days   = stay_days_for_spaces
-    # La grille hébergement fait partie du frame rechargé : il lui faut les gîtes
-    # et leur dispo aux nouvelles dates (l'exclusion du séjour édité passe par
-    # `exclude_stay_id`, transmis par le controller stay-grids en édition).
-    @lodgings = bookable_lodgings
-    @stay = Stay.find_by(id: params[:exclude_stay_id]) if params[:exclude_stay_id].present?
-    @lodging_availability = stay_lodging_availability(@lodgings, @stay_nights)
-    # Les activités font partie du frame : leur liste dépend des dates, elle doit
-    # donc être recalculée ici, sinon changer les dates rechargerait les grilles
-    # en laissant des créneaux hors fenêtre à l'écran.
-    @assignable_availabilities = form_assignable_availabilities(@draft)
-
-    respond_to do |format|
-      format.turbo_stream do
-        render turbo_stream: turbo_stream.replace("stay_compose_grids", partial: "stays/compose_grids")
-      end
-      format.html { render layout: false }
-    end
-  end
-
-  # Disponibilité de l'hébergement en temps réel (issue #77). Réutilise
-  # `Lodging#available_between?` (source unique de vérité, veto Grand-Duc /
-  # chambres partagées inclus). Répond en JSON, INFORME sans bloquer : le form
-  # garde la checkbox « Forcer la disponibilité » comme seule décision de blocage.
-  #   - `checkable: false` tant que l'hébergement ou les dates manquent ;
-  #   - `available: true/false` sinon.
-  def availability
-    lodging = Lodging.find_by(id: params[:lodging_id])
-    from    = parse_form_date(params[:arrival_date])
-    to      = parse_form_date(params[:departure_date])
-
-    if lodging.nil? || from.nil? || to.nil? || to < from
-      return render json: { checkable: false }
-    end
-
-    # Exclusion du séjour ÉDITÉ (bug callout d'indispo à tort) : en édition, la
-    # dispo du form comptait les Reservation DU SÉJOUR LUI-MÊME → callout
-    # « indisponible » injustifié. On exclut ici ses propres Booking, comme
-    # `Stays::AdminUpdater#lodging_available?` le fait au submit.
-    exclude_ids = own_booking_ids(params[:exclude_stay_id])
-
-    # Mode chambres seules (epic #81, Phase 5) : la dispo porte sur les chambres
-    # cochées, pas sur tout le gîte. Sans chambre cochée, rien à vérifier.
-    if params[:booking_type].to_s == "rooms"
-      room_ids = Array(params[:room_ids]).reject(&:blank?)
-      return render json: { checkable: false } if room_ids.empty?
-      return render json: {
-        checkable: true,
-        available: form_availability(lodging, room_ids: room_ids, from: from, to: to, exclude_booking_ids: exclude_ids),
-        lodging:   lodging.name
-      }
-    end
-
-    render json: {
-      checkable: true,
-      available: form_availability(lodging, room_ids: nil, from: from, to: to, exclude_booking_ids: exclude_ids),
-      lodging:   lodging.name
-    }
-  end
-
-  # Booking ids d'occupation d'un séjour (à exclure de la dispo en édition). []
-  # si pas de séjour (création) — la dispo garde alors son comportement historique.
-  def own_booking_ids(stay_id)
-    return [] if stay_id.blank?
-    stay = Stay.find_by(id: stay_id)
-    return [] if stay.nil?
-    stay.stay_items.where(bookable_type: "Booking").pluck(:bookable_id)
-  end
-
-  # Dispo affichée par le form. SANS exclusion (création) → méthodes modèle
-  # (source unique, comportement inchangé). AVEC exclusion (édition) → mêmes
-  # règles de dates (issue #94) en ignorant les Reservation confirmées des Booking
-  # du séjour édité — miroir EXACT de `Stays::AdminUpdater#lodging_available?`.
-  def form_availability(lodging, room_ids:, from:, to:, exclude_booking_ids:)
-    rooms_mode = room_ids.present?
-    if exclude_booking_ids.blank?
-      return rooms_mode ? lodging.rooms_available_between?(room_ids, from, to) : lodging.available_between?(from, to)
-    end
-
-    if rooms_mode
-      ids = lodging.rooms.where(id: room_ids).pluck(:id)
-      return false if ids.empty?
-    else
-      ids = lodging.rooms.pluck(:id)
-      return lodging.unavailabilities.where(date: from..to).none? if ids.empty?
-    end
-
-    last_night = [to - 1, from].max
-    # Statuts bloquants (Michael 2026-09-08) : `Stay::BLOCKING_STATUSES`, la même
-    # source que les méthodes modèle empruntées par la branche sans exclusion.
-    scope = Reservation.joins(:booking)
-                       .where(date: from..last_night, room_id: ids, bookings: { status: Stay::BLOCKING_STATUSES })
-                       .where.not(bookings: { id: exclude_booking_ids })
-    scope.none? && lodging.unavailabilities.where(date: from..to).none?
-  end
-
-  # Devis live du form de composition (issue #73). Reconstruit le `Draft` depuis
-  # les params du form (même helper que create/update) et recalcule le panneau
-  # « Devis (B2C) » via `PricingModel` — MÊME barème que le submit, aucun nouveau
-  # calcul. Réponse Turbo Stream qui remplace le panneau sur place.
+  # Le formulaire redemande ici, à chaque changement, les nuits libres, les
+  # créneaux d'activité et le devis (`Stays::FormLive`). Rien n'est enregistré.
+  # `exclude_stay_id` : le séjour modifié, dont les propres nuits sont libres.
   def quote
-    @draft = build_draft
-    @quote = safe_quote(@draft)
-
-    respond_to do |format|
-      format.turbo_stream do
-        render turbo_stream: turbo_stream.replace("stay-quote-panel", partial: "stays/quote_panel")
-      end
-    end
+    live = Stays::FormLive.new(draft: build_draft, user: current_user, stay: Stay.find_by(id: params[:exclude_stay_id]))
+    render json: camelize_props(live.to_h)
   end
 
   # Action rapide depuis la modale du calendrier (issue #76) : bascule pending ↔
@@ -555,7 +398,7 @@ class StaysController < BaseController
     Stays::DestroyService.new(stay: @stay).run
     back = stay_return_path(params[:return_to], drop: %w[open_stay])
     back = nil if back&.match?(%r{\A/stays/#{@stay.id}(/|\?|\z)})
-    redirect_to back || recent_stays_path, notice: "Séjour supprimé."
+    redirect_out back || recent_stays_path, notice: "Séjour supprimé."
   end
 
   # --- Fusion de séjours depuis le calendrier (epic #81, Phase 2) -----------
@@ -603,37 +446,6 @@ class StaysController < BaseController
   end
 
   private
-
-  # Créneaux proposables à l'ajout d'activité (epic #55, Phase 6) : bornés au
-  # périmètre de l'utilisateur (admin global : tout ; porteur : ses activités)
-  # ET aux dates du séjour — proposer un créneau du 7/08 sur un séjour du
-  # 18-19/07 n'a aucun sens (retour Michael 2026-07-21). Un séjour sans dates
-  # retombe sur tous les créneaux à venir.
-  # Créneaux proposables DANS LE FORM. Deux différences avec la version fiche :
-  #
-  #   1. la fenêtre vient du DRAFT, pas du séjour persisté — l'équipe compose et
-  #      change les dates avant d'enregistrer, la liste doit suivre la saisie ;
-  #   2. on RAJOUTE toujours les créneaux déjà retenus (participants > 0), même
-  #      hors fenêtre ou déjà passés. Sans eux leur `input` ne serait pas rendu,
-  #      donc pas soumis, et `AdminUpdater#reconcile_experiences!` annulerait
-  #      l'activité EN SILENCE (il annule tout créneau du périmètre absent des
-  #      params). Décaler les dates d'un séjour ne doit jamais supprimer une
-  #      activité déjà réservée sans que personne ne l'ait demandé.
-  def form_assignable_availabilities(draft)
-    offered  = assignable_availabilities_between(draft&.arrival_date, draft&.departure_date).to_a
-    kept_ids = Array(draft&.experiences)
-               .select { |e| e[:participants].to_i.positive? }
-               .map { |e| e[:availability_id].to_i }
-               .reject(&:zero?) - offered.map(&:id)
-    return offered if kept_ids.empty?
-
-    extra = ExperienceAvailability.for_user(current_user).includes(:experience).where(id: kept_ids)
-    (offered + extra.to_a).sort_by { |a| [a.available_on, a.starts_at.to_s] }
-  end
-
-  def assignable_availabilities_between(from, to)
-    ExperienceAvailability.assignable_between(current_user, from, to)
-  end
 
   # Relation de base de l'index selon le filtre actif. « À venir » / « Passés »
   # réutilisent les scopes du modèle (qui portent DÉJÀ leur propre tri utile :
@@ -684,13 +496,9 @@ class StaysController < BaseController
   # saisie datée d'un hébergement. À défaut, un draft vierge.
   def build_prefilled_draft
     if (source = duplicate_source)
-      # Le client du séjour source est PRÉSÉLECTIONNÉ dans le <select> « Client
-      # existant » (sinon le prérempli n'atterrissait que dans les champs masqués
-      # du panneau « Nouveau client » et une soumission partait sans customer_id).
-      @preselected_customer_id = source.customer_id
       # Nouvelle arrivée choisie : toute la composition s'y recale (voir le
-      # service). Sans elle, le form s'ouvre sans dates et le contrôleur
-      # stay-duplicate rappelle cette page dès qu'une arrivée est saisie.
+      # service). Sans elle, le formulaire s'ouvre sans dates et rappelle cette
+      # page dès qu'une arrivée est choisie.
       @duplicate_source  = source
       @duplicate_service = Stays::DuplicateService.new(stay: source, arrival_date: parse_form_date(params[:arrival_date]))
       return @duplicate_service.call
@@ -866,15 +674,24 @@ class StaysController < BaseController
     stay.update!(invoice_status: submitted.presence)
   end
 
+  # Refusé : la saisie est restée à l'écran, il n'y manque que l'erreur. Le nom
+  # manquant d'une organisation se dit sur son champ.
+  def refuse_form(fallback, message)
+    field = @draft.organization_name_missing? ? :organization_name : :base
+    redirect_back_or_to fallback, inertia: { errors: { field => message } }
+  end
+
+  def form_props = Stays::FormProps.new(stay: @stay, draft: @draft, user: current_user, view: helpers)
+
   # Concatène l'avertissement de disponibilité (force-dispo) et celui des espaces
   # non enregistrables (issue #75), pour un flash unique. nil si aucun des deux.
   # Avertissements de cuisine (epic #219, phase 2) : plafond de convives dépassé,
-  # délai trop court. Ils s'affichent APRÈS la sauvegarde, en jaune, une ligne
-  # par avertissement — la saisie reste toujours acceptée.
+  # délai trop court. Ils s'affichent APRÈS la sauvegarde, en jaune : la saisie
+  # reste toujours acceptée.
   def kitchen_warnings(stay)
     return nil if stay.nil?
 
-    stay.meal_orders.active.chronological.flat_map { |line| line.warnings.map { |w| "#{kitchen_line_prefix(line)} : #{w}." } }.presence
+    stay.meal_orders.active.chronological.flat_map { |line| line.warnings.map { |w| "#{kitchen_line_prefix(line)} : #{w}." } }.join(" ").presence
   end
 
   def kitchen_line_prefix(line)
@@ -885,70 +702,6 @@ class StaysController < BaseController
 
   def combined_warning(service)
     [service.availability_warning, service.space_warning].compact.join(" ").presence
-  end
-
-  #  RIEN NE SE PERD QUAND L'ENREGISTREMENT ÉCHOUE (Michael 2026-12-14). Le
-  #  formulaire re-rendu en 422 se remplit d'abord depuis le Draft, qui ne porte
-  #  que ce qu'il sait tarifer : le mode client, le client choisi, le canal, la
-  #  plateforme, le statut, la case de forçage, les notes, la facture, le
-  #  paiement initial et les lignes de repas / terrasse / espaces encore
-  #  incomplètes y étaient perdus — l'équipe revenait sur un formulaire à moitié
-  #  vide, et un nouveau client disparaissait derrière « Client existant ».
-  #  `@submitted` garde la saisie telle quelle ; `_form` la lit en priorité
-  #  (`submitted_value` / `submitted_rows`) sur tout ce que le Draft ne porte pas.
-  def keep_submitted_form
-    @submitted = stay_params
-    # Client existant choisi dans la saisie : il doit rester sélectionné (et
-    # présent dans le <select> de repli, réduit aux clients connus du form).
-    if stay_params[:customer_mode].to_s != "new" && (chosen = Customer.where(id: stay_params[:customer_id]).pick(:id))
-      @preselected_customer_id = chosen
-    end
-  end
-
-  # Données partagées par les vues new/edit.
-  def prepare_form
-    @lodgings  = bookable_lodgings
-    # Client existant : autocomplete via `customers/search` (issue #74). On ne
-    # précharge plus TOUS les clients — seul le client courant (édition) alimente
-    # le `<select>` de repli sans-JS. La recherche dynamique fait le reste.
-    @customers = Customer.where(id: [@stay&.customer_id, @preselected_customer_id].compact).to_a
-    # Bornés aux dates SAISIES (retour Michael 2026-07-27) : proposer un créneau
-    # du 7/08 sur un séjour du 18-19/07 n'a aucun sens. Cette liste vit dans le
-    # frame `stay_compose_grids`, donc elle se rafraîchit quand les dates bougent.
-    @assignable_availabilities = form_assignable_availabilities(@draft)
-    # Le statut COURANT est ajouté à la liste s'il n'en fait pas partie (issue
-    # #215) : un séjour `pre_confirmed` ne doit pas retomber en `pending` à la
-    # simple ouverture-enregistrement du form. Cf. le bloc « Statut » de `_form`.
-    @statuses = (Stay::STATUSES_ADMIN_CREATABLE + [@stay&.status]).compact_blank.uniq
-    # Nuits du séjour : grilles hébergement / camping / van / hamac.
-    @stay_nights = stay_nights_for_grid
-    # Jours du séjour, départ INCLUS : grille espaces (epic #234, Phase 1). Vide
-    # seulement si le séjour n'a pas de dates → le form retombe alors sur les
-    # lignes `halls`, seule saisie possible hors fenêtre.
-    @stay_days   = stay_days_for_spaces
-    # Dispo par gîte × nuit pour la grille hébergement (parité funnel). En édition,
-    # on EXCLUT les propres Booking du séjour (sinon ses nuits s'affichent occupées).
-    @lodging_availability = stay_lodging_availability(@lodgings, @stay_nights)
-    apply_space_grid_prefill
-    @quote  ||= safe_quote(@draft)
-  end
-
-  # Préremplissage de la GRILLE espaces (issue parité funnel) : quand le séjour a
-  # des dates, on convertit les `halls` reconstruits (édition / duplication datée)
-  # en `space_slots` (grille nuits × espaces) et on VIDE `halls` — pour que le
-  # devis, la persistance ET le rendu utilisent UNE seule représentation (jamais
-  # les deux → pas de double-compte). Idempotent : no-op si la grille n'est pas
-  # active, ou si le draft porte déjà des `space_slots` (re-render POST grille).
-  def apply_space_grid_prefill
-    Stays::SpaceGridPrefill.apply!(@draft, @stay_days)
-  end
-
-  # Hébergements tarifables (barème B2C forfaitaire, `Pricing::Catalog`), dans
-  # l'ordre du catalogue. Même barème que le funnel public — surtout PAS le
-  # barème admin par tier (décision figée epic #66).
-  def bookable_lodgings
-    names = Pricing::Catalog::LODGING_RATES.keys
-    Lodging.where(name: names).sort_by { |l| names.index(l.name) || 99 }
   end
 
   # Construit un `Reservations::Draft` (contrat commun Builder/PricingModel)
@@ -988,14 +741,9 @@ class StaysController < BaseController
       organization_name: contact[:organization_name],
       experiences:    activity_entries(p),
       halls:          space_entries(p),
-      # Grille camping/van par nuit (parité funnel, Michael 2026-07-20) : quand le
-      # form poste `stay[per_night_resources][tente|van][]`, le Draft en dérive
-      # `campings`/`vans` — même chemin que le funnel public. `campings:`/`vans:`
-      # ci-dessous ne servent plus que de REPLI (grille absente : emails legacy /
-      # form historique reconstruit sans dates).
+      # Dehors, nuit par nuit : le Draft en dérive `campings`/`vans`/`hamacs`,
+      # par le même chemin que la réservation en ligne.
       per_night_resources: p[:per_night_resources],
-      campings:       camping_entries(p),
-      vans:           van_entries(p),
       meals:          meal_entries(p),
       # Draps (epic #260, phase 2) : deux compteurs du bloc « Options », parité
       # funnel — mêmes clés, même devis, même persistance.
@@ -1019,63 +767,10 @@ class StaysController < BaseController
     )
   end
 
-  # Nuits-colonnes des grilles à la NUIT (hébergement, camping, van, hamac) :
-  # [arrivée, départ), départ exclu — on ne dort pas la nuit du départ.
-  def stay_nights_for_grid
-    arrival   = parse_form_date(@draft&.arrival_date&.to_s)
-    departure = parse_form_date(@draft&.departure_date&.to_s)
-    return [] if arrival.nil? || departure.nil? || departure <= arrival
-    (arrival...departure).to_a
-  end
-
-  # Jours-colonnes de la grille ESPACES (epic #234, Phase 1) : [arrivée, départ],
-  # départ INCLUS. Une salle se loue à la journée — un groupe qui dort 4 nuits du
-  # lundi au vendredi occupe bel et bien la salle le vendredi. Un séjour à la
-  # journée (arrivée = départ, 0 nuit) donne donc UNE colonne, là où la grille par
-  # nuit n'en donnait aucune et faisait retomber le form sur les lignes `halls`.
-  # [] seulement si les dates manquent ou sont incohérentes.
-  def stay_days_for_spaces
-    arrival   = parse_form_date(@draft&.arrival_date&.to_s)
-    departure = parse_form_date(@draft&.departure_date&.to_s)
-    return [] if arrival.nil? || departure.nil? || departure < arrival
-    (arrival..departure).to_a
-  end
-
-  # Dispo `{ lodging_id => [bool par nuit] }` pour la grille hébergement admin.
-  # Miroir de `build_stay_availability` du funnel, MAIS on exclut les propres
-  # Booking du séjour édité (`@stay`) : sans cela, un séjour confirmé afficherait
-  # ses propres nuits comme « occupées » et perdrait sa sélection au rendu.
-  def stay_lodging_availability(lodgings, nights)
-    return {} if Array(nights).empty?
-    start_date  = nights.first
-    end_date    = nights.last
-    exclude_ids = @stay&.persisted? ? @stay.stay_items.where(bookable_type: "Booking").pluck(:bookable_id) : []
-    Array(lodgings).each_with_object({}) do |lodging, result|
-      room_ids = lodging.rooms.pluck(:id)
-      # Statuts bloquants (Michael 2026-09-08) : parité stricte avec la grille du
-      # funnel (`Public::ReservationsController#build_stay_availability`).
-      reserved = Reservation.joins(:booking)
-                            .where(date: start_date..end_date, room_id: room_ids, bookings: { status: Stay::BLOCKING_STATUSES })
-                            .where.not(bookings: { id: exclude_ids })
-                            .pluck(:date).to_set
-      unavail  = lodging.unavailabilities.where(date: start_date..end_date).pluck(:date).to_set
-      occupied = reserved | unavail
-      result[lodging.id] = nights.map { |night| !occupied.include?(night) }
-    end
-  end
-
   # Chambres cochées (mode chambres seules, epic #81, Phase 5). Tableau de la
   # forme stay[room_ids][] ; on ne garde que des entiers exploitables.
   def room_ids_param(p)
     Array(p[:room_ids]).map { |id| id.to_i }.reject(&:zero?)
-  end
-
-  # Nombre de nuits déduit des dates du formulaire (pour tarifer camping/van).
-  def nights_from_params(p)
-    arrival   = parse_form_date(p[:arrival_date])
-    departure = parse_form_date(p[:departure_date])
-    return 0 if arrival.nil? || departure.nil?
-    (departure - arrival).to_i.clamp(0, 10_000)
   end
 
   def parse_form_date(value)
@@ -1083,26 +778,6 @@ class StaysController < BaseController
     Date.parse(value.to_s)
   rescue ArgumentError, TypeError
     nil
-  end
-
-  # Camping (epic #66, Phase 3) : le form porte un nombre de personnes ; le
-  # camping occupe toute la fenêtre du séjour (nights déduit des dates).
-  def camping_entries(p)
-    people = p.dig(:camping, :people).to_i
-    return [] if people < 1
-    nights = nights_from_params(p)
-    return [] if nights < 1
-    [{ kind: "tente", people: people, nights: nights }]
-  end
-
-  # Van / camping-car : le form porte un nombre de véhicules. Une entrée par
-  # véhicule (contrat PricingModel : une ligne `:van` par entrée).
-  def van_entries(p)
-    vehicles = p.dig(:van, :vehicles).to_i
-    return [] if vehicles < 1
-    nights = nights_from_params(p)
-    return [] if nights < 1
-    Array.new(vehicles) { { nights: nights } }
   end
 
   # Lignes de cuisine {id, kind, date, moment, people, notes} — on écarte les
@@ -1269,15 +944,7 @@ class StaysController < BaseController
     0
   end
 
-  def safe_quote(draft)
-    draft&.quote
-  rescue StandardError
-    nil
-  end
-
   def stay_params
     params.fetch(:stay, {})
   end
-
-  def set_presenters; end
 end

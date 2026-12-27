@@ -72,7 +72,7 @@ class Stay < ApplicationRecord
   #   label — son nom à l'écran ;
   #   rate  — sa commission, en part de l'HÉBERGEMENT seul (décision Michael du
   #           2026-10-18 pour Semisto : 10 %). SEUL endroit où vit le taux : le
-  #           calcul (`Stays::ReferralCommission`), la fiche, l'index et le MCP
+  #           calcul (`Stays::ReferralCommission`), la fiche et le MCP
   #           le lisent ici.
   REFERRALS = {
     "semisto" => { label: "Semisto", rate: BigDecimal("0.10") }
@@ -275,7 +275,6 @@ class Stay < ApplicationRecord
   scope :past, -> { where("departure_date < ?", Date.today).order(arrival_date: :desc) }
   scope :from_source, ->(value) { value.present? ? where(source: value) : all }
   scope :recent, -> { order(created_at: :desc) }
-  scope :referred_by, ->(key) { where(referral: key) }
 
   # Clé d'apporteur reconnue dans une valeur brute (paramètre `ref` d'une URL),
   # ou nil. Tolère la casse et les espaces, rien d'autre.

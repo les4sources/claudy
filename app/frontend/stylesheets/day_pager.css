@@ -1,6 +1,5 @@
 /* Grilles « nuit par nuit » / « jour par jour » sur téléphone — contrôleur
-   `public--day-pager`. PARTAGÉ entre le funnel public (public.css) et le
-   formulaire séjour admin (application.css), qui rendent les mêmes grilles.
+   `public--day-pager`.
 
    Sous 640 px, une seule colonne est visible : le tableau reprend la largeur
    de la carte et ne défile plus de côté (Michael, 2026-10-11). Le style en

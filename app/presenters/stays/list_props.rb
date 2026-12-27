@@ -10,7 +10,7 @@ module Stays
     end
 
     # `amounts` : ce que `Stays::IndexAmounts` a calculé pour toute la page.
-    def index(stays, amounts:, filter:, query:, quarter:, counts:, number: nil, referral: nil)
+    def index(stays, amounts:, filter:, query:, quarter:, counts:, number: nil)
       @filter = filter
       @query = query
       @quarter = quarter
@@ -27,7 +27,6 @@ module Stays
             current: status ? filter.status == status : filter.all_statuses? }
         end,
         toggles: toggles,
-        referral: referral,
         categories: Stay::CATEGORIES.map { |value, label| { value: value, label: label } },
         urls: { new: view.new_stay_path, recent: view.recent_stays_path, clear: address(q: nil),
                 bookings: view.bookings_path, space_bookings: view.space_bookings_path }
@@ -105,11 +104,7 @@ module Stays
     end
 
     def toggles
-      [{ label: "Solde à payer", href: address(solde: ("1" unless filter.balance_due?)), on: filter.balance_due? }] +
-        Stay::REFERRALS.map do |key, referral|
-          on = filter.referral == key
-          { label: "Via #{referral[:label]}", href: address(apporteur: (key unless on)), on: on }
-        end
+      [{ label: "Solde à payer", href: address(solde: ("1" unless filter.balance_due?)), on: filter.balance_due? }]
     end
 
     # Chaque lien garde les autres choix ; un choix mis à `nil` s'enlève.

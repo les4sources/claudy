@@ -1,8 +1,10 @@
 require "rails_helper"
+require Rails.root.join("spec/support/stay_form_helpers")
 
 # Séjour VIDE (Michael, 2026-10-19) : l'équipe ouvre le séjour dès le premier
 # contact, avant d'en connaître la composition. Il ne lui faut que des dates.
-RSpec.describe "Stays — séjour vide", type: :request do
+RSpec.describe "Stays — séjour vide", type: :request, inertia: true do
+  include StayFormHelpers
   include Devise::Test::IntegrationHelpers
 
   let(:user) { User.create!(email: "admin-vide@les4sources.be", password: "password123") }
@@ -42,13 +44,12 @@ RSpec.describe "Stays — séjour vide", type: :request do
 
   it "refuse un séjour vide sans dates" do
     expect { post stays_path, params: params_vides(arrival_date: "", departure_date: "") }.not_to change(Stay, :count)
-    expect(response).to have_http_status(:unprocessable_entity)
-    expect(response.body).to include("Veuillez choisir les dates du séjour.")
+    expect_refusal("Veuillez choisir les dates du séjour.")
   end
 
   it "refuse un départ avant l'arrivée" do
     expect { post stays_path, params: params_vides(departure_date: (arrival - 1).iso8601) }.not_to change(Stay, :count)
-    expect(response).to have_http_status(:unprocessable_entity)
+    expect_refusal("")
   end
 
   it "s'ouvre, se modifie et s'affiche sans composition" do

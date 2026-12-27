@@ -1,11 +1,13 @@
 require "rails_helper"
+require Rails.root.join("spec/support/stay_form_helpers")
 require Rails.root.join("spec/support/stay_sheet_helpers")
 
 # Catégorie de séjour côté admin (Michael 2026-07-21) : le form de création la
 # porte via le Draft (comme `group_name`), la modale l'affiche, et un
 # `PATCH /stays/:id/update_category` la change sans ouvrir le form d'édition.
-RSpec.describe "Stays — catégorie (admin)", type: :request do
+RSpec.describe "Stays — catégorie (admin)", type: :request, inertia: true do
   include StaySheetHelpers
+  include StayFormHelpers
   include Devise::Test::IntegrationHelpers
 
   let(:user) { User.create!(email: "admin-cat@les4sources.be", password: "password123") }
@@ -49,12 +51,9 @@ RSpec.describe "Stays — catégorie (admin)", type: :request do
   end
 
   describe "le form NEW propose les 12 catégories (les4sources incluse côté admin)" do
-    it "rend le select complet" do
-      get new_stay_path
-      expect(response.body).to include("stay[category]")
-      expect(response.body).to include("Mariage")
-      expect(response.body).to include("Les 4 Sources")
-      expect(response.body).to include("Retraite/Stage")
+    it "les donne toutes" do
+      labels = new_form[:options]["categories"].map { |option| option["label"] }
+      expect(labels).to include("Mariage", "Les 4 Sources", "Retraite/Stage")
     end
   end
 

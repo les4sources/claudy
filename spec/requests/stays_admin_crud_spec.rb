@@ -1,12 +1,14 @@
 require "rails_helper"
+require Rails.root.join("spec/support/stay_form_helpers")
 require Rails.root.join("spec/support/stay_sheet_helpers")
 
 # CRUD Séjour admin (epic #66, Phase 1) — le séjour devient le point d'entrée de
 # création composable côté admin (hébergement + activités), en réutilisant
 # `Reservations::Builder` en mode admin : aucun Stripe, aucun email forcé,
 # force-dispo avec avertissement, statut au choix, client existant ou à la volée.
-RSpec.describe "Stays — CRUD admin (epic #66)", type: :request do
+RSpec.describe "Stays — CRUD admin (epic #66)", type: :request, inertia: true do
   include StaySheetHelpers
+  include StayFormHelpers
   include Devise::Test::IntegrationHelpers
 
   let(:user) { User.create!(email: "admin-stays@les4sources.be", password: "password123") }
@@ -49,10 +51,8 @@ RSpec.describe "Stays — CRUD admin (epic #66)", type: :request do
   describe "GET /stays/new" do
     it "affiche le formulaire de composition" do
       get new_stay_path
-      expect(response).to have_http_status(:ok)
-      expect(response.body).to include("Nouveau séjour")
-      expect(response.body).to include("La Hulotte")
-      expect(response.body).to include("Forcer la disponibilité")
+      expect_inertia.to render_component("stays/new")
+      expect(form[:options]["lodgings"].map { |option| option["label"] }).to eq(["La Hulotte"])
     end
   end
 
@@ -91,8 +91,7 @@ RSpec.describe "Stays — CRUD admin (epic #66)", type: :request do
     it "bloque la création sur des dates indisponibles hors force" do
       Unavailability.create!(lodging: lodging, date: arrival)
       expect { post stays_path, params: base_params }.not_to change(Stay, :count)
-      expect(response).to have_http_status(:unprocessable_entity)
-      expect(response.body).to include("plus disponibles")
+      expect_refusal("plus disponibles")
     end
 
     it "force la création sur des dates indisponibles avec un avertissement" do
@@ -122,9 +121,9 @@ RSpec.describe "Stays — CRUD admin (epic #66)", type: :request do
     it "affiche le formulaire prérempli" do
       stay = create_admin_stay
       get edit_stay_path(stay)
-      expect(response).to have_http_status(:ok)
-      expect(response.body).to include("Modifier le séjour ##{stay.id}")
-      expect(response.body).to include("La Hulotte")
+      expect_inertia.to render_component("stays/edit")
+      expect(form[:stay]).to include("id" => stay.id, "name" => stay.customer.display_name)
+      expect(initial["lodgingNights"]).to eq([lodging.id.to_s] * 2)
     end
   end
 
@@ -249,8 +248,7 @@ RSpec.describe "Stays — CRUD admin (epic #66)", type: :request do
         )
       }.not_to change(Stay, :count)
 
-      expect(response).to have_http_status(:unprocessable_entity)
-      expect(response.body).to include("adresse email valide")
+      expect_refusal("adresse email valide")
     end
 
     it "affiche la mention « pas d'adresse email » sur la fiche du séjour" do
@@ -409,8 +407,8 @@ RSpec.describe "Stays — CRUD admin (epic #66)", type: :request do
       booking.update!(platform: "direct")
 
       get edit_stay_path(stay)
-      # Radio « direct » ajouté et coché (attributs triés par Slim → checked avant value).
-      expect(response.body).to match(%r{<input[^>]*checked[^>]*name="stay\[platform\]"[^>]*value="direct"})
+      expect(initial["platform"]).to eq("direct")
+      expect(choices("platforms")).to include("direct")
 
       # Resoumettre le form avec la valeur affichée ne mute pas la plateforme.
       patch stay_path(stay), params: update_params(stay, platform: "direct")

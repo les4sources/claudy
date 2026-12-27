@@ -4,8 +4,8 @@ require "rails_helper"
 # (Mode de paiement, Caution, Événement, Acompte) sont RETIRÉS du formulaire
 # séjour admin (décision Michael). Les colonnes DB du SpaceBooking subsistent,
 # mais le formulaire ne les écrit plus. Les heures d'arrivée/départ ont déjà
-# migré vers le séjour (voir stay_times_spec). Ce spec verrouille l'ABSENCE des
-# 4 champs et la parité (aucun paiement/aucun email à la création d'un espace).
+# migré vers le séjour (voir stay_times_spec). Ce spec verrouille la
+# parité : aucun paiement, aucun email, et ces champs ignorés s'ils arrivaient.
 RSpec.describe "Stays — champs de facturation espaces retirés", type: :request do
   include Devise::Test::IntegrationHelpers
 
@@ -36,32 +36,6 @@ RSpec.describe "Stays — champs de facturation espaces retirés", type: :reques
 
   def space_booking_of(stay)
     stay.stay_items.where(bookable_type: "SpaceBooking").first.bookable
-  end
-
-  LEGACY_FIELDS = [
-    'name="stay[space_billing][advance_amount]"',
-    'name="stay[space_billing][deposit_amount]"',
-    'name="stay[space_billing][payment_method]"',
-    'name="stay[space_billing][event_id]"'
-  ].freeze
-
-  describe "GET /stays/new — les champs de facturation legacy ont disparu" do
-    it "ne rend plus mode de paiement / caution / événement / acompte" do
-      get new_stay_path
-      expect(response).to have_http_status(:ok)
-      LEGACY_FIELDS.each { |name| expect(response.body).not_to include(name) }
-      expect(response.body).not_to include("Facturation espaces")
-    end
-  end
-
-  describe "GET /stays/:id/edit — idem à l'édition d'un séjour avec espace" do
-    it "ne rend plus les champs de facturation legacy" do
-      post stays_path, params: base_params(halls: hall_param)
-      stay = Stay.order(:created_at).last
-      get edit_stay_path(stay)
-      expect(response).to have_http_status(:ok)
-      LEGACY_FIELDS.each { |name| expect(response.body).not_to include(name) }
-    end
   end
 
   describe "POST /stays — création d'un séjour avec espace (sans facturation)" do

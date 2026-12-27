@@ -1,4 +1,5 @@
 require "rails_helper"
+require Rails.root.join("spec/support/stay_form_helpers")
 
 # Epic #81, Phase 4 — Absorber l'OTA (Airbnb / Booking.com) dans le séjour.
 #
@@ -8,8 +9,9 @@ require "rails_helper"
 # c'est `Reservations::Builder` (mode admin) qui crée les `Reservation` de
 # chambres jour par jour (fix epic #66, Phase 6). On le PROUVE ici de bout en
 # bout — création, Reservation, veto Grand-Duc, rendu calendrier, prefill edit.
-RSpec.describe "Stays — canal OTA (epic #81, Phase 4)", type: :request do
+RSpec.describe "Stays — canal OTA (epic #81, Phase 4)", type: :request, inertia: true do
   include ActiveSupport::Testing::TimeHelpers
+  include StayFormHelpers
   include Devise::Test::IntegrationHelpers
 
   let(:user) { User.create!(email: "admin-ota@les4sources.be", password: "password123") }
@@ -105,8 +107,7 @@ RSpec.describe "Stays — canal OTA (epic #81, Phase 4)", type: :request do
         )
       }.not_to change(Stay, :count)
 
-      expect(response).to have_http_status(:unprocessable_entity)
-      expect(response.body).to include("plus disponibles")
+      expect_refusal("plus disponibles")
     end
 
     it "autorise le 2e séjour en forçant la disponibilité (surbooking)" do
@@ -132,14 +133,7 @@ RSpec.describe "Stays — canal OTA (epic #81, Phase 4)", type: :request do
 
       get edit_stay_path(stay)
 
-      expect(response).to have_http_status(:ok)
-      # Radios (parité funnel) : la plateforme Airbnb est cochée (attributs triés
-      # par Slim → `checked` précède `value`).
-      expect(response.body).to match(%r{<input[^>]*checked[^>]*name="stay\[platform\]"[^>]*value="airbnb"})
-      # Canal OTA coché.
-      expect(response.body).to match(%r{<input[^>]*checked[^>]*name="stay\[source\]"[^>]*value="ota"})
-      # Prix imposé prérempli (640 €).
-      expect(response.body).to include('value="640"')
+      expect(initial).to include("platform" => "airbnb", "source" => "ota", "priceOverrideCents" => 64_000)
     end
   end
 end

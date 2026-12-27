@@ -1,9 +1,11 @@
 require "rails_helper"
+require Rails.root.join("spec/support/stay_form_helpers")
 
 # La palette ⌘K (redesign, Michael 2026-10-29) : un champ pour retrouver un
 # séjour, une personne, un écran ou une page du Guide, et lancer les gestes
 # fréquents — chaque groupe borné par les droits de la personne.
-RSpec.describe "Palette ⌘K", type: :request do
+RSpec.describe "Palette ⌘K", type: :request, inertia: true do
+  include StayFormHelpers
   include Devise::Test::IntegrationHelpers
 
   let(:user) { User.create!(email: "palette@les4sources.be", password: "password123", new_interface: true) }
@@ -71,9 +73,6 @@ RSpec.describe "Palette ⌘K", type: :request do
   it "présélectionne le client d'un nouveau séjour" do
     sign_in user
 
-    get new_stay_path(customer_id: claire.id)
-
-    expect(response).to have_http_status(:ok)
-    expect(page.at_css("option[value='#{claire.id}'][selected]")).to be_present
+    expect(new_form(customer_id: claire.id)[:initial]["customer"]).to include("id" => claire.id)
   end
 end

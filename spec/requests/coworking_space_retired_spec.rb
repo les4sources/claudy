@@ -1,10 +1,12 @@
 require "rails_helper"
+require Rails.root.join("spec/support/stay_form_helpers")
 
 # Amendement Michael 2026-07-21 (epic #126) : dès la livraison du domaine
 # coworking, l'espace « Coworking » (Space capacity 3) sort du canal espaces —
 # plus proposé nulle part à la composition ni à la réservation d'espaces. Son
 # historique `SpaceBooking` reste intact et lisible.
-RSpec.describe "Espace « Coworking » retiré du canal espaces", type: :request do
+RSpec.describe "Espace « Coworking » retiré du canal espaces", type: :request, inertia: true do
+  include StayFormHelpers
   include Devise::Test::IntegrationHelpers
 
   let(:user) { User.create!(email: "agent@les4sources.be", password: "password123") }
@@ -22,18 +24,8 @@ RSpec.describe "Espace « Coworking » retiré du canal espaces", type: :request
   it "n'apparaît dans aucune grille de composition de séjour (admin ni public)" do
     sign_in user
 
-    get new_stay_path
-    expect(response).to have_http_status(:ok)
-    # La navbar porte désormais une entrée « Coworking » (menu Accueil) : on
-    # vérifie le corps de page HORS navigation.
-    body_without_nav = response.body.gsub(%r{<nav.*?</nav>}m, "")
-    expect(body_without_nav).not_to include("Coworking")
-
-    get compose_grids_stays_path, params: { arrival_date: "2026-09-07", departure_date: "2026-09-10" }
-    expect(response).to have_http_status(:ok)
-    # La grille d'espaces est bornée aux espaces facturables du barème.
-    expect(response.body).to include("Grande Salle")
-    expect(response.body).not_to include("Coworking")
+    # Bornée aux espaces facturables du barème.
+    expect(new_form[:options]["spaces"].map { |space| space["label"] }).to eq(["Grande salle", "Petite salle", "Cuisine pro"])
   end
 
   it "laisse l'historique SpaceBooking de l'espace intact" do

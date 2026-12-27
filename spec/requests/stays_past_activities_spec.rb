@@ -1,10 +1,12 @@
 require "rails_helper"
+require Rails.root.join("spec/support/stay_form_helpers")
 
 # Rattraper un séjour PASSÉ (Michael 2026-10-01) : l'équipe pose après coup le
 # créneau d'une activité tenue, puis l'enregistre sur le séjour. La section
 # « Activités » du formulaire doit proposer ce créneau passé, et un séjour d'une
 # journée (arrivée = départ, zéro nuit) a bien des dates.
-RSpec.describe "Formulaire séjour — activités d'un séjour passé", type: :request do
+RSpec.describe "Formulaire séjour — activités d'un séjour passé", type: :request, inertia: true do
+  include StayFormHelpers
   include Devise::Test::IntegrationHelpers
 
   let(:customer) { Customer.create!(email: "groupe-passe@example.org", first_name: "Groupe", last_name: "Passé") }
@@ -21,19 +23,13 @@ RSpec.describe "Formulaire séjour — activités d'un séjour passé", type: :r
     before { sign_in user }
 
     it "propose le créneau passé d'un séjour d'une journée" do
-      get edit_stay_path(stay)
-
-      expect(response).to have_http_status(:ok)
-      expect(response.body).to include("Bijoux en récup")
-      expect(response.body).not_to include("Choisissez d'abord les dates du séjour pour voir les créneaux")
+      expect(form_of(stay)[:live]["activities"].sole).to include("id" => slot.id, "label" => a_string_including("Bijoux en récup"))
     end
 
-    it "dit qu'il n'y a pas de créneau, pas qu'il manque les dates, quand la journée est vide" do
+    it "n'en propose aucun quand la journée est vide" do
       slot.destroy
 
-      get edit_stay_path(stay)
-
-      expect(response.body).to include("Aucun créneau d'activité proposé sur ces dates.")
+      expect(form_of(stay)[:live]).to include("activities" => [], "arrivalDate" => day.iso8601)
     end
   end
 

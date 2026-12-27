@@ -1,6 +1,6 @@
-# Textes de la grille « Espaces » (epic #234, phase 3) — partagés par le funnel
-# public, la modification client et le formulaire admin, qui rendent tous le
-# même partial `public/reservations/_spaces_calendar`.
+# Textes de la grille « Espaces » (epic #234, phase 3) — partagés par la
+# réservation en ligne, la modification client et le formulaire d'un séjour
+# (qui ne reprend que l'indication de tarif).
 #
 # Deux textes, une seule vérité chacun :
 #   · l'indication de tarif sous le nom de l'espace, DÉRIVÉE de `Pricing::Catalog`

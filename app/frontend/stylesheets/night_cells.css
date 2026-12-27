@@ -1,11 +1,5 @@
-/* Cellules « nuit » des grilles de composition nuit × ressource.
-   PARTAGÉ entre le funnel public (public.css) et le formulaire admin de séjour
-   (application.css) : les deux rendent la même grille et pilotent la même
-   cible Stimulus `public--stay-calendar`. Ces règles vivaient dans funnel.css,
-   donc uniquement dans le bundle public — l'admin, lui, recopiait des classes
-   Tailwind à la main dans le template, que plus personne ne mettait à jour au
-   clic. Extraites ici, elles s'appliquent partout où la grille est rendue.
-   Les tokens `--p-*` viennent de portal.css, importé par les deux bundles. */
+/* Cellules « nuit » des grilles de composition nuit × ressource, pilotées par
+   `public--stay-calendar`. Les jetons `--p-*` viennent de portal.css. */
 
 /* L'état visuel suit `aria-pressed`, pas une liste de classes recopiée en JS.
    Avant, l'état vivait en trois exemplaires — les classes du template Slim, les

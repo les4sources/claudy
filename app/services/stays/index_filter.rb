@@ -31,16 +31,13 @@ module Stays
       { experience_bookings: { experience_availability: :experience } }
     ].freeze
 
-    attr_reader :status, :referral
+    attr_reader :status
 
     def initialize(params)
       raw          = params[:status].to_s
       @all         = (raw == ALL)
       @status      = @all ? nil : (raw.presence_in(STATUSES.keys) || DEFAULT_STATUS)
       @balance_due = params[:solde].to_s == "1"
-      # Apporteur (Michael, 2026-10-18) : les séjours venus par un lien
-      # partenaire (`Stay::REFERRALS`), pour préparer ce qu'on lui reverse.
-      @referral    = params[:apporteur].to_s.presence_in(Stay::REFERRALS.keys)
     end
 
     def balance_due?
@@ -53,21 +50,19 @@ module Stays
     end
 
     def active?
-      status.present? || balance_due? || referral.present?
+      status.present? || balance_due?
     end
 
     # Paramètres à reporter dans les liens de la page (trimestres, effacer…).
     # Le statut y est toujours explicite, « Tous » compris : sans lui, le lien
     # retomberait sur le défaut.
     def to_params
-      { status: (all_statuses? ? ALL : status), solde: (balance_due? ? "1" : nil), apporteur: referral }.compact
+      { status: (all_statuses? ? ALL : status), solde: (balance_due? ? "1" : nil) }.compact
     end
 
-    # Filtres SQL : statut et apporteur.
+    # Filtre SQL : le statut.
     def apply_scopes(relation)
-      relation = relation.where(status: STATUSES.fetch(status)) if status
-      relation = relation.referred_by(referral) if referral
-      relation
+      status ? relation.where(status: STATUSES.fetch(status)) : relation
     end
 
     # Un séjour annulé ne doit plus rien, même si son total n'a pas été encaissé :

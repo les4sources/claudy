@@ -1,4 +1,5 @@
 require "rails_helper"
+require Rails.root.join("spec/support/stay_form_helpers")
 
 # Epic #234, Phase 1 — la grille « Espaces » couvre chaque JOUR du séjour, du
 # jour d'arrivée au jour de DÉPART INCLUS.
@@ -10,7 +11,8 @@ require "rails_helper"
 #
 # Les grilles à la NUIT (hébergement, camping, van, hamac) gardent [arrivée,
 # départ) — on ne dort pas la nuit du départ.
-RSpec.describe "Séjours — grille Espaces par jour (epic #234, Phase 1)", type: :request do
+RSpec.describe "Séjours — grille Espaces par jour (epic #234, Phase 1)", type: :request, inertia: true do
+  include StayFormHelpers
   include Devise::Test::IntegrationHelpers
 
   let(:user) { User.create!(email: "admin-jours@les4sources.be", password: "password123") }
@@ -43,70 +45,6 @@ RSpec.describe "Séjours — grille Espaces par jour (epic #234, Phase 1)", type
   # 5 colonnes : lundi, mardi, mercredi, jeudi, vendredi.
   def cinq_journees
     { petite_salle: %w[journee journee journee journee journee] }
-  end
-
-  # La grille ESPACES seule — la page porte aussi des grilles à la NUIT
-  # (hébergement, camping, van), qui gardent légitimement leurs en-têtes « Nuit N ».
-  def grille_espaces(body)
-    Nokogiri::HTML(body)
-      .css("table")
-      .find { |t| t.at_css(%(input[name="stay[space_slots][petite_salle][]"])) }
-  end
-
-  describe "GET /stays/compose_grids — les colonnes sont des JOURS" do
-    it "rend 5 colonnes pour un séjour de 4 nuits, la dernière datée du vendredi" do
-      get compose_grids_stays_path, params: { arrival_date: lundi.iso8601, departure_date: vendredi.iso8601 }
-
-      expect(response).to have_http_status(:ok)
-      entetes = grille_espaces(response.body).css("thead th").map { |th| th.text.strip }
-
-      expect(entetes.grep(/Jour \d/).size).to eq(5)
-      expect(entetes.join).to include("Jour 1").and include("Jour 5")
-      expect(entetes.join).not_to include("Jour 6")
-      # Plus jamais « Nuit N » dans la grille ESPACES (les grilles à la nuit,
-      # elles, gardent le mot — c'est leur vocabulaire).
-      expect(entetes.join).not_to include("Nuit")
-      # La dernière colonne porte bien la date du vendredi.
-      expect(entetes.last).to include("Ven #{vendredi.strftime('%-d/%-m')}")
-    end
-
-    it "distingue la colonne d'arrivée et celle de départ" do
-      get compose_grids_stays_path, params: { arrival_date: lundi.iso8601, departure_date: vendredi.iso8601 }
-
-      expect(response.body).to include("arrivée")
-      expect(response.body).to include("départ")
-    end
-
-    # Une journée sèche (0 nuit) n'avait AUCUNE colonne : la grille par nuit
-    # renvoyait [] et le form retombait sur les lignes `halls` sans date.
-    it "rend UNE colonne pour un séjour à la journée (arrivée = départ)" do
-      get compose_grids_stays_path, params: { arrival_date: lundi.iso8601, departure_date: lundi.iso8601 }
-
-      expect(response.body).to include("Jour 1")
-      expect(response.body).not_to include("Jour 2")
-      expect(response.body).to include("arrivée et départ")
-      expect(response.body).to include(%(name="stay[space_slots][petite_salle][]"))
-    end
-
-    it "porte un aria-label daté sur chaque cellule, jamais « nuit »" do
-      get compose_grids_stays_path, params: { arrival_date: lundi.iso8601, departure_date: vendredi.iso8601 }
-
-      expect(response.body).to include("Petite Salle — jour 5,")
-      expect(response.body).not_to include("Petite Salle — nuit")
-    end
-
-    # Les grilles à la NUIT ne bougent pas : 4 nuits pour lundi → vendredi.
-    it "laisse la grille hébergement sur les NUITS, départ exclu" do
-      get compose_grids_stays_path, params: { arrival_date: lundi.iso8601, departure_date: vendredi.iso8601 }
-
-      grille_gite = Nokogiri::HTML(response.body)
-                            .css("table")
-                            .find { |t| t.at_css(%(button[data-type="lodging"])) }
-      entetes = grille_gite.css("thead th").map { |th| th.text.strip }
-
-      expect(entetes.grep(/Nuit \d/).size).to eq(4)
-      expect(entetes.join).not_to include("Nuit 5")
-    end
   end
 
   describe "POST /stays — la salle se réserve jusqu'au jour du départ" do
@@ -156,9 +94,7 @@ RSpec.describe "Séjours — grille Espaces par jour (epic #234, Phase 1)", type
       expect(stay.stay_items.where(bookable_type: "SpaceBooking").first.bookable.space_reservations.count).to eq(5)
 
       # Le formulaire d'édition reconstruit la grille depuis les SpaceReservation…
-      get edit_stay_path(stay)
-      expect(response).to have_http_status(:ok)
-      expect(response.body).to include("Jour 5")
+      expect(form_of(stay)[:initial]["spaces"][1]).to eq(cinq_journees[:petite_salle])
 
       # …et un enregistrement SANS modification ne doit rien perdre.
       patch stay_path(stay), params: {
@@ -182,11 +118,7 @@ RSpec.describe "Séjours — grille Espaces par jour (epic #234, Phase 1)", type
       post stays_path, params: base_params(space_slots: { petite_salle: ["", "", "", "", "journee"] })
       stay = Stay.order(:created_at).last
 
-      get edit_stay_path(stay)
-
-      doc = Nokogiri::HTML(response.body)
-      valeurs = doc.css(%(input[name="stay[space_slots][petite_salle][]"])).map { |i| i["value"] }
-      expect(valeurs).to eq(["", "", "", "", "journee"])
+      expect(form_of(stay)[:initial]["spaces"][1]).to eq(["", "", "", "", "journee"])
     end
   end
 
@@ -202,16 +134,5 @@ RSpec.describe "Séjours — grille Espaces par jour (epic #234, Phase 1)", type
         .to eq(Pricing::Catalog.hall_package_cents("petite_salle", "cinq_jours"))
       expect(stay.total_amount_cents).to eq(52_500)
     end
-
-    it "étiquette chaque ligne du devis par sa DATE, plus par un numéro de nuit" do
-      post quote_stays_path,
-           params: base_params(lodging_id: "", space_slots: { petite_salle: ["", "", "", "", "journee"] }),
-           headers: { "Accept" => "text/vnd.turbo-stream.html" }
-
-      expect(response).to have_http_status(:ok)
-      expect(response.body).to include("Petite Salle")
-      expect(response.body).not_to include("nuit 5")
-    end
   end
-
 end

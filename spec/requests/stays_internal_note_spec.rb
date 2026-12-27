@@ -1,4 +1,5 @@
 require "rails_helper"
+require Rails.root.join("spec/support/stay_form_helpers")
 require Rails.root.join("spec/support/stay_sheet_helpers")
 
 # Issue #313 — la note interne d'un séjour devient du texte riche.
@@ -7,8 +8,9 @@ require Rails.root.join("spec/support/stay_sheet_helpers")
 # place de la modale (turbo-frame). Les deux doivent rendre un éditeur Lexxy, et
 # `PATCH update_notes` doit savoir faire la différence entre une note vidée et un
 # éditeur qui renvoie du HTML creux.
-RSpec.describe "Séjours — note interne en texte riche", type: :request do
+RSpec.describe "Séjours — note interne en texte riche", type: :request, inertia: true do
   include StaySheetHelpers
+  include StayFormHelpers
   include Devise::Test::IntegrationHelpers
 
   let(:user) { User.create!(email: "admin-note@les4sources.be", password: "password123") }
@@ -24,21 +26,10 @@ RSpec.describe "Séjours — note interne en texte riche", type: :request do
   end
 
   describe "formulaire d'édition" do
-    it "rend un éditeur de texte riche pour la note interne, avec sa pastille" do
-      get edit_stay_path(stay)
-
-      expect(response.body).to match(/<lexxy-editor[^>]*name="stay\[internal_notes\]"/)
-      expect(response.body).to include("jamais visible du client")
-      expect(response.body).not_to include(%(name="stay[notes]"))
-    end
-
     it "ré-affiche la note interne existante avec sa mise en forme" do
       stay.update!(internal_notes: "<p>Clés dans le <strong>boîtier</strong>.</p>")
 
-      get edit_stay_path(stay)
-
-      editor = response.body[/<lexxy-editor[^>]*name="stay\[internal_notes\]"[^>]*>/]
-      expect(editor).to include("&lt;strong&gt;boîtier&lt;/strong&gt;")
+      expect(form_of(stay)[:initial]["internalNotes"]).to include("<strong>boîtier</strong>")
     end
   end
 

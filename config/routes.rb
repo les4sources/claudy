@@ -913,18 +913,8 @@ Rails.application.routes.draw do
   # être captée par `/stays/:id`.
   resources :stays, only: [:index, :show, :new, :create, :edit, :update, :destroy] do
     collection do
-      # Vérification de disponibilité en temps réel dans le form de composition
-      # (issue #77) : lodging_id + dates → JSON { available: bool }. Informe sans
-      # bloquer (le forçage reste la seule décision de blocage).
-      get :availability
-      # Grilles de composition datées (espaces + camping/van) rechargées quand
-      # les dates du séjour changent : rend le frame `stay_compose_grids`.
-      # POST = chemin nominal — le form envoie sa composition complète pour que
-      # le frame se re-rende sans la perdre. GET = repli dates-seules (sans JS).
-      get  :compose_grids
-      post :compose_grids
-      # Devis live du form de composition (issue #73) : recalcule le panneau
-      # « Devis (B2C) » en Turbo Stream à chaque changement, via PricingModel.
+      # Le formulaire d'un séjour redemande ici, à chaque changement, les nuits
+      # libres, les créneaux d'activité et le devis (`Stays::FormLive`, JSON).
       post :quote
       # Fusion de séjours depuis l'agenda ou la fiche client (epic #81, Phase 2).
       # Trois réponses JSON (`Stays::MergeProps`) :
