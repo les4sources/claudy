@@ -83,8 +83,7 @@ RSpec.describe "Carte du domaine — liste des plantes (epic #348, phase 7)", ty
       MapBaseLayer.create!(key: "test-layer", name: "Couche de test", min_zoom: 12, max_zoom: 20,
                            bounds: { "south" => 50.339, "west" => 4.903, "north" => 50.343, "east" => 4.912 })
       get map_path
-      expect(html.at_css(%(a[data-map-plantes-link][href="#{map_plantes_path}"]))).to be_present
-      expect(html.at_css(%(a[data-map-especes-link][href="#{map_especes_path}"]))).to be_present
+      expect(inertia.props[:pages].pluck("href")).to include(map_plantes_path, map_especes_path)
     end
   end
 end

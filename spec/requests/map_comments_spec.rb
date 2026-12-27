@@ -37,10 +37,8 @@ RSpec.describe "Carte du domaine — commentaires en fil (epic #348, phase 11)",
     it "crée la couche Commentaires en ouvrant la carte" do
       with_base_layer
       expect { get map_path }.to change { MapLayer.where(kind: "comments").count }.from(0).to(1)
-      expect(html.at_css(%([data-map-target="layerName"][data-layer-kind="comments"]))).to be_present
-      # Le filtre des résolus et l'adresse de la fiche d'un nouveau commentaire.
-      expect(html.at_css(%([data-new-comment-url="#{new_map_comment_path}"] input[data-comments-filter]))).to be_present
-      expect(html.text).to include("Masquer les résolus")
+      expect(inertia.props[:map]["layers"].pluck("kind")).to include("comments")
+      expect(inertia.props[:map]["urls"]["newComment"]).to eq(new_map_comment_path)
     end
 
     it "sert la fiche d'un point pas encore créé, sans rien créer" do
@@ -214,7 +212,7 @@ RSpec.describe "Carte du domaine — commentaires en fil (epic #348, phase 11)",
     it "ouvre /map?feature=<id> sur un point de commentaire" do
       with_base_layer
       get map_path(feature: root.map_feature_id)
-      expect(html.at_css("[data-controller='map']")["data-map-focus-feature-value"]).to eq(point.id.to_s)
+      expect(inertia.props[:map]["focusFeature"]).to eq(point.id)
     end
   end
 end

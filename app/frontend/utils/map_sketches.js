@@ -23,7 +23,6 @@ const PANE = 'sketchPane';
 const INK = '#ffffff';
 // Le halo sombre sous le trait blanc : lisible sur l'herbe comme sur le sable.
 const HALO = '#1c1917';
-const ACTIVE_CLASSES = ['bg-teal-50', 'font-medium', 'text-4s-main'];
 const PEN_WIDTH = 3;
 // Les plafonds du modèle `MapSketch` : les dépasser serait refusé au serveur.
 const MAX_POINTS = 5000;
@@ -32,25 +31,16 @@ const SAVE_DELAY = 500;
 // Écart toléré au trait réel par la simplification, en pixels écran.
 const SIMPLIFY_TOLERANCE = 0.75;
 
-function escapeHtml(value) {
-  return String(value ?? '').replace(/[&<>"']/g, (char) => `&#${char.charCodeAt(0)};`);
-}
-
 export class SketchMode {
   constructor(controller) {
     this.c = controller;
-    this.root = controller.element.querySelector('[data-map-sketches]');
-    this.toolbar = controller.element.querySelector('[data-sketch-toolbar]');
     this.summaries = [];
     // id → { id, strokes, lockVersion, group, layers: Map(strokeId → [halo, trait]) }
     this.loaded = new Map();
     this.activeId = null;
     this.shown = this.readShown();
-    if (!this.root || !controller.map) return;
-
-    this.list = this.root.querySelector('[data-sketch-list]');
-    this.empty = this.root.querySelector('[data-sketch-empty]');
-    this.form = this.root.querySelector('[data-sketch-form]');
+    this.status = 'saved';
+    if (!controller.map) return;
 
     const map = controller.map;
     map.createPane(PANE);
@@ -58,31 +48,18 @@ export class SketchMode {
     map.getPane(PANE).style.zIndex = 450;
     this.renderer = L.canvas({ pane: PANE, padding: 0.5 });
 
-    this.onRootClick = (event) => this.handleRootClick(event);
-    this.onRootChange = (event) => this.handleRootChange(event);
-    this.onSubmit = (event) => this.submitForm(event);
-    this.onToolbarClick = (event) => this.handleToolbarClick(event);
-    this.root.addEventListener('click', this.onRootClick);
-    this.root.addEventListener('change', this.onRootChange);
-    this.form?.addEventListener('submit', this.onSubmit);
-    this.toolbar?.addEventListener('click', this.onToolbarClick);
-
     this.setupDrawing();
     this.refreshList();
   }
 
   destroy() {
-    this.root?.removeEventListener('click', this.onRootClick);
-    this.root?.removeEventListener('change', this.onRootChange);
-    this.form?.removeEventListener('submit', this.onSubmit);
-    this.toolbar?.removeEventListener('click', this.onToolbarClick);
     document.removeEventListener('keydown', this.onKeydown);
     window.removeEventListener('beforeunload', this.onBeforeUnload);
     // La page s'en va (navigation Turbo) avec un trait pas encore parti : on
     // l'envoie quand même, `keepalive` survit au changement de page.
     if (this.dirty && this.dirtySketch) {
       clearTimeout(this.saveTimer);
-      this.send(this.url('sketchStrokesUrl', this.dirtySketch.id), 'PATCH',
+      this.send(this.url('sketchStrokes', this.dirtySketch.id), 'PATCH',
         { strokes: this.dirtySketch.strokes, lock_version: this.dirtySketch.lockVersion }, { keepalive: true });
     }
   }
@@ -90,7 +67,7 @@ export class SketchMode {
   // ── Adresses et requêtes ──────────────────────────────────────────────────
 
   url(kind, id) {
-    const template = this.root.dataset[kind];
+    const template = this.c.urls[kind];
     return id == null ? template : template.replace('__ID__', encodeURIComponent(id));
   }
 
@@ -134,8 +111,7 @@ export class SketchMode {
     this.writeShown();
     if (!visible && this.activeId === id) this.deactivate();
 
-    const box = this.list?.querySelector(`[data-sketch-id="${CSS.escape(id)}"] [data-sketch-visible]`);
-    if (box) box.checked = visible;
+    this.publish();
 
     if (!visible) {
       this.loaded.get(id)?.group.remove();
@@ -148,10 +124,10 @@ export class SketchMode {
   // ── Chargement et rendu ───────────────────────────────────────────────────
 
   async refreshList() {
-    const response = await this.send(this.url('sketchesUrl'));
+    const response = await this.send(this.url('sketches'));
     if (!response.ok) return;
     this.summaries = await response.json();
-    this.renderList();
+    this.publish();
     const ids = new Set(this.summaries.map((s) => String(s.id)));
     // Un dessin supprimé ailleurs quitte la carte.
     [...this.loaded.keys()].forEach((id) => {
@@ -165,7 +141,7 @@ export class SketchMode {
   async load(id, { force = false } = {}) {
     id = String(id);
     if (this.loaded.has(id) && !force) return this.loaded.get(id);
-    const response = await this.send(this.url('sketchUrl', id));
+    const response = await this.send(this.url('sketch', id));
     if (!response.ok) return null;
     const data = await response.json();
 
@@ -217,127 +193,51 @@ export class SketchMode {
     ];
   }
 
-  // ── Panneau ───────────────────────────────────────────────────────────────
+  // ── L'écran ───────────────────────────────────────────────────────────────
 
-  renderList() {
-    if (!this.list) return;
-    const rows = [];
-    let folder;
-    this.summaries.forEach((sketch) => {
-      if (sketch.folder && sketch.folder !== folder) {
-        rows.push(
-          `<li class="px-2 pt-2 pb-0.5 text-xs font-medium text-stone-500" data-sketch-folder="${escapeHtml(sketch.folder)}">` +
-            `<span aria-hidden="true">▸ </span>${escapeHtml(sketch.folder)}</li>`
-        );
-      }
-      folder = sketch.folder;
-      const id = String(sketch.id);
-      const active = id === this.activeId;
-      rows.push(
-        `<li class="flex items-center gap-2${sketch.folder ? ' pl-3' : ''}" data-sketch-id="${id}">` +
-          `<input type="checkbox" data-sketch-visible class="h-4 w-4 rounded border-stone-300 text-4s-main focus:ring-teal-400"` +
-          ` aria-label="Afficher ${escapeHtml(sketch.name)}"${this.isVisible(id) ? ' checked' : ''}>` +
-          `<button type="button" data-sketch-action="activate" aria-current="${active}"` +
-          ` class="flex min-w-0 flex-1 items-center gap-1 rounded-lg px-2 py-1.5 text-left text-sm text-stone-600 hover:bg-stone-50${active ? ` ${ACTIVE_CLASSES.join(' ')}` : ''}"` +
-          ` title="Dessiner dans « ${escapeHtml(sketch.name)} »">` +
-          `<span class="truncate">${escapeHtml(sketch.name)}</span>` +
-          `<span class="ml-auto text-[0.65rem] tabular-nums text-stone-400" data-sketch-count>${sketch.strokes_count}</span></button>` +
-          `<button type="button" data-sketch-action="edit" class="flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-lg text-stone-400 hover:bg-stone-100 hover:text-stone-600"` +
-          ` aria-label="Renommer ou ranger ${escapeHtml(sketch.name)}" title="Renommer, changer de dossier, supprimer">` +
-          `<svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">` +
-          `<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg></button>` +
-          `</li>`
-      );
+  // Ce que le panneau et la barre de dessin affichent.
+  publish() {
+    this.c.setState({
+      sketches: {
+        list: this.summaries.map((s) => ({ id: String(s.id), name: s.name, folder: s.folder || null, count: s.strokes_count })),
+        shown: [...this.shown],
+        activeId: this.activeId,
+        tool: this.tool || 'hand',
+        canUndo: Boolean(this.undoStack?.length),
+        status: this.status,
+      },
     });
-    this.list.innerHTML = rows.join('');
-    this.empty?.classList.toggle('hidden', this.summaries.length > 0);
-
-    const folders = [...new Set(this.summaries.map((s) => s.folder).filter(Boolean))];
-    const datalist = this.root.querySelector('[data-sketch-folders]');
-    if (datalist) datalist.innerHTML = folders.map((f) => `<option value="${escapeHtml(f)}"></option>`).join('');
   }
 
-  handleRootChange(event) {
-    const box = event.target.closest('[data-sketch-visible]');
-    if (!box) return;
-    this.setVisible(box.closest('[data-sketch-id]').dataset.sketchId, box.checked);
+  // Le nom d'un dessin dans le panneau : y dessiner, ou poser le crayon.
+  toggleActive(id) {
+    return this.activeId === String(id) ? this.deactivate() : this.activate(id);
   }
 
-  handleRootClick(event) {
-    const button = event.target.closest('[data-sketch-action]');
-    if (!button) return;
-    const id = button.closest('[data-sketch-id]')?.dataset.sketchId;
-    switch (button.dataset.sketchAction) {
-      case 'new':
-        return this.openForm(null);
-      case 'edit':
-        return this.openForm(id);
-      case 'cancel-form':
-        return this.closeForm();
-      case 'delete':
-        return this.remove(this.form.dataset.sketchId);
-      case 'activate':
-        return this.activeId === id ? this.deactivate() : this.activate(id);
-      default:
-        return undefined;
-    }
-  }
-
-  openForm(id) {
-    if (!this.form) return;
-    const sketch = this.summaries.find((s) => String(s.id) === String(id));
-    this.form.dataset.sketchId = sketch ? String(sketch.id) : '';
-    this.form.elements.name.value = sketch?.name || '';
-    this.form.elements.folder.value = sketch?.folder || '';
-    this.form.querySelector('[data-sketch-action="delete"]')?.classList.toggle('hidden', !sketch);
-    this.formError('');
-    this.form.classList.remove('hidden');
-    this.form.elements.name.focus();
-  }
-
-  closeForm() {
-    this.form?.classList.add('hidden');
-  }
-
-  formError(message) {
-    const error = this.form?.querySelector('[data-sketch-form-error]');
-    if (!error) return;
-    error.textContent = message;
-    error.classList.toggle('hidden', !message);
-  }
-
-  async submitForm(event) {
-    event.preventDefault();
-    const id = this.form.dataset.sketchId;
-    const body = { map_sketch: { name: this.form.elements.name.value, folder: this.form.elements.folder.value } };
+  // Créer (`id` nul), renommer ou ranger. Rend le message d'erreur, ou `null`.
+  async saveForm(id, values) {
+    const body = { map_sketch: values };
     const response = id
-      ? await this.send(this.url('sketchUrl', id), 'PATCH', body)
-      : await this.send(this.url('sketchesUrl'), 'POST', body);
+      ? await this.send(this.url('sketch', id), 'PATCH', body)
+      : await this.send(this.url('sketches'), 'POST', body);
     const data = await response.json().catch(() => ({}));
-    if (!response.ok) {
-      this.formError((data.errors || ["L'enregistrement a échoué."]).join(' '));
-      return;
-    }
-    this.closeForm();
+    if (!response.ok) return (data.errors || ["L'enregistrement a échoué."]).join(' ');
     // Un renommage fait avancer la version : le dessin chargé la suit, sinon
     // son prochain enregistrement serait refusé comme « modifié ailleurs ».
     const sketch = this.loaded.get(String(data.id));
     if (sketch) sketch.lockVersion = data.lock_version;
     await this.refreshList();
     if (!id) this.activate(String(data.id));
-    else this.updateToolbarName();
+    return null;
   }
 
+  // La confirmation est demandée par l'écran.
   async remove(id) {
-    const sketch = this.summaries.find((s) => String(s.id) === String(id));
-    if (!sketch) return;
-    if (!window.confirm(`Supprimer « ${sketch.name} » ? Ses traits disparaîtront de la carte.`)) return;
-    const response = await this.send(this.url('sketchUrl', id), 'DELETE');
+    const response = await this.send(this.url('sketch', id), 'DELETE');
     if (!response.ok) {
-      this.formError("La suppression a échoué.");
+      this.c.showNotice('La suppression a échoué.');
       return;
     }
-    this.closeForm();
     this.unload(String(id));
     this.shown.delete(String(id));
     this.writeShown();
@@ -357,16 +257,8 @@ export class SketchMode {
     }
     this.activeId = id;
     // La barre Geoman et la barre de dessin occupent la même place : on range
-    // la première, et ses outils, le temps de dessiner.
+    // la première (l'écran), et ses outils, le temps de dessiner.
     this.c.disableTools?.();
-    if (this.c.hasToolbarTarget) {
-      this.c.toolbarTarget.classList.add('hidden');
-      this.c.toolbarTarget.classList.remove('flex');
-    }
-    this.toolbar?.classList.remove('hidden');
-    this.toolbar?.classList.add('flex');
-    this.updateToolbarName();
-    this.renderList();
     this.undoStack = [];
     this.penSeen = false;
     this.setStatus(this.dirty ? 'saving' : 'saved');
@@ -384,33 +276,13 @@ export class SketchMode {
     this.flushSave();
     this.undoStack = [];
     this.activeId = null;
-    this.toolbar?.classList.add('hidden');
-    this.toolbar?.classList.remove('flex');
-    this.renderList();
+    this.publish();
     if (restoreLayer && this.c.activeLayerId) this.c.setActiveLayer(this.c.activeLayerId, this.c.activeLayerKind);
   }
 
   // Le contrôleur prévient quand une couche devient active : on quitte le dessin.
   onLayerActivated() {
     this.deactivate({ restoreLayer: false });
-  }
-
-  updateToolbarName() {
-    const label = this.toolbar?.querySelector('[data-sketch-toolbar-name]');
-    const sketch = this.summaries.find((s) => String(s.id) === this.activeId);
-    if (label) label.textContent = sketch?.name || '';
-  }
-
-  handleToolbarClick(event) {
-    const status = event.target.closest('[data-sketch-status]');
-    if (status && !status.disabled) {
-      this.save();
-      return;
-    }
-    const tool = event.target.closest('[data-sketch-tool]')?.dataset.sketchTool;
-    if (tool === 'done') this.deactivate();
-    else if (tool === 'undo') this.undo();
-    else if (tool) this.setTool(tool);
   }
 
   // ── Outils : stylo, gomme, main ───────────────────────────────────────────
@@ -467,15 +339,7 @@ export class SketchMode {
     this.capture.classList.toggle('map-sketch-capture--on', drawing);
     this.capture.classList.toggle('map-sketch-capture--eraser', this.tool === 'eraser');
 
-    this.toolbar?.querySelectorAll('[data-sketch-tool]').forEach((button) => {
-      const name = button.dataset.sketchTool;
-      if (!['pen', 'eraser', 'hand'].includes(name)) return;
-      const on = name === this.tool;
-      button.setAttribute('aria-pressed', String(on));
-      button.classList.toggle('bg-forest-tint', on);
-      button.classList.toggle('text-forest', on);
-    });
-    this.updateUndoButton();
+    this.publish();
   }
 
   // Les gestionnaires de la carte coupés par le stylo, rendus tels quels par la
@@ -553,7 +417,7 @@ export class SketchMode {
 
   startStroke(sketch, point) {
     if (sketch.strokes.length >= MAX_STROKES) {
-      this.c.showNotice(`Ce dessin est plein (${MAX_STROKES} traits) : créez-en un autre.`);
+      this.c.showNotice(`Ce dessin est plein (${MAX_STROKES} traits) : crée-en un autre.`);
       return;
     }
     const latlng = this.c.map.containerPointToLatLng(point);
@@ -651,13 +515,13 @@ export class SketchMode {
   pushUndo(entry) {
     this.undoStack.push(entry);
     if (this.undoStack.length > 200) this.undoStack.shift();
-    this.updateUndoButton();
+    this.publish();
   }
 
   undo() {
     const sketch = this.activeSketch();
     const entry = this.undoStack.pop();
-    this.updateUndoButton();
+    this.publish();
     if (!sketch || !entry) return;
     if (entry.type === 'add') {
       const index = sketch.strokes.findIndex((s) => s.id === entry.strokeId);
@@ -668,11 +532,6 @@ export class SketchMode {
     }
     this.redraw(sketch);
     this.markDirty(sketch);
-  }
-
-  updateUndoButton() {
-    const button = this.toolbar?.querySelector('[data-sketch-tool="undo"]');
-    if (button) button.disabled = !this.undoStack?.length;
   }
 
   // ── Enregistrement automatique ────────────────────────────────────────────
@@ -688,8 +547,6 @@ export class SketchMode {
     const summary = this.summaries.find((s) => String(s.id) === sketch.id);
     if (summary) {
       summary.strokes_count = sketch.strokes.length;
-      const count = this.list?.querySelector(`[data-sketch-id="${CSS.escape(sketch.id)}"] [data-sketch-count]`);
-      if (count) count.textContent = String(sketch.strokes.length);
     }
     this.setStatus('saving');
     clearTimeout(this.saveTimer);
@@ -717,7 +574,7 @@ export class SketchMode {
 
     let failed = false;
     try {
-      const response = await this.send(this.url('sketchStrokesUrl', sketch.id), 'PATCH', {
+      const response = await this.send(this.url('sketchStrokes', sketch.id), 'PATCH', {
         strokes: sketch.strokes,
         lock_version: sketch.lockVersion,
       });
@@ -730,7 +587,7 @@ export class SketchMode {
         this.c.showNotice('Ce dessin a été modifié ailleurs : il vient d’être rechargé.');
         await this.load(sketch.id, { force: true });
         if (this.activeId === sketch.id) this.undoStack = [];
-        this.updateUndoButton();
+        this.publish();
       } else {
         failed = true;
       }
@@ -750,14 +607,9 @@ export class SketchMode {
     }
   }
 
-  setStatus(state) {
-    const status = this.toolbar?.querySelector('[data-sketch-status]');
-    if (!status) return;
-    status.textContent = { saved: 'Enregistré', saving: 'Enregistrement…', error: 'Erreur — réessayer' }[state];
-    status.disabled = state !== 'error';
-    status.classList.toggle('text-red-700', state === 'error');
-    status.classList.toggle('underline', state === 'error');
-    status.classList.toggle('text-stone-500', state !== 'error');
+  setStatus(status) {
+    this.status = status;
+    this.publish();
   }
 }
 

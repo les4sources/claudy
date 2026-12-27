@@ -93,10 +93,10 @@ const GpsControl = L.Control.extend({
 // marqueur provisoire, liste) avec ses propres réglages.
 export const BIODIVERSITY_MODE = {
   kind: 'biodiversity',
-  newUrlKey: 'newObservationUrl',
+  newUrlKey: 'newObservation',
   listFrame: 'map_observations',
   panelFlag: 'observationPanel',
-  notice: 'Touchez la carte pour y noter une plante ou un animal.',
+  notice: 'Touche la carte pour y noter une plante ou un animal.',
   isFeature: isObservationFeature,
   icon: (leaflet, feature, selected) =>
     observationIcon(leaflet, feature?.properties?.realm, selected, Boolean(feature?.properties?.source)),
@@ -132,12 +132,11 @@ export class BiodiversityMode {
   }
 
   layerId() {
-    return this.c.layerNameTargets.find((button) => button.dataset.layerKind === this.o.kind)?.dataset.layerId;
+    return this.c.layerOfKind(this.o.kind)?.id;
   }
 
   newUrl() {
-    const attribute = this.o.newUrlKey.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
-    return this.c.element.querySelector(`[data-${attribute}]`)?.dataset[this.o.newUrlKey];
+    return this.c.urls[this.o.newUrlKey];
   }
 
   onActivate(kind) {
@@ -172,11 +171,7 @@ export class BiodiversityMode {
     if (!url) return;
 
     // Une couche masquée ne reçoit pas de relevé à l'aveugle : on la rallume.
-    const toggle = this.c.layerToggleTargets.find((t) => t.dataset.layerId === this.layerId());
-    if (toggle && !toggle.checked) {
-      toggle.checked = true;
-      toggle.dispatchEvent(new Event('change'));
-    }
+    this.c.ensureLayer(this.layerId());
 
     this.c.discardPending();
     this.c.selectedFeatureId = null;
@@ -201,7 +196,7 @@ export class BiodiversityMode {
       const layerId = this.layerId();
       if (layerId) await this.c.loadLayer(layerId);
     }
-    this.c.focusFeatureValue = Number(id);
+    this.c.focusId = id;
     this.c.focusFeature();
   }
 
@@ -223,7 +218,7 @@ export class BiodiversityMode {
   }
 
   refreshList() {
-    const frame = this.c.element.querySelector(`turbo-frame#${this.o.listFrame}`);
+    const frame = this.c.frame(this.o.listFrame);
     if (frame?.getAttribute('src')) frame.reload();
   }
 
@@ -285,7 +280,7 @@ export class BiodiversityMode {
 
   startGps() {
     if (!navigator.geolocation) {
-      this.c.showNotice("Ce navigateur ne donne pas la position : touchez la carte à l'endroit du relevé.");
+      this.c.showNotice("Ce navigateur ne donne pas la position : touche la carte à l'endroit du relevé.");
       return;
     }
     this.stopGps();
@@ -326,8 +321,8 @@ export class BiodiversityMode {
     this.stopGps();
     this.c.showNotice(
       error?.code === 1
-        ? 'La géolocalisation est refusée : touchez la carte à l’endroit du relevé.'
-        : 'Position indisponible : touchez la carte à l’endroit du relevé.'
+        ? 'La géolocalisation est refusée : touche la carte à l’endroit du relevé.'
+        : 'Position indisponible : touche la carte à l’endroit du relevé.'
     );
   }
 
@@ -370,16 +365,16 @@ export class BiodiversityMode {
       ui.status.textContent = '';
     } else if (!this.fix) {
       ui.button.textContent = 'Recherche…';
-      ui.status.textContent = 'Recherche de la position, restez à découvert.';
+      ui.status.textContent = 'Recherche de la position, reste à découvert.';
     } else if (precise) {
       ui.button.textContent = `Noter ici (± ${accuracy} m)`;
       ui.status.textContent = `Position à ± ${accuracy} m.`;
     } else if (this.forceArmed) {
       ui.button.textContent = `Noter quand même (± ${accuracy} m)`;
-      ui.status.textContent = `Position encore floue (± ${accuracy} m) : touchez encore pour noter quand même, ou attendez.`;
+      ui.status.textContent = `Position encore floue (± ${accuracy} m) : touche encore pour noter quand même, ou attends.`;
     } else {
       ui.button.textContent = `Noter ici (± ${accuracy} m)`;
-      ui.status.textContent = `Position encore floue (± ${accuracy} m) : attendez qu'elle s'affine.`;
+      ui.status.textContent = `Position encore floue (± ${accuracy} m) : attends qu'elle s'affine.`;
     }
   }
 }

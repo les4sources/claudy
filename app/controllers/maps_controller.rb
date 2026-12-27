@@ -5,15 +5,15 @@
 # est l'endroit où tout ça se rassemble : le fond de carte (phase 1), puis les
 # couches typées et leurs objets (phase 2 : la Gestion), la carte du jour
 # (phase 3), phase après phase.
-class MapsController < BaseController
+class MapsController < InertiaController
   access_section :map
   def show
     # La carte interne dans la nouvelle interface (2026-12-22) : l'ancienne
     # interface coupée, /map ouvre la carte de Claudy (réseaux, notes vocales,
     # plantes) dans la coquille v2 ; Terranova reste en lien, en pied de panneau.
     # Avant, la v2 montrait Terranova en iframe (`maps/v2/terranova`, 2026-10-24).
-    @base_layers = MapBaseLayer.ordered.to_a
-    @base_layer = MapBaseLayer.find_by(id: params[:base_layer_id]) || MapBaseLayer.default_layer
+    base_layers = MapBaseLayer.ordered.to_a
+    base_layer = MapBaseLayer.find_by(id: params[:base_layer_id]) || MapBaseLayer.default_layer
     # Les couches des lieux (phase 3, la carte du jour), de Gestion (phase 2) et
     # d'Accueil (phase 4, la carte des hôtes) existent toujours. Les autres
     # couches uniques naîtront avec leur phase.
@@ -33,19 +33,10 @@ class MapsController < BaseController
     # Les plantes bio-indicatrices : active, la couche fait du clic sur la
     # carte un nouveau relevé photo, à analyser.
     MapLayer.for_kind(:bioindicators)
-    @date = parse_date(params[:date])
-    @layers = MapLayer.ordered.to_a
-    # `/map?feature=<id>` (phase 6, lien du carnet) : la carte s'ouvre centrée
-    # sur l'objet, fiche ouverte. Seul l'id d'un objet VIVANT part vers la page ;
-    # un id inconnu, supprimé ou illisible est ignoré sans erreur.
-    @focus_feature_id = MapFeature.where(id: params[:feature].to_s[/\A\d+\z/]).pick(:id)
-    # `/map?plant=<id>` (phase 7, liens des récoltes et de la liste) : la fiche
-    # d'une plante, placée ou non, s'ouvre en arrivant.
-    @focus_plant_id = Plant.where(id: params[:plant].to_s[/\A\d+\z/]).pick(:id)
-    # `/map?plant=new` : la fiche « Nouvelle plante » (bouton de la liste).
-    @open_new_plant = params[:plant] == "new"
-    # Le compteur « À placer » du panneau ; la carte le tient ensuite à jour.
-    @unplaced_count = Plant.alive.to_place.count
+    render inertia: Maps::ShellProps.new(
+      base_layers: base_layers, base_layer: base_layer, layers: MapLayer.ordered.to_a,
+      date: parse_date(params[:date]), focus: focus, view: helpers
+    ).to_h
   end
 
   # GET /map/search?mode=<kind>&q=…[&layer_id=…][&date=…][&health=…&status=…
@@ -66,14 +57,27 @@ class MapsController < BaseController
 
   private
 
+  # Ce que la carte montre en arrivant. `?feature=<id>` (phase 6, lien du
+  # carnet) : centrée sur l'objet, fiche ouverte. `?plant=<id>` (phase 7, liens
+  # des récoltes et de la liste) : la fiche d'une plante, placée ou non.
+  # `?plant=new` : la fiche « Nouvelle plante ». Seul l'id d'un objet VIVANT
+  # part vers la page ; un id inconnu, supprimé ou illisible est ignoré.
+  def focus
+    {
+      feature: MapFeature.where(id: params[:feature].to_s[/\A\d+\z/]).pick(:id),
+      plant: Plant.where(id: params[:plant].to_s[/\A\d+\z/]).pick(:id),
+      new_plant: params[:plant] == "new"
+    }
+  end
+
   def parse_date(value)
     Date.iso8601(value.to_s)
   rescue Date::Error
     Date.current
   end
 
+  # La carte prend tout l'écran (`layouts/application`).
   def set_presenters
-    @menu_presenter = Components::MenuPresenter.new(active_primary: "map")
     @map_view = true
   end
 end

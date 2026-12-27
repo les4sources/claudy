@@ -87,15 +87,15 @@ export class CommentMode {
   }
 
   layerId() {
-    return this.c.layerNameTargets.find((button) => button.dataset.layerKind === 'comments')?.dataset.layerId;
+    return this.c.layerOfKind('comments')?.id;
   }
 
   newUrl() {
-    return this.c.element.querySelector('[data-new-comment-url]')?.dataset.newCommentUrl;
+    return this.c.urls.newComment;
   }
 
   onActivate(kind) {
-    if (kind === 'comments') this.c.showNotice('Touchez la carte pour y laisser un commentaire.');
+    if (kind === 'comments') this.c.showNotice('Touche la carte pour y laisser un commentaire.');
   }
 
   // En mode Commentaires, un objet d'une autre couche (une zone, un chemin)
@@ -115,11 +115,7 @@ export class CommentMode {
     if (!url) return;
 
     // Une couche masquée ne reçoit pas de commentaire à l'aveugle : on la rallume.
-    const toggle = this.c.layerToggleTargets.find((t) => t.dataset.layerId === this.layerId());
-    if (toggle && !toggle.checked) {
-      toggle.checked = true;
-      toggle.dispatchEvent(new Event('change'));
-    }
+    this.c.ensureLayer(this.layerId());
 
     this.c.discardPending();
     this.c.selectedFeatureId = null;
@@ -162,7 +158,6 @@ export class CommentMode {
 
   applyFilter() {
     this.c.map?.getContainer().classList.toggle('map-comments-resolved-hidden', this.hideResolved);
-    const box = this.c.element.querySelector('[data-comments-filter]');
-    if (box) box.checked = this.hideResolved;
+    this.c.setState({ hideResolved: this.hideResolved });
   }
 }

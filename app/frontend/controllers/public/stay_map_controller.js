@@ -8,7 +8,7 @@ const BLANK_TILE = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALA
 
 // La carte du domaine pour les hôtes (epic #348, phase 4).
 //
-// La petite sœur de `map_controller.js` : même fond, mêmes couleurs de zones
+// La petite sœur de `map_engine.js` : même fond, mêmes couleurs de zones
 // (`~/utils/map_welcome`), mais rien à éditer — la couche Accueil, le gîte du
 // séjour surligné et centré, une bulle au clic, et « Ma position ».
 //

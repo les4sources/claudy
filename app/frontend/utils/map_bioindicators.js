@@ -57,10 +57,10 @@ export function bioindicatorMarker(leaflet, feature, latlng) {
 
 export const BIOINDICATOR_MODE = {
   kind: 'bioindicators',
-  newUrlKey: 'newBioindicatorUrl',
+  newUrlKey: 'newBioindicator',
   listFrame: 'map_bioindicators',
   panelFlag: 'bioindicatorPanel',
-  notice: 'Touchez la carte, ou « À ma position », pour photographier les plantes bio-indicatrices.',
+  notice: 'Touche la carte, ou « À ma position », pour photographier les plantes bio-indicatrices.',
   isFeature: isBioindicatorFeature,
   icon: (leaflet, feature, selected) => bioindicatorIcon(leaflet, stateOf(feature), selected),
   pendingIcon: (leaflet) => bioindicatorIcon(leaflet, 'new', true),

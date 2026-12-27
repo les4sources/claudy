@@ -65,9 +65,9 @@ export class UnifiStatusPoller {
   visibleEthernetGroup() {
     const { controller } = this;
     if (!controller.map) return null;
-    const toggle = controller.layerToggleTargets?.find((t) => t.dataset.network === 'ethernet');
-    if (!toggle || !toggle.checked) return null;
-    const group = controller.featureLayers?.[toggle.dataset.layerId];
+    const ethernet = controller.layers.find((layer) => layer.network === 'ethernet');
+    if (!ethernet || controller.shownLayerId !== ethernet.id) return null;
+    const group = controller.featureLayers?.[ethernet.id];
     return group && controller.map.hasLayer(group) ? group : null;
   }
 

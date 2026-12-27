@@ -23,9 +23,8 @@ RSpec.describe "Carte du domaine — lecture seule", type: :request do
       get map_path
       expect(response).to have_http_status(:ok)
       expect(html.at_css("body")["class"].to_s.split).to include("map-read-only")
-      expect(html.at_css("[data-controller='map']")["data-map-read-only-value"]).to eq("true")
-      expect(html.at_css("[data-layer-extra='comments']")["data-new-comment-url"]).to be_nil
-      expect(html.at_css("[data-layer-extra='plants']")["data-map-edit"]).to eq("true")
+      expect(inertia.props[:map]["readOnly"]).to be(true)
+      expect(inertia.props[:map]["urls"].slice("newComment", "newObservation", "newBioindicator").values).to all(be_nil)
     end
 
     it "lit la fiche d'une plante, formulaire désactivé et sans geste de placement" do
@@ -42,8 +41,8 @@ RSpec.describe "Carte du domaine — lecture seule", type: :request do
     it "garde tous les gestes d'écriture" do
       get map_path
       expect(html.at_css("body")["class"].to_s.split).not_to include("map-read-only")
-      expect(html.at_css("[data-controller='map']")["data-map-read-only-value"]).to eq("false")
-      expect(html.at_css("[data-layer-extra='comments']")["data-new-comment-url"]).to be_present
+      expect(inertia.props[:map]["readOnly"]).to be(false)
+      expect(inertia.props[:map]["urls"]["newComment"]).to be_present
 
       get plant_path(plant)
       expect(html.at_css("fieldset[data-map-read-only]")).to be_nil

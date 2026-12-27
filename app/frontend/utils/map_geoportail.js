@@ -181,7 +181,7 @@ export class GeoportailInfo {
 
   // Les cases cochées qui savent répondre à un clic (l'ortho, non).
   get sources() {
-    return [...this.c.element.querySelectorAll('input[data-geoportail-info-service]:checked')];
+    return this.c.options.geoportail.filter((l) => l.infoService && this.c.state.geoportail.includes(l.key));
   }
 
   // Appelé par le contrôleur quand aucun mode n'a pris le clic. Rend `true`
@@ -211,7 +211,7 @@ export class GeoportailInfo {
       const section = document.createElement('section');
       const heading = document.createElement('div');
       heading.className = 'font-semibold text-stone-700';
-      heading.textContent = input.dataset.geoportailName;
+      heading.textContent = input.name;
       const body = document.createElement('div');
       body.className = 'mt-0.5 text-stone-500';
       body.textContent = 'Chargement…';
@@ -230,7 +230,7 @@ export class GeoportailInfo {
   }
 
   async identify(input, latlng, signal) {
-    const { geoportailKey: key, geoportailInfoService: service, geoportailInfoLayers: layers } = input.dataset;
+    const { key, infoService: service, infoLayers: layers } = input;
     const map = this.c.map;
     const bounds = map.getBounds();
     const size = map.getSize();
