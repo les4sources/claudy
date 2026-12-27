@@ -1,116 +1,81 @@
-class EventsController < BaseController
+# Paramètres › Événements : la liste, la fiche (informations et comptabilité),
+# le formulaire, et la publication sur les4sources.be.
+class EventsController < InertiaController
+  include SettingsReactScreen
+
   access_section :events
-  before_action :get_event, only: [:show, :edit, :update, :destroy, :duplicate, :publish, :unpublish]
 
-  breadcrumb "Événements", :events_path, match: :exact
+  before_action :set_event, except: %i[index new create]
 
-  STATES = %w[published draft].freeze
-
+  # `state` : `published` ou `draft`, selon ce que montre le site.
   def index
-    scope = Event.all.includes(:event_category).order(starts_at: :desc)
-    # Filtre par état de publication sur le site (`?state=published|draft`).
-    @state = params[:state].presence_in(STATES)
-    scope = scope.published if @state == "published"
-    scope = scope.draft if @state == "draft"
-    @events = EventDecorator.decorate_collection(scope)
-    @counts = { all: Event.count, published: Event.published.count, draft: Event.draft.count }
+    render inertia: page_props.index(state: params[:state].presence_in(%w[published draft]))
   end
 
   def show
-    @event = EventDecorator.new(@event)
+    render inertia: page_props.show(@event, current_user: current_user, accounts: params[:tab] == "comptabilite")
   end
 
   def new
-    @event = Event.new
+    render inertia: page_props.form(Event.new)
   end
 
   # Formulaire de création prérempli depuis un événement existant — rien n'est
-  # écrit en base tant que l'éditrice n'a pas choisi les nouvelles dates et
-  # enregistré (voir `Events::DuplicateService`).
+  # écrit en base tant que les nouvelles dates ne sont pas choisies et
+  # enregistrées (voir `Events::DuplicateService`).
   def duplicate
-    @duplicated_from = @event
-    @event = Events::DuplicateService.new(event: @event).call
-    render :new
+    render inertia: "events/new", props: page_props.form(Events::DuplicateService.new(event: @event).call, source: @event)
   end
 
   def create
     service = Events::CreateService.new
     if service.run(params)
-      redirect_to event_path(service.event),
-                  notice: "Super! L'événement a été ajouté."
+      redirect_to event_path(service.event), notice: "L'événement « #{service.event.name} » est ajouté."
     else
-      @event = service.event
-      set_error_flash(service.event, service.error_message)
-      render :new
+      source = Event.find_by(id: params.dig(:event, :duplicate_of_id))
+      refuse(service.event, source ? duplicate_event_path(source) : new_event_path, service.error_message)
     end
   end
 
   def edit
-    @event.starts_at_date = @event.starts_at.to_date
-    @event.ends_at_date = @event.ends_at.to_date
-    @event.starts_at_time = @event.starts_at.to_time
-    @event.ends_at_time = @event.ends_at.to_time
-     # value: (f.object.starts_at.present? ? l(f.object.starts_at.to_time, format: :twenty_four_hour) : nil)
-
+    render inertia: page_props.form(@event)
   end
 
   def update
-    service = Events::UpdateService.new(
-      event: Event.find(params[:id])
-    )
+    service = Events::UpdateService.new(event: @event)
     if service.run(params)
-      redirect_to event_path(service.event),
-                  notice: "L'événement a été mis à jour."
+      redirect_to event_path(@event), notice: "L'événement est à jour."
     else
-      @event = service.event
-      set_error_flash(service.event, service.error_message)
-      render :edit,
-             status: :unprocessable_entity,
-             alert: service.error_message
+      refuse(@event, edit_event_path(@event), service.error_message)
     end
   end
 
-  # Publication sur le site les4sources.be. Le slug (optionnel) n'est pris en
-  # compte qu'à la première publication ; ensuite il est figé.
+  # Le slug (optionnel) n'est pris en compte qu'à la première publication ;
+  # ensuite il est figé.
   def publish
     Events::PublishService.new(event: @event).publish!(slug: params[:slug])
-    redirect_to event_path(@event),
-                notice: "L'événement est publié sur le site : #{@event.public_path}"
+    redirect_to event_path(@event), notice: "L'événement est publié sur le site : #{@event.public_path}"
   rescue ActiveRecord::RecordInvalid => e
-    redirect_to event_path(@event),
-                alert: "Publication impossible : #{e.record.errors.full_messages.join(', ')}"
+    redirect_to event_path(@event), alert: "Publication impossible : #{e.record.errors.full_messages.join(', ')}"
   end
 
   def unpublish
     Events::PublishService.new(event: @event).unpublish!
-    redirect_to event_path(@event),
-                notice: "L'événement n'est plus publié sur le site."
+    redirect_to event_path(@event), status: :see_other, notice: "L'événement n'est plus publié sur le site."
   rescue ActiveRecord::RecordInvalid => e
-    redirect_to event_path(@event),
-                alert: "Dépublication impossible : #{e.record.errors.full_messages.join(', ')}"
+    redirect_to event_path(@event), status: :see_other, alert: "Dépublication impossible : #{e.record.errors.full_messages.join(', ')}"
   end
 
   def destroy
-    if @event.soft_delete!(validate: false)
-      redirect_to events_path,
-                  notice: "L'événement a été supprimé."
-    else
-      flash.now[:alert] = "Une erreur est survenue."
-      render :show
-    end
+    @event.soft_delete!(validate: false)
+    redirect_to events_path, status: :see_other, notice: "L'événement « #{@event.name} » est supprimé."
   end
 
   private
 
-  def get_event
+  def set_event
     @event = Event.find(params[:id])
   end
 
-  def set_presenters
-    @menu_presenter = Components::MenuPresenter.new(
-      active_primary: "events",
-      active_secondary: "events"
-    )
-    @settings_view = true
-  end
+  def page_props = Settings::EventProps.new(view: helpers)
 end

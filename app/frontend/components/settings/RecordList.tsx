@@ -13,6 +13,8 @@ export function RecordList<T extends { id: number }>({
   rows,
   columns,
   empty,
+  actions,
+  filters,
   children,
 }: {
   title: string
@@ -23,6 +25,10 @@ export function RecordList<T extends { id: number }>({
   rows: T[]
   columns: Column<T>[]
   empty: string
+  // À côté de « Nouveau… ».
+  actions?: ReactNode
+  // Au-dessus du tableau.
+  filters?: ReactNode
   children?: ReactNode
 }) {
   return (
@@ -33,11 +39,15 @@ export function RecordList<T extends { id: number }>({
         title={title}
         phrase={phrase}
         actions={
-          <Button variant="primary" icon="plus" href={newUrl}>
-            {newLabel}
-          </Button>
+          <>
+            {actions}
+            <Button variant="primary" icon="plus" href={newUrl}>
+              {newLabel}
+            </Button>
+          </>
         }
       />
+      {filters && <div className="ui-list-filters">{filters}</div>}
       <div className="ui-stack">
         <section className="ui-card ui-list-card" aria-label={title}>
           <Table caption={title} rows={rows} rowKey={(row) => row.id} columns={columns} empty={<Empty>{empty}</Empty>} />

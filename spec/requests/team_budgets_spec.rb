@@ -22,10 +22,10 @@ RSpec.describe "Organisation — budget d'un pôle", type: :request do
 
     get edit_team_budget_path(team, 2026)
 
-    body = CGI.unescapeHTML(response.body)
-    expect(response).to have_http_status(:ok)
-    expect(body).to include("Budget 2026 · Pôle Cuisine", "Prérempli avec le réel 2025")
-    expect(body).to include('value="1234"')
+    expect_inertia.to render_component("team_budgets/edit")
+    expect(inertia.props).to include(team: "Pôle Cuisine", year: 2026, fresh: true)
+    expect(inertia.props[:budget]).to include("revenueCents" => 0, "expenseCents" => 123_400)
+    expect(inertia.props[:reference]).to eq("revenueCents" => 0, "expenseCents" => 123_400)
   end
 
   it "enregistre les montants saisis en euros et revient sur les comptes du pôle" do
@@ -48,8 +48,9 @@ RSpec.describe "Organisation — budget d'un pôle", type: :request do
   it "refuse un montant illisible plutôt que de le changer en zéro" do
     patch team_budget_path(team, 2026), params: { team_budget: { revenue: "12k", expense: "100" } }
 
-    expect(response).to have_http_status(:unprocessable_entity)
-    expect(CGI.unescapeHTML(response.body)).to include("n'est pas un montant lisible")
+    expect(response).to redirect_to(edit_team_budget_path(team, 2026))
+    follow_redirect!
+    expect(inertia.props[:errors]["revenue"]).to include("n'est pas un montant lisible")
     expect(TeamBudget.count).to eq(0)
   end
 

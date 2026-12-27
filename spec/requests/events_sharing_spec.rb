@@ -9,7 +9,6 @@ RSpec.describe "Événements — partage et frais fixes", type: :request do
   let!(:seb) { Human.create!(name: "Sébastien") }
   let!(:magali) { Human.create!(name: "Magali") }
   let!(:team) { Team.create!(name: "Transmission") }
-  let(:turbo) { { "Accept" => "text/vnd.turbo-stream.html" } }
 
   before { sign_in user }
 
@@ -26,6 +25,8 @@ RSpec.describe "Événements — partage et frais fixes", type: :request do
     { event: { name: "Stage low-tech", event_category_id: category.id,
                starts_at_date: Date.current.to_s, ends_at_date: (Date.current + 2).to_s }.merge(overrides) }
   end
+
+  def accounts = inertia.props[:accounts]
 
   describe "le taux" do
     it "vaut 70 % par défaut" do
@@ -105,8 +106,7 @@ RSpec.describe "Événements — partage et frais fixes", type: :request do
 
       get event_path(event, tab: "comptabilite")
 
-      expect(response).to have_http_status(:ok)
-      expect(response.body).to include("Aucune répartition possible")
+      expect(accounts["sharing"]).to include("possible" => false, "percent" => 70, "own" => false)
     end
 
     it "montre la part de chacun au prorata des poids" do
@@ -116,40 +116,38 @@ RSpec.describe "Événements — partage et frais fixes", type: :request do
 
       get event_path(event, tab: "comptabilite")
 
-      expect(response.body).to include("poids 3")
-      expect(response.body).to include("75 %")
-      expect(response.body).to include("25 %")
+      expect(accounts["settlement"]["lines"].map { |line| [line["person"]["name"], line["weight"]] }).to eq([["Magali", 1], ["Sébastien", 3]])
     end
   end
 
   describe "les frais fixes" do
     let!(:event) { create_event }
 
-    it "s'ajoutent et renvoient le bloc en Turbo Stream" do
+    it "s'ajoutent et reviennent à l'onglet" do
       expect {
         post event_costs_path(event),
-             params: { event_cost: { label: "Matériel", amount: "125,50" } }, headers: turbo
+             params: { event_cost: { label: "Matériel", amount: "125,50" } }
       }.to change(EventCost, :count).by(1)
 
-      expect(response).to have_http_status(:ok)
-      expect(response.body).to include("event-costs")
+      expect(response).to redirect_to(event_path(event, tab: "comptabilite"))
       expect(EventCost.last.amount_cents).to eq(12_550)
       expect(EventCost.last.kind).to eq("other")
     end
 
     it "refusent une ligne sans libellé" do
       expect {
-        post event_costs_path(event), params: { event_cost: { label: "", amount: "10" } }, headers: turbo
+        post event_costs_path(event), params: { event_cost: { label: "", amount: "10" } }
       }.not_to change(EventCost, :count)
 
-      expect(response).to have_http_status(:unprocessable_entity)
+      follow_redirect!
+      expect(inertia.props[:errors]).to have_key("label")
     end
 
     it "se modifient" do
       cost = EventCost.create!(event: event, label: "Matériel", amount_cents: 10_000)
 
       patch event_cost_path(event, cost),
-            params: { event_cost: { label: "Matériel loué", amount: "80" } }, headers: turbo
+            params: { event_cost: { label: "Matériel loué", amount: "80" } }
 
       expect(cost.reload.label).to eq("Matériel loué")
       expect(cost.amount_cents).to eq(8_000)
@@ -158,7 +156,7 @@ RSpec.describe "Événements — partage et frais fixes", type: :request do
     it "se retirent en douceur" do
       cost = EventCost.create!(event: event, label: "Matériel", amount_cents: 10_000)
 
-      delete event_cost_path(event, cost), headers: turbo
+      delete event_cost_path(event, cost)
 
       expect(EventCost.count).to eq(0)
       expect(EventCost.with_deleted { EventCost.count }).to eq(1)
@@ -185,13 +183,11 @@ RSpec.describe "Événements — partage et frais fixes", type: :request do
     it "est proposée tant qu'elle n'est pas passée en frais" do
       get event_path(event, tab: "comptabilite")
 
-      expect(response.body).to include("Ajouter en frais")
-      expect(response.body).to include("Grande Salle")
-      expect(response.body).to include("290,00 €")
+      expect(accounts["costs"]["bookings"].sole).to include("name" => "Grande Salle", "amountCents" => 29_000)
     end
 
     it "crée la ligne avec le prix PERSISTÉ et garde le lien vers la réservation" do
-      post from_space_booking_event_costs_path(event, space_booking_id: booking.id), headers: turbo
+      post from_space_booking_event_costs_path(event, space_booking_id: booking.id)
 
       cost = EventCost.last
       expect(cost.amount_cents).to eq(29_000)
@@ -201,7 +197,7 @@ RSpec.describe "Événements — partage et frais fixes", type: :request do
     end
 
     it "ne se propose plus une fois reprise — pas de double compte" do
-      post from_space_booking_event_costs_path(event, space_booking_id: booking.id), headers: turbo
+      post from_space_booking_event_costs_path(event, space_booking_id: booking.id)
 
       expect(event.reload.space_bookings_not_yet_costed).to be_empty
     end
@@ -213,8 +209,8 @@ RSpec.describe "Événements — partage et frais fixes", type: :request do
 
       get event_path(event)
 
-      expect(response.body).to include("Comptabilité")
-      expect(response.body).to include("Nombre de participants")
+      expect(inertia.props[:info]).to be_present
+      expect(inertia.props[:accounts]).to be_nil
     end
   end
 end

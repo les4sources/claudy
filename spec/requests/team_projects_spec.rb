@@ -19,10 +19,10 @@ RSpec.describe "Projets d'un pôle", type: :request do
 
     get team_path(team)
 
-    expect(response).to have_http_status(:ok)
-    expect(response.body).to include("Poulailler mobile", "action faite sur 2", "Construire")
-    expect(response.body).not_to include("Projet d&#39;un autre pôle")
-    expect(response.body).to include(new_project_path(team_id: team.id))
+    projects = inertia.props[:projects]
+    expect(projects["ongoing"].sole).to include("name" => "Poulailler mobile", "doneCount" => 1, "totalCount" => 2)
+    expect(projects["upcoming"].sole).to include("name" => "Construire", "project" => "Poulailler mobile")
+    expect(inertia.props[:urls]["newProject"]).to eq(new_project_path(team_id: team.id))
   end
 
   it "préremplit le pôle et le porteur quand on crée un projet depuis le pôle" do

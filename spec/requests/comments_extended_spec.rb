@@ -35,8 +35,7 @@ RSpec.describe "Commentaires étendus (epic #242, phase 4)", type: :request do
         .to change(Comment, :count).by(1)
 
       get event_path(event)
-      expect(response).to have_http_status(:ok)
-      expect(response.body).to include("On prévoit combien de chaises ?")
+      expect(inertia.props[:info]["thread"]["comments"].sole["html"]).to include("On prévoit combien de chaises ?")
     end
 
     it "désigne les organisateurs comme destinataires" do
@@ -60,7 +59,7 @@ RSpec.describe "Commentaires étendus (epic #242, phase 4)", type: :request do
       post_comment(event, body: "Discussion d'organisation")
 
       get event_path(event, tab: "comptabilite")
-      expect(response.body).not_to include("Discussion d'organisation")
+      expect(inertia.props[:info]).to be_nil
     end
   end
 

@@ -114,26 +114,19 @@ RSpec.describe "Recettes rattachées à un événement", type: :request do
     it "le dit quand aucune recette n'est rattachée" do
       get event_path(event, tab: "comptabilite")
 
-      expect(response.body).to include("Aucune recette rattachée")
+      expect(inertia.props[:accounts]["revenue"]).to eq("estimateCents" => 100_000, "totalCents" => 0, "lines" => [])
     end
 
-    it "liste les allocations avec leur total, et barre l'estimation" do
+    it "liste les allocations avec leur total" do
       ligne = entry
       ligne.cash_allocations.create!(general_account: recettes, legal_entity: entity,
                                      amount_cents: 45_000, document: event, label: "Inscriptions")
 
       get event_path(event, tab: "comptabilite")
 
-      expect(response.body).to include("Inscriptions", "701000")
-      expect(response.body).to include("Total encaissé")
-      expect(response.body).to include("450,00")
-      expect(response.body).to include("line-through")
-    end
-
-    it "ne barre pas l'estimation tant qu'aucune recette n'est rattachée" do
-      get event_path(event, tab: "comptabilite")
-
-      expect(response.body).not_to include("line-through")
+      revenue = inertia.props[:accounts]["revenue"]
+      expect(revenue["totalCents"]).to eq(45_000)
+      expect(revenue["lines"].sole).to include("label" => "Inscriptions", "account" => a_string_including("701000"), "amountCents" => 45_000)
     end
 
     it "signale les séjours liés par une réservation d'espace, sans rien rattacher" do
@@ -149,8 +142,7 @@ RSpec.describe "Recettes rattachées à un événement", type: :request do
       get event_path(event, tab: "comptabilite")
 
       # `=` échappe l'apostrophe (&#39;) : on assert sur la partie sans apostrophe.
-      expect(response.body).to include("1 séjour lié par une réservation")
-      expect(response.body).to include("rien n'est rattaché d'office")
+      expect(inertia.props[:accounts]["stays"].sole).to include("url" => stay_path(stay), "paidCents" => 0)
       expect(event.reload.recorded_revenue_cents).to eq(0)
     end
   end

@@ -49,28 +49,13 @@ module Experiences
     end
 
     def site
-      {
-        published_on: (view.l(experience.published_at.to_date, format: "%-d %B %Y") if experience.published?),
-        path: experience.published? ? experience.public_path : "/catalogue/#{experience.suggested_slug}",
-        url: ("#{Publishable::SITE_URL}#{experience.public_path}" if experience.published?),
-        visits: (visits if experience.published?),
-        stats_url: (view.site_stats_path if experience.published? && !restricted),
-        publish_url: (view.publish_experience_path(experience) if publishable? && !experience.published?),
-        unpublish_url: (view.unpublish_experience_path(experience) if publishable? && experience.published?)
-      }
+      PublicationProps.new(view: view, record: experience.object, stats: !restricted, publishable: publishable?,
+                           publish_url: view.publish_experience_path(experience),
+                           unpublish_url: view.unpublish_experience_path(experience)).to_h
     end
 
     # Un porteur restreint voit l'état mais ne publie pas : l'équipe décide du catalogue.
     def publishable? = can_edit && !restricted
-
-    def visits
-      summary = SiteStats::PageSummary.new(experience.public_path)
-      return unless summary.any?
-
-      { recent: summary.recent_visits, days: SiteStats::PageSummary::RECENT_DAYS, total: summary.total_visits,
-        since: view.l(summary.tracked_since, format: "%-d %B %Y"), clicks: summary.recent_clicks,
-        submissions: summary.recent_submissions }
-    end
 
     def upcoming_bookings
       ExperienceBooking.active

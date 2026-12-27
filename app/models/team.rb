@@ -63,6 +63,10 @@ class Team < ApplicationRecord
 
   has_rich_text :description
 
+  # « Non classé » et « sans code » se disent `nil` : une chaîne vide serait
+  # refusée comme type, et deux pôles ne pourraient pas être sans code.
+  normalizes :kind, :analytic_code, with: ->(value) { value.strip.presence }
+
   validates :name,
             presence: true,
             uniqueness: true

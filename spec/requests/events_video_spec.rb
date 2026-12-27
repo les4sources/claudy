@@ -24,7 +24,7 @@ RSpec.describe "Événements — vidéo", type: :request do
 
   it "propose le champ dans le formulaire" do
     get edit_event_path(event)
-    expect(response.body).to include("Vidéo (lien YouTube)")
+    expect(inertia.props[:event]).to include("videoUrl" => "")
   end
 
   it "enregistre un lien YouTube et l'affiche sur la fiche" do
@@ -32,13 +32,14 @@ RSpec.describe "Événements — vidéo", type: :request do
 
     expect(event.reload.video_url).to eq("https://www.youtube.com/watch?v=JbHeySEwIvg")
     get event_path(event)
-    expect(response.body).to include("https://www.youtube.com/watch?v=JbHeySEwIvg")
+    expect(inertia.props[:info]["public"]["videoUrl"]).to eq("https://www.youtube.com/watch?v=JbHeySEwIvg")
   end
 
   it "refuse un lien qui n'est pas YouTube" do
     update_with("https://wintertaiga.com/")
 
     expect(event.reload.video_url).to be_nil
-    expect(response.body).to include("doit être un lien YouTube")
+    follow_redirect!
+    expect(inertia.props[:errors]["videoUrl"]).to include("doit être un lien YouTube")
   end
 end

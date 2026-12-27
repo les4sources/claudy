@@ -1,70 +1,49 @@
-# Les membres d'un pôle (epic #239, phase 1). Trois gestes — ajouter, changer
-# de rôle, retirer — et une seule réponse : le bloc « Membres » de l'écran
-# d'édition, remplacé en Turbo Stream. La page ne se recharge jamais.
+# Les membres d'un pôle (epic #239, phase 1), depuis l'écran de réglage du
+# pôle : ajouter, changer de rôle, retirer.
 #
 # On ne détruit pas une adhésion, on la soft-delete : l'historique de qui a
 # porté quel pôle a de la valeur, et PaperTrail le garde.
-class TeamMembershipsController < BaseController
-  before_action :get_team
-  before_action :get_membership, only: %i[update destroy]
+class TeamMembershipsController < InertiaController
+  include SettingsReactScreen
+
+  before_action :set_team
+  before_action :set_membership, only: %i[update destroy]
 
   def create
-    @membership = @team.team_memberships.build(membership_params)
+    membership = former_membership || @team.team_memberships.build
+    membership.assign_attributes(membership_params)
+    return refuse(membership, edit_team_path(@team)) unless membership.valid?
 
-    if @membership.save
-      @membership = nil
-      render_members
-    else
-      render_members(status: :unprocessable_entity)
-    end
+    membership.deleted_at = nil
+    membership.save!
+    redirect_to edit_team_path(@team), notice: "#{membership.human.name} fait partie du pôle."
   end
 
   def update
-    @membership.update(membership_params.slice(:role))
-    render_members(status: @membership.errors.any? ? :unprocessable_entity : :ok)
+    if @membership.update(membership_params.slice(:role))
+      redirect_to edit_team_path(@team), notice: "#{@membership.human.name} : #{@membership.role_label.downcase} du pôle."
+    else
+      refuse(@membership, edit_team_path(@team))
+    end
   end
 
   def destroy
     @membership.soft_delete!(validate: false)
-    @membership = nil
-    render_members
+    redirect_to edit_team_path(@team), status: :see_other, notice: "#{@membership.human&.name || 'Cette personne'} ne fait plus partie du pôle."
   end
 
   private
 
-  def get_team = @team = Team.find(params[:team_id])
+  def set_team = @team = Team.find(params[:team_id])
+  def set_membership = @membership = @team.team_memberships.find(params[:id])
 
-  def get_membership = @membership = @team.team_memberships.find(params[:id])
+  # Quelqu'un qui revient reprend son adhésion d'avant : la base n'en admet
+  # qu'une par personne et par pôle.
+  def former_membership
+    TeamMembership.with_deleted { @team.team_memberships.where.not(deleted_at: nil).find_by(human_id: membership_params[:human_id]) }
+  end
 
   def membership_params
     params.require(:team_membership).permit(:human_id, :role)
-  end
-
-  # Le bloc entier, remplacé sur place. Sans Turbo, on retombe sur l'écran
-  # d'édition : les trois gestes restent utilisables.
-  def render_members(status: :ok)
-    @memberships = @team.active_memberships.includes(:human).sort_by { |m| m.human.name.to_s }
-    @addable_humans = Human.ordered_addable_to(@team)
-    @membership ||= TeamMembership.new(team: @team, role: "member")
-
-    respond_to do |format|
-      format.turbo_stream do
-        render turbo_stream: turbo_stream.replace(
-          "team-members",
-          partial: "teams/members",
-          locals: { team: @team, memberships: @memberships,
-                    addable_humans: @addable_humans, membership: @membership }
-        ), status: status
-      end
-      format.html { redirect_to edit_team_path(@team) }
-    end
-  end
-
-  def set_presenters
-    @menu_presenter = Components::MenuPresenter.new(
-      active_primary: "settings",
-      active_secondary: "teams"
-    )
-    @settings_view = true
   end
 end

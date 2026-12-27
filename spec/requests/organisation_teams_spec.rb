@@ -14,26 +14,24 @@ RSpec.describe "Organisation — pôles", type: :request do
 
   before { sign_in user }
 
+  def accounts = inertia.props[:accounts]
+
   describe "l'annuaire" do
     it "liste les pôles en cartes qui mènent à leur page" do
       get organisation_teams_path
 
-      expect(response).to have_http_status(:ok)
-      expect(response.body).to include("Pôle Cuisine")
-      expect(response.body).to include("Pôle Accueil")
-      expect(response.body).to include(team_path(team))
-      expect(response.body).to include("Stéphanie")
+      expect_inertia.to render_component("organisation/teams")
+      expect(inertia.props[:teams].pluck("name")).to eq(["Pôle Accueil", "Pôle Cuisine"])
+      expect(inertia.props[:teams].last).to include("url" => team_path(team), "parent" => "Pôle Accueil", "referents" => ["Stéphanie"])
     end
 
     it "montre sur chaque carte le résultat de l'année et le budget" do
       TeamBudget.create!(team: team, year: Date.current.year, expense_cents: 100_000)
-      Team.create!(name: "Pôle Technique", kind: "support")
 
       get organisation_teams_path
 
-      body = CGI.unescapeHTML(response.body)
-      expect(body).to include("Résultat #{Date.current.year}", "0 % des charges prévues",
-                              "Pas de budget #{Date.current.year}")
+      expect(inertia.props[:year]).to eq(Date.current.year)
+      expect(inertia.props[:teams].last["snapshot"]).to eq("netCents" => 0, "budgetPercent" => 0, "toValidateCount" => 0)
     end
   end
 
@@ -46,26 +44,22 @@ RSpec.describe "Organisation — pôles", type: :request do
       partie.update!(status: "inactive")
 
       get team_path(team)
-
-      expect(response).to have_http_status(:ok)
-      expect(response.body).to include("Stéphanie")
-      expect(response.body).not_to include("Ancienne Membre")
+      expect(inertia.props[:members].map { |member| member["person"]["name"] }).to eq(["Stéphanie"])
 
       get organisation_teams_path
-
-      expect(response).to have_http_status(:ok)
-      expect(response.body).not_to include("Ancienne Membre")
+      expect(inertia.props[:teams].last["referents"]).to eq(["Stéphanie"])
     end
 
-    it "affiche l'en-tête, le parent et les référent·e·s" do
+    it "dit qui il est : son type, son parent, ses référent·e·s" do
       get team_path(team)
 
-      expect(response).to have_http_status(:ok)
-      expect(response.body).to include("Pôle Cuisine")
-      expect(response.body).to include("Pôle analytique")
-      expect(response.body).to include("Rattaché à")
-      expect(response.body).to include("Stéphanie")
-      expect(response.body).to include("Référent·e")
+      expect_inertia.to render_component("teams/show")
+      expect(inertia.props[:team]).to include("name" => "Pôle Cuisine", "kind" => "Pôle analytique", "analyticCode" => "CUI",
+                                              "parent" => { "name" => "Pôle Accueil", "url" => team_path(parent) })
+      expect(inertia.props[:members].sole).to include("referent" => true)
+
+      get team_path(parent)
+      expect(inertia.props[:team]["children"].pluck("name")).to eq(["Pôle Cuisine"])
     end
 
     it "se range sous Organisation, pas sous Paramètres" do
@@ -75,43 +69,28 @@ RSpec.describe "Organisation — pôles", type: :request do
       expect(response.body).not_to include("subnav-settings")
     end
 
-    it "montre les rassemblements du pôle, à venir et passés" do
+    it "montre ses rassemblements et les décisions qui y sont prises" do
       category = GatheringCategory.create!(name: "Collectif", color: "emerald")
       soon = Gathering.create!(name: "Réunion cuisine", gathering_category: category,
                                starts_at: 3.days.from_now, ends_at: 3.days.from_now + 2.hours)
       done = Gathering.create!(name: "Bilan de saison", gathering_category: category,
                                starts_at: 10.days.ago, ends_at: 10.days.ago + 2.hours)
-      [soon, done].each { |g| g.teams << team }
+      [soon, done].each { |gathering| gathering.teams << team }
+      Decision.create!(title: "On passe au bio", summary: "Adopté à l'unanimité.", taken_at: 10.days.ago, recorded_by: human, gathering: done)
 
       get team_path(team)
 
-      expect(response.body).to include("Réunion cuisine")
-      expect(response.body).to include("Bilan de saison")
+      expect(inertia.props[:gatherings]["upcoming"].sole["name"]).to include("Réunion cuisine")
+      expect(inertia.props[:gatherings]["past"].sole["name"]).to include("Bilan de saison")
+      expect(inertia.props[:decisions].sole).to include("title" => "On passe au bio")
     end
 
-    it "montre les décisions prises lors de ces rassemblements" do
-      category = GatheringCategory.create!(name: "Collectif", color: "emerald")
-      gathering = Gathering.create!(name: "Réunion cuisine", gathering_category: category,
-                                    starts_at: 10.days.ago, ends_at: 10.days.ago + 2.hours)
-      gathering.teams << team
-      Decision.create!(title: "On passe au bio", summary: "Adopté à l'unanimité.",
-                       taken_at: 10.days.ago, recorded_by: human, gathering: gathering)
-
+    it "ouvre sur les comptes de l'année, budget à fixer" do
       get team_path(team)
 
-      expect(response.body).to include("On passe au bio")
-    end
-
-    it "ouvre sur les comptes : santé, budget, dépenses à valider" do
-      get team_path(team)
-
-      body = CGI.unescapeHTML(response.body)
-      expect(response).to have_http_status(:ok)
-      expect(body).to include("Comptes #{Date.current.year}", "Santé financière",
-                              "Budget #{Date.current.year}", "Dépenses à valider")
-      expect(body.index("Santé financière")).to be < body.index("Membres")
-      expect(body).to include("Rien n'attend le oui du pôle.")
-      expect(body).to include(edit_team_budget_path(team, Date.current.year))
+      expect(accounts).to include("year" => Date.current.year, "currentYear" => true, "budget" => nil)
+      expect(accounts["toValidate"]).to include("count" => 0)
+      expect(accounts["urls"]["budget"]).to eq(edit_team_budget_path(team, Date.current.year))
     end
 
     context "le bloc Comptes" do
@@ -130,20 +109,21 @@ RSpec.describe "Organisation — pôles", type: :request do
 
         get team_path(team)
 
-        body = CGI.unescapeHTML(response.body)
-        expect(body).to include("Résultat #{Date.current.year}")
-        expect(body).to include("+#{ActiveSupport::NumberHelper.number_to_currency(500, unit: "€", precision: 0)}")
-        expect(body).to include("À l'équilibre")
+        expect(accounts["health"]).to include("kind" => "ok", "label" => "À l'équilibre", "revenueCents" => 50_000, "expenseCents" => 0, "netCents" => 50_000)
+        expect(accounts["months"].pluck("revenueCents")).to eq([0, 0, 50_000, *[0] * 9])
       end
 
-      it "rappelle les lignes de trésorerie non affectées" do
-        cash_account = build_cash_account(entity, bank)
-        build_cash_entry(cash_account, entry_date: Date.current.beginning_of_year + 1.month)
+      it "rappelle les lignes de trésorerie non affectées, avec le chemin pour qui ouvre la Comptabilité" do
+        build_cash_entry(build_cash_account(entity, bank), entry_date: Date.current.beginning_of_year + 1.month)
 
+        user.update!(access_roles: %w[sourcier])
         get team_path(team)
+        expect(accounts["gaps"]).to include("pendingCount" => 1)
+        expect(accounts["urls"]).to include("unallocated" => nil, "analyticBalance" => nil, "toValidate" => nil)
 
-        body = CGI.unescapeHTML(response.body)
-        expect(body).to include("Chiffres incomplets", "attend encore d'être affectée")
+        user.update!(access_roles: %w[sourcier administratif])
+        get team_path(team)
+        expect(accounts["urls"]).to include("unallocated" => finance_unallocated_cash_entries_path)
       end
 
       it "compare le réel au budget de l'année" do
@@ -152,22 +132,15 @@ RSpec.describe "Organisation — pôles", type: :request do
 
         get team_path(team)
 
-        body = CGI.unescapeHTML(response.body)
-        expect(body).to include("Résultat prévu sur l'année", "Décidé au rassemblement de janvier")
-        expect(body).not_to include("Pas encore de budget")
+        expect(accounts["budget"]).to include("netCents" => 600_000, "notes" => "Décidé au rassemblement de janvier", "detailed" => false)
       end
 
-      it "suit l'année demandée" do
+      it "suit l'année demandée, et retombe sur l'année en cours quand elle n'a pas de sens" do
         get team_path(team, year: 2024)
+        expect(accounts).to include("year" => 2024, "currentYear" => false)
 
-        expect(response).to have_http_status(:ok)
-        expect(response.body).to include("Comptes 2024", "Pas encore de budget pour 2024")
-      end
-
-      it "retombe sur l'année en cours quand l'année demandée n'a pas de sens" do
         get team_path(team, year: "n'importe quoi")
-
-        expect(response.body).to include("Comptes #{Date.current.year}")
+        expect(accounts["year"]).to eq(Date.current.year)
       end
     end
   end

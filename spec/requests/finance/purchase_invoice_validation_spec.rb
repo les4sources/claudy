@@ -225,11 +225,9 @@ RSpec.describe "Comptabilité > Achats — validation par le pôle", type: :requ
 
       get team_path(technique)
 
-      body = CGI.unescapeHTML(response.body)
-      expect(response).to have_http_status(:ok)
-      expect(body).to include("1 facture en attente de validation par ce pôle")
-      expect(body).to include(finance_purchase_invoices_path(status: "to_validate", team_id: technique.id))
-      expect(body).to include("Antargaz")
+      accounts = inertia.props[:accounts]
+      expect(accounts["toValidate"]).to include("count" => 1, "invoices" => [a_hash_including("name" => "Antargaz", "url" => finance_purchase_invoice_path(invoice))])
+      expect(accounts["urls"]["toValidate"]).to eq(finance_purchase_invoices_path(status: "to_validate", team_id: technique.id))
     end
 
     it "ne rend rien quand il n'y a rien à trancher" do
@@ -238,7 +236,7 @@ RSpec.describe "Comptabilité > Achats — validation par le pôle", type: :requ
 
       get team_path(technique)
 
-      expect(CGI.unescapeHTML(response.body)).not_to include("en attente de validation par ce pôle")
+      expect(inertia.props[:accounts]["toValidate"]).to include("count" => 0, "invoices" => [])
     end
   end
 end

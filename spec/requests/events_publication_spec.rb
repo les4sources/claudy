@@ -21,8 +21,8 @@ RSpec.describe "Événements — publication et duplication", type: :request do
     expect(event.slug).to eq("pizza-party-septembre-2026")
 
     get event_path(event)
-    expect(response.body).to include("www.les4sources.be/evenements/pizza-party-septembre-2026")
-    expect(response.body).to include("Dépublier")
+    expect(inertia.props[:info]["site"]).to include("url" => "https://www.les4sources.be/evenements/pizza-party-septembre-2026",
+                                                    "publishUrl" => nil, "unpublishUrl" => unpublish_event_path(event))
 
     delete unpublish_event_path(event)
     expect(response).to redirect_to(event_path(event))
@@ -38,14 +38,10 @@ RSpec.describe "Événements — publication et duplication", type: :request do
   it "ouvre un formulaire de création prérempli, sans dates, quand on duplique" do
     get duplicate_event_path(event)
 
-    expect(response).to have_http_status(:ok)
-    expect(response.body).to include("copie de « Pizza party »")
-    expect(response.body).to include(%(value="Pizza party"))
-    expect(response.body).to include(%(value="Le four est chaud."))
-    expect(response.body).to include(%(value="La grange"))
-    expect(response.body).to include(%(name="event[duplicate_of_id]"))
-    expect(response.body).to include(%(value="#{event.id}"))
-    expect(response.body).not_to include("2026-09-18")
+    expect_inertia.to render_component("events/new")
+    expect(inertia.props[:source]).to eq("id" => event.id, "name" => "Pizza party")
+    expect(inertia.props[:event]).to include("name" => "Pizza party", "summary" => "Le four est chaud.", "location" => "La grange",
+                                             "startsAtDate" => "", "endsAtDate" => "", "slug" => "")
     expect(Event.count).to eq(1)
   end
 
@@ -55,11 +51,9 @@ RSpec.describe "Événements — publication et duplication", type: :request do
                   published_at: Time.current)
 
     get events_path(state: "published")
-    expect(response.body).to include("Fête publiée")
-    expect(response.body).not_to include("Pizza party")
+    expect(inertia.props[:events].pluck("name")).to eq(["Fête publiée"])
 
     get events_path(state: "draft")
-    expect(response.body).to include("Pizza party")
-    expect(response.body).not_to include("Fête publiée")
+    expect(inertia.props[:events].pluck("name")).to eq(["Pizza party"])
   end
 end

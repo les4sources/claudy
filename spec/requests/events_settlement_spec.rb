@@ -37,27 +37,33 @@ RSpec.describe "Événements — page comptable et règlement (epic #245, phase 
     event.reload
   end
 
+  def settlement = inertia.props[:accounts]["settlement"]
+  def settle_url = inertia.props[:accounts]["urls"]["settle"]
+
   describe "l'onglet Comptabilité" do
     it "montre le récapitulatif et une ligne par organisateur" do
       prepare!
       get event_path(event, tab: "comptabilite")
 
-      expect(response).to have_http_status(:ok)
-      expect(response.body).to include("Répartition")
-      expect(response.body).to include("Base de partage")
-      expect(response.body).to include("Part des organisateurs")
-      expect(response.body).to include("Part des 4 Sources")
-      expect(response.body).to include("Sébastien", "Magali")
-      expect(CGI.unescapeHTML(response.body)).to include("Régler l'événement")
-      expect(response.body).to include("recalculé à chaque affichage")
+      expect(settlement).to include("status" => nil, "baseCents" => 70_000, "organizersCents" => 49_000, "houseCents" => 21_000)
+      expect(settlement["lines"].map { |line| line["person"]["name"] }).to eq(%w[Magali Sébastien])
+      expect(settle_url).to eq(event_settlement_path(event))
+    end
+
+    it "garde le règlement aux Sourciers" do
+      prepare!
+      user.update!(access_roles: ["communication"])
+
+      get event_path(event, tab: "comptabilite")
+      expect(settle_url).to be_nil
     end
 
     it "explique une base négative au lieu de la partager" do
       prepare!(revenue: 10_000, costs: 30_000)
       get event_path(event, tab: "comptabilite")
 
-      expect(response.body).to include("nulle ou négative")
-      expect(CGI.unescapeHTML(response.body)).not_to include("Régler l'événement")
+      expect(settlement).to include("baseCents" => -20_000, "organizersCents" => 0)
+      expect(settle_url).to be_nil
     end
 
     it "invite à ajouter des organisateurs quand il n'y en a pas" do
@@ -65,8 +71,8 @@ RSpec.describe "Événements — page comptable et règlement (epic #245, phase 
       event.event_organizers.destroy_all
 
       get event_path(event, tab: "comptabilite")
-      expect(response.body).to include("Ajoutez des organisateurs")
-      expect(CGI.unescapeHTML(response.body)).not_to include("Régler l'événement")
+      expect(inertia.props[:accounts]["sharing"]).to include("possible" => false)
+      expect(settle_url).to be_nil
     end
   end
 
@@ -77,9 +83,9 @@ RSpec.describe "Événements — page comptable et règlement (epic #245, phase 
       expect { post event_settlement_path(event) }.to change { EventSettlement.count }.by(1)
 
       follow_redirect!
-      expect(response.body).to include("Réglé — en attente de virement")
-      expect(response.body).not_to include("recalculé à chaque affichage")
-      expect(response.body).to include("contre-passation")
+      expect(settlement["status"]).to eq("kind" => "wait", "label" => "Réglé, en attente de virement")
+      expect(settlement["lines"].map { |line| line["transfer"]["label"] }).to eq(["À virer", "À virer"])
+      expect(settle_url).to be_nil
     end
 
     it "refuse en clair un deuxième règlement" do
