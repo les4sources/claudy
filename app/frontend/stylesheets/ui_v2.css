@@ -1047,6 +1047,9 @@ button.ui-rib.is-dim:is(:hover, :focus-visible) { opacity: 1; }
   .ui-ag-drawer-h { flex-wrap: wrap; padding-left: 18px; }
   .ui-ag-day { padding: 9px 7px 7px; gap: 4px; }
   .ui-ag-day span { font-size: 11.5px; }
+  .ui-ag-day-c:has(.ui-ag-day-n) .ui-ag-day { padding-right: 28px; }
+  .ui-ag-day-n { right: 2px; width: 24px; }
+  .ui-ag-day-w .ui-av + .ui-av { margin-left: -13px; }
 }
 @media (max-width: 760px) {
   .ui-ag-desk { display: none; }
