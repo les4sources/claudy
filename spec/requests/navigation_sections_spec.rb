@@ -131,7 +131,7 @@ RSpec.describe "Appartenance des contrôleurs Finance::", type: :model do
   end
 
   it "range chaque écran de comptabilité sous l'accès de la Comptabilité" do
-    attendus = COMPTABILITE_REACT.map { |n| "Finance::#{n.camelize}Controller" }.sort
+    attendus = (COMPTABILITE_REACT + PARAMETRES).map { |n| "Finance::#{n.camelize}Controller" }.sort
     classes = controleurs.select { |k| k < ::InertiaController && k.access_sections["*"] == :accounting }
 
     expect(classes.map(&:name).sort).to eq(attendus)

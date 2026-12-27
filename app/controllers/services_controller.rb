@@ -1,73 +1,54 @@
-class ServicesController < BaseController
-  before_action :get_service, only: [:show, :edit, :update, :destroy]
+# Paramètres › Services : les services annexes qu'on ajoute à un séjour.
+class ServicesController < InertiaController
+  include SettingsReactScreen
 
-  breadcrumb "Services", :services_path, match: :exact
+  before_action :set_service, only: %i[show edit update destroy]
 
   def index
-    @services = ServiceDecorator
-      .decorate_collection(Service.all.order(name: :asc))
+    render inertia: page_props.index
   end
 
+  # La fiche ne disait rien de plus que le formulaire : l'adresse y mène.
   def show
-    @service = ServiceDecorator.new(@service)
+    redirect_to edit_service_path(@service)
   end
 
   def new
-    @service = Service.new
+    render inertia: page_props.form(Service.new)
   end
 
   def create
-    service = Services::CreateService.new
-    if service.run(params)
-      redirect_to service_path(service.service),
-                  notice: "Super! Le service '#{service.service.name}' a été ajouté."
+    operation = Services::CreateService.new
+    if operation.run(params)
+      redirect_to services_path, notice: "Le service « #{operation.service.name} » a été ajouté."
     else
-      @service = service.service
-      set_error_flash(service.service, service.error_message)
-      render :new
+      refuse(operation.service, new_service_path, operation.error_message)
     end
   end
 
   def edit
+    render inertia: page_props.form(@service)
   end
 
   def update
-    service = Services::UpdateService.new(
-      service: Service.find(params[:id])
-    )
-    if service.run(params)
-      redirect_to service_path(service.service),
-                  notice: "Le service a été mise à jour."
+    operation = Services::UpdateService.new(service: @service)
+    if operation.run(params)
+      redirect_to services_path, notice: "Le service « #{@service.name} » a été mis à jour."
     else
-      @service = service.service
-      set_error_flash(service.service, service.error_message)
-      render :edit,
-             status: :unprocessable_entity,
-             alert: service.error_message
+      refuse(@service, edit_service_path(@service), operation.error_message)
     end
   end
 
   def destroy
-    if @service.soft_delete!(validate: false)
-      redirect_to services_path,
-                  notice: "Le service '#{@service.name}' a été supprimé."
-    else
-      flash.now[:alert] = "Une erreur est survenue."
-      render :show
-    end
+    @service.soft_delete!(validate: false)
+    redirect_to services_path, status: :see_other, notice: "Le service « #{@service.name} » a été supprimé."
   end
 
   private
 
-  def get_service
+  def set_service
     @service = Service.find(params[:id])
   end
 
-  def set_presenters
-    @menu_presenter = Components::MenuPresenter.new(
-      active_primary: "settings",
-      active_secondary: "services"
-    )
-    @settings_view = true
-  end
+  def page_props = Settings::ServiceProps.new(view: helpers)
 end

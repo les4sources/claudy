@@ -1,13 +1,13 @@
 # Paramètres > Tarifs (issue #124) : édition des montants du barème sans
 # redéploiement. La liste est groupée par domaine ; chaque ligne s'édite en
 # euros (ou en % pour le taux d'acompte) et est convertie en cents.
-class RatesController < BaseController
+class RatesController < InertiaController
+  include SettingsReactScreen
+
   before_action :get_rate, only: [:update]
 
-  breadcrumb "Tarifs", :rates_path, match: :exact
-
   def index
-    @grouped_rates = Rate.grouped
+    render inertia: Settings::RateProps.new(view: helpers).to_h
   end
 
   # Depuis #156, l'édition passe par `Rates::UpdateAmount` : elle ouvre une
@@ -20,9 +20,7 @@ class RatesController < BaseController
     if service.run(amount_cents: submitted_amount_cents, active_from: submitted_active_from)
       redirect_to rates_path, notice: update_notice(service.version)
     else
-      @grouped_rates = Rate.grouped
-      flash.now[:alert] = update_error_message(service)
-      render :index, status: :unprocessable_entity
+      redirect_to rates_path, inertia: { errors: { amount: update_error_message(service) } }
     end
   end
 
@@ -34,7 +32,7 @@ class RatesController < BaseController
     return "Le tarif « #{rate_label} » a été mis à jour." if version.nil? || version.covers?(Date.current)
 
     "Le tarif « #{rate_label} » changera le #{I18n.l(version.active_from, format: :long)} " \
-      "— la valeur actuelle est inchangée."
+      ": la valeur actuelle est inchangée."
   end
 
   def update_error_message(service)
@@ -60,13 +58,5 @@ class RatesController < BaseController
   # historique de l'écran.
   def submitted_active_from
     params.dig(:rate, :active_from).presence
-  end
-
-  def set_presenters
-    @menu_presenter = Components::MenuPresenter.new(
-      active_primary: "settings",
-      active_secondary: "rates"
-    )
-    @settings_view = true
   end
 end

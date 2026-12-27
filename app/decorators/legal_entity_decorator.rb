@@ -26,23 +26,18 @@ class LegalEntityDecorator < ApplicationDecorator
   def deletion_refusal
     return empty_fiscal_years_refusal if object.blocked_only_by_empty_fiscal_years?
 
-    parts = ["Cette entité porte #{blockers_sentence} — désactive-la plutôt que de la supprimer."]
+    parts = ["Cette entité porte #{blockers_sentence} : désactive-la plutôt que de la supprimer."]
     parts << closed_years_sentence if object.closed_fiscal_years.any?
-    h.safe_join(parts, " ")
+    parts.join(" ")
   end
 
   private
 
   def empty_fiscal_years_refusal
     count = object.removable_fiscal_years.size
-    h.safe_join(
-      ["Cette entité porte #{count} #{noun_for(:fiscal_years, count)}, ",
-       "sans aucune écriture ni compte de trésorerie. ",
-       h.link_to("Supprime-#{count > 1 ? 'les' : 'le'} depuis les exercices",
-                 h.finance_fiscal_years_path(legal_entity_id: object.id),
-                 class: "underline font-medium"),
-       " et l'entité se supprimera ensuite — pas besoin de la désactiver."]
-    )
+    "Cette entité porte #{count} #{noun_for(:fiscal_years, count)}, sans aucune écriture ni compte de trésorerie. " \
+      "Supprime-#{count > 1 ? 'les' : 'le'} depuis les exercices (le nombre, en lien, sur sa ligne) et l'entité se " \
+      "supprimera ensuite : pas besoin de la désactiver."
   end
 
   # La règle de `fiscal_years#index` : une fois clôturé, un exercice n'a plus de

@@ -149,7 +149,7 @@
           li
             = link_to "Événements",
                       events_path,
-                      class: "px-3 py-1.5 rounded-md transition-colors #{(controller_name == 'events' || controller_name == 'events_categories') ? 'text-4s-main bg-teal-100 font-medium' : 'text-gray-500 hover:text-4s-main hover:bg-teal-50/60'}"
+                      class: "px-3 py-1.5 rounded-md transition-colors #{(controller_name == 'events' || controller_name == 'event_categories') ? 'text-4s-main bg-teal-100 font-medium' : 'text-gray-500 hover:text-4s-main hover:bg-teal-50/60'}"
           - if section_readable?(:full)
             li
               = link_to "Services",
@@ -186,7 +186,7 @@
             li
               = link_to "Dépôt-vente",
                         consignors_path,
-                        class: "px-3 py-1.5 rounded-md transition-colors #{controller_name == 'consignors' ? 'text-4s-main bg-teal-100 font-medium' : 'text-gray-500 hover:text-4s-main hover:bg-teal-50/60'}"
+                        class: "px-3 py-1.5 rounded-md transition-colors #{%w[consignors shop/settings shop/monthly_checks].include?(controller_path) ? 'text-4s-main bg-teal-100 font-medium' : 'text-gray-500 hover:text-4s-main hover:bg-teal-50/60'}"
           - if section_readable?(:full)
             li
               = link_to "Notifications",

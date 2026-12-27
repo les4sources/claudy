@@ -1,0 +1,59 @@
+// Une liste de Paramètres : son en-tête, « Nouveau… » et son tableau.
+import { Head } from '@inertiajs/react'
+import type { ReactNode } from 'react'
+
+import { Button, Empty, PageHeader, Table, type Column, type Crumb } from '../ui'
+
+export function RecordList<T extends { id: number }>({
+  title,
+  crumbs,
+  phrase,
+  newLabel,
+  newUrl,
+  rows,
+  columns,
+  empty,
+  children,
+}: {
+  title: string
+  crumbs?: Crumb[]
+  phrase: ReactNode
+  newLabel: string
+  newUrl: string
+  rows: T[]
+  columns: Column<T>[]
+  empty: string
+  children?: ReactNode
+}) {
+  return (
+    <>
+      <Head title={title} />
+      <PageHeader
+        crumbs={crumbs}
+        title={title}
+        phrase={phrase}
+        actions={
+          <Button variant="primary" icon="plus" href={newUrl}>
+            {newLabel}
+          </Button>
+        }
+      />
+      <div className="ui-stack">
+        <section className="ui-card ui-list-card" aria-label={title}>
+          <Table caption={title} rows={rows} rowKey={(row) => row.id} columns={columns} empty={<Empty>{empty}</Empty>} />
+        </section>
+        {children}
+      </div>
+    </>
+  )
+}
+
+// Le nom, en lien vers sa fiche, avec sa vignette quand il en a une.
+export function RecordName({ name, url, photoUrl }: { name: string; url: string; photoUrl?: string | null }) {
+  return (
+    <span className="ui-set-name">
+      {photoUrl && <img src={photoUrl} alt="" />}
+      <a href={url}>{name}</a>
+    </span>
+  )
+}

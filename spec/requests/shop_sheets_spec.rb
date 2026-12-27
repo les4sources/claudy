@@ -105,14 +105,16 @@ RSpec.describe "Carnets de l'épicerie — feuilles imprimables (epic #359, phas
 
     it "le réglage des coordonnées bancaires" do
       get shop_settings_path
-      expect(response.body).to include("Bénéficiaire", "BE68 5390 0754 7034")
+      expect(inertia.props[:settings]["iban"]).to eq("BE68 5390 0754 7034")
 
       patch shop_settings_path, params: { shop_setting: { iban: "BE71 0961 2345 6769", bic: "GKCCBEBB", beneficiary_name: "Fondation" } }
       expect(response).to redirect_to(shop_settings_path)
       expect(settings.reload.iban).to eq("BE71096123456769")
 
       patch shop_settings_path, params: { shop_setting: { iban: "BE00 0000" } }
-      expect(response).to have_http_status(:unprocessable_entity)
+      expect(response).to redirect_to(shop_settings_path)
+      follow_redirect!
+      expect(inertia.props.dig(:errors, "iban")).to be_present
     end
 
     it "la liste des artisans mène aux feuilles" do

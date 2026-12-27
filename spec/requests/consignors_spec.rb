@@ -21,11 +21,9 @@ RSpec.describe "Paramètres > Dépôt-vente", type: :request do
       get consignors_path
 
       expect(response).to have_http_status(:ok)
-      expect(response.body).to include("Eline", "Atelier du Bois")
-      expect(response.body).to include("25 %")
-      expect(response.body).to include("Virement des 4 Sources")
-      expect(response.body).to include("artisan facture")
-      expect(response.body).to include("Actif", "Inactif")
+      rows = inertia.props[:consignors].index_by { |row| row["name"] }
+      expect(rows["Eline"]).to include("commission" => "25 %", "settlement" => /Virement des 4 Sources/, "active" => true)
+      expect(rows["Atelier du Bois"]).to include("settlement" => /artisan facture/, "active" => false)
       # L'entrée vit bien dans la sous-navigation Paramètres.
       expect(response.body).to include("subnav-settings")
     end
@@ -42,7 +40,7 @@ RSpec.describe "Paramètres > Dépôt-vente", type: :request do
     it "le dit quand personne n'est encore enregistré" do
       get consignors_path
 
-      expect(response.body).to include("Aucun artisan en dépôt-vente")
+      expect(inertia.props[:consignors]).to eq([])
     end
   end
 
@@ -60,15 +58,17 @@ RSpec.describe "Paramètres > Dépôt-vente", type: :request do
         post consignors_path, params: base_params(settlement_mode: "transfer", iban: "")
       }.not_to change(Consignor, :count)
 
-      expect(response).to have_http_status(:unprocessable_entity)
-      expect(response.body).to include("virement")
+      expect(response).to redirect_to(new_consignor_path)
+      follow_redirect!
+      expect(inertia.props.dig(:errors, "iban")).to include("virement")
     end
 
     it "refuse un IBAN invalide" do
       post consignors_path, params: base_params(settlement_mode: "transfer", iban: "BE00000000000000")
 
-      expect(response).to have_http_status(:unprocessable_entity)
-      expect(response.body).to include("IBAN")
+      expect(response).to redirect_to(new_consignor_path)
+      follow_redirect!
+      expect(inertia.props.dig(:errors, "iban")).to include("IBAN")
     end
   end
 
@@ -79,9 +79,7 @@ RSpec.describe "Paramètres > Dépôt-vente", type: :request do
       get new_consignor_path
 
       expect(response).to have_http_status(:ok)
-      expect(response.body).to include('data-name="Eline Dupont"')
-      expect(response.body).to include('data-email="eline@les4sources.be"')
-      expect(response.body).to include("consignor-human")
+      expect(inertia.props[:humans]).to include(a_hash_including("label" => "Eline Dupont", "email" => "eline@les4sources.be"))
     end
   end
 
@@ -98,7 +96,7 @@ RSpec.describe "Paramètres > Dépôt-vente", type: :request do
     it "refuse une commission au-delà de 100" do
       patch consignor_path(consignor), params: base_params(commission_percent: 120)
 
-      expect(response).to have_http_status(:unprocessable_entity)
+      expect(response).to redirect_to(edit_consignor_path(consignor))
       expect(consignor.reload.commission_percent).to eq(20)
     end
   end
@@ -134,7 +132,7 @@ RSpec.describe "Paramètres > Dépôt-vente", type: :request do
     it "refuse l'ouverture sans email" do
       post consignors_path, params: base_params(portal_enabled: "1", email: "")
 
-      expect(response).to have_http_status(:unprocessable_entity)
+      expect(response).to redirect_to(new_consignor_path)
       expect(Consignor.count).to eq(0)
     end
 
@@ -144,7 +142,7 @@ RSpec.describe "Paramètres > Dépôt-vente", type: :request do
 
       get consignors_path
 
-      expect(response.body).to include("Espace artisan")
+      expect(inertia.props[:consignors].sole["portal"]).to be(true)
     end
   end
 

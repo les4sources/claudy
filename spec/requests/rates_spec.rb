@@ -10,17 +10,14 @@ RSpec.describe "Paramètres > Tarifs", type: :request do
     Rates::SeedFromCatalog.new.run
   end
 
+  def row(key) = inertia.props[:groups].flat_map { |group| group["rates"] }.find { |rate| rate["key"] == key }
+
   describe "GET /rates" do
     it "liste les tarifs groupés par domaine dans le menu paramètres" do
       get rates_path
 
       expect(response).to have_http_status(:ok)
-      expect(response.body).to include("Tarifs")
-      expect(response.body).to include("Hébergements")
-      expect(response.body).to include("Salles")
-      expect(response.body).to include("Camping &amp; van")
-      expect(response.body).to include("Repas")
-      expect(response.body).to include("Divers")
+      expect(inertia.props[:groups].pluck("name")).to include("Hébergements", "Salles", "Camping & van", "Repas", "Divers")
       expect(response.body).to include("van.per_night")
       # menu secondaire paramètres présent
       expect(response.body).to include("Expériences")
@@ -39,8 +36,8 @@ RSpec.describe "Paramètres > Tarifs", type: :request do
     it "affiche un montant en euros et un taux en pourcentage" do
       get rates_path
 
-      expect(response.body).to include('value="15.0"')  # van : 15 €/nuit
-      expect(response.body).to include('value="50"')    # acompte : 50 %
+      expect(row("van.per_night")).to include("amountCents" => 1_500, "percent" => false)
+      expect(row("deposit.default_rate")).to include("amountCents" => 50, "percent" => true)
     end
   end
 
@@ -66,14 +63,18 @@ RSpec.describe "Paramètres > Tarifs", type: :request do
     it "refuse un montant négatif et laisse le tarif intact" do
       patch rate_path(van), params: { rate: { amount: "-5" } }
 
-      expect(response).to have_http_status(:unprocessable_entity)
+      expect(response).to redirect_to(rates_path)
+      follow_redirect!
+      expect(inertia.props[:errors]["amount"]).to be_present
       expect(van.reload.amount_cents).to eq(1_500)
     end
 
     it "refuse une saisie non numérique" do
       patch rate_path(van), params: { rate: { amount: "gratuit" } }
 
-      expect(response).to have_http_status(:unprocessable_entity)
+      expect(response).to redirect_to(rates_path)
+      follow_redirect!
+      expect(inertia.props[:errors]["amount"]).to be_present
       expect(van.reload.amount_cents).to eq(1_500)
     end
   end
@@ -84,11 +85,12 @@ RSpec.describe "Paramètres > Tarifs", type: :request do
 
     before { Rates::BackfillVersions.new(dry_run: false).run }
 
-    it "propose un champ « à partir du » sur chaque ligne" do
+    it "annonce le prix déjà programmé" do
+      Rates::UpdateAmount.new(rate: van).run(amount_cents: 1_800, active_from: Date.current + 60)
+
       get rates_path
 
-      expect(response.body).to include("à partir du")
-      expect(response.body).to include("rate_active_from_#{van.id}")
+      expect(row("van.per_night")).to include("amountCents" => 1_500, "upcoming" => /18.*dès le/)
     end
 
     it "affiche l'historique des versions d'une clé" do
@@ -96,8 +98,9 @@ RSpec.describe "Paramètres > Tarifs", type: :request do
 
       get rates_path
 
-      expect(response.body).to include("Historique (2 versions)")
-      expect(response.body).to include("depuis le")
+      versions = row("van.per_night")["versions"]
+      expect(versions.size).to eq(2)
+      expect(versions.first["period"]).to include("depuis le")
     end
 
     it "édite à la date du jour et change la valeur courante" do

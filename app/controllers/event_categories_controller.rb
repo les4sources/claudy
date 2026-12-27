@@ -1,75 +1,55 @@
-class EventCategoriesController < BaseController
+# Les types d'événements : leur couleur, et leur pôle sur le site.
+class EventCategoriesController < InertiaController
+  include SettingsReactScreen
   access_section :events
-  breadcrumb "Événements", :events_path, match: :exact
-  breadcrumb "Types d'événements", :event_categories_path, match: :exact
+
+  before_action :set_event_category, only: %i[show edit update destroy]
 
   def index
-    @event_categories = EventCategory.all.order(:name)
+    render inertia: page_props.index
   end
 
+  # La fiche ne disait rien de plus que le formulaire : l'adresse y mène.
   def show
-    @event_category = EventCategory.find_by!(id: params[:id])
+    redirect_to edit_event_category_path(@event_category)
   end
 
   def new
-    @event_category = EventCategory.new
+    render inertia: page_props.form(EventCategory.new)
   end
 
   def create
-    service = EventCategories::CreateService.new
-    if service.run(params)
-      redirect_to service.event_category,
-                  notice: "Merci, la catégorie d'événements a été créé."
+    operation = EventCategories::CreateService.new
+    if operation.run(params)
+      redirect_to event_categories_path, notice: "Le type « #{operation.event_category.name} » a été ajouté."
     else
-      @event_category = service.event_category
-      set_error_flash(service.event_category, service.error_message)
-      render :new
+      refuse(operation.event_category, new_event_category_path, operation.error_message)
     end
   end
 
   def edit
-    @event_category = EventCategory.find_by!(id: params[:id])
+    render inertia: page_props.form(@event_category)
   end
 
   def update
-    service = EventCategories::UpdateService.new(
-      event_category: EventCategory.find(params[:id])
-    )
-    if service.run(params)
-      redirect_to event_category_path(service.event_category),
-                  notice: "La catégorie d'événements a été mise à jour."
+    operation = EventCategories::UpdateService.new(event_category: @event_category)
+    if operation.run(params)
+      redirect_to event_categories_path, notice: "Le type « #{@event_category.name} » a été mis à jour."
     else
-      @event_category = service.event_category
-      set_error_flash(service.event_category, service.error_message)
-      render :edit, 
-             status: :unprocessable_entity,
-             alert: service.error_message
+      refuse(@event_category, edit_event_category_path(@event_category), operation.error_message)
     end
   end
 
   def destroy
-    @event_category = EventCategory.find_by!(id: params[:id])
     @event_category.soft_delete!(validate: false)
-    redirect_to event_categories_url,
-                status: :see_other,
-                notice: "La catégorie d'événements a été supprimé."
+    redirect_to event_categories_path, status: :see_other, notice: "Le type « #{@event_category.name} » a été supprimé."
   end
 
   private
 
-  def event_category_params
-    params
-      .require(:event_category)
-      .permit(
-        :name,
-        :color
-      )
+  def set_event_category
+    @event_category = EventCategory.find(params[:id])
   end
 
-  def set_presenters
-    @menu_presenter = Components::MenuPresenter.new(
-      active_primary: "events",
-      active_secondary: "event_categories"
-    )
-  end
+  def page_props = Settings::EventCategoryProps.new(view: helpers)
 end

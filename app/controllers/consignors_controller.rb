@@ -1,20 +1,17 @@
 # Paramètres > Dépôt-vente (epic #248, phase 1) : le carnet des artisans qui
 # déposent des produits à l'épicerie. Pas de destruction — on désactive, pour
 # que les relevés passés (phase 2) gardent leur artisan.
-class ConsignorsController < BaseController
-  before_action :get_consignor, only: %i[edit update deactivate reactivate sheet]
-  before_action :load_humans,   only: %i[new create edit update]
+class ConsignorsController < InertiaController
+  include SettingsReactScreen
 
-  breadcrumb "Dépôt-vente", :consignors_path, match: :exact
+  before_action :get_consignor, only: %i[edit update deactivate reactivate sheet]
 
   def index
-    @consignors = Consignor.ordered
+    render inertia: page_props.index
   end
 
   def new
-    @consignor = Consignor.new(settlement_mode: "transfer",
-                               commission_percent: Consignor.column_defaults["commission_percent"],
-                               starts_on: Date.current)
+    render inertia: page_props.form(Consignor.new(settlement_mode: "transfer", starts_on: Date.current))
   end
 
   def create
@@ -24,12 +21,12 @@ class ConsignorsController < BaseController
       seed_allocation_rule
       redirect_to consignors_path, notice: "L'artisan « #{@consignor.name} » a été ajouté."
     else
-      render :new, status: :unprocessable_entity
+      refuse(@consignor, new_consignor_path)
     end
   end
 
   def edit
-    breadcrumb @consignor.name, edit_consignor_path(@consignor)
+    render inertia: page_props.form(@consignor)
   end
 
   # Sa feuille du carnet Artisanat (epic #359, phase 3), imprimée depuis
@@ -46,7 +43,7 @@ class ConsignorsController < BaseController
       seed_allocation_rule
       redirect_to consignors_path, notice: "L'artisan « #{@consignor.name} » a été mis à jour."
     else
-      render :edit, status: :unprocessable_entity
+      refuse(@consignor, edit_consignor_path(@consignor))
     end
   end
 
@@ -75,12 +72,7 @@ class ConsignorsController < BaseController
     @consignor = Consignor.find(params[:id])
   end
 
-  # Le sélecteur « membre de l'équipe » ne sert qu'à pré-remplir : il liste les
-  # humains actifs, plus celui déjà lié s'il a depuis été désactivé.
-  def load_humans
-    @humans = Human.order(:name).to_a
-    @humans |= [@consignor.human].compact if @consignor
-  end
+  def page_props = Settings::ConsignorProps.new(view: helpers)
 
   # `iban` vide ne doit pas écraser un IBAN existant par une chaîne vide quand
   # le mode passe à `invoice` : la validation de présence ne vaut qu'en
@@ -91,13 +83,5 @@ class ConsignorsController < BaseController
                                       :commission_percent, :settlement_mode, :iban,
                                       :starts_on, :ends_on, :active, :notes,
                                       :portal_enabled)
-  end
-
-  def set_presenters
-    @menu_presenter = Components::MenuPresenter.new(
-      active_primary: "settings",
-      active_secondary: "consignors"
-    )
-    @settings_view = true
   end
 end

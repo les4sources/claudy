@@ -17,12 +17,9 @@ RSpec.describe "Humans — gestion des rôles activable", type: :request do
       get new_role_path
 
       expect(response).to have_http_status(:ok)
-      # On cible les cases à cocher du champ `role_team` : le layout
-      # (avatars/tooltips) affiche légitimement tous les membres ailleurs sur la
-      # page, donc on n'assertionne pas sur le nom brut.
-      team_checkbox = ->(human) { /type="checkbox"[^>]*value="#{human.id}"[^>]*name="role\[role_team\]\[\]"/ }
-      expect(response.body).to match(team_checkbox.call(with_roles))
-      expect(response.body).not_to match(team_checkbox.call(without_roles))
+      ids = inertia.props[:people].pluck("id")
+      expect(ids).to include(with_roles.id)
+      expect(ids).not_to include(without_roles.id)
     end
   end
 
@@ -39,7 +36,7 @@ RSpec.describe "Humans — gestion des rôles activable", type: :request do
       human = Human.create!(name: "Membre Sans Actions")
 
       get edit_human_path(human)
-      expect(response.body).to include("Peut recevoir des actions")
+      expect(inertia.props[:human]["actionsEnabled"]).to be(true)
 
       patch human_path(human), params: { human: { name: human.name, actions_enabled: "0" } }
 

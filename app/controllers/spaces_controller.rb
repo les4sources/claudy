@@ -1,73 +1,54 @@
-class SpacesController < BaseController
-  before_action :get_space, only: [:show, :edit, :update, :destroy]
+# Paramètres › Espaces : les salles et les terrains, dans l'ordre du calendrier.
+class SpacesController < InertiaController
+  include SettingsReactScreen
 
-  breadcrumb "Espaces", :spaces_path, match: :exact
+  before_action :set_space, only: %i[show edit update destroy]
 
   def index
-    @spaces = SpaceDecorator
-      .decorate_collection(Space.all.order(position: :asc))
+    render inertia: page_props.index
   end
 
+  # La fiche ne disait rien de plus que le formulaire : l'adresse y mène.
   def show
-    @space = SpaceDecorator.new(@space)
+    redirect_to edit_space_path(@space)
   end
 
   def new
-    @space = Space.new
+    render inertia: page_props.form(Space.new)
   end
 
   def create
-    service = Spaces::CreateService.new
-    if service.run(params)
-      redirect_to space_path(service.space),
-                  notice: "Super! L'espace '#{service.space.name}' a été ajouté."
+    operation = Spaces::CreateService.new
+    if operation.run(params)
+      redirect_to spaces_path, notice: "L’espace « #{operation.space.name} » a été ajouté."
     else
-      @space = service.space
-      set_error_flash(service.space, service.error_message)
-      render :new
+      refuse(operation.space, new_space_path, operation.error_message)
     end
   end
 
   def edit
+    render inertia: page_props.form(@space)
   end
 
   def update
-    service = Spaces::UpdateService.new(
-      space: Space.find(params[:id])
-    )
-    if service.run(params)
-      redirect_to space_path(service.space),
-                  notice: "L'espace a été mis à jour."
+    operation = Spaces::UpdateService.new(space: @space)
+    if operation.run(params)
+      redirect_to spaces_path, notice: "L’espace « #{@space.name} » a été mis à jour."
     else
-      @space = service.space
-      set_error_flash(service.space, service.error_message)
-      render :edit,
-             status: :unprocessable_entity,
-             alert: service.error_message
+      refuse(@space, edit_space_path(@space), operation.error_message)
     end
   end
 
   def destroy
-    if @space.soft_delete!(validate: false)
-      redirect_to spaces_path,
-                  notice: "L'espace '#{@space.name}' a été supprimé."
-    else
-      flash.now[:alert] = "Une erreur est survenue."
-      render :show
-    end
+    @space.soft_delete!(validate: false)
+    redirect_to spaces_path, status: :see_other, notice: "L’espace « #{@space.name} » a été supprimé."
   end
 
   private
 
-  def get_space
+  def set_space
     @space = Space.find(params[:id])
   end
 
-  def set_presenters
-    @menu_presenter = Components::MenuPresenter.new(
-      active_primary: "settings",
-      active_secondary: "spaces"
-    )
-    @settings_view = true
-  end
+  def page_props = Settings::SpaceProps.new(view: helpers)
 end

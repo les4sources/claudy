@@ -6,20 +6,19 @@ module Finance
   # Paramètres > Entités juridiques (Michael, 2026-10-30) : un référentiel qu'on
   # règle une fois, pas un écran de travail. Il a quitté la vue d'ensemble de la
   # Comptabilité, mais garde sa section d'accès : la trésorière le règle aussi.
-  class LegalEntitiesController < ::BaseController
+  class LegalEntitiesController < ::InertiaController
+    include SettingsReactScreen
+    include PageGuideProps
     access_section :accounting
+
     before_action :get_entity, only: [:edit, :update, :destroy]
-    breadcrumb "Entités juridiques", :finance_legal_entities_path, match: :exact
 
     def index
-      @entities = LegalEntity.ordered.includes(:fiscal_years, :cash_accounts)
-      # Les écritures se comptent en une requête groupée : les charger pour les
-      # compter ferait remonter toute la comptabilité pour afficher un nombre.
-      @entry_counts = JournalEntry.group(:legal_entity_id).count
+      render inertia: page_props.index.merge(guide: guide_props)
     end
 
     def new
-      @entity = LegalEntity.new(form: "foundation", vat_regime: "exempt")
+      render inertia: page_props.form(LegalEntity.new(form: "foundation", vat_regime: "exempt"))
     end
 
     def create
@@ -28,19 +27,19 @@ module Finance
       if @entity.save
         redirect_to finance_legal_entities_path, notice: "Entité « #{@entity.name} » créée."
       else
-        flash.now[:alert] = @entity.errors.full_messages.to_sentence
-        render :new, status: :unprocessable_entity
+        refuse(@entity, new_finance_legal_entity_path)
       end
     end
 
-    def edit; end
+    def edit
+      render inertia: page_props.form(@entity)
+    end
 
     def update
       if @entity.update(entity_params)
         redirect_to finance_legal_entities_path, notice: "Entité mise à jour."
       else
-        flash.now[:alert] = @entity.errors.full_messages.to_sentence
-        render :edit, status: :unprocessable_entity
+        refuse(@entity, edit_finance_legal_entity_path(@entity))
       end
     end
 
@@ -49,20 +48,14 @@ module Finance
         redirect_to finance_legal_entities_path, notice: "Entité supprimée."
       else
         # Le motif est construit par le décorateur : il nomme ce qui bloque et,
-        # quand seuls des exercices vides bloquent, mène au geste qui débloque.
+        # quand seuls des exercices vides bloquent, dit le geste qui débloque.
         redirect_to finance_legal_entities_path, alert: @entity.decorate.deletion_refusal
       end
     end
 
     private
 
-    def set_presenters
-      @menu_presenter = Components::MenuPresenter.new(
-        active_primary: "settings",
-        active_secondary: "legal_entities"
-      )
-      @settings_view = true
-    end
+    def page_props = ::Settings::LegalEntityProps.new(view: helpers)
 
     def get_entity = @entity = LegalEntity.find(params[:id])
 

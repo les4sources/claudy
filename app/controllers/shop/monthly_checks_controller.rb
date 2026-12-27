@@ -6,32 +6,17 @@ module Shop
   # fige à la validation. Les espèces déclarées servent ensuite à ventiler la
   # « Caisse épicerie » du mois entre les trois carnets — sur proposition,
   # jamais d'office.
-  class MonthlyChecksController < BaseController
-    breadcrumb "Carnets de l'épicerie", :shop_settings_path
-    breadcrumb "Contrôle mensuel", :shop_monthly_checks_path, match: :exact
+  class MonthlyChecksController < InertiaController
+    include SettingsReactScreen
 
     before_action :load_month, except: :index
 
     def index
-      checks = ShopMonthlyCheck.includes(:validated_by).to_a
-      @checks_by_month = checks.group_by(&:period_month)
-      current = Date.current.beginning_of_month
-      @months = (@checks_by_month.keys + [current, current.prev_month]).uniq.sort.reverse
-      validated = checks.select(&:validated?)
-      @cumulative = ShopMonthlyCheck::CHANNELS.index_with do |channel|
-        validated.select { |check| check.channel == channel }.sum(&:gap_cents)
-      end
+      render inertia: page_props.index
     end
 
     def show
-      breadcrumb I18n.l(@month, format: "%B %Y").capitalize, shop_monthly_check_path(month_param), match: :exact
-      existing = ShopMonthlyCheck.for_month(@month).index_by(&:channel)
-      @checks = ShopMonthlyCheck::CHANNELS.index_with do |channel|
-        existing[channel] || ShopMonthlyCheck.new(channel: channel, period_month: @month)
-      end
-      @ventilation = Shop::VentilateGroceryCash.new(month: @month)
-      @consignment_reports = ConsignmentReport.for_month(@month).includes(:consignor, :consignment_report_lines)
-      @cash_counts = CashCount.where(counted_on: @month..@month.end_of_month).ordered
+      render inertia: page_props.show(@month)
     end
 
     def update
@@ -67,6 +52,8 @@ module Shop
       redirect_to shop_monthly_checks_path, alert: "Mois introuvable."
     end
 
+    def page_props = ::Settings::ShopMonthlyCheckProps.new(view: helpers)
+
     def month_param = @month.strftime("%Y-%m")
 
     # Montants saisis en euros, virgule tolérée.
@@ -83,10 +70,5 @@ module Shop
     end
 
     def euros_to_cents(raw) = (raw.to_s.delete(" ").tr(",", ".").to_f * 100).round.abs
-
-    def set_presenters
-      @menu_presenter = Components::MenuPresenter.new(active_primary: "settings", active_secondary: "consignors")
-      @settings_view = true
-    end
   end
 end

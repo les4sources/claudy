@@ -45,8 +45,9 @@ RSpec.describe "Cuisine — produits du buffet", type: :request do
                            quantities: { buffet_vege: "", buffet_viande: "", apero: "" } }
       }
 
-      expect(response).to have_http_status(:unprocessable_entity)
-      expect(response.body).to include("Il faut une quantité pour au moins un type de prestation")
+      expect(response).to redirect_to(new_kitchen_product_path)
+      follow_redirect!
+      expect(inertia.props.dig(:errors, "base")).to include("Il faut une quantité pour au moins un type de prestation")
       expect(KitchenProduct.count).to eq(0)
     end
 
@@ -55,7 +56,7 @@ RSpec.describe "Cuisine — produits du buffet", type: :request do
         kitchen_product: { name: "", unit: "g", quantities: { buffet_vege: "60" } }
       }
 
-      expect(response).to have_http_status(:unprocessable_entity)
+      expect(response).to redirect_to(new_kitchen_product_path)
       expect(KitchenProduct.count).to eq(0)
     end
   end

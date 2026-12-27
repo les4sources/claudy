@@ -54,8 +54,8 @@ RSpec.describe "Paramètres > Cuisine", type: :request do
     }
     get kitchen_settings_path
 
-    expect(response.body).to include("accueil@les4sources.be")
-    expect(response.body).to include('value="30"')
+    expect(inertia.props[:coordinatorEmail]).to eq("accueil@les4sources.be")
+    expect(inertia.props[:families].first).to include("maxPeople" => "30", "leadDays" => "10", "defaultHumanId" => steph.id.to_s)
   end
 
   # Le périmètre comptable de la cuisine (epic #269, phase 1) : c'est lui que
@@ -68,10 +68,8 @@ RSpec.describe "Paramètres > Cuisine", type: :request do
     it "propose les charges actives du plan comptable" do
       get kitchen_settings_path
 
-      body = CGI.unescapeHTML(response.body)
-      expect(body).to include("Comptes de charge de la cuisine")
-      expect(body).to include("600005 Achats cuisine — repas", "600006 Achats cuisine — buffets et apéros")
-      expect(body).to include("612000 Énergie")
+      expect(inertia.props[:accounts].pluck("label"))
+        .to include("600005 Achats cuisine — repas", "600006 Achats cuisine — buffets et apéros", "612000 Énergie")
     end
 
     it "enregistre une sélection et la relit cochée" do
@@ -83,10 +81,7 @@ RSpec.describe "Paramètres > Cuisine", type: :request do
       expect(Kitchen::Config.expense_accounts).to eq([repas, buffets])
 
       get kitchen_settings_path
-      page = Nokogiri::HTML(response.body)
-      expect(page.at_css("#kitchen_expense_account_#{repas.id}")["checked"]).to be_present
-      expect(page.at_css("#kitchen_expense_account_#{buffets.id}")["checked"]).to be_present
-      expect(page.at_css("#kitchen_expense_account_#{autre.id}")["checked"]).to be_nil
+      expect(inertia.props[:expenseAccountIds]).to match_array([repas, buffets].map { |account| account.id.to_s })
     end
 
     it "accepte d'être vidé" do
