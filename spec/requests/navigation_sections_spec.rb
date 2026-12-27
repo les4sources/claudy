@@ -70,14 +70,6 @@ end
 # ce recensement-ci couvre les vingt-quatre, et oblige tout nouveau contrôleur
 # à choisir son camp explicitement plutôt qu'à hériter du camp par défaut.
 RSpec.describe "Appartenance des contrôleurs Finance::", type: :model do
-  # La comptabilité générale, écran par écran. Ajouter un contrôleur ici est
-  # une décision : « la trésorière, pas les habitants ».
-  COMPTABILITE = %w[
-    allocation_rules allocation_suggestions
-    cash_accounts cash_allocations cash_motifs
-    general_accounts stripe stripe_category_mappings
-  ].freeze
-
   # Les réglages de la compta qui vivent dans Paramètres (Michael, 2026-10-30) :
   # même accès que la Comptabilité (`access_section :accounting`), mais la
   # barre et le fil d'Ariane de Paramètres. Ils héritent donc du socle
@@ -89,9 +81,11 @@ RSpec.describe "Appartenance des contrôleurs Finance::", type: :model do
   # propre section, `:situation`.
   SITUATION = %w[situation].freeze
 
-  # Les écrans React de la Comptabilité (2026-12-22) : même accès, mais le
-  # socle `InertiaController` (la page est rendue par React).
+  # La comptabilité générale, écran par écran, sur `InertiaController` (toute
+  # la section est rendue par React). Ajouter un contrôleur ici est une
+  # décision : « la trésorière, pas les habitants ».
   COMPTABILITE_REACT = %w[
+    allocation_rules allocation_suggestions cash_accounts cash_allocations cash_motifs general_accounts stripe stripe_category_mappings
     budgets fiscal_years fixed_assets accountant_exports accounting analytic_balance annual_accounts collection_cost cross_check ledger stripe_fee_invoices third_party_balance trial_balance bank_reconciliations carrier_statement_lines carrier_statements cash_counts cash_entries cash_reallocations cash_sheet coda_imports compliance_deadlines compliance_obligations consignment_reports guide journal_entries journals letterings
     liabilities mail_messages manual_entries monthly_close payables purchase_invoices recurring_expenses expense_reports revenue_share_agreements revenue_share_statements sales_invoices third_parties treasury vat_listings vat_returns
   ].freeze
@@ -118,19 +112,11 @@ RSpec.describe "Appartenance des contrôleurs Finance::", type: :model do
            .reject { |k| jetons.include?(k.name) }
   end
 
-  it "range chaque écran de comptabilité sous le socle Comptabilité" do
-    attendus = COMPTABILITE.map { |n| "Finance::#{n.camelize}Controller" }.sort
-    classes = controleurs.select { |k| k < Finance::AccountingBaseController }
-
-    expect(classes.map(&:name).sort).to eq(attendus)
-  end
-
   it "range les réglages de la compta dans Paramètres, avec l'accès de la Comptabilité" do
     classes = PARAMETRES.map { |n| "Finance::#{n.camelize}Controller".constantize }
 
     expect(classes).to all(be < ::BaseController)
     classes.each do |klass|
-      expect(klass).not_to be < Finance::AccountingBaseController
       expect(klass.access_sections["*"]).to eq(:accounting)
     end
   end
@@ -140,16 +126,15 @@ RSpec.describe "Appartenance des contrôleurs Finance::", type: :model do
 
     expect(classes).to all(be < ::BaseController)
     classes.each do |klass|
-      expect(klass).not_to be < Finance::AccountingBaseController
       expect(klass.access_sections["*"]).to eq(:situation)
     end
   end
 
-  it "range les écrans React de la Comptabilité sous l'accès de la Comptabilité" do
-    classes = COMPTABILITE_REACT.map { |n| "Finance::#{n.camelize}Controller".constantize }
+  it "range chaque écran de comptabilité sous l'accès de la Comptabilité" do
+    attendus = COMPTABILITE_REACT.map { |n| "Finance::#{n.camelize}Controller" }.sort
+    classes = controleurs.select { |k| k < ::InertiaController && k.access_sections["*"] == :accounting }
 
-    expect(classes).to all(be < ::InertiaController)
-    classes.each { |klass| expect(klass.access_sections["*"]).to eq(:accounting) }
+    expect(classes.map(&:name).sort).to eq(attendus)
   end
 
   it "range les écrans React des Comptes sous l'accès des Comptes" do
@@ -161,7 +146,7 @@ RSpec.describe "Appartenance des contrôleurs Finance::", type: :model do
 
   it "laisse tous les autres écrans aux sourciers" do
     a_part = (PARAMETRES + SITUATION + COMPTABILITE_REACT + COMPTES_REACT).map { |n| "Finance::#{n.camelize}Controller" }
-    autres = controleurs.reject { |k| k < Finance::AccountingBaseController || a_part.include?(k.name) }
+    autres = controleurs.reject { |k| a_part.include?(k.name) }
 
     expect(autres).to all(be < Finance::BaseController)
     expect(autres.map(&:name)).to include("Finance::AccountEntriesController", "Finance::SettlementsController")

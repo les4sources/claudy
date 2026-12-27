@@ -23,6 +23,8 @@ RSpec.describe "Comptabilité > Stripe", type: :request do
 
   before { sign_in user }
 
+  def account_props = inertia.props[:accounts].sole
+
   def transaction(category:, gross_cents: 1_000, stripe_id: SecureRandom.hex(4))
     StripeBalanceTransaction.create!(account_key: "tranche_de_vie", cash_account: compte,
                                      stripe_id: stripe_id, kind: "charge", category: category,
@@ -37,8 +39,9 @@ RSpec.describe "Comptabilité > Stripe", type: :request do
       get finance_stripe_path
 
       expect(response).to have_http_status(:ok)
-      expect(response.body).to include("Stripe Tranches de Vie")
-      expect(response.body).to include("Grand livre")
+      expect_inertia.to render_component("finance/stripe/index")
+      expect(account_props).to include("name" => "Stripe Tranches de Vie", "modeLabel" => "Grand livre (versements manuels)",
+                                       "transactionsCount" => 1, "payoutsCount" => 0)
       expect(response.body).to include("subnav-accounting")
     end
 
@@ -48,7 +51,8 @@ RSpec.describe "Comptabilité > Stripe", type: :request do
 
       get finance_stripe_path
 
-      expect(response.body).to include("pain", "700100", "Pôle Épicerie")
+      expect(account_props["mappings"].sole).to include("category" => "pain", "generalAccount" => "700100 Ventes épicerie",
+                                                         "teamName" => "Pôle Épicerie", "entityName" => nil)
     end
 
     # C'est CE bloc qui explique pourquoi des lignes restent en attente.
@@ -57,9 +61,9 @@ RSpec.describe "Comptabilité > Stripe", type: :request do
 
       get finance_stripe_path
 
-      expect(response.body).to include("sans correspondance")
-      expect(response.body).to include("légumes")
-      expect(response.body).to include("Créer la correspondance")
+      expect(account_props["uncovered"].sole)
+        .to include("label" => "légumes", "count" => 1, "grossCents" => 1_000,
+                    "newUrl" => new_finance_stripe_category_mapping_path(account_key: "tranche_de_vie", category: "légumes"))
     end
 
     # « Sans catégorie » est une catégorie, pas une absence à ignorer.
@@ -68,7 +72,7 @@ RSpec.describe "Comptabilité > Stripe", type: :request do
 
       get finance_stripe_path
 
-      expect(response.body).to include(StripeCategoryMapping::NO_CATEGORY_LABEL)
+      expect(account_props["uncovered"].sole["label"]).to eq(StripeCategoryMapping::NO_CATEGORY_LABEL)
     end
 
     it "ne signale plus une catégorie une fois couverte" do
@@ -77,7 +81,7 @@ RSpec.describe "Comptabilité > Stripe", type: :request do
 
       get finance_stripe_path
 
-      expect(response.body).not_to include("sans correspondance")
+      expect(account_props["uncovered"]).to be_empty
     end
   end
 
@@ -111,8 +115,7 @@ RSpec.describe "Comptabilité > Stripe", type: :request do
     it "préremplit le formulaire depuis une catégorie non couverte" do
       get new_finance_stripe_category_mapping_path(account_key: "tranche_de_vie", category: "légumes")
 
-      expect(response.body).to include("légumes")
-      expect(response.body).to include("tranche_de_vie")
+      expect(inertia.props[:mapping]).to include("category" => "légumes", "accountKey" => "tranche_de_vie")
     end
 
     it "crée une correspondance" do
@@ -143,7 +146,8 @@ RSpec.describe "Comptabilité > Stripe", type: :request do
                                                   general_account_id: ventes.id } }
       }.not_to change(StripeCategoryMapping, :count)
 
-      expect(response).to have_http_status(:unprocessable_entity)
+      follow_redirect!
+      expect(inertia.props[:errors]["category"]).to include("a déjà une correspondance")
     end
 
     it "met à jour une correspondance" do

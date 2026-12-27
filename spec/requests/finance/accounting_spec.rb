@@ -15,13 +15,16 @@ RSpec.describe "Finances > Comptabilité", type: :request do
   before { sign_in user }
 
   describe "le plan comptable" do
+    def codes = inertia.props[:accounts].map { |account| account["code"] }
+
     it "liste les comptes et filtre par classe" do
       get finance_general_accounts_path
-      expect(response.body).to include("550000").and include("700000")
+      expect_inertia.to render_component("finance/general_accounts/index")
+      expect(codes).to include("550000", "700000")
 
       get finance_general_accounts_path(klass: 7)
-      expect(response.body).to include("700000")
-      expect(response.body).not_to include(">550000<")
+      expect(codes).to eq(["700000"])
+      expect(inertia.props[:classes].find { |c| c["current"] }["label"]).to eq("Classe 7")
     end
 
     # Les comptes de la cuisine (epic #269) n'ont rien de particulier : ce sont
@@ -32,7 +35,7 @@ RSpec.describe "Finances > Comptabilité", type: :request do
       get finance_general_accounts_path(klass: 6)
 
       expect(response).to have_http_status(:ok)
-      expect(CGI.unescapeHTML(response.body)).to include("600005", "Achats cuisine — repas")
+      expect(inertia.props[:accounts]).to include(a_hash_including("code" => "600005", "name" => "Achats cuisine — repas"))
       # La même portée que celle des sélecteurs d'imputation d'une dépense.
       expect(GeneralAccount.actives.ordered.map(&:code)).to include("600005")
     end
@@ -48,7 +51,7 @@ RSpec.describe "Finances > Comptabilité", type: :request do
       certificats = build_general_account(code: "174001", name: "Certificat immobilier", klass: 1, nature: "liability")
 
       get edit_finance_general_account_path(certificats)
-      expect(CGI.unescapeHTML(response.body)).to include("Prêt à long terme (hors de « Peut-on dépenser ? »)")
+      expect(inertia.props[:account]).to include("code" => "174001", "longTerm" => false)
 
       patch finance_general_account_path(certificats), params: { general_account: { long_term: "1" } }
       expect(certificats.reload.long_term).to be(true)
@@ -60,7 +63,8 @@ RSpec.describe "Finances > Comptabilité", type: :request do
              params: { general_account: { code: "550000", name: "Doublon", klass: 5, nature: "asset" } }
       }.not_to change { GeneralAccount.count }
 
-      expect(response).to have_http_status(:unprocessable_entity)
+      follow_redirect!
+      expect(inertia.props[:errors]).to have_key("code")
     end
 
     it "refuse de supprimer un compte qui porte des écritures" do

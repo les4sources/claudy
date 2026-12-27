@@ -104,7 +104,9 @@ RSpec.describe "Recettes rattachées à un événement", type: :request do
     it "s'édite depuis le formulaire de règle" do
       get edit_finance_allocation_rule_path(rule)
 
-      expect(response.body).to include("Événement", "Stage lowtech")
+      expect_inertia.to render_component("finance/allocation_rules/edit")
+      expect(inertia.props[:rule]["eventId"]).to eq(event.id.to_s)
+      expect(inertia.props[:events].map { |choice| choice["label"] }).to include(a_string_including("Stage lowtech"))
     end
   end
 

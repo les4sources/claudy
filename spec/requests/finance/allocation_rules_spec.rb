@@ -36,8 +36,9 @@ RSpec.describe "Finances > Rapprochement assisté", type: :request do
                                           legal_entity_id: entity.id } }
       }.not_to change { AllocationRule.count }
 
-      expect(response).to have_http_status(:unprocessable_entity)
-      expect(response.body).to include("s&#39;appliquerait à tout").or include("s'appliquerait à tout")
+      expect(response).to redirect_to(new_finance_allocation_rule_path)
+      follow_redirect!
+      expect(inertia.props[:errors]["base"]).to include("s'appliquerait à tout")
     end
 
     # Issue #392 — le formulaire propose le compte de trésorerie, la liste l'affiche.
@@ -45,7 +46,7 @@ RSpec.describe "Finances > Rapprochement assisté", type: :request do
       beobank = build_cash_account(entity, bank_account, name: "Beobank SRL")
 
       get new_finance_allocation_rule_path
-      expect(response.body).to include("Compte de trésorerie").and include("Beobank SRL")
+      expect(inertia.props[:cashAccounts]).to include("value" => beobank.id.to_s, "label" => "Beobank SRL")
 
       post finance_allocation_rules_path,
            params: { allocation_rule: { label: "Domiciliations SRL", communication_contains: "DOMICILIATION",
@@ -55,7 +56,8 @@ RSpec.describe "Finances > Rapprochement assisté", type: :request do
       expect(AllocationRule.find_by(label: "Domiciliations SRL").cash_account).to eq(beobank)
 
       get finance_allocation_rules_path
-      expect(response.body).to include("compte Beobank SRL")
+      expect_inertia.to render_component("finance/allocation_rules/index")
+      expect(inertia.props[:rules].sole["criteria"]).to eq(["communication contient « DOMICILIATION »", "compte Beobank SRL"])
     end
 
     # Corriger une règle refait ses propositions en attente : celle qu'elle ne
@@ -77,22 +79,33 @@ RSpec.describe "Finances > Rapprochement assisté", type: :request do
       expect(AllocationSuggestion.find_by(id: jev.id)).to be_nil
     end
 
-    # Listes déroulantes = toujours cherchables (Michael, 2026-09-30). Les choix
-    # facultatifs doivent pouvoir revenir à « Tous » / « Aucun ».
-    it "rend chaque liste du formulaire cherchable" do
-      get new_finance_allocation_rule_path
-      doc = Nokogiri::HTML(response.body)
+    # Combien de lignes un seuil touchera se dit AVANT de l'appliquer.
+    it "donne la confiance de chaque proposition qui attend, règle par règle" do
+      engie = build_cash_entry(cash_account, amount_cents: -12_000, label: "Facture")
+      engie.update!(counterparty_name: "ENGIE")
+      regle = AllocationRule.create!(label: "Énergie", counterparty_name_contains: "ENGIE", general_account: energie,
+                                     legal_entity: entity, position: 1, confidence: 90)
+      muette = AllocationRule.create!(label: "Loyer", counterparty_name_contains: "LOYER", general_account: energie,
+                                      legal_entity: entity, position: 2)
+      Finance::SuggestAllocations.new(cash_entries: [engie]).run!
 
-      %w[direction cash_account_id general_account_id legal_entity_id team_id event_id].each do |champ|
-        expect(doc.at_css("[data-controller~='searchable-select'] select[name='allocation_rule[#{champ}]']"))
-          .to be_present, "#{champ} n'est pas cherchable"
-      end
-      expect(doc.css("select").size).to eq(6)
+      get finance_allocation_rules_path
 
-      %w[direction cash_account_id team_id event_id].each do |champ|
-        conteneur = doc.at_css("select[name='allocation_rule[#{champ}]']").parent
-        expect(conteneur["data-searchable-select-clearable-value"]).to eq("true"), "#{champ} doit pouvoir se vider"
-      end
+      attentes = inertia.props[:rules].to_h { |rule| [rule["id"], rule["waiting"]] }
+      expect(attentes).to eq(regle.id => [90], muette.id => [])
+      expect(inertia.props[:pendingCount]).to eq(1)
+    end
+
+    # Un compte désactivé depuis reste lisible sur la règle qui le porte.
+    it "garde dans la liste le compte déjà posé, même désactivé" do
+      regle = AllocationRule.create!(label: "Énergie", counterparty_name_contains: "ENGIE", general_account: energie,
+                                     legal_entity: entity, position: 1, min_amount_cents: 1_250)
+      energie.update!(active: false)
+
+      get edit_finance_allocation_rule_path(regle)
+
+      expect(inertia.props[:accounts]).to include("value" => energie.id.to_s, "label" => "612000 Énergie")
+      expect(inertia.props[:rule]).to include("minAmountCents" => 1_250, "maxAmountCents" => nil)
     end
   end
 
@@ -185,7 +198,7 @@ RSpec.describe "Finances > Rapprochement assisté", type: :request do
       }.not_to change { CashAllocation.count }
 
       follow_redirect!
-      expect(response.body).to include("toutes règles confondues")
+      expect(flash[:alert]).to include("toutes règles confondues")
     end
 
     it "refuse de retraiter une suggestion déjà décidée" do

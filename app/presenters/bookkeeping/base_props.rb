@@ -22,5 +22,9 @@ module Bookkeeping
     def choices(labels) = labels.map { |value, label| { value: value, label: label } }
 
     def records(scope, label = :name) = scope.map { |record| { value: record.id.to_s, label: record.public_send(label).to_s } }
+
+    # La même liste, avec le choix déjà posé même s'il n'est plus proposé (un
+    # compte désactivé depuis) : sinon le champ aurait l'air vide.
+    def records_with(current, scope, label = :name) = records(scope.to_a | [current].compact, label)
   end
 end

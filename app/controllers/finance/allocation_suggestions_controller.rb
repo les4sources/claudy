@@ -6,7 +6,8 @@ module Finance
   # l'écran annonce combien de lignes seront touchées avant qu'on valide. « Tout
   # accepter » est le geste par lequel une machine finit par décider à notre
   # place sans qu'on s'en aperçoive.
-  class AllocationSuggestionsController < Finance::AccountingBaseController
+  class AllocationSuggestionsController < ::InertiaController
+    include AccountingReactScreen
     include Finance::UnallocatedQueue
 
     def update
