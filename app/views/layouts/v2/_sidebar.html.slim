@@ -7,7 +7,7 @@
 / Toujours en icônes seules (Michael 2026-12-22, le bouton qui la dépliait est
   parti) : une infobulle au survol ou au focus de chaque entrée (`ui-side`
   Stimulus), les libellés restent lus par les lecteurs d'écran.
-nav.ui-side(aria-label="Navigation principale" data-controller="ui-side" data-action="mouseover->ui-side#showTip focusin->ui-side#showTip mouseout->ui-side#hideTip focusout->ui-side#hideTip")
+nav.ui-side(aria-label="Navigation principale" data-controller="ui-side" data-action="mouseover->ui-side#showTip focusin->ui-side#showTip mouseout->ui-side#hideTip focusout->ui-side#hideTip click->ui-side#hideTip")
   = link_to today_or_home_path, class: "ui-brand", data: { tip: "Claudy" } do
     = vite_image_tag "images/les-4-sources-logo-seul-blanc.png", alt: "Claudy", class: "ui-brand-mark"
   / La palette ⌘K.
