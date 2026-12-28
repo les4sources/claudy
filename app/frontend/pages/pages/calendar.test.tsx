@@ -200,3 +200,27 @@ it('montre sur la ligne « Airbnb » ce qui manque et ce qui a d’autres dates'
   expect(other.getAttribute('href')).toBe('/stays/12')
   expect(screen.getByText('Airbnb ne donne plus de nouvelles')).toBeTruthy()
 })
+
+it('dit sur téléphone qui veille chaque jour, et qui est en renfort au clic', () => {
+  const person = (name: string) => ({ name, initials: name[0], tone: 'y', photoUrl: null })
+  const day = (date: string, title: string, watch: AgendaProps['list'][number]['watch']) => ({ date, title, watch, entries: [] })
+  render(<Calendar {...props({ list: [
+    day('2026-10-21', 'mercredi 21', { watchers: [person('Olivier')], backups: [person('Steph'), person('Lily')] }),
+    day('2026-10-22', 'jeudi 22', { watchers: [], backups: [] }),
+  ] })} />)
+
+  const button = screen.getByRole('button', { name: /^Veille : Olivier/ })
+  expect(button.getAttribute('aria-expanded')).toBe('false')
+  const panel = document.getElementById(button.getAttribute('aria-controls')!)!
+  expect(panel.hidden).toBe(true)
+
+  fireEvent.click(button)
+  expect(button.getAttribute('aria-expanded')).toBe('true')
+  expect(panel.hidden).toBe(false)
+  expect(within(panel).getByText('Steph')).toBeTruthy()
+  expect(within(panel).getByText('Lily')).toBeTruthy()
+
+  const nobody = screen.getByRole('button', { name: /^Veille : Personne/ })
+  fireEvent.click(nobody)
+  expect(within(document.getElementById(nobody.getAttribute('aria-controls')!)!).getByText('Personne')).toBeTruthy()
+})
