@@ -89,6 +89,7 @@ export type Strip = {
 export type ListDay = {
   date: string
   title: string
+  watch: { watchers: AvatarPerson[]; backups: AvatarPerson[] }
   entries: {
     time: string | null
     kind: string

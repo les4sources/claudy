@@ -249,12 +249,19 @@ module Agenda
       {
         date: day.date.iso8601,
         title: view.agenda_day_heading(day.date),
+        watch: list_watch(day),
         entries: day.entries.map do |entry|
           kind, label = entry.status
           { time: ShortHour.call(entry.time), kind: ENTRY_LABELS[entry.kind], title: entry.title, detail: entry.detail.presence,
             status: kind && { kind: kind.to_s, label: label }, stay_url: stay_url(entry), event: entry.kind == :event }
         end
       }
+    end
+
+    # Qui veille, à droite de la date ; les renforts se lisent d'un clic.
+    def list_watch(day)
+      { watchers: day.watchers.map { |human| AvatarProps.for(human) },
+        backups: day.backup_watchers.map { |human| AvatarProps.for(human) } }
     end
 
     # --- Mots et droits ------------------------------------------------------------

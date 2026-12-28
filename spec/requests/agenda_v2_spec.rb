@@ -182,6 +182,22 @@ RSpec.describe "Agenda en rubans", type: :request do
     expect(watch["backups"].size).to eq(2)
   end
 
+  it "donne au téléphone, pour chaque jour, qui veille et tous ses renforts" do
+    veille = Role.find_or_create_by!(id: OnCall::Resolver::WATCHMAN_ROLE_ID) { |r| r.name = "Veilleur·euse" }
+    date = Date.new(2026, 10, 24)
+    HumanRole.create!(human: Human.create!(name: "Olivier"), role: veille, date: date, status: "selected")
+    %w[Steph Lily Zoé Bastien].each do |name|
+      HumanRole.create!(human: Human.create!(name: name), role: veille, date: date, status: "backup")
+    end
+
+    get "/", params: { jour: "2026-10-23" }
+
+    before, day = inertia.props[:list].first(2).map { |entry| entry["watch"].transform_values { |people| people.map { |person| person["name"] } } }
+    expect(before).to eq("watchers" => [], "backups" => [])
+    expect(day["watchers"]).to eq(["Olivier"])
+    expect(day["backups"]).to match_array(%w[Steph Lily Zoé Bastien])
+  end
+
   it "pose sous chaque jour ses notes et, à côté de la date, qui veille" do
     veille = Role.find_or_create_by!(id: OnCall::Resolver::WATCHMAN_ROLE_ID) { |r| r.name = "Veilleur·euse" }
     HumanRole.create!(human: Human.create!(name: "Steph"), role: veille, date: Date.new(2026, 10, 21), status: "selected")

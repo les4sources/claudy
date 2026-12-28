@@ -41,16 +41,11 @@ function Month({ title, jump, weeks, pastWeeks, airbnb, selected, opened, day, s
   return (
     <>
       {/* Compact : la grille d’abord. */}
-      <PageHeader
-        dense
-        title={title}
-        actions={
-          <div className="ui-hide-m">
-            {/* L'année ne se lit qu'au survol (Michael, 2026-12-22). */}
-            <Segmented dense label="Aller au mois" items={jump} />
-          </div>
-        }
-      />
+      {/* Sur téléphone, le mois se lit au-dessus de la semaine en pastilles. */}
+      <div className="ui-hide-m">
+        {/* L'année ne se lit qu'au survol (Michael, 2026-12-22). */}
+        <PageHeader dense title={title} actions={<Segmented dense label="Aller au mois" items={jump} />} />
+      </div>
       <div className="ui-ag-desk">
         <div className="ui-ag-grid">
           {airbnb.problem && (

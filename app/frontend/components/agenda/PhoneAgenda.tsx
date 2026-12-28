@@ -1,9 +1,11 @@
 // L'agenda sur téléphone : la semaine du jour choisi en pastilles (jusqu'à trois
 // points pour ce qui s'y passe), puis les sept jours qui viennent en lignes,
-// dans l'ordre de l'horloge.
+// dans l'ordre de l'horloge. À droite de chaque date, qui veille ; un clic dit
+// qui est en renfort (Michael, 2026-12-28).
 import { Link } from '@inertiajs/react'
+import { useState } from 'react'
 
-import { Icon, OPEN_STAY, Rows, Status } from '../ui'
+import { Avatar, Icon, OPEN_STAY, Rows, Status } from '../ui'
 import type { ListDay, Strip } from './types'
 
 export function PhoneAgenda({ strip, list, selected }: { strip: Strip; list: ListDay[]; selected: string }) {
@@ -45,9 +47,7 @@ export function PhoneAgenda({ strip, list, selected }: { strip: Strip; list: Lis
       </div>
       {list.map((day) => (
         <section className="ui-ag-lday" key={day.date} aria-labelledby={`ag-l-${day.date}`}>
-          <h2 className="ui-over ui-ag-lday-h" id={`ag-l-${day.date}`}>
-            {day.title}
-          </h2>
+          <DayHeading day={day} />
           {day.entries.length === 0 ? (
             <p className="ui-ag-lday-empty">Rien ce jour-là.</p>
           ) : (
@@ -64,6 +64,54 @@ export function PhoneAgenda({ strip, list, selected }: { strip: Strip; list: Lis
         </section>
       ))}
     </div>
+  )
+}
+
+function DayHeading({ day }: { day: ListDay }) {
+  const [open, setOpen] = useState(false)
+  const { watchers, backups } = day.watch
+  const names = watchers.map((person) => person.name).join(', ') || 'Personne'
+  const panel = `ag-w-${day.date}`
+  return (
+    <>
+      <div className="ui-ag-lday-h">
+        <h2 className="ui-over" id={`ag-l-${day.date}`}>
+          {day.title}
+        </h2>
+        <button
+          type="button"
+          className="ui-ag-lwatch"
+          aria-expanded={open}
+          aria-controls={panel}
+          aria-label={`Veille : ${names}. Voir les renforts`}
+          onClick={() => setOpen(!open)}
+        >
+          {watchers.length > 0 ? (
+            <span className="ui-avs ui-avs-s">
+              {watchers.map((person) => (
+                <Avatar key={person.name} person={person} small />
+              ))}
+            </span>
+          ) : (
+            <span className="ui-av ui-av-s ui-av-none" aria-hidden="true">
+              ?
+            </span>
+          )}
+          <span className="ui-ag-lwatch-n">{names}</span>
+          <Icon name="down" size={16} />
+        </button>
+      </div>
+      <div className="ui-ag-lbackup" id={panel} hidden={!open}>
+        <b>En renfort</b>
+        {backups.length === 0 && <span>Personne</span>}
+        {backups.map((person) => (
+          <span className="ui-ag-lbackup-p" key={person.name}>
+            <Avatar person={person} small />
+            {person.name}
+          </span>
+        ))}
+      </div>
+    </>
   )
 }
 
