@@ -23,7 +23,7 @@ module Households
           { id: member.id, name: member.name, kind: member.kind_label, started_on: long_date(member.started_on), ended_on: long_date(member.ended_on) }
         end,
         accounts: household.member_accounts.ordered.map do |account|
-          { id: account.id, name: account.name, code: account.code, balance_cents: account.balance_cents, url: view.finance_account_path(account) }
+          { id: account.id, name: account.name, balance_cents: account.balance_cents, url: view.finance_account_path(account) }
         end,
         urls: { index: view.finance_households_path, accounts: view.finance_accounts_path, edit: view.edit_finance_household_path(household),
                 new_account: view.new_finance_account_path }

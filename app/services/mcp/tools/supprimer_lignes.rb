@@ -26,7 +26,7 @@ module Mcp
         entries = compte.account_entries.where(id: ids).includes(:account_settlement).order(:entry_date, :id).to_a
 
         manquantes = ids - entries.map(&:id)
-        raise Error, "Lignes introuvables sur #{compte.code} (déjà supprimées ou d'un autre compte) : #{manquantes.map { |id| "##{id}" }.join(', ')}." if manquantes.any?
+        raise Error, "Lignes introuvables sur #{compte.name} (déjà supprimées ou d'un autre compte) : #{manquantes.map { |id| "##{id}" }.join(', ')}." if manquantes.any?
 
         verrouillees = entries.select(&:locked?)
         if verrouillees.any?
@@ -37,7 +37,7 @@ module Mcp
         avant = postes_dus(compte)
         apres = reste_du_apres([compte]) { supprimer(entries) }
         Plan.new(
-          resume: "#{compte.code} — #{compte.name} : #{entries.size} ligne(s) à supprimer, " \
+          resume: "#{compte.name} : #{entries.size} ligne(s) à supprimer, " \
                   "#{euros(entries.sum(&:amount_cents))} au total\n" \
                   "#{entries.map { |e| "  #{ligne(e)}" }.join("\n")}\n\n" \
                   "Avant : #{avant}\nAprès : #{apres[compte.id]}",
@@ -49,7 +49,7 @@ module Mcp
       def appliquer(plan)
         supprimer(plan.donnees[:entries])
         compte = plan.donnees[:compte].reload
-        "#{plan.donnees[:entries].size} ligne(s) supprimée(s) sur #{compte.code}. Reste dû : #{postes_dus(compte)}"
+        "#{plan.donnees[:entries].size} ligne(s) supprimée(s) sur #{compte.name}. Reste dû : #{postes_dus(compte)}"
       end
 
       def supprimer(entries)

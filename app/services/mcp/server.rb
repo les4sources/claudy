@@ -262,7 +262,7 @@ module Mcp
       compte, qu'on peut restaurer (geste_page_guide). Une page en cite une
       autre par « [[Titre]] » (renommer une page met ces liens à jour).
 
-      COMPTES COURANTS des familles et des personnes (SRC-0001…). Le grand
+      COMPTES COURANTS des familles et des personnes. Le grand
       livre : chaque ligne a un montant SIGNÉ (positif = dû par le compte,
       négatif = règlement ou avoir) et un POSTE (bar, épicerie, repas, cagnotte,
       dôme, animaux, charges, divers). Le solde n'est jamais stocké. Ce qui

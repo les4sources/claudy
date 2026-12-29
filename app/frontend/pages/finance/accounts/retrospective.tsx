@@ -9,7 +9,7 @@ import type { Outstanding } from '../../../components/accounts/types'
 import { Card, Empty, Money, PageHeader, Segmented, Stat, Stats, type Segment } from '../../../components/ui'
 
 export type Props = {
-  account: { name: string; code: string; url: string }
+  account: { name: string; url: string }
   span: string
   periods: Segment[]
   any: boolean
@@ -36,7 +36,7 @@ export default function Retrospective(props: Props) {
       <div className="ui-stack">
         <Segmented label="Période" items={periods} />
         {any ? <Reading {...props} /> : <Empty title="Aucun mouvement sur cette période">Le compte existe, il est simplement resté à l’arrêt.</Empty>}
-        <OutstandingCard outstanding={outstanding} code={account.code} />
+        <OutstandingCard outstanding={outstanding} />
       </div>
     </>
   )

@@ -31,23 +31,6 @@ RSpec.describe Finance::MatchMemberSettlements do
   end
 
   describe "les indices" do
-    it "reconnaît le code du compte dans la communication" do
-      matches = described_class.new.for_entry(entrante(1_000, communication: "Paiement #{compte_bene.code} merci"))
-
-      expect(matches.first.member_account).to eq(compte_bene)
-      expect(matches.first.confidence).to eq(95)
-      expect(matches.first.reason).to include(compte_bene.code)
-    end
-
-    # La communication arrive avec la ponctuation de l'habitant, jamais celle
-    # qu'on lui a donnée.
-    it "reconnaît le code malgré les espaces et la casse" do
-      code_espace = compte_bene.code.downcase.insert(4, " ")
-      matches = described_class.new.for_entry(entrante(1_000, communication: "virement #{code_espace} merci"))
-
-      expect(matches.first.member_account).to eq(compte_bene)
-    end
-
     it "reconnaît un IBAN déjà rapproché sur ce compte" do
       deja_vu = build_cash_entry(compte_bancaire, amount_cents: 1_000, label: "Ancien virement")
       deja_vu.update!(counterparty_iban: "BE68 5390 0754 7034")
@@ -96,9 +79,21 @@ RSpec.describe Finance::MatchMemberSettlements do
     end
   end
 
+  # Michael (2026-12-29) : le décompte demande d'écrire la catégorie payée. Tout
+  # intitulé qu'il peut demander doit donc être relu au bon poste.
+  describe "la catégorie écrite en communication" do
+    (AccountEntry::FLOW_LABELS.keys - ["pot"]).each do |flow|
+      it "présélectionne le poste « #{AccountEntry::FLOW_LABELS[flow]} »" do
+        ligne = entrante(1_000, nom: "LAMBERT", communication: AccountEntry::FLOW_LABELS[flow])
+
+        expect(described_class.new.for_entry(ligne).first.flow).to eq(flow)
+      end
+    end
+  end
+
   describe "l'ordre et le périmètre" do
     it "classe les propositions par confiance décroissante" do
-      entry = entrante(35_000, communication: compte_bene.code)
+      entry = entrante(35_000, nom: "LAMBERT")
 
       matches = described_class.new.for_entry(entry)
 
@@ -109,7 +104,7 @@ RSpec.describe Finance::MatchMemberSettlements do
     # Un compte ne doit apparaître qu'une fois : deux propositions du même compte
     # à deux confiances n'aident personne à décider.
     it "ne propose un compte qu'une fois" do
-      entry = entrante(7_500, communication: compte_bene.code, nom: "LAMBERT")
+      entry = entrante(7_500, nom: "LAMBERT")
 
       matches = described_class.new.for_entry(entry)
 
@@ -159,14 +154,6 @@ RSpec.describe Finance::MatchMemberSettlements do
         deja_vu.update!(counterparty_iban: "BE68 5390 0754 7034")
         deja_vu.cash_allocations.create!(general_account: clients, legal_entity: entity,
                                          document: compte_bene, amount_cents: 1_000)
-      end
-
-      it "le propose quand la communication porte son code" do
-        match = described_class.new.for_entry(entrante(7_500, communication: "#{compte_bene.code} frais"))
-                               .find { |m| m.member_account == compte_bene }
-
-        expect(match).to be_present
-        expect(match.due_cents).to eq(0)
       end
 
       it "le propose sur un IBAN connu quand la communication parle de charges" do

@@ -2,7 +2,8 @@
 
 module Guide
   # Un chapitre du Guide (`GuidePage`) lu seul, et son historique, pour les
-  # écrans React. `chapters` / `pages` : ce que ce compte lit.
+  # écrans React. `chapters` : les sections publiées que ce compte lit ; `pages` :
+  # les chapitres qu'il peut ouvrir, brouillons compris pour qui écrit.
   class PageProps
     # Une adresse avec un identifiant (`/…/12/edit`) mènerait à un seul dossier :
     # l'écran est alors seulement nommé.
@@ -19,7 +20,8 @@ module Guide
     def show
       markdown = Markdown.render(page.body, new_page_links: writer, pages: pages)
       sections = chapters.ordered.includes(:pages).to_a
-      siblings = sections.flat_map(&:pages)
+      # Un brouillon se feuillette seul : ses voisins ne sont pas dans le Guide.
+      siblings = page.chapter.draft? ? page.chapter.pages.to_a : sections.flat_map(&:pages)
       index = siblings.index(page)
       {
         chapter: identity.merge(html: (markdown.to_html if page.body.present?), signature: signature,
@@ -59,10 +61,10 @@ module Guide
     attr_reader :page, :view, :chapters, :pages, :writer
 
     def identity
-      { id: page.id, title: page.title, section: { title: page.chapter.title, url: view.guide_chapter_path(page.chapter) } }
+      { id: page.id, title: page.title, section: { title: page.chapter.title, url: view.guide_chapter_path(page.chapter), draft: page.chapter.draft? } }
     end
 
-    def urls = { root: view.guide_root_path, show: view.guide_page_path(page), history: view.guide_page_revisions_path(page) }
+    def urls = { root: view.guide_root_path, show: view.guide_page_path(page), history: view.guide_page_revisions_path(page), drafts: view.drafts_guide_chapters_path }
 
     def signature
       return if page.last_editor.nil? || page.last_edited_at.nil?
@@ -87,11 +89,10 @@ module Guide
     end
 
     def menu(sections, headings)
-      section = sections.find { |chapter| chapter.id == page.guide_chapter_id }
       {
-        chapters: section.pages.each_with_index.map { |other, index| link(other).merge(number: index + 1, empty: other.body.blank?) },
+        chapters: page.chapter.pages.each_with_index.map { |other, index| link(other).merge(number: index + 1, empty: other.body.blank?) },
         headings: headings.map(&:to_h),
-        other_sections: (sections - [section]).map { |chapter| { title: chapter.title, url: view.guide_chapter_path(chapter) } }
+        other_sections: (sections - [page.chapter]).map { |chapter| { title: chapter.title, url: view.guide_chapter_path(chapter) } }
       }
     end
 

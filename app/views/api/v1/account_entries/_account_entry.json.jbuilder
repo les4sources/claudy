@@ -1,7 +1,6 @@
 json.id account_entry.id
 json.type "account_entry"
 json.member_account_id account_entry.member_account_id
-json.member_account_code account_entry.member_account.code
 json.entry_date account_entry.entry_date
 json.posted_at account_entry.posted_at
 json.amount { json.partial! "api/v1/shared/money", money: account_entry.amount }

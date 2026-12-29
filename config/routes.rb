@@ -92,8 +92,16 @@ Rails.application.routes.draw do
     # pages sont les « chapitres ». `show` ouvre la section dans la nouvelle
     # interface.
     resources :chapters, only: %i[show new create edit update destroy] do
-      collection { patch :reorder }
-      member { patch :reorder_pages }
+      collection do
+        # Les sections en brouillon, hors du Guide publié (Michael, 2026-12-29).
+        get :drafts, path: "brouillons"
+        patch :reorder
+      end
+      member do
+        patch :reorder_pages
+        patch :publish
+        patch :unpublish
+      end
       resources :tables, only: :create
     end
     # Les tableaux d'une section (Michael 2026-12-17) : gestes en JSON de la
@@ -372,6 +380,8 @@ Rails.application.routes.draw do
     # seule : l'`id` d'un journal est sa clé (« purchases », « bank-3 »).
     resources :journals, path: "journaux", only: %i[index show]
     resources :journal_entries, path: "ecritures", only: %i[show]
+    # Le compte d'une ligne, changé depuis le grand livre (Michael, 2026-12-29).
+    resources :journal_lines, path: "ecritures/lignes", only: %i[update]
     # Rapprochement bancaire (Michael, 2026-12-22) : la banque contre le grand
     # livre, par structure et à une date. Lecture seule.
     get "rapprochement-bancaire", to: "bank_reconciliations#show", as: :bank_reconciliation

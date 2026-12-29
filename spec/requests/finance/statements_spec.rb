@@ -135,18 +135,35 @@ RSpec.describe "Finances > Décomptes", type: :request do
       }.to change { ActionMailer::Base.deliveries.size }.by(1)
 
       expect(statement.reload.sent_at).to be_present
-      expect(ActionMailer::Base.deliveries.last.subject).to include("SRC-")
+      expect(ActionMailer::Base.deliveries.last.subject).to include("Ton décompte")
     end
 
-    # Le code dans l'objet, pour qu'un copier-coller paresseux produise quand
-    # même une communication exploitable.
-    it "porte le mois, le montant et le code dans l'objet" do
+    it "porte le mois et le montant dans l'objet" do
       post send_email_finance_statement_path(statement)
 
       sujet = ActionMailer::Base.deliveries.last.subject
       expect(sujet).to include("juillet 2026")
-      expect(sujet).to include(account.code)
+      expect(sujet).not_to include(account.code)
       expect(sujet).to match(/15,00/)
+    end
+
+    # Michael (2026-12-29) : la catégorie payée, plus le code du compte.
+    it "demande la catégorie payée en communication" do
+      statement.account_entries.first.update_columns(flow: "bar")
+      post send_email_finance_statement_path(statement)
+
+      corps = ActionMailer::Base.deliveries.last.html_part&.decoded || ActionMailer::Base.deliveries.last.body.decoded
+      expect(corps).to include("indique «\u00a0Bar\u00a0» en communication")
+      expect(corps).not_to include(account.code)
+    end
+
+    it "demande un virement par catégorie, la cagnotte avec les charges" do
+      add_entry(Date.new(2026, 7, 11), 1_000).update_columns(flow: "pot")
+      add_entry(Date.new(2026, 7, 12), 30_000).update_columns(flow: "charges")
+      statement.account_entries.find_by!(amount_cents: 1_500).update_columns(flow: "bar")
+
+      expect(statement.payment_categories).to eq(%w[Bar Charges])
+      expect(statement.payment_instruction).to include("un virement par catégorie", "«\u00a0Bar\u00a0» et «\u00a0Charges\u00a0»")
     end
 
     it "incrémente le compteur de relances" do
@@ -225,7 +242,8 @@ RSpec.describe "Finances > Décomptes", type: :request do
 
       expect(response).to have_http_status(:ok)
       expect(response.body).to include("15,00")
-      expect(response.body).to include(account.code)
+      expect(response.body).to include("en communication")
+      expect(response.body).not_to include(account.code)
     end
 
     it "renvoie 404 sur un jeton inconnu" do

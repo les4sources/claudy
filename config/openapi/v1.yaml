@@ -1500,8 +1500,7 @@ paths:
       description: >
         UPSERT sur le NOM. Reposter le même nom renvoie le compte existant en 200
         au lieu d'en créer un second : deux comptes portant le même nom rendraient
-        tout recoupement de total impossible. Le code SRC-xxxx est attribué par
-        l'application. `meta.created` dit lequel des deux s'est produit.
+        tout recoupement de total impossible. `meta.created` dit lequel des deux s'est produit.
       requestBody:
         required: true
         content:
@@ -3448,7 +3447,6 @@ components:
       properties:
         id: { type: integer }
         type: { type: string, example: member_account }
-        code: { type: string, example: "SRC-0001" }
         name: { type: string, example: "Ménage Alpha" }
         kind: { type: string, enum: [household, human, entity] }
         kind_label: { type: string, example: "Ménage" }

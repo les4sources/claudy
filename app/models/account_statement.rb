@@ -110,12 +110,27 @@ class AccountStatement < ApplicationRecord
         .first
   end
 
-  # Objet du mail : le CODE y figure pour qu'un copier-coller paresseux produise
-  # quand même une communication exploitable au moment du virement.
   def mail_subject
     "Ton décompte — #{I18n.l(period_month, format: '%B %Y')} — " \
-      "#{ActionController::Base.helpers.number_to_currency(closing_balance_cents / 100.0)} — " \
-      "#{member_account.code}"
+      "#{ActionController::Base.helpers.number_to_currency(closing_balance_cents / 100.0)}"
+  end
+
+  # Ce que l'habitant écrit en communication : la catégorie qu'il paie (Michael,
+  # 2026-12-29), avec les mots que `Finance::MatchMemberSettlements` relit. La
+  # cagnotte se paie avec les charges, elle n'a pas son propre virement.
+  def payment_categories
+    flows = account_entries.where("amount_cents > 0").distinct.pluck(:flow)
+                           .map { |flow| MemberAccounts::Outstanding.poste_de(flow) }
+    AccountEntry::FLOW_LABELS.values_at(*(AccountEntry::FLOWS & flows))
+  end
+
+  def payment_instruction
+    categories = payment_categories.map { |label| "«\u00a0#{label}\u00a0»" }
+    return "Pour payer par virement, indique en communication la catégorie que tu paies : bar, charges, repas…" if categories.empty?
+    return "Pour payer par virement, indique #{categories.first} en communication." if categories.one?
+
+    "Pour payer par virement, fais un virement par catégorie, avec son nom en communication : " \
+      "#{categories.to_sentence(two_words_connector: ' et ', last_word_connector: ' et ')}."
   end
 
   private

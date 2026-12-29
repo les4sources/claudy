@@ -37,7 +37,7 @@ const table: Table = {
 }
 
 const props = (extra: Partial<Props> = {}): Props => ({
-  section: { id: 11, title: 'Passation Mag & Seb', description: '', readers: 'Lue par les Sourciers seulement' },
+  section: { id: 11, title: 'Passation Mag & Seb', description: '', draft: false, readers: 'Lue par les Sourciers seulement' },
   chapters: [],
   otherSections: [{ title: 'Procédures', url: '/guide/chapters/1-procedures' }],
   tables: [table],
@@ -46,6 +46,9 @@ const props = (extra: Partial<Props> = {}): Props => ({
   canWrite: true,
   urls: {
     root: '/guide',
+    drafts: '/guide/chapters/brouillons',
+    publish: '/guide/chapters/11/publish',
+    unpublish: '/guide/chapters/11/unpublish',
     editSection: '/guide/chapters/11/edit',
     newPage: '/guide/pages/new?chapter_id=11',
     reorderPages: '/guide/chapters/11/reorder_pages',
@@ -122,5 +125,26 @@ describe('une section du Guide avec un tableau', () => {
     expect(screen.queryByRole('button', { name: /Ajouter un tableau/ })).toBeNull()
     expect(screen.queryByRole('button', { name: /Importer/ })).toBeNull()
     expect(within(screen.getByRole('table')).getByRole('link', { name: /La chaufferie/ }).getAttribute('href')).toBe('/guide/pages/12')
+  })
+})
+
+describe('une section en brouillon', () => {
+  it('le dit et propose de la publier, à la place de « Dépublier »', () => {
+    const { section } = props()
+    renderPage(Show, props({ section: { ...section, draft: true } }))
+    expect(screen.getByText('Section en brouillon')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Publier la section' })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Dépublier' })).toBeNull()
+    expect(screen.getByRole('link', { name: 'Brouillons' }).getAttribute('href')).toBe('/guide/chapters/brouillons')
+  })
+
+  it('ne propose « Dépublier » qu’à qui écrit le Guide', () => {
+    renderPage(Show, props())
+    expect(screen.getByRole('button', { name: 'Dépublier' })).toBeTruthy()
+  })
+
+  it('ne propose rien à qui lit seulement', () => {
+    renderPage(Show, props({ canWrite: false }))
+    expect(screen.queryByRole('button', { name: 'Dépublier' })).toBeNull()
   })
 })

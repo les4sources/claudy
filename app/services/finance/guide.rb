@@ -440,7 +440,8 @@ module Finance
       "finance/ledger" => Page.new(
         "Le grand livre : toutes les écritures d'un compte, avec le solde qui court.",
         ["Choisis un compte et une période pour retrouver d'où vient un chiffre.",
-         "Chaque écriture mène à la pièce ou à la ligne qui l'a produite.",
+         "Clique sur une écriture pour lire toutes ses lignes et la pièce d'où elle vient.",
+         "Un mauvais compte ? Clique dessus, choisis le bon : la ligne et sa pièce changent ensemble.",
          "Avec une structure choisie, exporte ce compte ou tout le grand livre en Excel."],
         %w[grand-livre ecriture debit-credit]
       ),
@@ -472,7 +473,7 @@ module Finance
       "finance/journal_entries" => Page.new(
         "La fiche d'une écriture : ses lignes, la pièce d'où elle vient, et ce qui l'a corrigée.",
         ["Vérifie que chaque compte est le bon.",
-         "Pour corriger, ouvre la pièce d'origine : une écriture ne se modifie pas, elle se contre-passe.",
+         "Un mauvais compte se change depuis le grand livre. Pour un montant ou une date, ouvre la pièce d'origine : une écriture se contre-passe.",
          "Un compte ouvre son grand livre sur l'exercice."],
         %w[ecriture journal contre-passer]
       ),

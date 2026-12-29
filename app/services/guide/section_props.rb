@@ -18,27 +18,31 @@ module Guide
     end
 
     def call
-      readable = GuidePage.readable_by(@user)
+      openable = GuidePage.openable_by(@user)
       tables = @chapter.tables.ordered.includes(:last_editor, :created_by).to_a
       {
         section: {
           id: @chapter.id,
           title: @chapter.title,
           description: @chapter.description.to_s,
+          draft: @chapter.draft?,
           readers: (@chapter.readers_sentence if @writer)
         },
         chapters: @chapter.pages.includes(last_editor: :human).each_with_index.map do |page, index|
-          chapter_props(page, index, readable)
+          chapter_props(page, index, openable)
         end,
         other_sections: GuideChapter.readable_by(@user).ordered.where.not(id: @chapter.id)
                                     .map { |other| { title: other.title, url: guide_chapter_path(other) } },
         tables: tables.map { |table| Guide::Tables::Payload.new(table).call },
         people: people(tables),
-        guide_pages: readable.includes(:chapter).joins(:chapter).order("guide_chapters.position", :position, :id)
+        guide_pages: openable.includes(:chapter).joins(:chapter).order("guide_chapters.position", :position, :id)
                              .map { |page| self.class.page_link(page) },
         can_write: @writer,
         urls: {
           root: guide_root_path,
+          drafts: drafts_guide_chapters_path,
+          publish: publish_guide_chapter_path(@chapter),
+          unpublish: unpublish_guide_chapter_path(@chapter),
           edit_section: edit_guide_chapter_path(@chapter),
           new_page: new_guide_page_path(chapter_id: @chapter.id),
           reorder_pages: reorder_pages_guide_chapter_path(@chapter),
@@ -50,7 +54,7 @@ module Guide
 
     private
 
-    def chapter_props(page, index, readable)
+    def chapter_props(page, index, openable)
       editor = page.last_editor
       {
         id: page.id,
@@ -59,7 +63,7 @@ module Guide
         url: guide_page_path(page),
         edit_url: edit_guide_page_path(page),
         history_url: guide_page_revisions_path(page),
-        html: (Guide::Markdown.render(page.body, new_page_links: @writer, pages: readable).to_html if page.body.present?),
+        html: (Guide::Markdown.render(page.body, new_page_links: @writer, pages: openable).to_html if page.body.present?),
         editor: Guide::Tables::Payload.user(editor),
         edited_on: (I18n.l(page.last_edited_at.to_date, format: "%-d %b %Y") if editor && page.last_edited_at)
       }

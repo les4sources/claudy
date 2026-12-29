@@ -21,7 +21,7 @@ module Mcp
         limite = (arguments["lignes_par_poste"] || 20).to_i.clamp(1, 500)
         dus = MemberAccounts::Outstanding.new(compte)
 
-        sortie = ["Compte #{compte.code} — #{compte.name} (#{compte.kind_label}#{', inactif' unless compte.active})",
+        sortie = ["Compte #{compte.name} (#{compte.kind_label}#{', inactif' unless compte.active})",
                   "Solde global #{euros(compte.balance_cents)} · reste dû #{euros(dus.total_cents)} · " \
                   "ouverture #{euros(compte.opening_balance_cents)} au #{compte.opening_balance_on || '—'}"]
 

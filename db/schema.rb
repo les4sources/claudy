@@ -1383,6 +1383,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_120000) do
     t.datetime "created_at", null: false
     t.datetime "deleted_at"
     t.text "description"
+    t.boolean "draft", default: false, null: false
     t.integer "position", default: 0, null: false
     t.string "title", null: false
     t.datetime "updated_at", null: false

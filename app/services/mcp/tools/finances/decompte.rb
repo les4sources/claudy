@@ -29,7 +29,7 @@ module Mcp
                properties: {
                  geste: { type: "string", enum: GESTES.keys },
                  mois: MOIS,
-                 comptes: { type: "array", items: { type: "string" }, description: "Comptes (code SRC-… ou nom)." },
+                 comptes: { type: "array", items: { type: "string" }, description: "Comptes (nom ou numéro)." },
                  tous: { type: "boolean" },
                  decomptes: { type: "array", items: { type: %w[integer string] }, description: "Décomptes (#id)." }
                },
@@ -78,7 +78,7 @@ module Mcp
         end
 
         def entete(statement)
-          "Décompte ##{statement.id} #{statement.member_account.code} #{statement.member_account.name} " \
+          "Décompte ##{statement.id} #{statement.member_account.name} " \
             "(#{nom_mois(statement.period_month)}, #{statement.status_label.downcase}, solde #{euros(statement.closing_balance_cents)})"
         end
 
@@ -166,15 +166,15 @@ module Mcp
             metier! do
               resultat = ::Finance::RegenerateStatement.new(statement: statement, whodunnit: whodunnit, reissue: reemettre).run!
               if reemettre
-                "Décompte ##{resultat.statement.id} émis à la place du ##{statement.id} : #{statement.member_account.code} " \
+                "Décompte ##{resultat.statement.id} émis à la place du ##{statement.id} : " \
                   "#{statement.member_account.name}, #{euros(resultat.previous[:closing_balance_cents])} → " \
                   "#{euros(resultat.statement.closing_balance_cents)}"
               else
-                "Décompte ##{statement.id} annulé : #{statement.member_account.code} #{statement.member_account.name}"
+                "Décompte ##{statement.id} annulé : #{statement.member_account.name}"
               end
             end
           rescue Error => e
-            "#{statement.member_account.code} #{statement.member_account.name} : refusé — #{e.message}"
+            "#{statement.member_account.name} : refusé — #{e.message}"
           end.join("\n")
         end
 
@@ -191,11 +191,11 @@ module Mcp
           lignes = simuler do
             comptes.map do |compte|
               s = ::Finance::IssueStatement.new(member_account: MemberAccount.find(compte.id), month: mois, whodunnit: whodunnit).run!
-              "#{compte.code} #{compte.name} : ouverture #{euros(s.opening_balance_cents)}, + #{euros(s.debits_cents)}, " \
+              "#{compte.name} : ouverture #{euros(s.opening_balance_cents)}, + #{euros(s.debits_cents)}, " \
                 "#{euros(s.credits_cents)} → solde #{euros(s.closing_balance_cents)}" \
                 "#{' ⚠ aucune ligne de bar ce mois-ci : la feuille de bar est-elle saisie ?' if ::Finance::IssueStatement.bar_missing?(compte, mois)}"
             rescue ::Finance::IssueStatement::Refused => e
-              "#{compte.code} #{compte.name} : REFUSÉ — #{e.message}"
+              "#{compte.name} : REFUSÉ — #{e.message}"
             end
           end
           Plan.new(resume: "Émettre les décomptes de #{nom_mois(mois)} (les lignes du mois seront verrouillées) :\n#{lignes.join("\n")}",
@@ -208,10 +208,10 @@ module Mcp
           resultats = MemberAccount.where(id: d[:comptes]).order(:name).map do |compte|
             metier! do
               s = ::Finance::IssueStatement.new(member_account: compte, month: mois, whodunnit: whodunnit).run!
-              "Décompte ##{s.id} émis : #{compte.code} #{compte.name}, solde #{euros(s.closing_balance_cents)}"
+              "Décompte ##{s.id} émis : #{compte.name}, solde #{euros(s.closing_balance_cents)}"
             end
           rescue Error => e
-            "#{compte.code} #{compte.name} : refusé — #{e.message}"
+            "#{compte.name} : refusé — #{e.message}"
           end
           resultats.join("\n")
         end

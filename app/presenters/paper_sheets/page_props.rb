@@ -40,7 +40,7 @@ module PaperSheets
         notes: sheet.notes.presence,
         photo: photo_props(sheet),
         entry_mode: sheet.entry_mode,
-        accounts: accounts.map { |account| { id: account.id, name: account.name, code: account.code } },
+        accounts: accounts.map { |account| { id: account.id, name: account.name } },
         items: items.map { |item| { id: item.id, name: item.name, unit: item.unit_label, price_cents: sheet.price_for(item)&.member_price_cents } },
         cells: entries.filter_map do |(account_id, item_id), entry|
           { account_id: account_id, item_id: item_id, value: cell_value(sheet, entry), locked: entry.locked? } if item_id

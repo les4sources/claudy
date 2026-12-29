@@ -7,7 +7,7 @@ import { readNumber, shares, type CookState } from './batch'
 
 export type BatchCookingFormProps = {
   session: { cookedOn: string; mealsCount: string; notes: string }
-  accounts: { id: number; name: string; code: string; people: string }[]
+  accounts: { id: number; name: string; people: string }[]
   members: { id: number; name: string; child: boolean; household: string | null; selected: boolean; portions: string; createUrl: string | null }[]
   servingPriceCents: number | null
   cookPriceCents: number | null
@@ -87,7 +87,6 @@ export function BatchCookingForm({ session, accounts, members, servingPriceCents
                 <li key={account.id}>
                   <span className="ui-bc-n">
                     <b>{account.name}</b>
-                    <small>{account.code}</small>
                   </span>
                   <TextField
                     label={`Personnes servies, ${account.name}`}

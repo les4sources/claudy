@@ -10,7 +10,7 @@ import { Ledger } from '../../../components/accounts/Ledger'
 import { OutstandingCard } from '../../../components/accounts/OutstandingCard'
 import type { Account, AccountDetail, EntryChoices, LedgerGroup, Outstanding, Strip } from '../../../components/accounts/types'
 import { YearStrip } from '../../../components/accounts/YearStrip'
-import { Button, Code, Money, PageHeader, Status } from '../../../components/ui'
+import { Button, Money, PageHeader, Status } from '../../../components/ui'
 import { formatCents } from '../../../utils/money'
 import { keep } from '../../../utils/visits'
 
@@ -41,7 +41,7 @@ export default function Show({ account, strip, outstanding, ledger, detail, choi
         phrase={<BalancePhrase cents={account.balanceCents} />}
         intro={
           <p className="ui-ma-id">
-            <Code>{account.code}</Code> {account.anchor}
+            {account.anchor}
             {!account.active && <Status kind="off" label="Inactif" />}
           </p>
         }
@@ -62,7 +62,7 @@ export default function Show({ account, strip, outstanding, ledger, detail, choi
       <div className="ui-stack">
         <YearStrip strip={strip} onOpen={openDetail} />
         {(outstanding.totalCents > 0 || account.balanceCents >= 0) && (
-          <OutstandingCard outstanding={outstanding} code={account.code} onOpen={openDetail} />
+          <OutstandingCard outstanding={outstanding} onOpen={openDetail} />
         )}
         {account.balanceCents < 0 && (
           <section className="ui-card ui-ma-card is-credit" aria-label="En sa faveur">
@@ -99,7 +99,7 @@ export default function Show({ account, strip, outstanding, ledger, detail, choi
         </section>
       </div>
       <DetailDialog detail={detail} account={account.name} onClose={closeDetail} />
-      <SettlementDialog {...form} open={adding === 'settlement'} url={urls.settlements} code={account.code} />
+      <SettlementDialog {...form} open={adding === 'settlement'} url={urls.settlements} />
       <EntryFormDialog {...form} open={adding === 'entry'} url={urls.entries} />
     </>
   )

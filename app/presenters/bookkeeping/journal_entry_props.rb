@@ -1,0 +1,56 @@
+module Bookkeeping
+  # Une écriture lue en entier : sa page, et la fenêtre du grand livre.
+  class JournalEntryProps < BaseProps
+    INCLUDES = [:fiscal_year, :legal_entity, :source, :reversal, :reversal_of,
+                { journal_lines: %i[general_account analytic_account third_party team lettering] }].freeze
+
+    def sheet(entry)
+      journal = Accounting::JournalBook.new(entry.fiscal_year).journal_of(entry)
+      origin = Accounting::EntryOrigin.new(entry)
+
+      {
+        id: entry.id,
+        url: view.finance_journal_entry_path(entry),
+        reference: entry.reference,
+        label: entry.label,
+        entity: entry.legal_entity.name,
+        journal: journal&.label || entry.journal_label,
+        journal_url: view.finance_journal_path(journal&.key || entry.journal, fiscal_year_id: entry.fiscal_year_id),
+        date_label: long_date(entry.entry_date),
+        fiscal_year: entry.fiscal_year.label,
+        locked: entry.locked?,
+        posted_label: I18n.l(entry.posted_at, format: "%-d %B %Y à %Hh%M"),
+        author: entry.whodunnit,
+        total_cents: entry.debit_cents,
+        origin: { label: origin.label, url: origin.path },
+        reversal: link(entry.reversal),
+        reversal_of: link(entry.reversal_of),
+        lines: entry.journal_lines.sort_by(&:id).map { |line| line_props(line, entry) }
+      }
+    end
+
+    private
+
+    def line_props(line, entry)
+      year = entry.fiscal_year
+      {
+        id: line.id,
+        account_code: line.general_account.code,
+        account_name: line.general_account.name,
+        ledger_url: view.finance_ledger_path(general_account_id: line.general_account_id, legal_entity_id: entry.legal_entity_id,
+                                             from: year.starts_on, to: year.ends_on),
+        label: (line.label if line.label != entry.label),
+        third_party: line.third_party&.name,
+        team: line.team&.name,
+        analytic: line.analytic_account&.name,
+        lettering: line.lettering&.code,
+        debit_cents: line.debit_cents,
+        credit_cents: line.credit_cents
+      }
+    end
+
+    def link(entry)
+      entry && { id: entry.id, reference: entry.reference, date_label: long_date(entry.entry_date), url: view.finance_journal_entry_path(entry) }
+    end
+  end
+end

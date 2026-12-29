@@ -1872,6 +1872,8 @@ dialog.ui-dlg-drawer .ui-dlg-in { height: 100%; }
 .ui-dlg-b:empty { display: none; }
 .ui-dlg-b { flex: 1; padding: 18px 24px; overflow-y: auto; font-size: var(--ui-t-body); line-height: 1.5; }
 .ui-dlg-f { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 14px 24px 18px; border-top: 1.5px solid var(--ui-line-soft); background: var(--ui-paper-2); }
+/* Une longue fenêtre défile : ses boutons restent sous la main. */
+.ui-dlg-modal .ui-dlg-f { position: sticky; bottom: 0; z-index: 2; }
 .ui-dlg-leave { background: var(--ui-yellow-tint); }
 .ui-dlg-leave p { flex: 1 1 100%; margin: 0; font: 600 var(--ui-t-body)/1.4 var(--ui-f-ui); color: var(--ui-ink); }
 /* Une vue plein écran (mode réunion). */

@@ -24,11 +24,11 @@ module Mcp
       def call(arguments)
         compte = compte!(arguments["compte"])
         scope = arguments["inclure_supprimees"] ? AccountEntry.with_deleted { lignes(compte, arguments).to_a } : lignes(compte, arguments).to_a
-        return "Aucune ligne pour ces critères sur #{compte.code}." if scope.empty?
+        return "Aucune ligne pour ces critères sur #{compte.name}." if scope.empty?
 
         total = scope.reject { |e| e.deleted_at }.sum(&:amount_cents)
         corps = scope.map { |entry| "#{ligne(entry)}#{' [SUPPRIMÉE]' if entry.deleted_at}" }
-        "#{compte.code} — #{compte.name} : #{scope.size} ligne(s), total #{euros(total)}\n#{corps.join("\n")}"
+        "#{compte.name} : #{scope.size} ligne(s), total #{euros(total)}\n#{corps.join("\n")}"
       end
 
       private
