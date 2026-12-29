@@ -113,6 +113,54 @@ RSpec.describe "Porteurs — relevé de rémunération (epic #244, phase 3)", ty
     end
   end
 
+  # Michael, 2026-12-29 : la SRL facture 40 €/h à la Fondation et doit 30 €/h à
+  # la personne, sur son compte gérant. Le total du relevé reste ce qu'elle facture.
+  describe "la part de la personne payée via une société" do
+    let(:srl) { ThirdParty.create!(name: "SPRL Domaine d'Ahinvaux", kind: "supplier", email: "srl@example.com") }
+
+    def generate
+      CarrierStatements::Generate.new(human: carrier, period_from: Date.current - 60, period_to: Date.current).run!
+    end
+
+    it "est de 30 €/h quand la société en facture 40" do
+      carrier.update!(carrier_payee: srl)
+      held_booking
+      statement = generate
+
+      expect(statement.total_fee_cents).to eq(8_000)
+      expect(statement.person_share_cents).to eq(6_000)
+    end
+
+    it "suit un montant corrigé et le tarif réglé dans les Paramètres" do
+      carrier.update!(carrier_payee: srl)
+      booking = held_booking
+      statement = generate
+      booking.update!(carrier_fee_cents: 6_000)
+      expect(statement.reload.person_share_cents).to eq(4_500)
+
+      Rate.create!(key: "activity.carrier_person_hourly", amount_cents: 2_000, label: "Porteur via société")
+      Pricing::Rates.reset!
+      expect(CarrierStatement.find(statement.id).person_share_cents).to eq(3_000)
+    end
+
+    it "n'existe pas pour une personne payée en direct" do
+      held_booking
+      expect(generate.person_share_cents).to be_nil
+    end
+
+    it "se lit sur la fiche et sur la page du relevé" do
+      carrier.update!(carrier_payee: srl)
+      held_booking
+      statement = generate
+      get finance_carrier_statement_path(statement)
+      expect(inertia.props[:statement]["personShareCents"]).to eq(6_000)
+
+      post issue_finance_carrier_statement_path(statement)
+      get public_carrier_statement_path(statement.reload.token)
+      expect(response.body).to include("Dont part de Sébastien")
+    end
+  end
+
   describe "émettre" do
     let(:statement) do
       held_booking

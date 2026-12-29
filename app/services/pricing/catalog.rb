@@ -288,6 +288,11 @@ module Pricing
     # (`experiences.carrier_hourly_rate_cents`).
     ACTIVITY_CARRIER_HOURLY_CENTS = 4_000
 
+    # Ce qu'une société qui paie le porteur à notre place (la SRL) lui doit de
+    # l'heure, sur son compte gérant : elle facture 40 €/h à la Fondation et lui
+    # en doit 30 (Michael, 2026-12-29).
+    ACTIVITY_CARRIER_PERSON_HOURLY_CENTS = 3_000
+
     # Indemnité kilométrique d'une note de mission (epic #241, phase 2), en
     # CENTS PAR KILOMÈTRE : 47 cents, soit 0,47 €/km.
     #
@@ -355,6 +360,15 @@ module Pricing
     end
 
     ACTIVITY_CARRIER_HOURLY_KEY = "activity.carrier_hourly".freeze
+    ACTIVITY_CARRIER_PERSON_HOURLY_KEY = "activity.carrier_person_hourly".freeze
+
+    # Ce que la société doit au porteur de l'heure, en vigueur à une date (même
+    # repli que le tarif général).
+    def activity_carrier_person_hourly_cents(on: nil)
+      dated = on.present? ? Pricing::Rates.cents(ACTIVITY_CARRIER_PERSON_HOURLY_KEY, on: on) : nil
+
+      dated || Pricing::Rates.cents_or(ACTIVITY_CARRIER_PERSON_HOURLY_KEY, ACTIVITY_CARRIER_PERSON_HOURLY_CENTS)
+    end
 
     # Indemnité kilométrique EN VIGUEUR à une date (epic #241, phase 2). Le
     # barème change d'une année à l'autre : une note de mission de mars doit

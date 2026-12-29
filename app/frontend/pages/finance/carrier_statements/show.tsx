@@ -48,6 +48,8 @@ export type Props = {
     recipientEmail: string | null
     payee: string | null
     settled: boolean
+    // Ce que la société qui paie la personne lui doit, sur les activités.
+    personShareCents: number | null
   }
   lines: Line[]
   payments: { id: number; date: string; counterparty: string; cents: number; url: string }[]
@@ -180,7 +182,7 @@ export default function Show({ guide, statement, lines, payments, candidates, re
 }
 
 function facts(statement: Props['statement']): Fact[] {
-  const { reference, sentOn, recipientEmail, payee, person, stage } = statement
+  const { reference, sentOn, recipientEmail, payee, person, stage, personShareCents } = statement
   return [
     {
       label: 'Communication',
@@ -198,6 +200,7 @@ function facts(statement: Props['statement']): Fact[] {
         ]
       : []),
     ...(payee ? [{ label: 'Adressé à', value: `${payee}, qui paie ${person}` }] : []),
+    ...(personShareCents === null ? [] : [{ label: `Dû à ${person} par la société, pour ses activités`, value: <Money cents={personShareCents} strong /> }]),
     { label: 'Email', value: recipientEmail ?? 'Aucune adresse : partage le lien de la page à la main' },
     ...(stage === 'draft' ? [] : [{ label: 'Envoyé le', value: sentOn ?? 'Pas envoyé' }]),
   ]

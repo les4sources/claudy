@@ -25,6 +25,14 @@ class CarrierStatementLine < ApplicationRecord
   def display_label = label.presence || (meal? ? meal_order&.label : experience_booking&.experience&.name).to_s
   def meal? = meal_order_id.present?
 
+  # La part du porteur quand une société le paie : 30/40 du montant facturé.
+  def person_share_cents
+    billed = Pricing::Catalog.activity_carrier_hourly_cents(on: occurred_on)
+    return fee_cents.to_i unless billed.positive?
+
+    (fee_cents.to_i * Pricing::Catalog.activity_carrier_person_hourly_cents(on: occurred_on).to_r / billed).round
+  end
+
   # Le montant se corrige sur la prestation, qui reste la source : la ligne et
   # le total du brouillon suivent.
   def correct_fee!(cents)

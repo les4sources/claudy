@@ -22,6 +22,7 @@ const props: Props = {
     recipientEmail: null,
     payee: null,
     settled: false,
+    personShareCents: null,
   },
   lines: [{ id: 4, date: '3 novembre 2026', label: 'Initiation vannerie', feeCents: 6_000, sourceUrl: '/b/1', url: '/finance/carrier_statements/2/lines/4' }],
   payments: [],

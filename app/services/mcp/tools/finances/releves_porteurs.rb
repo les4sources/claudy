@@ -54,7 +54,8 @@ module Mcp
            "Page du porteur : #{lien_public(:public_carrier_statement, releve.token)}",
            "Prestations :",
            *lignes.map { |l| "  #{l.occurred_on} · #{l.label} · #{euros(l.fee_cents)} (#{source_de_ligne(l)})" },
-           ("Hors TVA : #{euros(releve.net_cents)} · #{releve.vat_label} : #{euros(releve.vat_cents)}" if releve.vat?)]
+           ("Hors TVA : #{euros(releve.net_cents)} · #{releve.vat_label} : #{euros(releve.vat_cents)}" if releve.vat?),
+           ("Part de #{releve.human.name}, due par #{releve.payee_name} sur les activités : #{euros(releve.person_share_cents)}" if releve.person_share_cents)]
             .compact.join("\n")
         end
       end
