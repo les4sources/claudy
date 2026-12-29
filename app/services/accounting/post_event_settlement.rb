@@ -26,7 +26,7 @@ module Accounting
     private
 
     def post
-      lines = @settlement.event_settlement_lines.includes(:human).to_a
+      lines = @settlement.event_settlement_lines.includes(:human, :third_party).to_a
       raise NothingToPost, "Ce règlement n'a aucune part à payer." if lines.empty?
 
       entry = PostDocument.new(
@@ -58,8 +58,8 @@ module Accounting
       lines.map do |line|
         {
           account: supplier_account,
-          third_party: ThirdParty.for_human!(line.human),
-          label: line.human.name,
+          third_party: line.payable_third_party,
+          label: line.third_party ? "#{line.human.name} (via #{line.third_party.name})" : line.human.name,
           credit_cents: line.amount_cents
         }
       end
@@ -78,7 +78,7 @@ module Accounting
     end
 
     def legal_entity
-      @settlement.event.try(:legal_entity) || LegalEntity.actives.ordered.first
+      LegalEntity.find_by(name: PostCarrierStatement::DEFAULT_ENTITY) || LegalEntity.actives.ordered.first
     end
   end
 end

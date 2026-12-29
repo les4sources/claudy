@@ -1,5 +1,5 @@
 import { router } from '@inertiajs/react'
-import { fireEvent, screen } from '@testing-library/react'
+import { fireEvent, screen, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { renderPage } from '../../test/render_page'
@@ -63,7 +63,7 @@ describe('EventAccounts', () => {
     stays: [],
     sharing: { percent: 70, own: false, team: null, possible: true },
     costs: { totalCents: 0, lines: [], bookings: [] },
-    settlement: { status: null, revenueCents: 0, costsCents: 0, baseCents: 0, percent: 70, organizersCents: 0, houseCents: 0, totalCents: 0, lines: [] },
+    settlement: { status: null, revenueCents: 0, fromEstimate: false, costsCents: 0, baseCents: 0, percent: 70, organizersCents: 0, houseCents: 0, totalCents: 0, lines: [] },
     urls: { edit: '/events/1/edit', costs: '/events/1/costs', settle: null, unallocated: null, payables: null },
     ...overrides,
   })
@@ -72,6 +72,21 @@ describe('EventAccounts', () => {
     renderPage(EventAccounts, { accounts: accounts() })
     expect(screen.getByText(/Estimation/).tagName).not.toBe('S')
     expect(screen.queryByRole('button', { name: 'Régler l’événement' })).toBeNull()
+  })
+
+  it('dit par qui l’organisateur est payé et lie sa facture', () => {
+    const post = vi.spyOn(router, 'post').mockImplementation(() => {})
+    const line = {
+      id: 1, person: person(1, 'Seb'), weight: 1, amountCents: 15540, transfer: { kind: 'wait' as const, label: 'À virer' }, payee: 'SPRL Domaine', invoice: null,
+      invoicing: { url: '/link', choices: [{ value: '20', label: '2026-017' }] },
+    }
+    renderPage(EventAccounts, { accounts: accounts({ settlement: { ...accounts().settlement, status: { kind: 'wait', label: 'Réglé' }, lines: [line] } }) })
+    expect(screen.getByText('payé via SPRL Domaine')).toBeTruthy()
+    fireEvent.click(screen.getByLabelText('Facture de SPRL Domaine pour Seb'))
+    fireEvent.mouseDown(screen.getByRole('option', { name: '2026-017' }))
+    press('Lier à cette facture')
+    fireEvent.click(within(screen.getByRole('dialog', { name: 'Lier cette part à la facture ?' })).getByRole('button', { name: 'Lier à cette facture' }))
+    expect(post.mock.calls[0].slice(0, 2)).toEqual(['/link', { purchase_invoice_id: '20' }])
   })
 
   it('fige les frais une fois l’événement réglé', () => {

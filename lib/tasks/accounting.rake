@@ -598,7 +598,7 @@ namespace :accounting do
       end
 
       # Un état qui ne sait que monter est un état faux.
-      soldees = lignes.count(&:payable_settled?)
+      soldees = lignes.count(&:closed?)
       if settlement.issued? && lignes.any? && soldees == lignes.size
         ecarts << "#{etiquette} : toutes les parts sont rapprochées mais il reste « à payer »"
       end

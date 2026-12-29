@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_29_230000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_29_233000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "citext"
   enable_extension "pg_catalog.plpgsql"
@@ -1032,11 +1032,15 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_230000) do
     t.bigint "event_settlement_id", null: false
     t.bigint "human_id", null: false
     t.date "paid_on"
+    t.bigint "purchase_invoice_id"
+    t.bigint "third_party_id"
     t.datetime "updated_at", null: false
     t.integer "weight", default: 1, null: false
     t.index ["event_settlement_id", "human_id"], name: "index_event_settlement_lines_on_settlement_and_human", unique: true
     t.index ["event_settlement_id"], name: "index_event_settlement_lines_on_event_settlement_id"
     t.index ["human_id"], name: "index_event_settlement_lines_on_human_id"
+    t.index ["purchase_invoice_id"], name: "index_event_settlement_lines_on_purchase_invoice_id"
+    t.index ["third_party_id"], name: "index_event_settlement_lines_on_third_party_id"
   end
 
   create_table "event_settlements", force: :cascade do |t|
@@ -3288,6 +3292,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_230000) do
   add_foreign_key "event_organizers", "humans"
   add_foreign_key "event_settlement_lines", "event_settlements"
   add_foreign_key "event_settlement_lines", "humans"
+  add_foreign_key "event_settlement_lines", "purchase_invoices"
+  add_foreign_key "event_settlement_lines", "third_parties"
   add_foreign_key "event_settlements", "events"
   add_foreign_key "events", "event_categories"
   add_foreign_key "events", "teams"

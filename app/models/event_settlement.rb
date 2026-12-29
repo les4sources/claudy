@@ -36,7 +36,7 @@ class EventSettlement < ApplicationRecord
   # à virer n'est pas payé : il est partiellement payé, et ça se voit.
   def refresh_status!
     lines = event_settlement_lines.to_a
-    settled = lines.any? && lines.all?(&:payable_settled?)
+    settled = lines.any? && lines.all?(&:closed?)
     update!(status: settled ? "paid" : "issued")
   end
 

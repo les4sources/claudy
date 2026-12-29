@@ -42,7 +42,7 @@ module Events
 
         calculation.lines.each do |line|
           @settlement.event_settlement_lines.create!(
-            human: line.human, weight: line.weight, amount_cents: line.amount_cents
+            human: line.human, third_party: line.human.carrier_payee, weight: line.weight, amount_cents: line.amount_cents
           )
         end
 

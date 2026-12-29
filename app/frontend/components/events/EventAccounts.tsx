@@ -1,14 +1,21 @@
 // L'onglet Comptabilité d'un événement (`Settings::EventAccountsProps`) : ce qui
 // est encaissé, les frais fixes, puis ce qui revient à chacun.
-import { useForm } from '@inertiajs/react'
+import { router, useForm } from '@inertiajs/react'
 import { useState, type FormEvent } from 'react'
 
 import { centsToInput, formatCents } from '../../utils/money'
 import { priceError, priceParam } from '../settings/fields'
-import { ActionButton, Avatar, Badge, Button, Card, Empty, Facts, Money, MoneyField, Notice, Status, Table, TextField, type AvatarPerson, type StatusKind } from '../ui'
+import { ActionButton, Avatar, Badge, Button, Card, Empty, Facts, Confirm, Money, MoneyField, Notice, SearchableSelect, Status, Table, TextField, type AvatarPerson, type StatusKind } from '../ui'
 
 type State = { kind: StatusKind; label: string }
 type Cost = { id: number; label: string; amountCents: number; space: boolean; url: string }
+
+// La société qui paie l’organisateur à notre place, et sa facture.
+type Billing = {
+  payee: string | null
+  invoice: { label: string; url: string | null; unlinkUrl: string | null } | null
+  invoicing: { url: string; choices: { value: string; label: string }[] } | null
+}
 
 export type EventAccountsProps = {
   revenue: { estimateCents: number | null; totalCents: number; lines: { id: number; date: string; label: string; cashAccount: string; account: string; amountCents: number }[] }
@@ -19,13 +26,15 @@ export type EventAccountsProps = {
     // Rien tant que l'événement n'est pas réglé : tout se recalcule.
     status: State | null
     revenueCents: number
+    // Rien n’est rattaché : la recette est le montant des ventes encodé.
+    fromEstimate: boolean
     costsCents: number
     baseCents: number
     percent: number
     organizersCents: number
     houseCents: number
     totalCents: number
-    lines: { id: number; person: AvatarPerson; weight: number; amountCents: number; transfer: State | null }[]
+    lines: ({ id: number; person: AvatarPerson; weight: number; amountCents: number; transfer: State | null } & Billing)[]
   }
   urls: { edit: string; costs: string; settle: string | null; unallocated: string | null; payables: string | null }
 }
@@ -54,7 +63,7 @@ function Revenue({ accounts: { revenue, stays, urls } }: { accounts: EventAccoun
     >
       {lines.length === 0 ? (
         <p className="ui-body">
-          Aucune recette rattachée pour l’instant. Elle se rattache dans {urls.unallocated ? <a href={urls.unallocated}>Comptabilité › À affecter</a> : 'Comptabilité › À affecter'}, en choisissant
+          Aucune recette rattachée pour l’instant{estimateCents ? ' : le partage se calcule sur le montant des ventes encodé' : ''}. Elle se rattache dans {urls.unallocated ? <a href={urls.unallocated}>Comptabilité › À affecter</a> : 'Comptabilité › À affecter'}, en choisissant
           cet événement pour la ligne de banque.
         </p>
       ) : (
@@ -195,7 +204,7 @@ function Settlement({ accounts: { settlement, sharing, urls } }: { accounts: Eve
       {status && <Status {...status} />}
       <Facts
         items={[
-          { label: 'Encaissé', value: <Money cents={settlement.revenueCents} /> },
+          { label: settlement.fromEstimate ? 'Ventes encodées' : 'Recettes', value: <Money cents={settlement.revenueCents} /> },
           { label: 'Frais fixes', value: <Money cents={0 - settlement.costsCents} /> },
           { label: 'À partager', value: <Money cents={baseCents} strong /> },
           { label: 'Taux organisateurs', value: `${percent} %, ${sharing.own ? 'propre à cet événement' : 'le taux général'}` },
@@ -220,15 +229,20 @@ function Settlement({ accounts: { settlement, sharing, urls } }: { accounts: Eve
                   poids {line.weight}
                   {weights > 0 && `, ${Math.round((100 * line.weight) / weights)} %`}
                 </small>
+                {line.payee && <small>payé via {line.payee}</small>}
                 {line.transfer && <Status {...line.transfer} />}
+                {line.invoice && <LinkedInvoice invoice={line.invoice} name={line.person.name} />}
               </span>
               <Money cents={line.amountCents} strong />
             </li>
           ))}
         </ul>
       )}
+      {lines.map((line) => line.invoicing && <InvoicePicker key={line.id} name={line.person.name} payee={line.payee} invoicing={line.invoicing} />)}
       <div className="ui-set-after">
-        {status ? (
+        {status && lines.length > 0 && lines.every((line) => line.invoice) ? (
+          <p className="ui-body">Les parts sont figées et comprises dans une facture reçue : c’est elle qui se paie, rien d’autre n’est dû.</p>
+        ) : status ? (
           <p className="ui-body">
             Les parts sont figées et attendent dans {urls.payables ? <a href={urls.payables}>Comptabilité › À payer</a> : 'Comptabilité › À payer'}. Elles se soldent par rapprochement bancaire ; une
             correction passe par une contre-passation.
@@ -244,7 +258,7 @@ function Settlement({ accounts: { settlement, sharing, urls } }: { accounts: Eve
               href={urls.settle}
               confirm={{
                 title: 'Régler cet événement ?',
-                text: 'Le partage est figé, l’écriture passée, et les parts apparaissent dans « À payer ». Une correction demandera une contre-passation.',
+                text: `${settlement.fromEstimate ? `Aucune recette n’est rattachée : le partage se fait sur les ventes encodées, ${formatCents(settlement.revenueCents)}. ` : ''}Le partage est figé, l’écriture passée, et les parts apparaissent dans « À payer ». Une correction demandera une contre-passation.`,
                 confirmLabel: 'Régler l’événement',
               }}
             >
@@ -254,5 +268,53 @@ function Settlement({ accounts: { settlement, sharing, urls } }: { accounts: Eve
         )}
       </div>
     </Card>
+  )
+}
+
+function LinkedInvoice({ invoice, name }: { invoice: NonNullable<Billing['invoice']>; name: string }) {
+  return (
+    <small>
+      Compris dans {invoice.url ? <a href={invoice.url}>{invoice.label}</a> : invoice.label}
+      {invoice.unlinkUrl && (
+        <>
+          {' '}
+          <ActionButton
+            small
+            variant="ghost"
+            href={invoice.unlinkUrl}
+            confirm={{ title: 'Détacher de cette facture ?', text: `La part de ${name} redevient à payer.`, confirmLabel: 'Détacher' }}
+          >
+            Détacher
+          </ActionButton>
+        </>
+      )}
+    </small>
+  )
+}
+
+// La société a facturé cette part, seule ou avec d’autres : la facture porte la
+// charge et la dette, comme pour un relevé d’activités.
+function InvoicePicker({ name, payee, invoicing }: { name: string; payee: string | null; invoicing: NonNullable<Billing['invoicing']> }) {
+  const [invoice, setInvoice] = useState('')
+  const [asking, setAsking] = useState(false)
+  const [sending, setSending] = useState(false)
+  const send = () =>
+    router.post(invoicing.url, { purchase_invoice_id: invoice }, { preserveScroll: true, onStart: () => setSending(true), onFinish: () => { setSending(false); setAsking(false) } })
+  return (
+    <form
+      className="ui-ev-invoice"
+      onSubmit={(event) => {
+        event.preventDefault()
+        setAsking(true)
+      }}
+    >
+      <SearchableSelect label={`Facture de ${payee} pour ${name}`} options={invoicing.choices} value={invoice} placeholder="Chercher par numéro, date ou montant" onChange={setInvoice} />
+      <Button type="submit" disabled={invoice === ''}>
+        Lier à cette facture
+      </Button>
+      <Confirm open={asking} title="Lier cette part à la facture ?" confirmLabel="Lier à cette facture" busy={sending} onConfirm={send} onCancel={() => setAsking(false)}>
+        La part quitte « À payer » : la facture porte déjà la charge et la dette.
+      </Confirm>
+    </form>
   )
 }
