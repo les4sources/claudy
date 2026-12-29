@@ -59,7 +59,7 @@ test('le grand livre se déplie, et une écriture verrouillée ne se supprime pa
 test('un règlement est un montant positif', () => {
   const post = vi.spyOn(router, 'visit').mockImplementation(() => undefined)
   const choices = { flows: [{ value: 'charges', label: 'Charges' }], methods: [{ value: 'bank_transfer', label: 'Virement' }], channels: [{ value: 'bank', label: 'Banque' }] }
-  render(<SettlementDialog open onClose={() => {}} url="/reglements" today="2026-12-26" choices={choices} code="SRC-0001" />)
+  render(<SettlementDialog open onClose={() => {}} url="/reglements" today="2026-12-26" choices={choices} />)
 
   fireEvent.change(screen.getByLabelText(/^Montant/), { target: { value: '-50' } })
   fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }))
@@ -87,7 +87,7 @@ test('une ligne vierge attend, datée de l’arrivée du ménage, et le bouton e
 test('ce qui est en sa faveur se détaille, versement par versement, moins ce qui reste dû', () => {
   render(
     <CreditCard
-      account={{ id: 1, name: 'Chevêche', code: 'SRC-0001', kind: 'household', anchor: 'Ménage', active: true, balanceCents: -7500, url: '/comptes/1' }}
+      account={{ id: 1, name: 'Chevêche', kind: 'household', anchor: 'Ménage', active: true, balanceCents: -7500, url: '/comptes/1' }}
       credits={[{
         label: 'Charges',
         amountCents: 10000,

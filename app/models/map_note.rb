@@ -4,7 +4,7 @@
 class MapNote < ApplicationRecord
   # Liste FERMÉE : le type polymorphe ne vient jamais d'un paramètre, et quand
   # il est lu (`subject`, `with_live_subject`), c'est forcément l'un de ceux-ci.
-  SUBJECT_TYPES = %w[MapFeature Plant].freeze
+  SUBJECT_TYPES = %w[MapFeature].freeze
 
   has_paper_trail
   has_soft_deletion default_scope: true

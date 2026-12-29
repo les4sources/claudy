@@ -19,13 +19,24 @@ module Guide
       {
         query: query,
         results: (results(query) if query.present?),
-        sections: chapters.ordered.includes(pages: { last_editor: :human }).map { |chapter| section(chapter) },
+        sections: listed_sections.map { |chapter| section(chapter) },
         recent: recent,
         # « Vide » et « rien d'ouvert à ton rôle » ne se disent pas pareil.
-        closed: chapters.none? && GuideChapter.exists?,
+        closed: chapters.none? && GuideChapter.published.exists?,
         can_write: writer,
+        # Le chemin vers les brouillons, pour qui écrit et quand il y en a.
+        drafts: (writer ? GuideChapter.drafts.count : 0),
         urls: { root: view.guide_root_path, new_section: view.new_guide_chapter_path, new_page: view.new_guide_page_path,
-                reorder: view.reorder_guide_chapters_path }
+                reorder: view.reorder_guide_chapters_path, drafts: view.drafts_guide_chapters_path }
+      }
+    end
+
+    # La page « Brouillons » (`guide/chapters/drafts`) : `chapters` = les
+    # sections en brouillon.
+    def drafts
+      {
+        sections: listed_sections.map { |chapter| section(chapter).merge(publish_url: view.publish_guide_chapter_path(chapter)) },
+        urls: { root: view.guide_root_path }
       }
     end
 
@@ -38,6 +49,8 @@ module Guide
         { id: page.id, title: page.title, section: page.chapter.title, excerpt: page.excerpt, url: view.guide_page_path(page) }
       end
     end
+
+    def listed_sections = chapters.ordered.includes(pages: { last_editor: :human })
 
     def section(chapter)
       listed = chapter.pages.to_a

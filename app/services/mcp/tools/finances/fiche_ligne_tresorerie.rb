@@ -99,12 +99,12 @@ module Mcp
           end
           ::Finance::MatchMemberSettlements.new.for_entry(entry).each do |m|
             if m.already_recorded?
-              pistes << "avec: reglement_membre, compte: #{m.member_account.code} — le règlement de cette ligne " \
+              pistes << "avec: reglement_membre, compte: ##{m.member_account.id} (#{m.member_account.name}) — le règlement de cette ligne " \
                         "(#{euros(m.recorded_cents)}, poste #{m.flow_label}, ligne de compte ##{m.recorded_entry.id}) est déjà sur " \
                         "le compte de #{m.member_account.name} : rapprocher relie la ligne, sans second règlement"
               next
             end
-            pistes << "avec: reglement_membre, compte: #{m.member_account.code} — #{m.member_account.name} doit #{euros(m.due_cents)}, " \
+            pistes << "avec: reglement_membre, compte: ##{m.member_account.id} — #{m.member_account.name} doit #{euros(m.due_cents)}, " \
                       "poste probable #{m.flow_label} (#{m.reason}, #{m.confidence} %)"
           end
           ::Finance::MatchSalesInvoices.new.for_entry(entry).each do |m|
@@ -133,7 +133,7 @@ module Mcp
             pistes << "avec: releve_depot_vente, releve: #{m.report.reference} — #{m.report.payable_label} reste #{euros(m.due_cents)} (#{m.reason})"
           end
           ::Finance::MatchMemberPayouts.new.for_entry(entry).each do |m|
-            pistes << "avec: virement_membre, compte: #{m.member_account.code} — #{m.member_account.name} attend #{euros(m.due_cents)} (#{m.reason})"
+            pistes << "avec: virement_membre, compte: ##{m.member_account.id} — #{m.member_account.name} attend #{euros(m.due_cents)} (#{m.reason})"
           end
           pistes
         end

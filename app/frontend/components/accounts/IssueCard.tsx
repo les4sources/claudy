@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { sendVisit } from '../../utils/visits'
 import { Button, Money, Table } from '../ui'
 
-export type Candidate = { id: number; name: string; code: string; balanceCents: number; barMissing: boolean; url: string }
+export type Candidate = { id: number; name: string; balanceCents: number; barMissing: boolean; url: string }
 
 // À ÉMETTRE : tous les comptes au solde non nul sont cochés d'office. Tant que
 // le mois n'est pas fini, la liste se lit mais rien ne s'émet : le bar et les
@@ -69,7 +69,6 @@ export function IssueCard({ candidates, monthName, opensOn, url }: { candidates:
                     <Link className="ui-row-t" href={account.url}>
                       {account.name}
                     </Link>
-                    <small className="ui-xp-sub">{account.code}</small>
                     {account.barMissing && <small className="ui-ds-gap">Aucune ligne de bar ce mois-ci : la feuille de bar est-elle saisie ?</small>}
                   </div>
                 </div>

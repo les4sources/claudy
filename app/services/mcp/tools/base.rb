@@ -36,7 +36,7 @@ module Mcp
       end
 
       # Schémas d'arguments réutilisés d'un outil à l'autre.
-      COMPTE = { type: "string", description: "Code du compte (SRC-0002), ou partie de son nom ou du nom du ménage (Frennet)." }.freeze
+      COMPTE = { type: "string", description: "Nom du compte ou du ménage, même en partie (Frennet), ou numéro du compte (#12)." }.freeze
       POSTE = {
         type: "string",
         description: "Poste : bar, grocery (épicerie), meal (repas), pot (cagnotte), dome, pet (animaux), " \
@@ -60,14 +60,15 @@ module Mcp
         "#{format('%.2f', cents.to_i / 100.0).tr('.', ',')} €"
       end
 
-      # Un compte par son code exact, ou par son nom. Plusieurs candidats : on
+      # Un compte par son numéro (#12), ou par son nom. Plusieurs candidats : on
       # refuse et on les liste, plutôt que d'écrire sur le mauvais compte.
       def compte!(reference)
         reference = reference.to_s.strip
-        raise Error, "Précise le compte (code SRC-… ou nom)." if reference.empty?
+        raise Error, "Précise le compte (nom ou numéro)." if reference.empty?
 
-        par_code = MemberAccount.find_by(code: reference.upcase)
-        return par_code if par_code
+        if (numero = reference[/\A#?(\d+)\z/, 1])
+          return MemberAccount.find_by(id: numero) || raise(Error, "Aucun compte ##{numero}.")
+        end
 
         motif = "%#{MemberAccount.sanitize_sql_like(reference)}%"
         candidats = MemberAccount.left_joins(:household)
@@ -80,7 +81,7 @@ module Mcp
         raise Error, "Aucun compte ne correspond à « #{reference} »." if candidats.empty?
 
         raise Error, "Plusieurs comptes correspondent à « #{reference} » : " \
-                     "#{candidats.first(10).map { |c| "#{c.code} #{c.name}" }.join(', ')}. Précise le code."
+                     "#{candidats.first(10).map { |c| "##{c.id} #{c.name}" }.join(', ')}. Précise le numéro."
       end
 
       def poste!(valeur)

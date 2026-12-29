@@ -29,8 +29,9 @@ export default function Show({ chapter, menu, previous, following, backlinks, sc
     <>
       <Head title={chapter.title} />
       <PageHeader
-        crumbs={[{ label: 'Le Guide des 4 Sources', href: urls.root }, { label: section.title, href: section.url }, { label: chapter.title }]}
+        crumbs={[{ label: 'Le Guide des 4 Sources', href: urls.root }, ...(section.draft ? [{ label: 'Brouillons', href: urls.drafts }] : []), { label: section.title, href: section.url }, { label: chapter.title }]}
         title={chapter.title}
+        tags={section.draft && <Badge tone="yellow">Brouillon</Badge>}
         intro={
           signature && (
             <div className="ui-gd-chap-meta">

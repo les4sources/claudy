@@ -20,7 +20,7 @@ RSpec.describe "Finances — rapprocher un virement entrant", type: :request do
   let(:entry) do
     ligne = build_cash_entry(compte_bancaire, amount_cents: 7_500, entry_date: Date.new(2026, 9, 5),
                              label: "Virement Béné")
-    ligne.update!(communication: compte.code, counterparty_name: "LAMBERT BENEDICTE")
+    ligne.update!(communication: "Charges septembre", counterparty_name: "LAMBERT BENEDICTE")
     ligne
   end
 
@@ -39,7 +39,7 @@ RSpec.describe "Finances — rapprocher un virement entrant", type: :request do
       piste = ligne_de_file(entry)["leads"].sole
       expect(piste["title"]).to eq("Règlement de #{compte.name}")
       expect(piste["action"]["label"]).to eq("Enregistrer le règlement")
-      expect(piste["reason"]).to include("95 % de confiance")
+      expect(piste["reason"]).to include("70 % de confiance")
       # Le poste se choisit avant d'enregistrer, et il est présélectionné.
       expect(piste["settle"]["flow"]).to eq("charges")
     end
@@ -54,7 +54,7 @@ RSpec.describe "Finances — rapprocher un virement entrant", type: :request do
       expect(ligne_de_file(entry)["leads"].sole["settle"]["amountCents"]).to eq(7_500)
     end
 
-    it "ne propose rien quand plus personne ne doit rien, sauf un compte désigné par son code" do
+    it "ne propose rien quand plus personne ne doit rien, sauf des charges payées d'avance depuis un IBAN connu" do
       entry.update!(communication: "Frais", counterparty_name: "LAMBERT BENEDICTE")
       compte.account_entries.destroy_all
 
@@ -62,7 +62,10 @@ RSpec.describe "Finances — rapprocher un virement entrant", type: :request do
 
       expect(ligne_de_file(entry)["leads"]).to be_empty
 
-      entry.update!(communication: "#{compte.code} frais du mois à venir")
+      deja_vu = build_cash_entry(compte_bancaire, amount_cents: 1_000, label: "Ancien virement")
+      deja_vu.update!(counterparty_iban: "BE68539007547034")
+      deja_vu.cash_allocations.create!(general_account: clients, legal_entity: entity, document: compte, amount_cents: 1_000)
+      entry.update!(communication: "Frais du mois à venir", counterparty_iban: "BE68539007547034")
       get finance_unallocated_cash_entries_path
 
       piste = ligne_de_file(entry)["leads"].sole

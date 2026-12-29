@@ -28,7 +28,7 @@ export {
 export { ActiveFilters, ChipFilter, FilterBar, SearchFilter, visitWithParam, type ActiveFilter, type Chip } from './Filters'
 export type { Family } from './family'
 export { Flash } from './Flash'
-export { Gallery, type Photo } from './Gallery'
+export { Gallery, PlayBadge, type Photo } from './Gallery'
 export { Icon } from './Icon'
 export { Menu, type MenuItem } from './Menu'
 export { Money } from './Money'

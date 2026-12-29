@@ -1,15 +1,15 @@
 import type { MouseEvent } from 'react'
 
-import { Code, Money } from '../ui'
+import { Money } from '../ui'
 import type { Outstanding } from './types'
 
 // CE QUI RESTE À PAYER, poste par poste (Michael, 2026-09-20 : « quand on paie
 // 345 €, c'est pour nos charges, pas pour régler d'autres dettes »). Une avance
 // se dit à part : elle n'éteint pas les autres postes.
 // `hideAdvances` : la carte « En sa faveur », juste en dessous, les détaille.
-type Props = { outstanding: Outstanding; code: string; onOpen?: (url: string) => void; hideAdvances?: boolean }
+type Props = { outstanding: Outstanding; onOpen?: (url: string) => void; hideAdvances?: boolean }
 
-export function OutstandingCard({ outstanding, code, onOpen, hideAdvances = false }: Props) {
+export function OutstandingCard({ outstanding, onOpen, hideAdvances = false }: Props) {
   if (outstanding.totalCents === 0) {
     if (outstanding.advanceCents === 0) return null
     return (
@@ -66,8 +66,8 @@ export function OutstandingCard({ outstanding, code, onOpen, hideAdvances = fals
         </div>
       )}
       <p className="ui-ma-how">
-        Un virement qui porte le code <Code>{code}</Code> en communication se retrouve tout seul dans « À affecter ». C’est de là qu’on choisit le
-        poste qu’il éteint : rien ne s’impute sans ce geste.
+        Un virement dont la communication dit ce qu’il paie (bar, charges, repas…) arrive dans « À affecter » avec le bon poste déjà choisi. Il
+        reste à confirmer : rien ne s’impute sans ce geste.
       </p>
     </section>
   )

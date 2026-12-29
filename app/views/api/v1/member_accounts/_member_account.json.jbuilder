@@ -1,6 +1,5 @@
 json.id member_account.id
 json.type "member_account"
-json.code member_account.code
 json.name member_account.name
 json.kind member_account.kind
 json.kind_label member_account.kind_label

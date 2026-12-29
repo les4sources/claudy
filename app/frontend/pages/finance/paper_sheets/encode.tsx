@@ -11,7 +11,7 @@ import { SheetPhoto, type Photo } from '../../../components/accounts/SheetPhoto'
 import { Button, ChoiceField, Disclosure, Empty, Money, Notice, PageHeader, UnsavedGuard } from '../../../components/ui'
 import { sendVisit } from '../../../utils/visits'
 
-type Account = { id: number; name: string; code: string }
+type Account = { id: number; name: string }
 
 export type Props = {
   title: string
@@ -125,7 +125,6 @@ export default function Encode({ title, channel, notes, photo, entryMode, accoun
                     {accounts.map((account) => (
                       <th key={account.id} scope="col">
                         {account.name}
-                        <small>{account.code}</small>
                       </th>
                     ))}
                   </tr>

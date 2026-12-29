@@ -29,11 +29,11 @@ module Mcp
           lignes_emis = emis.map do |s|
             compte = s.member_account
             sans_email = compte.contact_email.blank? && compte.human&.email.blank?
-            "Décompte ##{s.id} #{compte.code} #{compte.name} · #{s.status_label} · solde #{euros(s.closing_balance_cents)}" \
+            "Décompte ##{s.id} #{compte.name} · #{s.status_label} · solde #{euros(s.closing_balance_cents)}" \
               "#{" · envoyé le #{I18n.l(s.sent_at.to_date)}" if s.sent_at}#{" · #{s.reminders_count} relance(s)" if s.reminders_count.to_i.positive?}" \
               "#{" · PAS D'EMAIL DE CONTACT" if sans_email}#{ecart(s)}"
           end
-          lignes_candidats = candidats.map { |c| "#{c.code} #{c.name} · solde #{euros(c.balance_cents)}" }
+          lignes_candidats = candidats.map { |c| "#{c.name} · solde #{euros(c.balance_cents)}" }
 
           [
             "Décomptes de #{nom_mois(mois)} : #{emis.size} émis.",

@@ -21,7 +21,7 @@ module BatchCooking
       {
         session: { cooked_on: session.cooked_on&.iso8601.to_s, meals_count: (session.meals_count || 5).to_s, notes: session.notes.to_s },
         title: (title(session) if session.persisted?),
-        accounts: accounts.map { |account| { id: account.id, name: account.name, code: account.code, people: servings[account.id].to_s } },
+        accounts: accounts.map { |account| { id: account.id, name: account.name, people: servings[account.id].to_s } },
         members: members.map { |member| member_props(member, cooks) },
         # Nuls quand aucun barème ne couvre la date.
         serving_price_cents: prices[:serving],

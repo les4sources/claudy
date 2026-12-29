@@ -13,7 +13,7 @@ module Mcp
              title: "Objets de la carte",
              description: "Sans argument : les couches de la carte et leur nombre d'objets. Avec `couche` : ses objets " \
                           "(#id, nom, type, point GPS, longueur d'un tracé), filtrés par `recherche` comme la recherche " \
-                          "de la carte. Avec `element` : la fiche d'un objet (description, consignes, nature, nœud de " \
+                          "de la carte. Avec `element` : la fiche d'un objet (description ou notes, nature, nœud de " \
                           "réseau, lieux représentés, tâches, notes, fil de commentaires, relevé).",
              schema: {
                properties: {
@@ -32,7 +32,7 @@ module Mcp
           return couches if arguments["couche"].blank?
 
           couche = couche!(arguments["couche"])
-          scope = couche.map_features.ordered.includes(:map_layer, :map_feature_venues, plant: %i[plant_species plant_variety])
+          scope = couche.map_features.ordered.includes(:map_layer, :map_feature_venues)
           if arguments["recherche"].present?
             mode = couche.kind
             unless ::Maps::Search.supported?(mode)
@@ -78,8 +78,8 @@ module Mcp
 
         def fiche(objet)
           lignes = [ligne_element(objet)]
-          description = objet.description(:fr)
-          lignes << "Description : #{description}" if description.present?
+          description = objet.description_text(:fr)
+          lignes << "#{objet.rich_notes? ? 'Notes' : 'Description'} : #{description}" if description.present?
           traductions = %w[en nl].filter_map do |langue|
             nom = objet.name_i18n.to_h[langue].presence
             desc = objet.description_i18n.to_h[langue].presence
@@ -90,16 +90,14 @@ module Mcp
           details = {
             "Nature" => MapFeature::ACCESS_LEVELS[objet.access], "Icône" => MapFeature::WELCOME_ICONS[objet.icon],
             "Consigne de gestion" => objet.management_notes, "Type de nœud" => objet.node_type_label,
-            "Consigne" => objet.instructions, "Calibre" => MapFeature::GAUGES[objet.gauge],
+            "Calibre" => MapFeature::GAUGES[objet.gauge],
             "Équipement" => MapFeature::EQUIPMENTS[objet.equipment], "Équipement UniFi" => objet.unifi_device_id,
             "Origine de l'eau" => objet.water_source_label, "Représente" => objet.venue_names
           }.compact_blank
           lignes.concat(details.map { |cle, valeur| "#{cle} : #{valeur}" })
-          lignes << "Plante : #{ligne_plante(objet.plant)} (voir fiche_plante)" if objet.plant_point? && objet.plant
           lignes.concat(observation(objet)) if objet.observation_point?
-          lignes.concat(bioindicateur(objet)) if objet.bioindicator_point?
           lignes.concat(fil(objet)) if objet.comment_point?
-          lignes << "Photos : #{objet.photos.size}" if objet.photos.attached?
+          lignes << "Photos et vidéos : #{objet.photos.size}" if objet.photos.attached?
           taches = objet.map_tasks.ordered.to_a
           lignes << "Tâches :\n#{taches.map { |t| "  #{ligne_tache(t)}" }.join("\n")}" if taches.any?
           notes = objet.map_notes.includes(:author).limit(10).to_a
@@ -114,16 +112,6 @@ module Mcp
             "#{" · effectif #{objet.observation_count}" if objet.observation_count}",
             ("Importé de #{objet.properties['source']} : #{objet.source_url}" if objet.imported?)
           ].compact
-        end
-
-        def bioindicateur(objet)
-          lignes = ["Bio-indicatrices : #{objet.bioindicator_status_label} · #{objet.bioindicator_title}"]
-          return lignes unless objet.analyzed?
-
-          indicateurs = objet.analysis_indicators.map { |i| "#{i[:label] || i[:key]} (#{i[:strength]}/3)" }
-          lignes << "Indicateurs : #{indicateurs.join(', ')}" if indicateurs.any?
-          lignes << "Agronomie : #{objet.analysis_agronomy.to_s.squish.truncate(400)}" if objet.analysis_agronomy.present?
-          lignes
         end
 
         def fil(objet)

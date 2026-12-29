@@ -1,16 +1,4 @@
-/* Les pages annexes de la carte (React) : carnet, récoltes, plantes, espèces,
-   biodiversité. La carte elle-même est dans map.css. Préfixe `ui-mp-`. */
-
-/* La couleur de chaque partie récoltée, la même partout. */
-.ui-mp-dot, .ui-mp-cell, .ui-mp-mini i { --mp-part: transparent; }
-.ui-mp-dot.is-fruit, .ui-mp-cell.is-fruit, .ui-mp-mini i.is-fruit { --mp-part: #c97b3d; }
-.ui-mp-dot.is-flower, .ui-mp-cell.is-flower, .ui-mp-mini i.is-flower { --mp-part: #e58fa3; }
-.ui-mp-dot.is-leaf, .ui-mp-cell.is-leaf, .ui-mp-mini i.is-leaf { --mp-part: #3f9a5a; }
-.ui-mp-dot.is-seed, .ui-mp-cell.is-seed, .ui-mp-mini i.is-seed { --mp-part: #a8551a; }
-.ui-mp-dot.is-root, .ui-mp-cell.is-root, .ui-mp-mini i.is-root { --mp-part: #6b3a1c; }
-.ui-mp-dot.is-sap, .ui-mp-cell.is-sap, .ui-mp-mini i.is-sap { --mp-part: #e2b22a; }
-.ui-mp-dot.is-other, .ui-mp-cell.is-other, .ui-mp-mini i.is-other { --mp-part: #97a3a4; }
-.ui-mp-dot { display: inline-block; flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--mp-part); }
+/* Les pages annexes de la carte (React) : carnet, biodiversité. La carte elle-même est dans map.css. Préfixe `ui-mp-`. */
 
 /* L'année en douze cases. */
 .ui-mp-year { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 6px; }
@@ -21,45 +9,16 @@
 .ui-mp-month.is-now { border-color: var(--ui-yellow); box-shadow: inset 0 4px 0 var(--ui-yellow); }
 .ui-mp-month[aria-pressed="true"] { border-color: var(--ui-teal); background: var(--ui-teal); color: #fff; }
 .ui-mp-month[aria-pressed="true"] b { color: #fff; }
-.ui-mp-marks { display: flex; gap: 3px; min-height: 8px; }
-.ui-mp-marks .ui-mp-dot { width: 8px; height: 8px; }
-.ui-mp-month[aria-pressed="true"] .ui-mp-dot { box-shadow: 0 0 0 1px #fff; }
 
-/* Le calendrier de récolte : une ligne par partie, une case par mois. */
-.ui-mp-grid { display: grid; gap: 4px; max-width: 760px; }
-.ui-mp-grid + .ui-form-act { margin-top: 18px; }
-.ui-hint + .ui-mp-grid { margin-top: 12px; }
-.ui-mp-row { display: grid; grid-template-columns: 96px repeat(12, minmax(0, 1fr)); gap: 3px; align-items: center; min-width: 0; margin: 0; padding: 0; border: 0; }
-.ui-mp-row.is-head { font-size: 12px; font-weight: 700; text-align: center; color: var(--ui-ink3); }
-.ui-mp-row.is-head .is-now { border-radius: 6px; background: var(--ui-yellow); color: var(--ui-teal); }
-.ui-mp-part { display: flex; align-items: center; gap: 8px; font-size: var(--ui-t-small); font-weight: 600; }
-.ui-mp-cell { height: 26px; border-radius: 6px; background: var(--ui-surface); }
-.ui-mp-cell[class*=" is-"] { background: var(--mp-part); }
-.ui-mp-grid.is-edit .ui-mp-cell { position: relative; height: 40px; border: 1.5px solid var(--ui-control); background: #fff; cursor: pointer; }
-.ui-mp-grid.is-edit .ui-mp-cell:hover { background: var(--ui-surface); }
-.ui-mp-grid.is-edit .ui-mp-cell[class*=" is-"] { border-color: transparent; background: var(--mp-part); }
-.ui-mp-grid.is-edit .ui-mp-cell:has(:focus-visible) { outline: 2px solid var(--ui-teal); outline-offset: 2px; }
-.ui-mp-mini { display: grid; gap: 2px; width: 132px; }
-.ui-mp-mini > span { display: grid; grid-template-columns: repeat(12, 1fr); gap: 1px; }
-.ui-mp-mini i { height: 7px; border-radius: 2px; background: var(--ui-surface); }
-.ui-mp-mini i[class] { background: var(--mp-part); }
-
-.ui-mp-thumb, .ui-mp-realm { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 10px; object-fit: cover; color: #fff; }
+.ui-mp-realm { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 10px; object-fit: cover; color: #fff; }
 .ui-mp-realm { background: var(--ui-surface); }
 .ui-mp-plant { display: flex; align-items: center; gap: 12px; }
 .ui-mp-plant small, .ui-mp-latin { display: block; font-size: var(--ui-t-small); color: var(--ui-ink3); }
-.ui-mp-dead { opacity: .6; }
 .ui-mp-pick { width: 200px; }
 .ui-card-b > .ui-disc:first-child { border-top: 0; }
 .ui-mp-where { display: inline-flex; align-items: center; gap: 5px; font-weight: 600; color: var(--ui-teal); text-decoration: underline; text-underline-offset: 3px; }
-.ui-mp-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; align-items: start; }
-.ui-mp-tools { display: inline-flex; gap: 2px; }
-.ui-mp-name { display: flex; align-items: flex-start; gap: 8px; padding: 10px 0; }
-.ui-mp-name > .ui-field { flex: 1; }
 
 @media (max-width: 760px) {
   .ui-mp-year { grid-template-columns: repeat(6, minmax(0, 1fr)); }
   .ui-mp-month { min-height: 64px; }
-  .ui-mp-row { grid-template-columns: 76px repeat(12, minmax(0, 1fr)); gap: 2px; }
-  .ui-mp-2 { grid-template-columns: minmax(0, 1fr); }
 }

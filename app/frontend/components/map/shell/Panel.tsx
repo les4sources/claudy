@@ -1,9 +1,9 @@
 import { Children, useState, type KeyboardEvent, type ReactNode } from 'react'
 
 import type { MapLayer } from '../../../utils/map_engine'
-import { Button, Icon } from '../../ui'
+import { Icon } from '../../ui'
 import { MapGlyph } from './glyphs'
-import { BioindicatorList, ObservationList, VenuesTodo } from './Lists'
+import { ObservationList, VenuesTodo } from './Lists'
 import { Search } from './Search'
 import { SketchList } from './Sketches'
 import type { MapView, Props } from './types'
@@ -25,12 +25,12 @@ function rememberedTab(): Tab {
 
 // Le panneau de la carte (Michael, 2026-10-03). « Travailler » : la couche
 // choisie, une seule, et sous elle ce qu'on peut y faire. « Afficher » : le
-// fond, le relief, le Géoportail, les filtres. Les pages annexes en pied.
+// fond et le filtre du mois. Les pages annexes en pied.
 export function Panel({ screen, ...view }: MapView & { screen: Props }) {
   const { options, state, act } = view
   const [tab, setTab] = useState<Tab>(rememberedTab)
   const active = options.layers.find((layer) => layer.id === state.activeLayerId)
-  const seen = Number(state.relief) + state.geoportail.length + Number(state.monthFocus)
+  const seen = Number(state.monthFocus)
 
   function choose(next: Tab) {
     setTab(next)
@@ -77,7 +77,7 @@ export function Panel({ screen, ...view }: MapView & { screen: Props }) {
         </div>
         <div className="ui-map-scroll">
           <div id="map-pane-work" role="tabpanel" aria-labelledby="map-tab-work" hidden={tab !== 'work'}>
-            <Work view={view} screen={screen} />
+            <Work view={view} />
           </div>
           <div id="map-pane-see" role="tabpanel" aria-labelledby="map-tab-see" hidden={tab !== 'see'}>
             <See view={view} screen={screen} />
@@ -107,7 +107,7 @@ function Part({ title, children }: { title: string; children: ReactNode }) {
 
 // ── Travailler ──────────────────────────────────────────────────────────────
 
-function Work({ view, screen }: { view: MapView; screen: Props }) {
+function Work({ view }: { view: MapView }) {
   const { options, state } = view
   const networks = options.layers.filter((layer) => layer.kind === 'network')
   const others = options.layers.filter((layer) => layer.kind !== 'network')
@@ -115,7 +115,7 @@ function Work({ view, screen }: { view: MapView; screen: Props }) {
 
   return (
     <>
-      <Search {...view} plantFilters={screen.plantFilters} />
+      <Search {...view} />
       <Part title="Réseaux">
         <ul className="ui-map-list">
           {networks.map((layer) => (
@@ -126,12 +126,10 @@ function Work({ view, screen }: { view: MapView; screen: Props }) {
       <Part title="Couches">
         <ul className="ui-map-list">
           {others.map((layer) => (
-            <LayerRow key={layer.id} layer={layer} view={view} count={layer.kind === 'plants' ? state.unplaced : 0}>
-              {layer.kind === 'plants' && !options.readOnly && <PlantGestures view={view} />}
+            <LayerRow key={layer.id} layer={layer} view={view}>
               {layer.kind === 'comments' && <ResolvedToggle view={view} />}
               {layer.kind === 'venues' && <VenuesTodo view={view} active={kind === 'venues'} />}
               {layer.kind === 'biodiversity' && <ObservationList view={view} active={kind === 'biodiversity'} />}
-              {layer.kind === 'bioindicators' && <BioindicatorList view={view} active={kind === 'bioindicators'} />}
             </LayerRow>
           ))}
           <li>
@@ -148,18 +146,13 @@ function Work({ view, screen }: { view: MapView; screen: Props }) {
 
 // Une couche à la fois : la choisir l'affiche seule. Ce qu'on peut y faire se
 // range dessous, et ne se voit qu'avec elle.
-function LayerRow({ layer, view, count = 0, children }: { layer: MapLayer; view: MapView; count?: number; children?: ReactNode }) {
+function LayerRow({ layer, view, children }: { layer: MapLayer; view: MapView; children?: ReactNode }) {
   const on = view.state.activeLayerId === layer.id
   return (
     <li>
       <button type="button" className="ui-map-pick" aria-pressed={on} onClick={() => view.act((map) => map.chooseLayer(layer.id))}>
         {layer.color && <i className="ui-map-dot" style={{ background: layer.color }} />}
         <span className="ui-map-pick-t">{layer.name}</span>
-        {count > 0 && (
-          <span className="ui-map-todo" title="Plantes à placer">
-            {count}
-          </span>
-        )}
       </button>
       {Children.toArray(children).length > 0 && (
         <div className="ui-map-extra" hidden={!on}>
@@ -167,20 +160,6 @@ function LayerRow({ layer, view, count = 0, children }: { layer: MapLayer; view:
         </div>
       )}
     </li>
-  )
-}
-
-// Le nombre à placer se lit déjà sur la ligne de la couche, dans le panneau.
-export function PlantGestures({ view: { state, act }, counted = false }: { view: MapView; counted?: boolean }) {
-  return (
-    <div className="ui-map-gestures">
-      <Button small icon="plus" onClick={() => act((map) => map.newPlant())}>
-        Nouvelle
-      </Button>
-      <Button small icon={<MapGlyph name="place" size={16} />} onClick={() => act((map) => map.openPlacement())}>
-        {counted && state.unplaced > 0 ? `À placer (${state.unplaced})` : 'À placer'}
-      </Button>
-    </div>
   )
 }
 
@@ -200,8 +179,7 @@ function Box({ label, hint, checked, onChange }: { label: string; hint?: string;
 
 // ── Afficher ────────────────────────────────────────────────────────────────
 
-function See({ view: { options, state, act }, screen }: { view: MapView; screen: Props }) {
-  const layers = new Map(options.geoportail.map((layer) => [layer.key, layer]))
+function See({ view: { state, act }, screen }: { view: MapView; screen: Props }) {
   return (
     <>
       <Part title="Fond de carte">
@@ -215,33 +193,9 @@ function See({ view: { options, state, act }, screen }: { view: MapView; screen:
             </li>
           ))}
         </ul>
-        {screen.hasRelief && <Box label="Relief" checked={state.relief} onChange={(on) => act((map) => map.toggleRelief(on))} />}
       </Part>
       <Part title="Filtre">
         <Box label="À faire ce mois-ci" hint={screen.month} checked={state.monthFocus} onChange={(on) => act((map) => void map.toggleMonthFocus(on))} />
-      </Part>
-      <Part title="Géoportail de Wallonie">
-        <p className="ui-hint">Touche la carte pour lire le détail d’une couche affichée.</p>
-        {screen.geoportailGroups.map((group) => {
-          const on = group.keys.filter((key) => state.geoportail.includes(key)).length
-          return (
-            <details key={group.name} className="ui-map-group">
-              <summary>
-                <Icon name="right" size={14} />
-                <span>{group.name}</span>
-                <span className={on > 0 ? 'ui-map-n is-on' : 'ui-map-n'}>{`${on} / ${group.keys.length}`}</span>
-              </summary>
-              {group.keys.map((key) => (
-                <Box
-                  key={key}
-                  label={layers.get(key)?.name ?? key}
-                  checked={state.geoportail.includes(key)}
-                  onChange={(checked) => act((map) => map.toggleGeoportail(key, checked))}
-                />
-              ))}
-            </details>
-          )
-        })}
       </Part>
     </>
   )

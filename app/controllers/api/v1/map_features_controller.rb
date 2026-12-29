@@ -5,16 +5,14 @@ module Api
     # Polygon) en [longitude, latitude].
     #
     # La couche se donne par `layer_id`, ou par `layer_kind` pour les couches
-    # uniques (management, welcome, plants…). Un point de PLANTE ne se crée pas
-    # ici : il se pose par `POST /plants` ou `PATCH /plants/:id` (latitude,
-    # longitude), pour rester lié à sa fiche.
+    # uniques (management, welcome…).
     class MapFeaturesController < BaseController
       include MapWriting
 
       FEATURE_KINDS = MapFeature::FEATURE_KINDS.index_with(&:itself).freeze
 
       def index
-        scope = MapFeature.ordered.includes(:map_layer, :plant)
+        scope = MapFeature.ordered.includes(:map_layer)
         scope = scope.where(map_layer_id: params[:layer_id]) if params[:layer_id].present?
         scope = scope.joins(:map_layer).where(map_layers: { kind: params[:layer_kind] }) if params[:layer_kind].present?
         scope = scope.where(feature_kind: params[:kind].to_s.split(",")) if params[:kind].present?
@@ -43,7 +41,7 @@ module Api
       private
 
       def find_feature(id)
-        MapFeature.includes(:map_layer, :plant, :map_notes, :map_tasks, photos_attachments: :blob).find(id)
+        MapFeature.includes(:map_layer, :map_notes, :map_tasks, photos_attachments: :blob).find(id)
       end
 
       def save_feature(status)
@@ -70,9 +68,6 @@ module Api
 
         if body.key?(:feature_kind)
           kind = closed_value("feature_kind", body[:feature_kind], FEATURE_KINDS, errors)
-          if kind == "plant" && @map_feature.feature_kind != "plant"
-            errors << "un point de plante se pose par POST /plants ou PATCH /plants/:id (latitude, longitude)"
-          end
           attributes[:feature_kind] = kind if kind
         end
 

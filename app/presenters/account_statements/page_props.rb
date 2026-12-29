@@ -29,14 +29,14 @@ module AccountStatements
     attr_reader :view
 
     def candidate_props(account, bar_missing)
-      { id: account.id, name: account.name, code: account.code, balance_cents: account.balance_cents, bar_missing: bar_missing.include?(account.id),
+      { id: account.id, name: account.name, balance_cents: account.balance_cents, bar_missing: bar_missing.include?(account.id),
         url: view.finance_account_path(account) }
     end
 
     def statement_props(statement)
       gap = statement.ledger_gap_cents
       {
-        id: statement.id, account: statement.member_account.name, code: statement.member_account.code,
+        id: statement.id, account: statement.member_account.name,
         account_url: view.finance_account_path(statement.member_account),
         status: { kind: STATUS_KINDS.fetch(statement.status, "wait"), label: statement.status_label }, reminders: statement.reminders_count.to_i,
         opening_cents: statement.opening_balance_cents, moves_cents: statement.debits_cents + statement.credits_cents,

@@ -89,7 +89,7 @@ export class CommentMode {
   }
 
   onMapClick(event) {
-    if (!this.active || this.c.placement?.active || !event?.latlng) return;
+    if (!this.active || !event?.latlng) return;
     const pm = this.c.map.pm;
     if (pm?.globalDrawModeEnabled?.() || pm?.globalEditModeEnabled?.() || pm?.globalRemovalModeEnabled?.()) return;
     const url = this.newUrl();

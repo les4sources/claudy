@@ -4,7 +4,6 @@ import type { StatusKind } from '../ui'
 export type Statement = {
   id: number
   account: string
-  code: string
   accountUrl: string
   status: { kind: StatusKind; label: string }
   reminders: number

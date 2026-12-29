@@ -14,11 +14,10 @@ RSpec.describe AccentFolding do
     expect(described_class.pattern("50%_é")).to eq("%50\\%\\_e%")
   end
 
-  it "trouve une plante sans accents ni majuscules" do
-    species = PlantSpecies.create!(name: "Néflier", latin_name: "Mespilus germanica")
-    plant = Plant.create!(name: "Néflier Géant de Breda", plant_species: species)
-
-    expect(Plant.search("neflier geant")).to contain_exactly(plant)
-    expect(PlantSpecies.search("NEFLIER")).to contain_exactly(species)
+  it "trouve un objet de la carte sans accents ni majuscules" do
+    feature = MapLayer.for_kind(:management).map_features.create!(
+      feature_kind: "point", name_i18n: { "fr" => "Néflier Géant" }, geometry: { "type" => "Point", "coordinates" => [4.905, 50.34] }
+    )
+    expect(Maps::Search.new(mode: "management", query: "neflier geant").feature_ids).to eq([feature.id])
   end
 end

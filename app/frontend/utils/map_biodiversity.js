@@ -17,7 +17,6 @@
 // `highlightSelection`, `showNotice`, `findFeatureLayer`, `focusFeature`).
 
 import L from '~/utils/leaflet_global';
-import { GPS_MAX_ACCURACY, isFreshFix } from '~/utils/map_placement';
 import { OBSERVATION_COLORS, OBSERVATION_GLYPHS } from '~/utils/map_realms';
 import '~/stylesheets/map_biodiversity.css';
 
@@ -25,6 +24,18 @@ const PENDING_COLOR = '#0B3D3A';
 const GPS_COLOR = '#1F5F4A';
 const GPS_WEAK_COLOR = '#C97B3D';
 const GPS_WATCH_MS = 60000;
+// Au-delà, la position est « floue » : on la montre, on demande d'attendre.
+const GPS_MAX_ACCURACY = 25;
+// Marge pour l'horloge : une position datée d'une seconde avant l'appui est
+// bien celle qu'on vient de demander.
+const GPS_STALE_SLACK_MS = 1000;
+
+// Malgré `maximumAge: 0`, un téléphone (Safari surtout) renvoie d'abord sa
+// dernière position en cache : celle de l'appui précédent, souvent précise.
+// Comme on garde la meilleure position vue, elle bloquerait toutes les suivantes.
+function isFreshFix(position, startedAt) {
+  return !position?.timestamp || position.timestamp >= startedAt - GPS_STALE_SLACK_MS;
+}
 
 export function isObservationFeature(feature) {
   return feature?.properties?.feature_kind === 'observation';
@@ -88,24 +99,14 @@ const GpsControl = L.Control.extend({
   },
 });
 
-// Le mode Biodiversité par défaut ; la couche Bio-indicatrices
-// (`utils/map_bioindicators.js`) en réutilise toute la mécanique (GPS,
-// marqueur provisoire, liste) avec ses propres réglages.
-export const BIODIVERSITY_MODE = {
-  kind: 'biodiversity',
-  newUrlKey: 'newObservation',
-  revision: 'observations',
-  notice: 'Touche la carte pour y noter une plante ou un animal.',
-  isFeature: isObservationFeature,
-  icon: (leaflet, feature, selected) =>
-    observationIcon(leaflet, feature?.properties?.realm, selected, Boolean(feature?.properties?.source)),
-  pendingIcon: (leaflet) => observationIcon(leaflet, null, true),
-};
+const KIND = 'biodiversity';
+const NOTICE = 'Touche la carte pour y noter une plante ou un animal.';
+const featureIcon = (feature, selected) =>
+  observationIcon(L, feature?.properties?.realm, selected, Boolean(feature?.properties?.source));
 
 export class BiodiversityMode {
-  constructor(controller, options = BIODIVERSITY_MODE) {
+  constructor(controller) {
     this.c = controller;
-    this.o = options;
     this.control = null;
     this.watchId = null;
     this.fix = null;
@@ -122,20 +123,20 @@ export class BiodiversityMode {
   }
 
   get active() {
-    return this.c.activeLayerKind === this.o.kind;
+    return this.c.activeLayerKind === KIND;
   }
 
   layerId() {
-    return this.c.layerOfKind(this.o.kind)?.id;
+    return this.c.layerOfKind(KIND)?.id;
   }
 
   newUrl() {
-    return this.c.urls[this.o.newUrlKey];
+    return this.c.urls.newObservation;
   }
 
   onActivate(kind) {
-    if (kind === this.o.kind) {
-      this.c.showNotice(this.o.notice);
+    if (kind === KIND) {
+      this.c.showNotice(NOTICE);
       this.addControl();
     } else {
       this.stopGps();
@@ -147,14 +148,14 @@ export class BiodiversityMode {
   // touché ne s'ouvre pas : le relevé se pose là où l'on a touché. Un relevé
   // existant, lui, s'ouvre.
   interceptFeatureClick(event, feature) {
-    if (!this.active || this.o.isFeature(feature)) return false;
+    if (!this.active || isObservationFeature(feature)) return false;
     L.DomEvent.stopPropagation(event);
     this.onMapClick(event);
     return true;
   }
 
   onMapClick(event) {
-    if (!this.active || this.c.placement?.active || !event?.latlng) return;
+    if (!this.active || !event?.latlng) return;
     const pm = this.c.map.pm;
     if (pm?.globalDrawModeEnabled?.() || pm?.globalEditModeEnabled?.() || pm?.globalRemovalModeEnabled?.()) return;
     this.openNew(event.latlng);
@@ -173,7 +174,7 @@ export class BiodiversityMode {
     // `pendingLayer` : retiré par `discardPending` à la fermeture de la fiche
     // comme à l'enregistrement (la couche rechargée montre alors le vrai point).
     this.c.pendingLayer = L.marker(latlng, {
-      icon: this.o.pendingIcon(L),
+      icon: observationIcon(L, null, true),
       interactive: false,
       zIndexOffset: 1000,
     }).addTo(this.c.map);
@@ -196,15 +197,15 @@ export class BiodiversityMode {
 
   // Seules les pastilles dont l'état change sont redessinées.
   highlight(layer, selected) {
-    if (!layer.setIcon || !this.o.isFeature(layer.feature) || layer.observationSelected === selected) return;
+    if (!layer.setIcon || !isObservationFeature(layer.feature) || layer.observationSelected === selected) return;
     layer.observationSelected = selected;
-    layer.setIcon(this.o.icon(L, layer.feature, selected));
+    layer.setIcon(featureIcon(layer.feature, selected));
     layer.setZIndexOffset(selected ? 1000 : 150);
   }
 
   // La liste du panneau suit chaque enregistrement et chaque suppression.
   onChanged(layerId) {
-    if (String(layerId) === String(this.layerId())) this.c.bumpRevision(this.o.revision);
+    if (String(layerId) === String(this.layerId())) this.c.bumpRevision('observations');
   }
 
   // ── Le filtre de la liste, sur la carte ────────────────────────────────────

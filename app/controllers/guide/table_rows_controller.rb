@@ -66,7 +66,7 @@ module Guide
     def camel(hash) = Guide::Tables::Payload.camel(hash)
 
     def set_table
-      @table = GuideTable.readable_by(current_user).find(params[:table_id].to_i)
+      @table = GuideTable.openable_by(current_user).find(params[:table_id].to_i)
     end
 
     def set_row

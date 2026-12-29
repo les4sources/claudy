@@ -1,6 +1,6 @@
 import { useState } from 'react'
 
-import { Badge, Disclosure, Facts, MultiChoiceField, Notice, SearchableSelect, Status, TextArea, TextField } from '../../ui'
+import { Badge, Disclosure, Facts, MultiChoiceField, Notice, RichTextEditor, RichTextView, SearchableSelect, Status, TextArea, TextField } from '../../ui'
 import { railsKeys } from './api'
 import { useGesture, useSheet, useValues } from './context'
 import { Audit, PhotoPicker, Photos, Remove, SaveButton, SheetForm, SheetFrame, usePhotos } from './parts'
@@ -8,8 +8,8 @@ import { Tasks } from './Tasks'
 import type { FeatureProps, Unifi } from './types'
 import { VoiceNotes } from './VoiceNotes'
 
-// Un objet dessiné sur la carte. Chaque couche a ses champs : un réseau dit où
-// couper, l'accueil parle trois langues, un tracé de gîte dit lequel il montre.
+// Un objet dessiné sur la carte. Chaque couche a ses champs : un réseau a
+// des notes mises en forme, l'accueil parle trois langues, un tracé de gîte dit lequel il montre.
 export function FeatureSheet({ sheet }: { sheet: FeatureProps }) {
   const { layer, canEdit, choices, unifi } = sheet
   const { view } = useSheet()
@@ -17,6 +17,8 @@ export function FeatureSheet({ sheet }: { sheet: FeatureProps }) {
   const [venueKeys, setVenueKeys] = useState(sheet.venueKeys)
   const { errors, busy, run } = useGesture()
   const photos = usePhotos()
+  // L'éditeur ne lit son texte qu'au montage : on le remonte après l'enregistrement.
+  const [edition, setEdition] = useState(0)
 
   const network = layer.network
   const welcome = layer.kind === 'welcome'
@@ -29,7 +31,7 @@ export function FeatureSheet({ sheet }: { sheet: FeatureProps }) {
   // Seuls les champs montrés partent : le reste ne change pas.
   function names() {
     const shown = ['name', 'description']
-    if (node) shown.push('nodeType', 'instructions')
+    if (node) shown.push('nodeType')
     if (node && network === 'water') shown.push('waterSource')
     if (node && network === 'ethernet') shown.push('equipment')
     if (linkable) shown.push('unifiDeviceId')
@@ -52,6 +54,7 @@ export function FeatureSheet({ sheet }: { sheet: FeatureProps }) {
     }))
     if (answer?.sheet?.kind !== 'feature') return
     reset(answer.sheet.values)
+    setEdition((now) => now + 1)
     setVenueKeys(answer.sheet.venueKeys)
     photos.clear()
   }
@@ -90,9 +93,6 @@ export function FeatureSheet({ sheet }: { sheet: FeatureProps }) {
                 hint={choices.nonPotable.includes(values.waterSource) ? 'Eau non potable, signalée en rouge sur la carte.' : undefined}
               />
             )}
-            <div className="ui-ms-cut">
-              <TextArea label="Consigne : où et comment couper" rows={3} placeholder="Un quart de tour vers la droite…" {...field('instructions')} />
-            </div>
             {network === 'ethernet' && (
               <SearchableSelect
                 label="Équipement"
@@ -109,7 +109,11 @@ export function FeatureSheet({ sheet }: { sheet: FeatureProps }) {
         )}
         {line && <SearchableSelect label="Calibre" options={choices.gauges} value={values.gauge} onChange={set('gauge')} />}
         {line && sheet.length !== null && <Facts items={[{ label: 'Longueur', value: `${sheet.length} m` }]} />}
-        <TextArea label={network ? 'Notes' : welcome ? 'Description, en français' : 'Description'} rows={3} {...field('description')} />
+        {network ? (
+          <RichNotes key={edition} html={values.description} canEdit={canEdit} onChange={set('description')} />
+        ) : (
+          <TextArea label={welcome ? 'Description, en français' : 'Description'} rows={3} {...field('description')} />
+        )}
         {welcome && sheet.featureKind === 'zone' && <SearchableSelect label="Type de zone" options={choices.access} value={values.access} onChange={set('access')} />}
         {welcome && sheet.featureKind === 'point' && (
           <SearchableSelect label="Icône" options={choices.icons} value={values.icon} onChange={set('icon')} placeholder="Sans icône" clearable />
@@ -128,13 +132,25 @@ export function FeatureSheet({ sheet }: { sheet: FeatureProps }) {
         {layer.kind === 'management' && (
           <TextArea label="Consigne de gestion" rows={3} placeholder="Désherbage régulier. Apport de cailloux tous les 2 ans." {...field('managementNotes')} />
         )}
-        {canEdit && <PhotoPicker photos={photos} accept={sheet.accept} />}
+        {canEdit && <PhotoPicker photos={photos} accept={sheet.accept} maxSize={sheet.maxSize} />}
       </SheetForm>
       {sheet.tasks && <Tasks tasks={sheet.tasks} canEdit={canEdit} />}
       {sheet.voiceNotes && <VoiceNotes notes={sheet.voiceNotes} canEdit={canEdit} />}
       <Audit lines={sheet.audit} />
       {sheet.id && canEdit && <Remove label="Supprimer cet objet" question="Supprimer cet objet de la carte ?" url={sheet.url} />}
     </SheetFrame>
+  )
+}
+
+// Les notes d'un réseau : où et comment couper, l'état, ce qu'il faut savoir. De
+// la mise en forme, sans fichier : les photos et vidéos ont leur bouton.
+function RichNotes({ html, canEdit, onChange }: { html: string; canEdit: boolean; onChange: (html: string) => void }) {
+  if (!canEdit && !html) return null
+  return (
+    <div className="ui-field">
+      <span className="ui-label">Notes</span>
+      {canEdit ? <RichTextEditor label="Notes" initialHtml={html} onChange={onChange} placeholder="Où et comment couper, l’état, ce qu’il faut savoir…" rows="6rem" /> : <RichTextView html={html} />}
+    </div>
   )
 }
 

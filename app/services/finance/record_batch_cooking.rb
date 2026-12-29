@@ -202,7 +202,7 @@ module Finance
       end
       unless account.active?
         raise ServiceError,
-              "Le compte « #{account.name} » (#{account.code}) est désactivé : " \
+              "Le compte « #{account.name} » est désactivé : " \
               "réactive-le ou retire-le de la session."
       end
 

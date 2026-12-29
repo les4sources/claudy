@@ -7,7 +7,7 @@
 # données (`{fr, en, nl}`, décision 4) avec repli sur le français : seuls les
 # objets vus par les hôtes (couche Accueil, phase 4) auront besoin des trois.
 class MapFeature < ApplicationRecord
-  FEATURE_KINDS = %w[zone path point plant node line comment observation lodging space bioindicator].freeze
+  FEATURE_KINDS = %w[zone path point node line comment observation lodging space].freeze
   GEOMETRY_TYPES = %w[Point LineString Polygon].freeze
   LOCALES = %w[fr en nl].freeze
   # Ce qu'un objet de la carte peut représenter (phase 3). Liste fermée : le
@@ -83,37 +83,28 @@ class MapFeature < ApplicationRecord
   has_many :map_tasks, as: :subject, inverse_of: :subject
   # Les notes datées de l'objet (phase 7), la plus récente d'abord.
   has_many :map_notes, -> { recent_first }, as: :subject, inverse_of: :subject
-  # La plante que ce point représente (phase 7, `feature_kind` `plant`). Pas de
-  # `dependent:` (piège connu de soft_deletion sur un has_one) : c'est
-  # `release_plant` qui rend la plante « à placer » quand le point disparaît.
-  has_one :plant, inverse_of: :map_feature
   # Le fil d'un point de commentaire (phase 11) : la racine et ses réponses. Pas
   # de `dependent:` : c'est `MapComment#remove!` qui efface le fil et son point
   # ensemble.
   has_many :map_comments, inverse_of: :map_feature
 
   # Miniature, aperçu et refus clair des formats illisibles : `HasMapPhotos`,
-  # partagé avec les plantes.
+  # partagé avec les relevés.
   include HasMapPhotos
   # Un relevé de biodiversité (phase 13) : règne, espèce, date, observateur et
   # effectif dans les `properties` d'un point `observation`.
   include MapFeatureObservation
-  # Un relevé de plantes bio-indicatrices : photos, date, statut d'analyse et
-  # analyse dans les `properties` d'un point `bioindicator`.
-  include MapFeatureBioindicator
-
   validates :feature_kind, inclusion: { in: FEATURE_KINDS }
   validate :geometry_is_valid_geojson
   validate :venues_traced_once
   validate :welcome_properties_are_known
   validate :network_properties_are_known
-  validate :design_properties_are_known
 
   scope :ordered, -> { order(:position, :id) }
 
   before_validation :normalize_geometry
+  before_validation :clean_rich_notes, if: :rich_notes?
   after_soft_delete :release_venues
-  after_soft_delete :release_plant
 
   # La géométrie dit le type d'objet quand on ne l'a pas précisé : un polygone
   # est une zone, une ligne un accès, un point un point.
@@ -127,6 +118,17 @@ class MapFeature < ApplicationRecord
 
   def name(locale = I18n.locale) = translated(name_i18n, locale)
   def description(locale = I18n.locale) = translated(description_i18n, locale)
+
+  # Les notes d'un objet de réseau sont mises en forme (Michael, 2026-12-29) :
+  # du HTML assaini dans `description_i18n`. Les autres couches gardent un texte
+  # brut (l'Accueil se lit sur la page publique).
+  def rich_notes? = map_layer&.network? || false
+
+  # La description lisible partout, sans balises.
+  def description_text(locale = I18n.locale)
+    text = description(locale)
+    rich_notes? ? Maps::RichNotes.to_text(text) : text
+  end
 
   def geometry_type = geometry.is_a?(Hash) ? geometry["type"] : nil
 
@@ -145,7 +147,6 @@ class MapFeature < ApplicationRecord
   def network = map_layer&.network
   def node_type = properties.to_h["node_type"].presence
   def node_type_label = map_layer&.node_types&.fetch(node_type, nil)
-  def instructions = properties.to_h["instructions"].presence
   def equipment = properties.to_h["equipment"].presence
   def gauge = properties.to_h["gauge"].presence
   def water_source = properties.to_h["water_source"].presence
@@ -225,15 +226,9 @@ class MapFeature < ApplicationRecord
   # « La Chevêche · La Hulotte » : le nom d'un tracé qui n'en a pas en propre.
   def venue_names = venues.map(&:name).join(" · ")
 
-  # Le point d'une plante sans nom propre porte celui de la plante. La plante
-  # n'est lue que pour un point `plant` : `as_geojson` appelle ceci pour chaque
-  # objet de la carte.
   def display_name
-    name(:fr).presence || venue_names.presence || (plant&.display_name if plant_point?) ||
-      (species_common if observation_point?) || (bioindicator_title if bioindicator_point?)
+    name(:fr).presence || venue_names.presence || (species_common if observation_point?)
   end
-
-  def plant_point? = feature_kind == "plant"
 
   def comment_point? = feature_kind == "comment"
 
@@ -258,20 +253,9 @@ class MapFeature < ApplicationRecord
         venue_keys: venue_keys,
         photos_count: photos.size,
         properties: properties
-      }.merge(plant_geojson_properties).merge(network_geojson_properties).merge(comment_geojson_properties)
-       .merge(observation_geojson_properties).merge(design_geojson_properties).merge(bioindicator_geojson_properties)
+      }.merge(network_geojson_properties).merge(comment_geojson_properties).merge(observation_geojson_properties)
     }
   end
-
-  # Un aménagement à l'essai (vue 3D du relief) : son type et ses cotes, de
-  # quoi le redessiner et le resimuler sans relire la couche.
-  def design_geojson_properties
-    return {} unless map_layer&.design?
-
-    { design: design }
-  end
-
-  def design = properties.to_h["design"].to_h
 
   # Un objet d'une couche réseau (phase 9) : de quoi le dessiner sans relire
   # la couche — sa couleur, son type de nœud ou son calibre, sa longueur.
@@ -291,16 +275,6 @@ class MapFeature < ApplicationRecord
     return {} unless comment_point?
 
     { comments_count: map_comments.size, resolved: comment_root&.resolved_at.present? }
-  end
-
-  # Un point de plante (phase 7) : de quoi colorer et marquer son cercle sans
-  # rouvrir la plante. L'index des objets précharge `:plant`.
-  def plant_geojson_properties
-    return {} unless plant_point? && plant
-
-    { plant_id: plant.id, number: plant.number_label, health: plant.health, stratum: plant.stratum,
-      status: plant.status, dead: plant.dead?, planned: plant.planned?, species: plant.plant_species&.name,
-      mature: plant.mature_dimensions }
   end
 
   private
@@ -335,6 +309,12 @@ class MapFeature < ApplicationRecord
       end
 
     errors.add(:geometry, "doit être un Point, une LineString ou un Polygon GeoJSON valide") unless valid
+  end
+
+  def clean_rich_notes
+    return if description_i18n.blank?
+
+    self.description_i18n = description_i18n.to_h.transform_values { |value| Maps::RichNotes.clean(value) }
   end
 
   def haversine((lng1, lat1), (lng2, lat2))
@@ -394,44 +374,10 @@ class MapFeature < ApplicationRecord
     map_feature_venues.destroy_all
   end
 
-  # Un point de plante supprimé depuis la carte rend sa plante « à placer »,
-  # plutôt que de la laisser pointer vers un objet disparu. Sans validation : la
-  # suppression du point ne doit pas buter sur une fiche plante incomplète.
-  def release_plant
-    Plant.where(map_feature_id: id).find_each do |plant|
-      plant.map_feature = nil
-      plant.status = "to_place"
-      plant.save!(validate: false)
-    end
-  end
-
   # Une nature de zone ou une icône inconnue casserait la légende des hôtes :
   # la carte ne saurait pas de quelle couleur la peindre. Et un objet d'accueil
   # sans nom français n'a rien à dire à un hôte : le français est la langue de
   # repli de toutes les autres.
-  # Les cotes admises d'un aménagement à l'essai (en mètres, pente en %). Assez
-  # larges pour tout ce qu'on creuse à la main ou à la pelle, assez serrées pour
-  # qu'une faute de frappe ne creuse pas un lac de 300 m de profondeur.
-  DESIGN_TYPES = { "swale" => "Baissière", "keyline" => "Keyline", "pond" => "Mare", "hedge" => "Haie sur courbe" }.freeze
-  DESIGN_RANGES = { "width" => 0.5..10, "depth" => 0.1..3, "berm" => 0..2, "grade" => 0..5, "radius" => 1..40 }.freeze
-
-  def design_properties_are_known
-    return unless map_layer&.design?
-
-    type = design["type"]
-    return errors.add(:base, "Le type d'aménagement « #{type} » est inconnu") unless DESIGN_TYPES.key?(type)
-
-    DESIGN_RANGES.each do |key, range|
-      value = design[key]
-      next if value.nil?
-
-      errors.add(:base, "La cote « #{key} » (#{value}) sort de #{range.min} à #{range.max}") unless value.is_a?(Numeric) && range.cover?(value)
-    end
-    errors.add(:base, "« enabled » doit valoir vrai ou faux") unless [nil, true, false].include?(design["enabled"])
-    expected = type == "pond" ? "Polygon" : "LineString"
-    errors.add(:geometry, "d'un aménagement « #{DESIGN_TYPES[type]} » doit être un #{expected}") if geometry.is_a?(Hash) && geometry_type != expected
-  end
-
   def welcome_properties_are_known
     errors.add(:base, "Le type de zone « #{access} » est inconnu") if access.present? && !ACCESS_LEVELS.key?(access)
     errors.add(:base, "L'icône « #{icon} » est inconnue") if icon.present? && !WELCOME_ICONS.key?(icon)

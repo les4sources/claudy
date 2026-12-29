@@ -112,7 +112,7 @@ export function ObservationSheet({ sheet }: { sheet: ObservationProps }) {
           <SearchableSelect label="Observateur" options={sheet.observers} value={values.observerId} onChange={set('observerId')} />
         )}
         <TextArea label="Notes" rows={3} placeholder="Stade, comportement, milieu…" {...field('description')} />
-        {sheet.canEdit && <PhotoPicker photos={photos} accept={sheet.accept} />}
+        {sheet.canEdit && <PhotoPicker photos={photos} accept={sheet.accept} maxSize={sheet.maxSize} />}
       </SheetForm>
       <Audit lines={sheet.audit} />
       {sheet.removeUrl && sheet.canEdit && <Remove label="Supprimer ce relevé" question="Supprimer ce relevé ?" url={sheet.removeUrl} />}

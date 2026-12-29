@@ -5,7 +5,7 @@ require "rails_helper"
 RSpec.describe "Api::V1 carte (notes, photos, tâches, objets)", type: :request do
   let(:token) { "test-token-map" }
   let(:auth) { { "Authorization" => "Bearer #{token}" } }
-  let(:plant) { Plant.create!(name: "Pommier 1", number: 1) }
+  let(:feature) { MapFeature.create!(map_layer: layer, feature_kind: "zone", geometry: polygon.deep_stringify_keys) }
   let(:layer) { MapLayer.for_kind(:management) }
   let(:polygon) do
     { type: "Polygon", coordinates: [[[4.87, 50.33], [4.88, 50.33], [4.88, 50.34], [4.87, 50.33]]] }
@@ -23,12 +23,12 @@ RSpec.describe "Api::V1 carte (notes, photos, tâches, objets)", type: :request 
   def png = Rack::Test::UploadedFile.new(Rails.root.join("spec/fixtures/files/capture.png"), "image/png")
 
   describe "notes datées" do
-    it "ajoute une note à une plante, la modifie puis la supprime" do
-      post "/api/v1/plants/#{plant.id}/notes", params: { map_note: { body: "Bourgeons gelés", noted_on: "2026-03-12" } },
+    it "ajoute une note à un objet, la modifie puis la supprime" do
+      post "/api/v1/map_features/#{feature.id}/notes", params: { map_note: { body: "Bourgeons gelés", noted_on: "2026-03-12" } },
                                                headers: auth, as: :json
       expect(response).to have_http_status(:created)
       expect(json["data"]).to include("body" => "Bourgeons gelés", "noted_on" => "2026-03-12",
-                                      "subject_type" => "Plant", "subject_id" => plant.id)
+                                      "subject_type" => "MapFeature", "subject_id" => feature.id)
       note_id = json["data"]["id"]
 
       patch "/api/v1/map_notes/#{note_id}", params: { map_note: { body: "Bourgeons gelés, 3 branches" } },
@@ -37,72 +37,65 @@ RSpec.describe "Api::V1 carte (notes, photos, tâches, objets)", type: :request 
 
       delete "/api/v1/map_notes/#{note_id}", headers: auth
       expect(response).to have_http_status(:no_content)
-      expect(plant.map_notes.reload).to be_empty
+      expect(feature.map_notes.reload).to be_empty
     end
 
     it "refuse une note vide" do
-      post "/api/v1/plants/#{plant.id}/notes", params: { map_note: { body: " " } }, headers: auth, as: :json
+      post "/api/v1/map_features/#{feature.id}/notes", params: { map_note: { body: " " } }, headers: auth, as: :json
       expect(response).to have_http_status(:unprocessable_entity)
     end
 
-    it "404 sur une plante inconnue" do
-      post "/api/v1/plants/0/notes", params: { map_note: { body: "x" } }, headers: auth, as: :json
+    it "404 sur un objet inconnu" do
+      post "/api/v1/map_features/0/notes", params: { map_note: { body: "x" } }, headers: auth, as: :json
       expect(response).to have_http_status(:not_found)
     end
   end
 
   describe "photos" do
-    it "attache plusieurs photos à une plante et renvoie leurs identifiants" do
-      post "/api/v1/plants/#{plant.id}/photos", params: { photos: [png, png] }, headers: auth
+    it "attache plusieurs photos à un objet et renvoie leurs identifiants" do
+      post "/api/v1/map_features/#{feature.id}/photos", params: { photos: [png, png] }, headers: auth
 
       expect(response).to have_http_status(:created)
       expect(json["photos"].size).to eq(2)
       expect(json["photos"].first).to include("id", "filename" => "capture.png", "content_type" => "image/png")
       expect(json["photos"].first["url"]).to include("/rails/active_storage/")
-      expect(plant.photos.count).to eq(2)
+      expect(feature.photos.count).to eq(2)
 
-      delete "/api/v1/plants/#{plant.id}/photos/#{json['photos'].first['id']}", headers: auth
+      delete "/api/v1/map_features/#{feature.id}/photos/#{json['photos'].first['id']}", headers: auth
       expect(response).to have_http_status(:no_content)
-      expect(plant.photos.reload.count).to eq(1)
+      expect(feature.photos.reload.count).to eq(1)
     end
 
     it "refuse un fichier qui n'est pas une photo, sans rien attacher" do
       text = Rack::Test::UploadedFile.new(StringIO.new("pas une image"), "text/plain", original_filename: "notes.txt")
-      post "/api/v1/plants/#{plant.id}/photos", params: { photos: [text] }, headers: auth
+      post "/api/v1/map_features/#{feature.id}/photos", params: { photos: [text] }, headers: auth
 
       expect(response).to have_http_status(:unprocessable_entity)
       expect(json["messages"].join).to include("notes.txt")
-      expect(plant.photos.reload.count).to eq(0)
+      expect(feature.photos.reload.count).to eq(0)
     end
 
     it "refuse un envoi sans fichier" do
-      post "/api/v1/plants/#{plant.id}/photos", params: {}, headers: auth
+      post "/api/v1/map_features/#{feature.id}/photos", params: {}, headers: auth
       expect(response).to have_http_status(:unprocessable_entity)
-    end
-
-    it "attache une photo à un objet de la carte" do
-      feature = MapFeature.create!(map_layer: layer, feature_kind: "zone", geometry: polygon.deep_stringify_keys)
-      post "/api/v1/map_features/#{feature.id}/photos", params: { photos: [png] }, headers: auth
-      expect(response).to have_http_status(:created)
-      expect(feature.photos.count).to eq(1)
     end
   end
 
   describe "tâches" do
-    it "crée, liste, modifie et supprime une tâche sur une plante" do
-      post "/api/v1/map_tasks", params: { map_task: { subject_type: "Plant", subject_id: plant.id,
+    it "crée, liste, modifie et supprime une tâche sur un objet" do
+      post "/api/v1/map_tasks", params: { map_task: { subject_type: "MapFeature", subject_id: feature.id,
                                                       label: "Taille d'hiver", months: [2] } },
                                 headers: auth, as: :json
       expect(response).to have_http_status(:created)
-      expect(json["data"]).to include("label" => "Taille d'hiver", "months" => [2], "sector" => "nourricier")
+      expect(json["data"]).to include("label" => "Taille d'hiver", "months" => [2], "sector" => "terrain")
       task_id = json["data"]["id"]
 
-      get "/api/v1/map_tasks", params: { subject_type: "Plant", subject_id: plant.id }, headers: auth
+      get "/api/v1/map_tasks", params: { subject_type: "MapFeature", subject_id: feature.id }, headers: auth
       expect(json["data"].map { |t| t["id"] }).to eq([task_id])
 
-      patch "/api/v1/map_tasks/#{task_id}", params: { map_task: { months: [2, 3], sector: "Terrain" } },
+      patch "/api/v1/map_tasks/#{task_id}", params: { map_task: { months: [2, 3], sector: "Nourricier" } },
                                             headers: auth, as: :json
-      expect(json["data"]).to include("months" => [2, 3], "sector" => "terrain")
+      expect(json["data"]).to include("months" => [2, 3], "sector" => "nourricier")
 
       delete "/api/v1/map_tasks/#{task_id}", headers: auth
       expect(response).to have_http_status(:no_content)
@@ -113,11 +106,11 @@ RSpec.describe "Api::V1 carte (notes, photos, tâches, objets)", type: :request 
       post "/api/v1/map_tasks", params: { map_task: { subject_type: "User", subject_id: 1, label: "x" } },
                                 headers: auth, as: :json
       expect(response).to have_http_status(:unprocessable_entity)
-      expect(json["messages"].join).to include("MapFeature", "Plant")
+      expect(json["messages"].join).to include("MapFeature")
     end
 
     it "refuse un porteur introuvable" do
-      post "/api/v1/map_tasks", params: { map_task: { subject_type: "Plant", subject_id: 0, label: "x" } },
+      post "/api/v1/map_tasks", params: { map_task: { subject_type: "MapFeature", subject_id: 0, label: "x" } },
                                 headers: auth, as: :json
       expect(response).to have_http_status(:unprocessable_entity)
     end
@@ -158,12 +151,10 @@ RSpec.describe "Api::V1 carte (notes, photos, tâches, objets)", type: :request 
       expect(json["messages"].join).to include("layer_id")
     end
 
-    it "renvoie vers /plants pour poser un point de plante" do
-      post "/api/v1/map_features", params: { map_feature: { layer_kind: "plants", feature_kind: "plant",
-                                                            geometry: { type: "Point", coordinates: [4.87, 50.33] } } },
-                                   headers: auth, as: :json
+    it "ne connaît plus la couche des plantes, parties sur Terranova" do
+      post "/api/v1/map_features", params: { map_feature: { layer_kind: "plants", geometry: polygon } }, headers: auth, as: :json
       expect(response).to have_http_status(:unprocessable_entity)
-      expect(json["messages"].join).to include("/plants")
+      expect(json["messages"].join).to include("plants")
     end
   end
 

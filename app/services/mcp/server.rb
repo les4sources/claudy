@@ -156,17 +156,10 @@ module Mcp
       Tools::Finances::Immobilisations,
       Tools::Finances::Immobilisation,
       Tools::Finances::Amortissements,
-      Tools::Carte::Plantes,
-      Tools::Carte::FichePlante,
-      Tools::Carte::Especes,
-      Tools::Carte::CalendrierRecoltes,
       Tools::Carte::CarnetTaches,
       Tools::Carte::ElementsCarte,
       Tools::Carte::FilsCarte,
       Tools::Carte::Biodiversite,
-      Tools::Carte::EnregistrerPlante,
-      Tools::Carte::EnregistrerEspece,
-      Tools::Carte::CalendrierRecolte,
       Tools::Carte::TacheCarte,
       Tools::Carte::NoteCarte,
       Tools::Carte::FilCarte,
@@ -252,17 +245,12 @@ module Mcp
       légal : echeancier, echeance, obligation. Paramétrage : parametrage_compta,
       compte_general, entite_juridique, exercice (clôturer un exercice le fige).
 
-      CARTE DU DOMAINE ET PLANTES. Les plantes nourricières (#id, n° de
-      terrain) ont une espèce et une variété du catalogue local (especes) ;
-      placées, elles ont un point GPS sur la carte, sinon elles sont « à
-      placer ». Une plante sans calendrier de récolte propre suit celui de son
-      espèce. Lire : plantes, fiche_plante, especes, calendrier_recoltes,
-      carnet_taches, elements_carte (couches, objets, fiche d'un objet),
-      fils_carte, biodiversite. Les coordonnées sont en WGS84 (latitude,
-      longitude). Répondre dans un fil de la carte NOTIFIE ses participants.
-      Ce qui se dessine (zones, tracés, aménagements, croquis) et ce qui
-      demande une photo (identification Pl@ntNet, bio-indicatrices) se fait
-      dans Claudy.
+      CARTE DU DOMAINE. Lire : elements_carte (couches, objets, fiche d'un
+      objet), carnet_taches, fils_carte, biodiversite. Les coordonnées sont en
+      WGS84 (latitude, longitude). Répondre dans un fil de la carte NOTIFIE ses
+      participants. Ce qui se dessine (zones, tracés, croquis), les photos et
+      les vidéos se font dans Claudy. Les plantes nourricières, leurs espèces
+      et leurs récoltes ne sont plus dans Claudy : elles sont sur Terranova.
 
       LE GUIDE DES 4 SOURCES. Le manuel interne du collectif : procédures (ex.
       « Soumettre une note de frais »), arrivée et départ des membres,
@@ -274,7 +262,7 @@ module Mcp
       compte, qu'on peut restaurer (geste_page_guide). Une page en cite une
       autre par « [[Titre]] » (renommer une page met ces liens à jour).
 
-      COMPTES COURANTS des familles et des personnes (SRC-0001…). Le grand
+      COMPTES COURANTS des familles et des personnes. Le grand
       livre : chaque ligne a un montant SIGNÉ (positif = dû par le compte,
       négatif = règlement ou avoir) et un POSTE (bar, épicerie, repas, cagnotte,
       dôme, animaux, charges, divers). Le solde n'est jamais stocké. Ce qui

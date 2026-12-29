@@ -22,7 +22,7 @@ test('une part tapée ne bouge plus, et un cuisinier non coché ne reçoit rien'
 
 const batch: BatchCookingFormProps = {
   session: { cookedOn: '2026-12-20', mealsCount: '5', notes: '' },
-  accounts: [{ id: 1, name: 'Chevêche', code: 'SRC-0001', people: '3' }],
+  accounts: [{ id: 1, name: 'Chevêche', people: '3' }],
   members: [
     { id: 7, name: 'Camille', child: false, household: 'Chevêche', selected: false, portions: '', createUrl: null },
     { id: 8, name: 'Lou', child: true, household: 'Chevêche', selected: false, portions: '', createUrl: '/humans/new?name=Lou' },
