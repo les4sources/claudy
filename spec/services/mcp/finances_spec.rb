@@ -337,10 +337,10 @@ RSpec.describe Mcp::Server, "finances" do
   it "encaisse le règlement d'un habitant depuis une ligne entrante" do
     compte = MemberAccount.for_human!(Human.create!(name: "Bénédicte Lambert"))
     compte.account_entries.create!(entry_date: jour, kind: "recurring", flow: "charges", label: "Frais mensuels", amount_cents: 7_500)
-    entry = ligne(7_500, label: "Virement Béné", communication: compte.code)
+    entry = ligne(7_500, label: "Virement Béné", communication: "Charges")
 
-    expect(texte(outil("fiche_ligne_tresorerie", { "ligne" => entry.id }))).to include("avec: reglement_membre, compte: #{compte.code}")
-    confirme("rapprocher_ligne", { "ligne" => entry.id, "avec" => "reglement_membre", "compte" => compte.code })
+    expect(texte(outil("fiche_ligne_tresorerie", { "ligne" => entry.id }))).to include("avec: reglement_membre, compte: ##{compte.id}")
+    confirme("rapprocher_ligne", { "ligne" => entry.id, "avec" => "reglement_membre", "compte" => "##{compte.id}" })
     expect(compte.reload.balance_cents).to eq(0)
     expect(entry.reload).to be_posted
   end
@@ -351,9 +351,9 @@ RSpec.describe Mcp::Server, "finances" do
     compte.account_entries.create!(entry_date: jour, kind: "settlement", flow: "bar", label: "Règlement bar (reprise)", amount_cents: -4_200)
     entry = ligne(4_200, label: "Virement Gaëlle")
 
-    apercu = texte(outil("rapprocher_ligne", { "ligne" => entry.id, "avec" => "reglement_deja_encode", "compte" => compte.code }))
+    apercu = texte(outil("rapprocher_ligne", { "ligne" => entry.id, "avec" => "reglement_deja_encode", "compte" => "##{compte.id}" }))
     expect(apercu).to include("Règlement bar (reprise)")
-    expect { confirme("rapprocher_ligne", { "ligne" => entry.id, "avec" => "reglement_deja_encode", "compte" => compte.code }) }
+    expect { confirme("rapprocher_ligne", { "ligne" => entry.id, "avec" => "reglement_deja_encode", "compte" => "##{compte.id}" }) }
       .not_to(change { compte.account_entries.count })
 
     expect(compte.reload.balance_cents).to eq(0)
@@ -365,7 +365,7 @@ RSpec.describe Mcp::Server, "finances" do
     compte = MemberAccount.for_human!(Human.create!(name: "Manon Lefebvre"))
     entry = ligne(1_000, label: "Virement Manon")
 
-    apercu = texte(outil("rapprocher_ligne", { "ligne" => entry.id, "avec" => "reglement_deja_encode", "compte" => compte.code }))
+    apercu = texte(outil("rapprocher_ligne", { "ligne" => entry.id, "avec" => "reglement_deja_encode", "compte" => "##{compte.id}" }))
     expect(apercu).to include("aucun règlement de 10,00 €")
   end
 
@@ -380,8 +380,8 @@ RSpec.describe Mcp::Server, "finances" do
     confirme("generer_charges_recurrentes", { "mois" => mois })
     expect(compte.reload.balance_cents).to eq(5_000)
 
-    expect(texte(outil("decomptes", { "mois" => mois }))).to include("#{compte.code} Chevêche · solde 50,00 €")
-    confirme("decompte", { "geste" => "emettre", "mois" => mois, "comptes" => [compte.code] })
+    expect(texte(outil("decomptes", { "mois" => mois }))).to include("Chevêche · solde 50,00 €")
+    confirme("decompte", { "geste" => "emettre", "mois" => mois, "comptes" => ["##{compte.id}"] })
     statement = AccountStatement.last
     expect(statement).to have_attributes(member_account: compte, closing_balance_cents: 5_000, status: "issued")
 
@@ -423,7 +423,7 @@ RSpec.describe Mcp::Server, "finances" do
     compte = MemberAccount.create!(kind: "household", household: menage, name: "Merle")
     steph = Human.create!(name: "Stéphanie")
 
-    confirme("enregistrer_batch_cooking", { "date" => jour.iso8601, "repas" => 2, "servis" => { compte.code => 3 },
+    confirme("enregistrer_batch_cooking", { "date" => jour.iso8601, "repas" => 2, "servis" => { "##{compte.id}" => 3 },
                                             "cuisiniers" => { "Stéphanie" => nil } })
     session = BatchCookingSession.last
     expect(compte.reload.balance_cents).to eq(3 * 2 * 500)

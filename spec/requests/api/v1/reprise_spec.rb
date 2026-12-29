@@ -15,13 +15,13 @@ RSpec.describe "API v1 — reprise de l'historique", type: :request do
   def body = JSON.parse(response.body)
 
   describe "POST /api/v1/member_accounts" do
-    it "crée un compte et lui attribue son code" do
+    it "crée un compte" do
       post "/api/v1/member_accounts",
            params: { member_account: { name: "Feyens", kind: "household",
                                        household: { name: "Feyens", kind: "resident" } } }.to_json, headers: headers
 
       expect(response).to have_http_status(:created)
-      expect(body.dig("data", "code")).to match(/\ASRC-\d{4}\z/)
+      expect(body["data"]).to include("name" => "Feyens").and(satisfy { |compte| !compte.key?("code") })
       expect(body.dig("meta", "created")).to be(true)
     end
 

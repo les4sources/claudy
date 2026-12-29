@@ -65,7 +65,6 @@ export default function Index({ month, monthName, opensOn, months, includeZero, 
                       <Link className="ui-row-t" href={statement.accountUrl}>
                         {statement.account}
                       </Link>
-                      <small className="ui-xp-sub">{statement.code}</small>
                       <div>
                         <Status kind={statement.status.kind} label={statement.status.label} />
                       </div>

@@ -55,7 +55,7 @@ RSpec.describe Mcp::Server do
     it "diagnostique un compte retrouvé par le nom de son ménage" do
       result = outil("diagnostic_compte", { "compte" => "frennet" })
       expect(result[:isError]).to be(false)
-      expect(texte(result)).to include(compte.code, "Épicerie : 92,17 €", "Bar : 50,00 €")
+      expect(texte(result)).to include(compte.name, "Épicerie : 92,17 €", "Bar : 50,00 €")
     end
 
     it "rend une erreur lisible pour un compte inconnu" do
@@ -66,7 +66,7 @@ RSpec.describe Mcp::Server do
   end
 
   describe "écriture" do
-    let(:arguments) { { "compte" => compte.code, "lignes" => [poulets.id], "motif" => "double facturation" } }
+    let(:arguments) { { "compte" => "##{compte.id}", "lignes" => [poulets.id], "motif" => "double facturation" } }
 
     it "n'écrit rien sans confirmation et montre l'effet" do
       result = outil("supprimer_lignes", arguments)
@@ -114,7 +114,7 @@ RSpec.describe Mcp::Server do
     end
 
     it "encode un règlement qui paie le mois qu'il nomme" do
-      reglement = { "compte" => compte.code, "montant" => "50", "recu_le" => "2026-01-10", "poste" => "bar",
+      reglement = { "compte" => "##{compte.id}", "montant" => "50", "recu_le" => "2026-01-10", "poste" => "bar",
                     "reference" => "reprise-bar:2025-06" }
       outil("encoder_reglement", reglement.merge("confirmation" => code_de(outil("encoder_reglement", reglement))))
 

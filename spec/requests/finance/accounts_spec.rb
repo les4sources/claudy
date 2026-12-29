@@ -115,7 +115,6 @@ RSpec.describe "Finances > Comptes", type: :request do
       }.to change(MemberAccount, :count).by(1)
 
       account = MemberAccount.last
-      expect(account.code).to match(/\ASRC-\d{4}\z/)
       expect(account.opening_balance_cents).to eq(1_250)
       expect(response).to redirect_to(finance_account_path(account))
     end

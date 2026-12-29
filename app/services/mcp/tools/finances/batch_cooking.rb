@@ -26,7 +26,7 @@ module Mcp
           return "#{tarifs}\nAucune session." if sessions.empty?
 
           corps = sessions.map do |s|
-            servis = s.servings.includes(:member_account).map { |sv| "#{sv.member_account&.code} #{sv.member_account&.name} × #{sv.people}" }
+            servis = s.servings.includes(:member_account).map { |sv| "#{sv.member_account&.name} × #{sv.people}" }
             cuistots = s.cooks.includes(:human).map { |c| "#{c.human&.name} #{format('%g', c.portions)}" }
             ecritures = AccountEntry.unscoped.where("idempotency_key LIKE ?", "#{::Finance::RecordBatchCooking::KEY_PREFIX}:#{s.id}:%")
             "Session ##{s.id} du #{s.cooked_on} · #{s.meals_count} repas · #{s.people_served} personne(s)" \

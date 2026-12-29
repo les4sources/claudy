@@ -13,7 +13,7 @@ module MemberAccounts
 
     def to_props
       {
-        account: { name: account.name, code: account.code, url: view.finance_account_path(account) },
+        account: { name: account.name, url: view.finance_account_path(account) },
         span: "#{month_name(reading.debut)} à #{month_name(reading.fin)}",
         periods: reading.periodes_disponibles.map do |period|
           { label: reading.libelle_periode(period), href: view.retrospective_finance_account_path(account, periode: period), current: period == reading.periode }

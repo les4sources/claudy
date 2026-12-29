@@ -43,7 +43,7 @@ module Mcp
         avant = postes_dus(compte)
         apres = reste_du_apres([compte]) { AccountEntry.create!(attrs.merge(posted_at: Time.current)) }
         Plan.new(
-          resume: "#{compte.code} — #{compte.name} : nouvelle ligne\n" \
+          resume: "#{compte.name} : nouvelle ligne\n" \
                   "  #{attrs[:entry_date]}  #{euros(cents)}  #{AccountEntry::FLOW_LABELS[flow]} · #{AccountEntry::KIND_LABELS.fetch(attrs[:kind], attrs[:kind]) || '—'}  #{libelle}\n\n" \
                   "Avant : #{avant}\nAprès : #{apres[compte.id]}",
           empreinte: attrs.transform_values(&:to_s),
@@ -54,7 +54,7 @@ module Mcp
       def appliquer(plan)
         entry = AccountEntry.create!(plan.donnees[:attrs].merge(posted_at: Time.current))
         compte = plan.donnees[:compte].reload
-        "Ligne ##{entry.id} passée sur #{compte.code}. Reste dû : #{postes_dus(compte)}"
+        "Ligne ##{entry.id} passée sur #{compte.name}. Reste dû : #{postes_dus(compte)}"
       end
     end
   end

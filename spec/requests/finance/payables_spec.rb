@@ -291,12 +291,12 @@ end
                                      label: "Batch cooking", amount_cents: -2_485)
     end
 
-    it "liste le cuisinier à payer, à la Fondation, avec le code du compte en communication" do
+    it "liste le cuisinier à payer, à la Fondation, avec le poste payé en communication" do
       get finance_payables_path
 
-      expect(rows.sole).to include("beneficiary" => "Eline", "iban" => "BE62510007547061", "communication" => compte.code,
+      expect(rows.sole).to include("beneficiary" => "Eline", "iban" => "BE62510007547061", "communication" => "Repas",
                                    "remainingCents" => 2_485, "url" => finance_account_path(compte))
-      expect(Finance::PayableQueue.new(legal_entity: entity).rows.map(&:payable_reference)).to include(compte.code)
+      expect(Finance::PayableQueue.new(legal_entity: entity).rows.map(&:payable_reference)).to include("Eline")
     end
 
     it "sort de la file d'une autre structure" do

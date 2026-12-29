@@ -6,8 +6,8 @@ module Mcp
     class VirementsRecus < Base
       tool "virements_recus",
            title: "Virements reçus d'un compte",
-           description: "Les entrées bancaires qui semblent venir d'un compte (IBAN déjà rapproché, code SRC dans la " \
-                        "communication, mots du nom du compte ou du ménage, ou mots donnés), avec leur affectation comptable. " \
+           description: "Les entrées bancaires qui semblent venir d'un compte (IBAN déjà rapproché, " \
+                        "mots du nom du compte ou du ménage, ou mots donnés), avec leur affectation comptable. " \
                         "Sert à retrouver un paiement que le compte ne voit pas.",
            schema: {
              properties: {
@@ -35,11 +35,10 @@ module Mcp
           CashEntry.sanitize_sql_array(["counterparty_name ILIKE :m OR communication ILIKE :m", { m: "%#{mot}%" }])
         end
         filtres << CashEntry.sanitize_sql_array(["counterparty_iban IN (?)", ibans]) if ibans.any?
-        filtres << CashEntry.sanitize_sql_array(["communication ILIKE ?", "%#{compte.code}%"])
 
         entrees = CashEntry.where("amount_cents > 0").where(entry_date: depuis..).where(filtres.join(" OR "))
                            .includes(cash_allocations: :general_account).order(:entry_date).limit(LIMITE).to_a
-        entete = "Virements reçus depuis le #{depuis} pour #{compte.code} — #{compte.name} " \
+        entete = "Virements reçus depuis le #{depuis} pour #{compte.name} " \
                  "(mots : #{mots.join(', ').presence || '—'} ; IBAN connus : #{ibans.join(', ').presence || 'aucun'})"
         return "#{entete}\nAucun." if entrees.empty?
 
