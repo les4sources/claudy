@@ -14,8 +14,10 @@ type EditorProps = {
   onChange: (html: string) => void
   label: string
   placeholder?: string
-  directUploadUrl: string
-  blobUrlTemplate: string
+  // Sans ces deux adresses, l'éditeur ne prend que du texte : ni image ni
+  // fichier, au bouton, au collage comme au glisser.
+  directUploadUrl?: string
+  blobUrlTemplate?: string
   autofocus?: boolean
   // Hauteur minimale de la zone d'écriture (variable CSS de Lexxy).
   rows?: string
@@ -53,8 +55,12 @@ export function RichTextEditor({
     editor.setAttribute('aria-label', label)
     if (placeholder) editor.setAttribute('placeholder', placeholder)
     if (autofocus) editor.setAttribute('autofocus', '')
-    editor.dataset.directUploadUrl = directUploadUrl
-    editor.dataset.blobUrlTemplate = blobUrlTemplate
+    if (directUploadUrl && blobUrlTemplate) {
+      editor.dataset.directUploadUrl = directUploadUrl
+      editor.dataset.blobUrlTemplate = blobUrlTemplate
+    } else {
+      editor.setAttribute('attachments', 'false')
+    }
     editor.style.setProperty('--lexxy-editor-rows', rows)
     const handle = () => changeRef.current(editor.value)
     editor.addEventListener('lexxy:change', handle)

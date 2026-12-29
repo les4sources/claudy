@@ -1,13 +1,9 @@
 import type { MapEngine, MapOptions, MapState } from '../../../utils/map_engine'
-import type { SelectOption } from '../../ui'
 
 export type Props = {
   map: MapOptions | null
   baseLayers: { name: string; capturedOn: string | null; href: string; current: boolean }[]
-  hasRelief: boolean
-  geoportailGroups: { name: string; keys: string[] }[]
   month: string
-  plantFilters: { name: string; label: string; options: SelectOption[] }[]
   legend: { label: string; color: string }[]
   pages: { label: string; href: string; external?: boolean }[]
 }

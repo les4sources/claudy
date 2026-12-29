@@ -1,8 +1,7 @@
 # Les réponses aux fiches de la carte (React, `components/map/sheets`), en JSON :
 #
 # - `render_sheet` : la fiche à jour (`Maps::Sheets`), un message, et `event` =
-#   ce que la carte doit refaire (`saved`, `deleted`, `unplaced`, `created`,
-#   `comments` ; voir `MapEngine#onSheetEvent`) ;
+#   ce que la carte doit refaire (`saved`, `deleted`, `comments` ; voir `MapEngine#onSheetEvent`) ;
 # - `refuse_sheet` : 422 avec les seules erreurs, la saisie reste à l'écran.
 #
 # Une fiche ouverte comme une page (lien collé dans la barre d'adresse) mène à la

@@ -1,12 +1,11 @@
 import type { LayerKind } from '../../../utils/map_engine'
-import { Disclosure, IconButton, SearchableSelect } from '../../ui'
-import type { MapView, Props } from './types'
+import { IconButton } from '../../ui'
+import type { MapView } from './types'
 
 // Ce que chaque mode cherche, les mêmes champs que `Maps::Search`.
 const PLACEHOLDERS: Partial<Record<LayerKind, string>> = {
   management: 'Nom, consigne, tâche…',
-  plants: 'Nom, espèce, numéro…',
-  network: 'Nœud, type, consigne…',
+  network: 'Nœud, type, notes…',
   comments: 'Dans les commentaires…',
   biodiversity: 'Une espèce observée…',
   venues: 'Gîte, salle, client du jour…',
@@ -22,10 +21,9 @@ export function resultsLabel(count: number, index: number) {
 
 // La recherche cherche dans la couche choisie, et elle seule. Entrée va au
 // premier résultat, ↑ ↓ passent de l'un à l'autre, Échap efface.
-export function Search({ state, act, plantFilters }: MapView & { plantFilters: Props['plantFilters'] }) {
+export function Search({ state, act }: MapView) {
   const { search, activeKind } = state
   if (!search.supported || !activeKind) return null
-  const filled = Object.values(search.filters).filter(Boolean).length
   const browsing = search.active && search.count > 0
 
   return (
@@ -44,7 +42,7 @@ export function Search({ state, act, plantFilters }: MapView & { plantFilters: P
           onChange={(event) => act((map) => map.search.setQuery(event.target.value))}
           onKeyDown={(event) => act((map) => map.search.keydown(event))}
         />
-        {(search.query || filled > 0) && <IconButton small icon="x" label="Effacer la recherche" onClick={() => act((map) => map.search.clear())} />}
+        {search.query && <IconButton small icon="x" label="Effacer la recherche" onClick={() => act((map) => map.search.clear())} />}
       </div>
       {(search.active || search.pending) && (
         <div className="ui-map-found">
@@ -56,23 +54,6 @@ export function Search({ state, act, plantFilters }: MapView & { plantFilters: P
             </>
           )}
         </div>
-      )}
-      {activeKind === 'plants' && (
-        <Disclosure summary="Filtrer les plantes" count={filled || undefined}>
-          <div className="ui-map-filters">
-            {plantFilters.map((filter) => (
-              <SearchableSelect
-                key={filter.name}
-                label={filter.label}
-                options={filter.options}
-                value={search.filters[filter.name] ?? ''}
-                placeholder="Tout"
-                clearable
-                onChange={(value) => act((map) => map.search.setFilter(filter.name, value))}
-              />
-            ))}
-          </div>
-        </Disclosure>
       )}
     </div>
   )

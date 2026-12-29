@@ -21,6 +21,7 @@ module Maps
           photos: photos(alt: record.species_common || "Relevé"),
           remote_photos: remote_photos,
           accept: accept,
+          max_size: max_size,
           audit: persisted? ? audit("Relevé saisi", updated: "Modifié") : []
         }
       end

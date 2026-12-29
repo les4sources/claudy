@@ -4,7 +4,7 @@
 .ui-map [hidden] { display: none; }
 .ui-map-canvas { position: absolute; inset: 0; background: var(--ui-money-tint); }
 .ui-map-none { display: grid; place-content: center; height: 100%; padding: 24px; }
-:is(.ui-map-panel, .ui-map-bar, .ui-map-drawer, .ui-map-banner, .ui-map-legend, .ui-map-round) { border: 1.5px solid var(--ui-line); background: #fff; box-shadow: 0 2px 12px rgba(24, 47, 50, .16); }
+:is(.ui-map-panel, .ui-map-bar, .ui-map-legend, .ui-map-round) { border: 1.5px solid var(--ui-line); background: #fff; box-shadow: 0 2px 12px rgba(24, 47, 50, .16); }
 
 /* Le panneau. */
 .ui-map-panel { position: absolute; z-index: 1000; top: 12px; left: 12px; display: flex; flex-direction: column; width: 280px; max-width: calc(100% - 76px); max-height: calc(100% - 24px); border-radius: 16px; }
@@ -30,20 +30,12 @@
 .ui-map-dot { flex: none; width: 11px; height: 11px; border-radius: 50%; }
 .ui-map-n { color: var(--ui-ink3); font: 500 var(--ui-t-label)/1 var(--ui-f-ui); font-variant-numeric: tabular-nums; }
 .ui-map-n.is-on { color: var(--ui-ink); font-weight: 700; }
-.ui-map-todo { min-width: 22px; padding: 3px 6px; border-radius: 999px; background: var(--ui-yellow-tint); color: var(--ui-warn-ink); font: 700 var(--ui-t-label)/1.2 var(--ui-f-ui); text-align: center; }
 .ui-map-extra { padding: 6px 0 8px 10px; }
-.ui-map-gestures { display: flex; flex-wrap: wrap; gap: 6px; }
 .ui-map-folder { padding: 6px 4px 0; color: var(--ui-ink3); font-size: var(--ui-t-small); }
 .ui-map-check { flex: none; width: 18px; height: 18px; border: 1.5px solid var(--ui-control); border-radius: 5px; color: var(--ui-teal); }
 .ui-map-box { display: flex; align-items: center; gap: 10px; min-height: 36px; padding: 0 10px; border-radius: 10px; cursor: pointer; }
 .ui-map-box:hover { background: var(--ui-surface); }
 .ui-map-box small { margin-left: auto; color: var(--ui-ink3); font-size: var(--ui-t-small); }
-.ui-map-group summary { display: flex; align-items: center; gap: 8px; min-height: 36px; padding: 0 10px; border-radius: 10px; list-style: none; cursor: pointer; }
-.ui-map-group summary::-webkit-details-marker { display: none; }
-.ui-map-group summary:hover { background: var(--ui-surface); }
-.ui-map-group summary > span:first-of-type { flex: 1; }
-.ui-map-group[open] summary .ui-ico { transform: rotate(90deg); }
-.ui-map-group .ui-map-box { padding-left: 32px; }
 .ui-map-pages { display: flex; flex-wrap: wrap; gap: 0 2px; padding: 6px 10px 8px; border-top: 1px solid var(--ui-line); }
 .ui-map-pages a { display: inline-flex; align-items: center; gap: 3px; min-height: 30px; padding: 0 7px; border-radius: 8px; color: var(--ui-ink2); font: 500 var(--ui-t-small)/1 var(--ui-f-ui); text-decoration: none; }
 .ui-map-pages a:hover { background: var(--ui-surface); color: var(--ui-ink); }
@@ -56,7 +48,6 @@
 .ui-map-search-f .ui-ibtn { position: absolute; top: 50%; right: 4px; transform: translateY(-50%); }
 .ui-map-found { display: flex; align-items: center; gap: 4px; min-height: 36px; padding-left: 4px; color: var(--ui-ink2); font-size: var(--ui-t-small); font-variant-numeric: tabular-nums; }
 .ui-map-found span { flex: 1; }
-.ui-map-filters { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 8px; }
 .ui-map-search :is(.ui-disc, .ui-disc > *) { border-top: 0; padding-left: 0; }
 .ui-map-form { display: grid; gap: 16px; }
 
@@ -99,18 +90,6 @@
   .ui-map:has(.ui-map-sheet:not([hidden])) :is(.ui-map-corner, .leaflet-right) { right: 408px; }
 }
 
-/* Placer des plantes. */
-.ui-map-drawer { position: absolute; z-index: 1050; top: 12px; bottom: 12px; left: 12px; display: flex; flex-direction: column; width: 344px; border-radius: 16px; }
-.ui-map-drawer header { display: flex; align-items: center; gap: 6px; padding: 8px 8px 8px 16px; border-bottom: 1px solid var(--ui-line); }
-.ui-map-drawer h2 { flex: 1; font: 700 17px/1.2 var(--ui-f-d); }
-.ui-map-drawer .ui-map-scroll { padding: 0; }
-.ui-map-banner { position: absolute; z-index: 1060; top: 12px; right: 412px; left: 372px; max-width: 480px; margin: 0 auto; padding: 12px 14px; border-radius: 16px; }
-.ui-map-banner-h { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
-.ui-map-banner .ui-hint.is-warn { color: var(--ui-orange-ink); }
-.ui-map-banner .ui-map-gestures { margin-top: 8px; }
-.ui-map-last { display: flex; flex-wrap: wrap; align-items: center; margin-top: 10px; padding-top: 6px; border-top: 1px solid var(--ui-line); font-size: var(--ui-t-small); }
-.ui-map-last span { flex: 1; }
-
 @media (max-width: 767px) {
   .ui-map-phone { position: absolute; z-index: 1000; right: 72px; bottom: 20px; left: 12px; display: flex; justify-content: center; }
   .ui-map > .ui-map-bar { top: 68px; max-width: calc(100% - 24px); }
@@ -118,6 +97,4 @@
   .ui-map-day { bottom: 124px; width: calc(100% - 24px); }
   .ui-map:has(.ui-map-sheet:not([hidden])) { position: fixed; z-index: 60; }
   .ui-map-sheet { inset: 0; width: auto; }
-  .ui-map-drawer { inset: auto 0 0; width: auto; max-height: 42dvh; border-radius: 18px 18px 0 0; }
-  .ui-map-banner { right: 12px; left: 12px; }
 }

@@ -3,7 +3,6 @@ import type { ReactElement } from 'react'
 import type { LayerKind, MapTool } from '../../../utils/map_engine'
 import { Button, Icon, IconButton } from '../../ui'
 import { MapGlyph, type MapGlyphName } from './glyphs'
-import { PlantGestures } from './Panel'
 import type { MapView, Props } from './types'
 
 // Les outils de dessin, selon la couche : un gîte est une zone, un réseau se
@@ -112,24 +111,13 @@ export function WelcomeLegend({ state, legend }: MapView & { legend: Props['lege
 const TOUCH_HINTS: Partial<Record<LayerKind, string>> = {
   comments: 'Touche la carte pour commenter cet endroit',
   biodiversity: 'Touche la carte pour noter une plante ou un animal',
-  bioindicators: 'Touche la carte pour photographier des bio-indicatrices',
 }
 
 // Sur un téléphone, le panneau est replié : ce que fait un toucher sur la carte
 // se dit ici, à portée de pouce.
-export function PhoneBar(view: MapView) {
-  const { options, state } = view
+export function PhoneBar({ options, state }: MapView) {
   const kind = state.activeKind
-  if (options.readOnly || !kind || state.placement.open) return null
-  if (kind === 'plants') {
-    return (
-      <div className="ui-map-phone">
-        <div className="ui-map-bar">
-          <PlantGestures view={view} counted />
-        </div>
-      </div>
-    )
-  }
+  if (options.readOnly || !kind) return null
   return TOUCH_HINTS[kind] ? (
     <div className="ui-map-phone">
       <p className="ui-map-say">{TOUCH_HINTS[kind]}</p>

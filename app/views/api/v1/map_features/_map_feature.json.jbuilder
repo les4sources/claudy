@@ -10,6 +10,5 @@ json.geometry map_feature.geometry
 json.geometry_type map_feature.geometry_type
 json.properties map_feature.properties
 json.position map_feature.position
-json.plant_id(map_feature.plant_point? ? map_feature.plant&.id : nil)
 json.created_at map_feature.created_at
 json.updated_at map_feature.updated_at

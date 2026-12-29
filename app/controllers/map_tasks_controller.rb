@@ -4,9 +4,8 @@
 # modification, suppression, sans recharger la carte), le carnet `/map/carnet` (douze mois, une section par mois), et la
 # vue « ce mois-ci » de la carte, qui lit les objets concernés en JSON.
 #
-# Le porteur d’une tâche — objet de la carte ou plante (phase 7) — vient
-# TOUJOURS de la route (`/map/features/:id/tasks`, `/map/plants/:id/tasks`)
-# ou de la tâche existante : `subject_type` n'est jamais lu dans les
+# Le porteur d’une tâche, un objet de la carte, vient TOUJOURS de la route
+# (`/map/features/:id/tasks`) ou de la tâche existante : `subject_type` n'est jamais lu dans les
 # paramètres, donc jamais constantizé depuis une saisie.
 class MapTasksController < InertiaController
   include MapReactScreen
@@ -28,16 +27,13 @@ class MapTasksController < InertiaController
   def current
     month = Date.current.month
     tasks = MapTask.with_live_subject.in_month(month)
-    ids = tasks.where(subject_type: "MapFeature").distinct.pluck(:subject_id)
-    # Une plante n'a de point sur la carte que placée : c'est lui qu'on signale.
-    ids |= Plant.placed.where(id: tasks.where(subject_type: "Plant").select(:subject_id)).pluck(:map_feature_id)
+    ids = tasks.distinct.pluck(:subject_id)
     render json: { month: month, month_name: MapTask.month_name(month), feature_ids: ids.sort }
   end
 
-  # POST /map/features/:map_feature_id/tasks ou /map/plants/:plant_id/tasks :
-  # le TYPE du porteur vient de la route, jamais d'un paramètre.
+  # POST /map/features/:map_feature_id/tasks
   def create
-    subject = params[:plant_id] ? Plant.find(params[:plant_id]) : MapFeature.find(params[:map_feature_id])
+    subject = MapFeature.find(params[:map_feature_id])
     @task = subject.map_tasks.new(created_by: current_user)
     @task.assign_attributes(task_params)
     respond(@task.save, subject)

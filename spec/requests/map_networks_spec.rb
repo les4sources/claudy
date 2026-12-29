@@ -34,33 +34,34 @@ RSpec.describe "Carte du domaine — réseaux (epic #348, phase 9)", type: :requ
     expect(node_types).not_to include("Disjoncteur")
   end
 
-  it "crée un nœud avec son type, sa consigne et son équipement" do
+  it "crée un nœud avec son type, ses notes et son équipement" do
     post map_features_path, headers: sheet_format, params: {
       map_feature: { map_layer_id: water.id, feature_kind: "node", geometry: point.to_json, name: "Vanne du gîte",
-                     node_type: "valve", instructions: "  Quart de tour vers la droite  ", equipment: "" }
+                     node_type: "valve", description: "<p>Quart de tour <strong>vers la droite</strong></p>", equipment: "" }
     }
     expect(response).to have_http_status(:created)
     node = MapFeature.last
-    expect(node.properties).to include("node_type" => "valve", "instructions" => "Quart de tour vers la droite")
+    expect(node.properties).to include("node_type" => "valve")
     expect(node.properties).not_to have_key("equipment")
-    expect(sheet["values"]).to include("instructions" => "Quart de tour vers la droite", "equipment" => "")
+    expect(sheet["values"]).to include("description" => "<p>Quart de tour <strong>vers la droite</strong></p>", "equipment" => "")
   end
 
-  it "met à jour la consigne et l'équipement d'un nœud" do
+  it "met à jour les notes et l'équipement d'un nœud" do
     node = water.map_features.create!(feature_kind: "node", geometry: point, properties: { "node_type" => "valve" })
     patch map_feature_path(node), headers: sheet_format,
-                                  params: { map_feature: { instructions: "Fermer la vanne rouge", equipment: "unifi" } }
-    expect(node.reload.properties).to include("node_type" => "valve", "instructions" => "Fermer la vanne rouge",
-                                              "equipment" => "unifi")
+                                  params: { map_feature: { description: "<p>Fermer la vanne rouge</p>", equipment: "unifi" } }
+    expect(node.reload.properties).to include("node_type" => "valve", "equipment" => "unifi")
+    expect(node.description(:fr)).to eq("<p>Fermer la vanne rouge</p>")
   end
 
   # Les répartiteurs d'abord classés en vannes se reclassent depuis la fiche.
-  it "reclasse une vanne en répartiteur, consigne gardée" do
+  it "reclasse une vanne en répartiteur, notes gardées" do
     node = water.map_features.create!(feature_kind: "node", geometry: point,
-                                      properties: { "node_type" => "valve", "instructions" => "Trois départs" })
+                                      properties: { "node_type" => "valve" }, description_i18n: { "fr" => "Trois départs" })
     expect(sheet_at(map_feature_path(node))["choices"]["nodeTypes"]).to include({ "value" => "manifold", "label" => "Répartiteur" })
     patch map_feature_path(node), headers: sheet_format, params: { map_feature: { node_type: "manifold" } }
-    expect(node.reload.properties).to include("node_type" => "manifold", "instructions" => "Trois départs")
+    expect(node.reload.properties).to include("node_type" => "manifold")
+    expect(node.description_text(:fr)).to eq("Trois départs")
     expect(node.node_type_label).to eq("Répartiteur")
   end
 
@@ -99,14 +100,13 @@ RSpec.describe "Carte du domaine — réseaux (epic #348, phase 9)", type: :requ
   it "affiche la longueur calculée d'un tracé et son calibre dans la fiche" do
     trace = water.map_features.create!(feature_kind: "line", geometry: line, description_i18n: { "fr" => "PE 32" })
     expect(sheet_at(map_feature_path(trace))).to include("featureKind" => "line", "length" => 71, "voiceNotes" => nil)
-    expect(sheet["values"]).to include("gauge" => MapFeature::DEFAULT_GAUGE, "description" => "PE 32")
+    expect(sheet["values"]).to include("gauge" => MapFeature::DEFAULT_GAUGE, "description" => "<p>PE 32</p>")
   end
 
-  it "donne la consigne dans la fiche d'un nœud" do
-    node = water.map_features.create!(feature_kind: "node", geometry: point,
-                                      properties: { "node_type" => "valve", "instructions" => "Quart de tour" })
+  it "n'a plus de consigne à part dans la fiche d'un nœud" do
+    node = water.map_features.create!(feature_kind: "node", geometry: point, properties: { "node_type" => "valve" })
     expect(sheet_at(map_feature_path(node))).to include("length" => nil)
-    expect(sheet["values"]["instructions"]).to eq("Quart de tour")
+    expect(sheet["values"]).not_to have_key("instructions")
   end
 
   describe "origine de l'eau d'un robinet" do

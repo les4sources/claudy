@@ -1,7 +1,6 @@
 // Les fiches ouvertes depuis la carte, telles que `Maps::Sheets` les écrit.
 import type { SheetEvent } from '../../../utils/map_engine'
 import type { AvatarPerson, Photo, SelectOption } from '../../ui'
-import type { HarvestWindow } from '../types'
 
 export type SheetPhoto = Photo & { removeUrl: string }
 export type Values = Record<string, string>
@@ -37,7 +36,7 @@ export type Unifi = {
 }
 
 type Common = { id: number | null; canEdit: boolean; title: string }
-type Editable = Common & { url: string; values: Values; photos: SheetPhoto[]; accept: string; audit: string[] }
+type Editable = Common & { url: string; values: Values; photos: SheetPhoto[]; accept: string; maxSize: number; audit: string[] }
 
 export type FeatureProps = Editable & {
   kind: 'feature'
@@ -61,45 +60,6 @@ export type FeatureProps = Editable & {
   voiceNotes: { createUrl: string; list: VoiceNote[] } | null
 }
 
-export type Harvest = {
-  windows: HarvestWindow[]
-  // Celles de l'espèce, tant que la plante n'a pas les siennes.
-  inherited: boolean
-  species: string | null
-  parts: SelectOption[]
-  url: string
-  customizeUrl: string
-}
-
-export type DatedNote = { id: number; date: string; author: string | null; body: string; url: string }
-
-export type PlantProps = Editable & {
-  kind: 'plant'
-  head: {
-    number: string | null
-    species: string | null
-    latinName: string | null
-    status: string
-    health: string | null
-    healthLabel: string
-    dead: boolean
-    stratum: string | null
-    stratumLabel: string | null
-    zone: string | null
-  }
-  choices: Record<'statuses' | 'healths' | 'productions' | 'strata' | 'habits' | 'populations' | 'stockTypes', SelectOption[]>
-  suggestions: { zones: string[]; nurseries: string[] }
-  speciesId: number | null
-  speciesUrl: string
-  varietiesUrl: string
-  identifyUrl: string | null
-  mature: { height: string; spread: string }
-  harvest: Harvest | null
-  notes: { createUrl: string; today: string; list: DatedNote[] } | null
-  tasks: TaskList | null
-  placement: { featureId: number | null; placed: boolean; dead: boolean; unplaceUrl: string | null } | null
-}
-
 export type CommentNewProps = { kind: 'commentNew'; title: string; canEdit: boolean; url: string; point: Point }
 export type CommentProps = Common & {
   kind: 'comment'
@@ -119,21 +79,6 @@ export type ObservationProps = Editable & {
   suggestionsUrl: string
   imported: { observer: string | null; photosCount: number; url: string | null } | null
   remotePhotos: Photo[]
-}
-
-export type BioindicatorProps = Editable & {
-  kind: 'bioindicator'
-  removeUrl: string | null
-  point: Point
-  today: string
-  status: { agronomy: string | null; pending: boolean; label: string; detail: string | null; requestUrl: string | null } | null
-  analysis: {
-    summary: string
-    indicators: { key: string; label: string; strength: number; strengthLabel: string }[]
-    advice: string | null
-    species: { name: string; latinName: string | null; detail: string; note: string | null; agronomy: string | null; facts: { label: string; value: string }[] }[]
-    caution: string
-  } | null
 }
 
 export type VenueGroup = {
@@ -158,6 +103,6 @@ export type VenueProps = {
   editUrl: string
 }
 
-export type Sheet = FeatureProps | PlantProps | CommentNewProps | CommentProps | ObservationProps | BioindicatorProps | VenueProps
+export type Sheet = FeatureProps | CommentNewProps | CommentProps | ObservationProps | VenueProps
 
 export type Answer = { sheet?: Sheet | null; event?: SheetEvent | null; notice?: string | null; errors?: string[] }

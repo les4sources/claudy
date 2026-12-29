@@ -1,8 +1,7 @@
 module Mcp
   module Tools
     module Carte
-      # Un objet de la carte (MapFeaturesController#create, #update, #destroy ;
-      # MapBioindicatorsController#request_analysis). Seuls les POINTS se
+      # Un objet de la carte (MapFeaturesController#create, #update, #destroy). Seuls les POINTS se
       # posent ou se déplacent d'ici : une zone ou un tracé se dessine sur la
       # carte, mais leur fiche (nom, consignes…) se modifie ici.
       class ElementCarte < Ecriture
@@ -20,7 +19,6 @@ module Mcp
         }.freeze
         COUCHES_POINT = %w[management welcome network].freeze
         AILLEURS = {
-          "plant" => "c'est le point d'une plante : enregistrer_plante",
           "comment" => "c'est un fil de commentaires : fil_carte",
           "observation" => "c'est un relevé de biodiversité : releve_biodiversite"
         }.freeze
@@ -30,13 +28,14 @@ module Mcp
              description: "`creer_point` : pose un point (latitude, longitude) dans la couche gestion, accueil ou un réseau " \
                           "(eau, électricité, ethernet, gaz : c'est alors un nœud, avec `type_noeud`). `modifier` la fiche " \
                           "d'un objet : nom et description (fr, en, nl), nature d'une zone d'accueil, icône, consigne de " \
-                          "gestion, type de nœud, consigne, calibre, équipement, origine de l'eau d'un robinet ; une " \
+                          "gestion, type de nœud, calibre, équipement, origine de l'eau d'un robinet ; une " \
                           "chaîne vide efface. Un POINT se déplace avec latitude/longitude ; une zone ou un tracé se " \
-                          "redessine dans Claudy. `supprimer` (motif obligatoire). `redemander_analyse` d'un relevé de " \
-                          "bio-indicatrices.",
+                          "redessine dans Claudy. Sur un réseau, `description` porte les notes de la fiche (où et comment " \
+                          "couper, état…) : texte brut, un paragraphe par ligne vide, ou HTML simple. `supprimer` " \
+                          "(motif obligatoire).",
              schema: {
                properties: {
-                 geste: { type: "string", enum: %w[creer_point modifier supprimer redemander_analyse] },
+                 geste: { type: "string", enum: %w[creer_point modifier supprimer] },
                  element: ELEMENT,
                  couche: { type: "string", description: "Pour creer_point : management (gestion), welcome (accueil), ou un réseau : water, electric, ethernet, gas." },
                  latitude: LATITUDE,
@@ -47,7 +46,6 @@ module Mcp
                  icone: { type: "string", description: MapFeature::WELCOME_ICONS.map { |k, v| "#{k} (#{v})" }.join(", ") },
                  consigne_gestion: TEXTE,
                  type_noeud: { type: "string", description: "Selon le réseau : #{MapLayer::NODE_TYPES.map { |r, t| "#{r} → #{t.keys.join('/')}" }.join(' ; ')}." },
-                 consigne: { type: "string", description: "Consigne d'un nœud (« quart de tour vers la droite »)." },
                  calibre: { type: "string", description: MapFeature::GAUGES.keys.join(", ") },
                  equipement: { type: "string", description: MapFeature::EQUIPMENTS.keys.join(", ") },
                  origine_eau: { type: "string", description: MapFeature::WATER_SOURCES.map { |k, v| "#{k} (#{v})" }.join(", ") }
@@ -68,7 +66,6 @@ module Mcp
           when "modifier"
             objet = element!(arguments["element"])
             refuser_ailleurs!(objet)
-            raise Error, "Un relevé de bio-indicatrices se modifie dans Claudy." if objet.bioindicator_point?
 
             donnees = { geste: "modifier", id: objet.id, champs: champs!(arguments) }
             if arguments.key?("latitude") || arguments.key?("longitude")
@@ -87,15 +84,8 @@ module Mcp
             lieux = objet.venue_names.presence
             Plan.new(resume: "SUPPRIMER #{ligne_element(objet)}#{" (#{lieux} redeviennent « à tracer »)" if lieux}.",
                      empreinte: [etat_de(objet)], donnees: { geste: "supprimer", id: objet.id })
-          when "redemander_analyse"
-            objet = element!(arguments["element"])
-            raise Error, "L'objet ##{objet.id} n'est pas un relevé de bio-indicatrices." unless objet.bioindicator_point?
-            raise Error, "Ce relevé attend déjà son analyse." if objet.to_analyze?
-
-            Plan.new(resume: "Redemander l'analyse du relevé ##{objet.id} (#{objet.bioindicator_title}) ; l'analyse actuelle reste lisible jusqu'à la suivante.",
-                     empreinte: [etat_de(objet)], donnees: { geste: "redemander_analyse", id: objet.id })
           else
-            raise Error, "geste : creer_point, modifier, supprimer ou redemander_analyse."
+            raise Error, "geste : creer_point, modifier ou supprimer."
           end
         end
 
@@ -106,10 +96,6 @@ module Mcp
             objet = MapFeature.find(d[:id])
             objet.soft_delete!(validate: false)
             "Objet ##{objet.id} supprimé."
-          when "redemander_analyse"
-            objet = MapFeature.find(d[:id])
-            objet.request_bioindicator_analysis!
-            "Analyse redemandée pour le relevé ##{objet.id}."
           else
             "Enregistré : #{ecrire(d)}"
           end
@@ -137,9 +123,9 @@ module Mcp
           objet.properties = objet.properties.to_h.except("water_source") if objet.node? && !objet.tap?
           valide!(objet)
           objet.save!
-          details = objet.properties.to_h.slice("access", "icon", "node_type", "instructions", "gauge", "equipment",
+          details = objet.properties.to_h.slice("access", "icon", "node_type", "gauge", "equipment",
                                                  "water_source", "management_notes").compact_blank
-          "#{ligne_element(objet)}#{" · #{objet.description(:fr).squish.truncate(150)}" if objet.description(:fr).present?}" \
+          "#{ligne_element(objet)}#{" · #{objet.description_text(:fr).squish.truncate(150)}" if objet.description(:fr).present?}" \
             "#{" · #{details.map { |k, v| "#{k} #{v}" }.join(' · ')}" if details.any?}"
         end
 
@@ -150,7 +136,6 @@ module Mcp
           CHAMPS_TRADUITS.each_key { |cle| champs[cle] = arguments[cle].to_s if arguments.key?(cle) }
           PROPRIETES.each { |cle, (propriete, choix)| champs[propriete] = choix!(arguments[cle], choix, cle).to_s if arguments.key?(cle) }
           champs["consigne_gestion"] = arguments["consigne_gestion"].to_s if arguments.key?("consigne_gestion")
-          champs["instructions"] = arguments["consigne"].to_s.strip if arguments.key?("consigne")
           champs["node_type"] = arguments["type_noeud"].to_s.strip if arguments.key?("type_noeud")
           champs
         end
@@ -171,7 +156,7 @@ module Mcp
         def refuser_ailleurs!(objet, sauf: nil)
           raison = AILLEURS[objet.feature_kind]
           raise Error, "Pas ici : #{raison}." if raison && objet.feature_kind != sauf
-          raise Error, "Les aménagements à l'essai et les croquis se gèrent sur la carte." if objet.map_layer&.design? || objet.map_layer&.kind == "sketch"
+          raise Error, "Les croquis se gèrent sur la carte." if objet.map_layer&.kind == "sketch"
         end
       end
     end

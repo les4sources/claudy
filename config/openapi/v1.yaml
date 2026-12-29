@@ -13,8 +13,7 @@ info:
     La création (POST) n'est exposée que sur le catalogue interne (catalog_items,
     leurs prices) et les fiches papier (paper_sheets) : ces données se remontent
     depuis des documents papier et n'ont pas à transiter par un script versionné.
-    La carte du domaine et ses plantes (tag « Carte & plantes ») ont aussi leur
-    POST : les plantes entrent par un import agent depuis Notion.
+    La carte du domaine (tag « Carte ») a aussi son POST.
     Sur ces deux ressources, POST est un UPSERT sur la clé naturelle — canal + nom
     pour un article, mois + canal pour une fiche — et `meta.created` dit si
     l'enregistrement a été créé ou simplement retrouvé.
@@ -51,12 +50,11 @@ tags:
       Référentiel comptable (comptes généraux et analytiques, exercices,
       à-nouveaux), trésorerie (comptes, imports CODA, caisse) et rapprochement
       assisté (règles d'affectation, motifs).
-  - name: Carte & plantes
+  - name: Carte
     description: >
-      Carte du domaine et plantes nourricières (epic #348) : espèces, variétés,
-      plantes (placement, fenêtres de récolte), objets de la carte en GeoJSON,
-      notes datées, photos et tâches de gestion. POST ouvert : c'est le chemin de
-      l'import Notion. Espèces, variétés et plantes (sur notion_url) sont des UPSERT.
+      Carte du domaine (epic #348) : objets de la carte en GeoJSON, notes datées,
+      photos, vidéos et tâches de gestion. Les plantes ne sont plus ici : elles
+      sont sur Terranova.
 
 paths:
   /:
@@ -2555,319 +2553,10 @@ paths:
         "404": { $ref: "#/components/responses/NotFound" }
         "422": { $ref: "#/components/responses/Unprocessable" }
 
-  # ── Carte du domaine et plantes nourricières (epic #348, phase 8) ──────────
-  /plant_species:
-    get:
-      tags: [Carte & plantes]
-      summary: Lister les espèces nourricières
-      parameters:
-        - { name: q, in: query, schema: { type: string }, description: "Recherche sur le nom ou le nom latin." }
-        - { $ref: "#/components/parameters/Page" }
-        - { $ref: "#/components/parameters/PerPage" }
-      responses:
-        "200":
-          description: Liste paginée d'espèces, avec leurs fenêtres de récolte par défaut et leurs variétés.
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  data: { type: array, items: { $ref: "#/components/schemas/PlantSpecies" } }
-                  meta: { $ref: "#/components/schemas/PaginationMeta" }
-        "401": { $ref: "#/components/responses/Unauthorized" }
-    post:
-      tags: [Carte & plantes]
-      summary: Créer une espèce (upsert sur le nom, casse ignorée)
-      description: >
-        Reposter une espèce du même nom (« pommier » = « Pommier ») met sa fiche à
-        jour au lieu d'échouer. `meta.created` dit si elle a été créée.
-        `harvest_windows`, s'il est donné, REMPLACE les fenêtres par défaut de
-        l'espèce (liste vide = aucune).
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                plant_species: { $ref: "#/components/schemas/PlantSpeciesInput" }
-      responses:
-        "201": { $ref: "#/components/responses/PlantSpeciesCreated" }
-        "200": { $ref: "#/components/responses/PlantSpeciesCreated" }
-        "401": { $ref: "#/components/responses/Unauthorized" }
-        "422": { $ref: "#/components/responses/Unprocessable" }
-  /plant_species/{id}:
-    parameters:
-      - { $ref: "#/components/parameters/Id" }
-    get:
-      tags: [Carte & plantes]
-      summary: Détail d'une espèce
-      responses:
-        "200": { $ref: "#/components/responses/PlantSpeciesCreated" }
-        "401": { $ref: "#/components/responses/Unauthorized" }
-        "404": { $ref: "#/components/responses/NotFound" }
-    patch:
-      tags: [Carte & plantes]
-      summary: Modifier une espèce (fiche botanique, fenêtres par défaut)
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                plant_species: { $ref: "#/components/schemas/PlantSpeciesInput" }
-      responses:
-        "200": { $ref: "#/components/responses/PlantSpeciesCreated" }
-        "401": { $ref: "#/components/responses/Unauthorized" }
-        "404": { $ref: "#/components/responses/NotFound" }
-        "422": { $ref: "#/components/responses/Unprocessable" }
-  /bioindicator_species:
-    get:
-      tags: [Carte & plantes]
-      summary: Lister les fiches des plantes bio-indicatrices
-      parameters:
-        - { name: q, in: query, schema: { type: string }, description: "Recherche sur le nom ou le nom latin." }
-        - { name: latin_name, in: query, schema: { type: string }, description: "La fiche de ce nom latin exact (casse ignorée)." }
-        - { $ref: "#/components/parameters/Page" }
-        - { $ref: "#/components/parameters/PerPage" }
-      responses:
-        "200":
-          description: Liste paginée de fiches.
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  data: { type: array, items: { $ref: "#/components/schemas/BioindicatorSpecies" } }
-                  meta: { $ref: "#/components/schemas/PaginationMeta" }
-        "401": { $ref: "#/components/responses/Unauthorized" }
-    post:
-      tags: [Carte & plantes]
-      summary: Créer une fiche bio-indicatrice (upsert sur le nom latin)
-      description: >
-        Reposter une fiche du même nom latin (casse ignorée) la met à jour au lieu
-        d'échouer. `meta.created` dit si elle a été créée. Une analyse de relevé
-        (point `bioindicator` de la couche `bioindicators`) cite ensuite la fiche
-        par son `id` dans `properties.analysis.species[].species_id`.
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                bioindicator_species: { $ref: "#/components/schemas/BioindicatorSpeciesInput" }
-      responses:
-        "201": { $ref: "#/components/responses/BioindicatorSpeciesCreated" }
-        "200": { $ref: "#/components/responses/BioindicatorSpeciesCreated" }
-        "401": { $ref: "#/components/responses/Unauthorized" }
-        "422": { $ref: "#/components/responses/Unprocessable" }
-  /bioindicator_species/{id}:
-    parameters:
-      - { $ref: "#/components/parameters/Id" }
-    get:
-      tags: [Carte & plantes]
-      summary: Détail d'une fiche bio-indicatrice
-      responses:
-        "200": { $ref: "#/components/responses/BioindicatorSpeciesCreated" }
-        "401": { $ref: "#/components/responses/Unauthorized" }
-        "404": { $ref: "#/components/responses/NotFound" }
-    patch:
-      tags: [Carte & plantes]
-      summary: Modifier une fiche bio-indicatrice
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                bioindicator_species: { $ref: "#/components/schemas/BioindicatorSpeciesInput" }
-      responses:
-        "200": { $ref: "#/components/responses/BioindicatorSpeciesCreated" }
-        "401": { $ref: "#/components/responses/Unauthorized" }
-        "404": { $ref: "#/components/responses/NotFound" }
-        "422": { $ref: "#/components/responses/Unprocessable" }
-  /plant_varieties:
-    get:
-      tags: [Carte & plantes]
-      summary: Lister les variétés
-      parameters:
-        - { name: plant_species_id, in: query, schema: { type: integer }, description: "Les variétés de cette espèce." }
-        - { $ref: "#/components/parameters/Page" }
-        - { $ref: "#/components/parameters/PerPage" }
-      responses:
-        "200":
-          description: Liste paginée de variétés.
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  data: { type: array, items: { $ref: "#/components/schemas/PlantVariety" } }
-                  meta: { $ref: "#/components/schemas/PaginationMeta" }
-        "401": { $ref: "#/components/responses/Unauthorized" }
-    post:
-      tags: [Carte & plantes]
-      summary: Créer une variété (upsert sur espèce + nom)
-      description: L'espèce se donne par `plant_species_id` ou par `species_name` (créée au besoin).
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                plant_variety:
-                  type: object
-                  required: [name]
-                  properties:
-                    plant_species_id: { type: integer }
-                    species_name: { type: string, example: "Pommier" }
-                    name: { type: string, example: "Reinette Hernaut" }
-                    notes: { type: string, nullable: true }
-      responses:
-        "201": { $ref: "#/components/responses/PlantVarietyCreated" }
-        "200": { $ref: "#/components/responses/PlantVarietyCreated" }
-        "401": { $ref: "#/components/responses/Unauthorized" }
-        "404": { $ref: "#/components/responses/NotFound" }
-        "422": { $ref: "#/components/responses/Unprocessable" }
-  /plant_varieties/{id}:
-    parameters:
-      - { $ref: "#/components/parameters/Id" }
-    get:
-      tags: [Carte & plantes]
-      summary: Détail d'une variété
-      responses:
-        "200": { $ref: "#/components/responses/PlantVarietyCreated" }
-        "401": { $ref: "#/components/responses/Unauthorized" }
-        "404": { $ref: "#/components/responses/NotFound" }
-  /plants:
-    get:
-      tags: [Carte & plantes]
-      summary: Lister les plantes
-      parameters:
-        - { name: status, in: query, schema: { type: string }, description: "Un statut ou plusieurs séparés par des virgules (clés de PlantStatus)." }
-        - { name: zone, in: query, schema: { type: string }, example: "Verger" }
-        - { name: placed, in: query, schema: { type: boolean }, description: "true = placées sur la carte, false = à placer." }
-        - { name: q, in: query, schema: { type: string }, description: "Nom, numéro (« 9.1 », « #42 »), espèce, nom latin, variété." }
-        - { name: number, in: query, schema: { type: string }, example: "9.1", description: "Numéro exact." }
-        - { name: plant_species_id, in: query, schema: { type: integer } }
-        - { $ref: "#/components/parameters/Page" }
-        - { $ref: "#/components/parameters/PerPage" }
-      responses:
-        "200":
-          description: Liste paginée de plantes, par numéro puis nom.
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  data: { type: array, items: { $ref: "#/components/schemas/Plant" } }
-                  meta: { $ref: "#/components/schemas/PaginationMeta" }
-        "401": { $ref: "#/components/responses/Unauthorized" }
-    post:
-      tags: [Carte & plantes]
-      summary: Créer une plante (upsert sur notion_url)
-      description: >
-        Le chemin de l'import Notion. Si `notion_url` est donné et qu'une plante le
-        porte déjà, elle est mise à jour (`meta.created` = false) : rejouer un
-        import ne double rien. `species_name` / `variety_name` sont résolus (créés
-        au besoin). `latitude` + `longitude` placent la plante (point dans la
-        couche Plantes) ; sans eux, elle est « à placer ». Numéro déjà pris ou
-        valeur hors liste fermée → 422 qui dit laquelle et liste les valeurs admises.
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [plant]
-              properties:
-                plant: { $ref: "#/components/schemas/PlantInput" }
-      responses:
-        "201": { $ref: "#/components/responses/PlantDetail" }
-        "200": { $ref: "#/components/responses/PlantDetail" }
-        "401": { $ref: "#/components/responses/Unauthorized" }
-        "404": { $ref: "#/components/responses/NotFound" }
-        "422": { $ref: "#/components/responses/Unprocessable" }
-  /plants/{id}:
-    parameters:
-      - { $ref: "#/components/parameters/Id" }
-    get:
-      tags: [Carte & plantes]
-      summary: Fiche d'une plante (avec notes datées, photos et tâches)
-      responses:
-        "200": { $ref: "#/components/responses/PlantDetail" }
-        "401": { $ref: "#/components/responses/Unauthorized" }
-        "404": { $ref: "#/components/responses/NotFound" }
-    patch:
-      tags: [Carte & plantes]
-      summary: Modifier une plante
-      description: >
-        Mêmes champs que la création. `latitude` + `longitude` déplacent la plante ;
-        `placed: false` la retire de la carte (elle redevient « à placer ») ;
-        `harvest_windows` remplace ses fenêtres propres (liste vide = retour à
-        l'héritage de l'espèce).
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                plant: { $ref: "#/components/schemas/PlantInput" }
-      responses:
-        "200": { $ref: "#/components/responses/PlantDetail" }
-        "401": { $ref: "#/components/responses/Unauthorized" }
-        "404": { $ref: "#/components/responses/NotFound" }
-        "422": { $ref: "#/components/responses/Unprocessable" }
-    delete:
-      tags: [Carte & plantes]
-      summary: Supprimer une plante (suppression douce, son point disparaît de la carte)
-      responses:
-        "204": { $ref: "#/components/responses/NoContent" }
-        "401": { $ref: "#/components/responses/Unauthorized" }
-        "404": { $ref: "#/components/responses/NotFound" }
-  /plants/{plant_id}/notes:
-    parameters:
-      - { name: plant_id, in: path, required: true, schema: { type: integer } }
-    post:
-      tags: [Carte & plantes]
-      summary: Ajouter une note datée à une plante
-      requestBody: { $ref: "#/components/requestBodies/MapNoteBody" }
-      responses:
-        "201": { $ref: "#/components/responses/MapNoteDetail" }
-        "401": { $ref: "#/components/responses/Unauthorized" }
-        "404": { $ref: "#/components/responses/NotFound" }
-        "422": { $ref: "#/components/responses/Unprocessable" }
-  /plants/{plant_id}/photos:
-    parameters:
-      - { name: plant_id, in: path, required: true, schema: { type: integer } }
-    post:
-      tags: [Carte & plantes]
-      summary: Ajouter des photos à une plante
-      requestBody: { $ref: "#/components/requestBodies/PhotosUpload" }
-      responses:
-        "201": { $ref: "#/components/responses/PhotosCreated" }
-        "401": { $ref: "#/components/responses/Unauthorized" }
-        "404": { $ref: "#/components/responses/NotFound" }
-        "422": { $ref: "#/components/responses/Unprocessable" }
-  /plants/{plant_id}/photos/{id}:
-    parameters:
-      - { name: plant_id, in: path, required: true, schema: { type: integer } }
-      - { $ref: "#/components/parameters/Id" }
-    delete:
-      tags: [Carte & plantes]
-      summary: Retirer une photo d'une plante (définitif)
-      responses:
-        "204": { $ref: "#/components/responses/NoContent" }
-        "401": { $ref: "#/components/responses/Unauthorized" }
-        "404": { $ref: "#/components/responses/NotFound" }
+  # ── Carte du domaine (epic #348, phase 8) ──────────────────────────────────
   /map_features:
     get:
-      tags: [Carte & plantes]
+      tags: [Carte]
       summary: Lister les objets de la carte
       parameters:
         - { name: layer_id, in: query, schema: { type: integer } }
@@ -2887,13 +2576,12 @@ paths:
                   meta: { $ref: "#/components/schemas/PaginationMeta" }
         "401": { $ref: "#/components/responses/Unauthorized" }
     post:
-      tags: [Carte & plantes]
+      tags: [Carte]
       summary: Créer un objet de la carte
       description: >
         La couche se donne par `layer_id` ou `layer_kind` (couches uniques
         seulement). Sans `feature_kind`, la géométrie le dit (Polygon → zone,
-        LineString → path, Point → point). Un point de plante ne se crée pas ici :
-        voir POST /plants.
+        LineString → path, Point → point).
       requestBody:
         required: true
         content:
@@ -2910,14 +2598,14 @@ paths:
     parameters:
       - { $ref: "#/components/parameters/Id" }
     get:
-      tags: [Carte & plantes]
-      summary: Détail d'un objet de la carte (avec notes datées, photos et tâches)
+      tags: [Carte]
+      summary: Détail d'un objet de la carte (avec notes datées, photos, vidéos et tâches)
       responses:
         "200": { $ref: "#/components/responses/MapFeatureDetail" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "404": { $ref: "#/components/responses/NotFound" }
     patch:
-      tags: [Carte & plantes]
+      tags: [Carte]
       summary: Modifier un objet de la carte
       requestBody:
         required: true
@@ -2933,8 +2621,8 @@ paths:
         "404": { $ref: "#/components/responses/NotFound" }
         "422": { $ref: "#/components/responses/Unprocessable" }
     delete:
-      tags: [Carte & plantes]
-      summary: Supprimer un objet de la carte (suppression douce ; un point de plante rend sa plante « à placer »)
+      tags: [Carte]
+      summary: Supprimer un objet de la carte (suppression douce)
       responses:
         "204": { $ref: "#/components/responses/NoContent" }
         "401": { $ref: "#/components/responses/Unauthorized" }
@@ -2943,7 +2631,7 @@ paths:
     parameters:
       - { name: map_feature_id, in: path, required: true, schema: { type: integer } }
     post:
-      tags: [Carte & plantes]
+      tags: [Carte]
       summary: Ajouter une note datée à un objet de la carte
       requestBody: { $ref: "#/components/requestBodies/MapNoteBody" }
       responses:
@@ -2955,8 +2643,8 @@ paths:
     parameters:
       - { name: map_feature_id, in: path, required: true, schema: { type: integer } }
     post:
-      tags: [Carte & plantes]
-      summary: Ajouter des photos à un objet de la carte
+      tags: [Carte]
+      summary: Ajouter des photos ou des vidéos à un objet de la carte
       requestBody: { $ref: "#/components/requestBodies/PhotosUpload" }
       responses:
         "201": { $ref: "#/components/responses/PhotosCreated" }
@@ -2968,8 +2656,8 @@ paths:
       - { name: map_feature_id, in: path, required: true, schema: { type: integer } }
       - { $ref: "#/components/parameters/Id" }
     delete:
-      tags: [Carte & plantes]
-      summary: Retirer une photo d'un objet de la carte (définitif)
+      tags: [Carte]
+      summary: Retirer une photo ou une vidéo d'un objet de la carte (définitif)
       responses:
         "204": { $ref: "#/components/responses/NoContent" }
         "401": { $ref: "#/components/responses/Unauthorized" }
@@ -2978,7 +2666,7 @@ paths:
     parameters:
       - { $ref: "#/components/parameters/Id" }
     patch:
-      tags: [Carte & plantes]
+      tags: [Carte]
       summary: Modifier une note datée
       requestBody: { $ref: "#/components/requestBodies/MapNoteBody" }
       responses:
@@ -2987,7 +2675,7 @@ paths:
         "404": { $ref: "#/components/responses/NotFound" }
         "422": { $ref: "#/components/responses/Unprocessable" }
     delete:
-      tags: [Carte & plantes]
+      tags: [Carte]
       summary: Supprimer une note datée (suppression douce)
       responses:
         "204": { $ref: "#/components/responses/NoContent" }
@@ -2995,7 +2683,7 @@ paths:
         "404": { $ref: "#/components/responses/NotFound" }
   /map_tasks:
     get:
-      tags: [Carte & plantes]
+      tags: [Carte]
       summary: Lister les tâches de gestion de la carte
       parameters:
         - { name: subject_type, in: query, schema: { $ref: "#/components/schemas/MapSubjectType" } }
@@ -3015,8 +2703,8 @@ paths:
                   meta: { $ref: "#/components/schemas/PaginationMeta" }
         "401": { $ref: "#/components/responses/Unauthorized" }
     post:
-      tags: [Carte & plantes]
-      summary: Créer une tâche sur une plante ou un objet de la carte
+      tags: [Carte]
+      summary: Créer une tâche sur un objet de la carte
       requestBody:
         required: true
         content:
@@ -3040,14 +2728,14 @@ paths:
     parameters:
       - { $ref: "#/components/parameters/Id" }
     get:
-      tags: [Carte & plantes]
+      tags: [Carte]
       summary: Détail d'une tâche
       responses:
         "200": { $ref: "#/components/responses/MapTaskDetail" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "404": { $ref: "#/components/responses/NotFound" }
     patch:
-      tags: [Carte & plantes]
+      tags: [Carte]
       summary: Modifier une tâche (le porteur ne change pas)
       requestBody:
         required: true
@@ -3063,7 +2751,7 @@ paths:
         "404": { $ref: "#/components/responses/NotFound" }
         "422": { $ref: "#/components/responses/Unprocessable" }
     delete:
-      tags: [Carte & plantes]
+      tags: [Carte]
       summary: Supprimer une tâche (suppression douce)
       responses:
         "204": { $ref: "#/components/responses/NoContent" }
@@ -3104,42 +2792,6 @@ components:
         Date à laquelle résoudre le prix (défaut : aujourd'hui). Relire un mois
         clôturé sans ce paramètre afficherait les prix d'aujourd'hui.
   responses:
-    PlantSpeciesCreated:
-      description: Une espèce. `meta.created` (POST seulement) dit si elle a été créée.
-      content:
-        application/json:
-          schema:
-            type: object
-            properties:
-              data: { $ref: "#/components/schemas/PlantSpecies" }
-              meta: { type: object, properties: { created: { type: boolean } } }
-    BioindicatorSpeciesCreated:
-      description: Une fiche bio-indicatrice. `meta.created` (POST seulement) dit si elle a été créée.
-      content:
-        application/json:
-          schema:
-            type: object
-            properties:
-              data: { $ref: "#/components/schemas/BioindicatorSpecies" }
-              meta: { type: object, properties: { created: { type: boolean } } }
-    PlantVarietyCreated:
-      description: Une variété. `meta.created` (POST seulement) dit si elle a été créée.
-      content:
-        application/json:
-          schema:
-            type: object
-            properties:
-              data: { $ref: "#/components/schemas/PlantVariety" }
-              meta: { type: object, properties: { created: { type: boolean } } }
-    PlantDetail:
-      description: La fiche d'une plante. `meta.created` (POST seulement) dit si elle a été créée.
-      content:
-        application/json:
-          schema:
-            type: object
-            properties:
-              data: { $ref: "#/components/schemas/PlantDetail" }
-              meta: { type: object, properties: { created: { type: boolean } } }
     MapFeatureDetail:
       description: Un objet de la carte, avec ses notes datées, photos et tâches.
       content:
@@ -3165,7 +2817,7 @@ components:
             properties:
               data: { $ref: "#/components/schemas/MapTask" }
     PhotosCreated:
-      description: Les photos CRÉÉES par cet envoi (pas celles qui existaient déjà).
+      description: Les photos et vidéos CRÉÉES par cet envoi (pas celles qui existaient déjà).
       content:
         application/json:
           schema:
@@ -3205,8 +2857,9 @@ components:
     PhotosUpload:
       required: true
       description: >
-        multipart/form-data, un ou plusieurs fichiers sous `photos[]`. JPEG ou PNG
-        (HEIC si le serveur sait le convertir) ; un seul fichier refusé refuse tout
+        multipart/form-data, un ou plusieurs fichiers sous `photos[]`. Photo JPEG ou
+        PNG (HEIC si le serveur sait le convertir) ou vidéo MP4, MOV ou WebM, 200 Mo
+        au plus ; un seul fichier refusé refuse tout
         l'envoi (422), rien n'est attaché.
       content:
         multipart/form-data:
@@ -3847,286 +3500,22 @@ components:
         created_at: { type: string, format: date-time }
         updated_at: { type: string, format: date-time }
         url: { type: string, format: uri }
-    # ── Carte du domaine et plantes (epic #348, phase 8) ──────────────────────
-    # Listes fermées. En ÉCRITURE, la clé OU le libellé de la base Notion
-    # (« Existante », « Arbre », casse ignorée) sont acceptés ; en lecture, c'est
-    # toujours la clé.
-    PlantStatus:
-      type: string
-      enum: [existing, to_confirm, to_place, on_plan, awaiting_planting, planted, dead, to_move, wild]
-      description: "Existante, À confirmer, À placer, Sur plan, En attente de plantation, Plantée, Morte, À déplacer, Flore sauvage."
-    PlantHealth:
-      type: string
-      enum: [healthy, worrying, sick]
-      description: "Saine, Inquiétante, Malade."
-    PlantProduction:
-      type: string
-      enum: [high, medium, low, none]
-      description: "Élevée, Moyenne, Faible, Ne produit pas."
-    PlantHabit:
-      type: string
-      enum: [standard, half_standard, dwarf]
-      description: "Haute tige, Moyenne tige, Basse tige."
-    PlantStratum:
-      type: string
-      enum: [tree, coppice, pollard, food_pollard, espalier, shrub, subshrub, herbaceous, climber, groundcover, vine, aquatic]
-      description: "Arbre, Arbre en cépée, Arbre trogné, Trogne alimentaire, Palissé, Arbuste, Arbrisseau, Herbacée, Grimpante, Couvre-sol, Liane, Aquatique."
-    PlantPopulation:
-      type: string
-      enum: [strong, medium, rare, single]
-      description: "Forte population, Moyenne, Rare, Un seul individu."
-    PlantStockType:
-      type: string
-      enum: [container, bare_root, b2b, forest_plug]
-      description: "Conteneur, Racines nues, B2B, Mini-motte forestière."
-    HarvestPart:
-      type: string
-      enum: [flower, leaf, fruit, root, seed, sap, other]
-      description: "Fleur, Feuille, Fruit, Racine, Graine, Sève, Autre."
+    # ── Carte du domaine (epic #348, phase 8) ─────────────────────────────────
+    # Listes fermées. En ÉCRITURE, la clé OU le libellé (casse ignorée) sont
+    # acceptés ; en lecture, c'est toujours la clé.
     MapFeatureKind:
       type: string
-      enum: [zone, path, point, plant, node, line, comment, observation, lodging, space, bioindicator]
+      enum: [zone, path, point, node, line, comment, observation, lodging, space]
     MapLayerKind:
       type: string
-      enum: [venues, management, welcome, plants, network, comments, sketch, biodiversity, design, bioindicators]
+      enum: [venues, management, welcome, network, comments, sketch, biodiversity]
       description: "network et sketch ont plusieurs couches : les désigner par layer_id."
     MapTaskSector:
       type: string
       enum: [terrain, nourricier]
     MapSubjectType:
       type: string
-      enum: [MapFeature, Plant]
-    HarvestWindow:
-      type: object
-      properties:
-        part: { $ref: "#/components/schemas/HarvestPart" }
-        part_label: { type: string, example: "Fruit" }
-        months: { type: array, items: { type: integer, minimum: 1, maximum: 12 }, example: [9, 10] }
-    HarvestWindowInput:
-      type: object
-      required: [part, months]
-      properties:
-        part: { type: string, description: "Clé de HarvestPart ou son libellé (« Fruit »).", example: "fruit" }
-        months: { type: array, items: { type: integer, minimum: 1, maximum: 12 }, example: [9, 10] }
-    BioindicatorIndicator:
-      type: object
-      required: [key, strength]
-      properties:
-        key: { type: string, enum: [waterlogging, drought, compaction, nitrogen_excess, nitrogen_poor, organic_excess, organic_poor, carbon_excess, acidic, basic, base_rich, overgrazing, disturbance, erosion, biological_activity] }
-        strength: { type: integer, enum: [1, 2, 3], description: "1 léger, 2 net, 3 fort." }
-    BioindicatorSpecies:
-      type: object
-      properties:
-        id: { type: integer }
-        type: { type: string, example: "bioindicator_species" }
-        name: { type: string, example: "Renoncule rampante" }
-        latin_name: { type: string, example: "Ranunculus repens" }
-        full_name: { type: string, example: "Renoncule rampante (Ranunculus repens)" }
-        family: { type: string, nullable: true, example: "Ranunculaceae" }
-        common_names: { type: string, nullable: true }
-        description: { type: string, nullable: true, description: "Comment la reconnaître." }
-        biotope_primary: { type: string, nullable: true }
-        biotope_secondary: { type: string, nullable: true }
-        indicator_traits: { type: string, nullable: true, description: "Caractères indicateurs : ce qui lève la dormance de la graine, donc ce que la plante dit du sol." }
-        agronomy: { type: string, nullable: true, enum: [degraded, degrading, balanced] }
-        ecology: { type: string, nullable: true, enum: [anthropized, degrading, preserved] }
-        indicators: { type: array, items: { $ref: "#/components/schemas/BioindicatorIndicator" } }
-        notes: { type: string, nullable: true }
-        created_at: { type: string, format: date-time }
-        updated_at: { type: string, format: date-time }
-    BioindicatorSpeciesInput:
-      type: object
-      properties:
-        latin_name: { type: string, description: "Obligatoire à la création. Clé de l'upsert (casse ignorée).", example: "Ranunculus repens" }
-        name: { type: string, description: "Nom français. Obligatoire à la création." }
-        family: { type: string }
-        common_names: { type: string }
-        description: { type: string }
-        biotope_primary: { type: string }
-        biotope_secondary: { type: string }
-        indicator_traits: { type: string }
-        agronomy: { type: string, enum: [degraded, degrading, balanced] }
-        ecology: { type: string, enum: [anthropized, degrading, preserved] }
-        indicators: { type: array, items: { $ref: "#/components/schemas/BioindicatorIndicator" } }
-        notes: { type: string }
-    PlantSpecies:
-      type: object
-      properties:
-        id: { type: integer }
-        type: { type: string, example: "plant_species" }
-        name: { type: string, example: "Pommier" }
-        latin_name: { type: string, nullable: true, example: "Malus domestica" }
-        full_name: { type: string, example: "Pommier (Malus domestica)" }
-        family: { type: string, nullable: true, example: "Rosaceae" }
-        common_names: { type: string, nullable: true }
-        hardiness: { type: string, nullable: true }
-        height: { type: string, nullable: true }
-        spread: { type: string, nullable: true }
-        exposure: { type: array, items: { type: string } }
-        edible_parts: { type: array, items: { type: string } }
-        wikipedia_url: { type: string, nullable: true }
-        notes: { type: string, nullable: true }
-        harvest_windows:
-          type: array
-          description: Fenêtres de récolte PAR DÉFAUT, héritées par les plantes qui n'en ont pas en propre.
-          items: { $ref: "#/components/schemas/HarvestWindow" }
-        varieties:
-          type: array
-          items: { type: object, properties: { id: { type: integer }, name: { type: string } } }
-        created_at: { type: string, format: date-time }
-        updated_at: { type: string, format: date-time }
-    PlantSpeciesInput:
-      type: object
-      properties:
-        name: { type: string, description: "Obligatoire à la création. Clé de l'upsert (casse ignorée).", example: "Pommier" }
-        latin_name: { type: string, example: "Malus domestica" }
-        family: { type: string }
-        common_names: { type: string }
-        hardiness: { type: string }
-        height: { type: string }
-        spread: { type: string }
-        exposure: { type: array, items: { type: string } }
-        edible_parts: { type: array, items: { type: string } }
-        wikipedia_url: { type: string }
-        notes: { type: string }
-        harvest_windows:
-          type: array
-          description: Remplace les fenêtres par défaut. Absent = inchangées ; liste vide = aucune.
-          items: { $ref: "#/components/schemas/HarvestWindowInput" }
-    PlantVariety:
-      type: object
-      properties:
-        id: { type: integer }
-        type: { type: string, example: "plant_variety" }
-        name: { type: string, example: "Reinette Hernaut" }
-        full_name: { type: string, example: "Pommier Reinette Hernaut" }
-        notes: { type: string, nullable: true }
-        plant_species_id: { type: integer }
-        species: { $ref: "#/components/schemas/PlantSpeciesRef" }
-        created_at: { type: string, format: date-time }
-        updated_at: { type: string, format: date-time }
-    PlantSpeciesRef:
-      type: object
-      nullable: true
-      properties:
-        id: { type: integer }
-        name: { type: string, example: "Pommier" }
-        latin_name: { type: string, nullable: true, example: "Malus domestica" }
-    Plant:
-      type: object
-      properties:
-        id: { type: integer }
-        type: { type: string, example: "plant" }
-        name: { type: string, example: "Pommier Reinette Hernaut cl" }
-        display_name: { type: string }
-        number: { type: number, nullable: true, example: 9.1, description: "Numéro de terrain, décimal (9.1 existe)." }
-        number_label: { type: string, nullable: true, example: "9.1" }
-        status: { $ref: "#/components/schemas/PlantStatus" }
-        status_label: { type: string, example: "Existante" }
-        health: { $ref: "#/components/schemas/PlantHealth" }
-        production: { $ref: "#/components/schemas/PlantProduction" }
-        habit: { $ref: "#/components/schemas/PlantHabit" }
-        stratum: { $ref: "#/components/schemas/PlantStratum" }
-        population: { $ref: "#/components/schemas/PlantPopulation" }
-        stock_type: { $ref: "#/components/schemas/PlantStockType" }
-        zone: { type: string, nullable: true, example: "Verger" }
-        plant_count: { type: integer, nullable: true }
-        purchase_price_cents: { type: integer, nullable: true }
-        planted_on: { type: string, format: date, nullable: true }
-        planted_year: { type: integer, nullable: true }
-        altitude: { type: integer, nullable: true }
-        mature_height: { type: number, nullable: true, description: "Hauteur adulte (m), saisie pour cette plante. Sinon la vue 3D la déduit de l'espèce et de la strate." }
-        mature_spread: { type: number, nullable: true, description: "Envergure adulte (m), saisie pour cette plante." }
-        nursery: { type: string, nullable: true }
-        notion_url: { type: string, nullable: true }
-        notes: { type: string, nullable: true, description: "Texte libre de la fiche. Les notes datées sont dans `notes_log` (fiche détaillée)." }
-        placed: { type: boolean, description: "true = un point sur la carte ; false = « à placer »." }
-        latitude: { type: number, nullable: true, example: 50.3312 }
-        longitude: { type: number, nullable: true, example: 4.8765 }
-        map_feature_id: { type: integer, nullable: true }
-        species: { $ref: "#/components/schemas/PlantSpeciesRef" }
-        variety:
-          type: object
-          nullable: true
-          properties:
-            id: { type: integer }
-            name: { type: string }
-            plant_species_id: { type: integer }
-        harvest_windows:
-          type: array
-          description: Les fenêtres PROPRES de la plante.
-          items: { $ref: "#/components/schemas/HarvestWindow" }
-        harvest_windows_inherited: { type: boolean, description: "true si la plante n'a pas de fenêtre propre et hérite de son espèce." }
-        harvest_windows_effective:
-          type: array
-          description: Les fenêtres qui s'appliquent — propres si elle en a, sinon celles de l'espèce.
-          items:
-            allOf:
-              - $ref: "#/components/schemas/HarvestWindow"
-              - type: object
-                properties:
-                  inherited: { type: boolean }
-        created_at: { type: string, format: date-time }
-        updated_at: { type: string, format: date-time }
-    PlantDetail:
-      allOf:
-        - $ref: "#/components/schemas/Plant"
-        - type: object
-          properties:
-            notes_log: { type: array, items: { $ref: "#/components/schemas/MapNote" } }
-            photos: { type: array, items: { $ref: "#/components/schemas/Photo" } }
-            tasks: { type: array, items: { $ref: "#/components/schemas/MapTask" } }
-    PlantInput:
-      type: object
-      description: >
-        Tous les champs sont facultatifs ; sans `name`, la plante prend « espèce
-        variété ». Les listes fermées acceptent la clé ou le libellé Notion.
-      properties:
-        name: { type: string }
-        number: { oneOf: [{ type: number }, { type: string }], example: 9.1, description: "Unique parmi les plantes vivantes ; doublon → 422." }
-        species_name: { type: string, example: "Pommier", description: "Résolu par nom (casse ignorée), créé au besoin." }
-        species_latin_name: { type: string, example: "Malus domestica", description: "Posé seulement si l'espèce est créée." }
-        plant_species_id: { type: integer }
-        variety_name: { type: string, example: "Reinette Hernaut", description: "Variété de l'espèce donnée (ou actuelle), créée au besoin." }
-        plant_variety_id: { type: integer }
-        status: { type: string, description: "Clé de PlantStatus ou libellé." }
-        health: { type: string, description: "Clé de PlantHealth ou libellé." }
-        production: { type: string, description: "Clé de PlantProduction ou libellé." }
-        habit: { type: string, description: "Clé de PlantHabit ou libellé." }
-        stratum: { type: string, description: "Clé de PlantStratum ou libellé." }
-        population: { type: string, description: "Clé de PlantPopulation ou libellé." }
-        stock_type: { type: string, description: "Clé de PlantStockType ou libellé." }
-        zone: { type: string }
-        plant_count: { type: integer }
-        purchase_price_cents: { type: integer }
-        planted_on: { type: string, format: date }
-        planted_year: { type: integer }
-        altitude: { type: integer }
-        mature_height: { type: number, description: "Hauteur adulte (m), 0 < h ≤ 60." }
-        mature_spread: { type: number, description: "Envergure adulte (m), 0 < e ≤ 60." }
-        nursery: { type: string }
-        notion_url: { type: string, description: "Clé de l'upsert de POST /plants." }
-        notes: { type: string }
-        latitude: { type: number, description: "Avec longitude (WGS84) : place ou déplace la plante." }
-        longitude: { type: number }
-        placed: { type: boolean, description: "false retire la plante de la carte (elle redevient « à placer »)." }
-        harvest_windows:
-          type: array
-          description: Remplace les fenêtres propres. Absent = inchangées ; liste vide = retour à l'héritage de l'espèce.
-          items: { $ref: "#/components/schemas/HarvestWindowInput" }
-      example:
-        name: "Pommier Reinette Hernaut cl"
-        number: 9.1
-        species_name: "Pommier"
-        species_latin_name: "Malus domestica"
-        variety_name: "Reinette Hernaut"
-        status: "Existante"
-        stratum: "Arbre"
-        zone: "Verger"
-        notion_url: "https://www.notion.so/…"
-        latitude: 50.3312
-        longitude: 4.8765
-        harvest_windows: [{ part: "fruit", months: [9, 10] }]
+      enum: [MapFeature]
     MapNote:
       type: object
       properties:
@@ -4168,7 +3557,7 @@ components:
       properties:
         label: { type: string }
         months: { type: array, items: { type: integer, minimum: 1, maximum: 12 } }
-        sector: { type: string, description: "Clé de MapTaskSector ou libellé. Par défaut : terrain pour un objet, nourricier pour une plante." }
+        sector: { type: string, description: "Clé de MapTaskSector ou libellé. Par défaut : terrain." }
         frequency: { type: string }
         notes: { type: string }
     MapFeature:
@@ -4179,14 +3568,13 @@ components:
         feature_kind: { $ref: "#/components/schemas/MapFeatureKind" }
         layer_id: { type: integer }
         layer_kind: { $ref: "#/components/schemas/MapLayerKind" }
-        name: { type: string, nullable: true, description: "Nom affiché (français, sinon lieux ou plante)." }
+        name: { type: string, nullable: true, description: "Nom affiché (français, sinon lieux)." }
         name_i18n: { type: object, additionalProperties: { type: string }, example: { fr: "Prairie du bas" } }
-        description_i18n: { type: object, additionalProperties: { type: string } }
+        description_i18n: { type: object, additionalProperties: { type: string }, description: "HTML simple sur les couches réseau (notes mises en forme), texte brut ailleurs." }
         geometry: { $ref: "#/components/schemas/GeoJSONGeometry" }
         geometry_type: { type: string, enum: [Point, LineString, Polygon] }
         properties: { type: object, additionalProperties: true, example: { management_notes: "Fauche tardive" } }
         position: { type: integer }
-        plant_id: { type: integer, nullable: true, description: "La plante que ce point représente (feature_kind plant)." }
         created_at: { type: string, format: date-time }
         updated_at: { type: string, format: date-time }
     MapFeatureDetail:
@@ -4202,7 +3590,7 @@ components:
       properties:
         layer_id: { type: integer }
         layer_kind: { type: string, description: "Clé de MapLayerKind (couches uniques seulement)." }
-        feature_kind: { type: string, description: "Clé de MapFeatureKind, sauf plant. Déduit de la géométrie si absent." }
+        feature_kind: { type: string, description: "Clé de MapFeatureKind. Déduit de la géométrie si absent." }
         geometry: { $ref: "#/components/schemas/GeoJSONGeometry" }
         name_i18n: { type: object, additionalProperties: { type: string }, description: "Clés fr, en, nl." }
         description_i18n: { type: object, additionalProperties: { type: string } }

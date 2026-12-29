@@ -18,10 +18,7 @@ module Maps
       {
         map: (map if @base_layer),
         base_layers: @base_layers.map { |layer| base_layer(layer) },
-        has_relief: @base_layer&.relief? || false,
-        geoportail_groups: MapGeoportailLayer.grouped.map { |name, layers| { name: name, keys: layers.map(&:key) } },
         month: MapTask.month_name(Date.current.month).downcase,
-        plant_filters: plant_filters,
         legend: MapFeature::ACCESS_LEVELS.map { |access, label| { label: label, color: MapFeature::ACCESS_COLORS.fetch(access) } },
         pages: pages
       }
@@ -38,14 +35,9 @@ module Maps
         max_zoom: @base_layer.max_zoom || 20,
         date: @date.iso8601,
         today: Date.current.iso8601,
-        focus_feature: @focus[:feature],
-        focus_plant: @focus[:plant],
-        open_new_plant: @focus[:new_plant],
+        focus_feature: @focus,
         read_only: !can_edit,
-        # Le compteur « À placer » ; la carte le tient ensuite à jour.
-        unplaced: Plant.alive.to_place.count,
         layers: ordered_layers.map { |layer| layer_props(layer) },
-        geoportail: MapGeoportailLayer.all.map { |layer| geoportail(layer) },
         urls: urls
       }
     end
@@ -67,11 +59,6 @@ module Maps
       }
     end
 
-    def geoportail(layer)
-      layer.to_h.slice(:key, :name, :layers, :opacity, :z_index, :max_native_zoom, :info_service, :info_layers)
-           .merge(url: layer.url, group: layer.group.to_s)
-    end
-
     def base_layer(layer)
       {
         name: layer.name,
@@ -88,11 +75,6 @@ module Maps
         occupancy: view.map_occupancy_path(format: :json),
         venue: view.map_venue_path(id: "__ID__"),
         current_tasks: view.map_tasks_current_path(format: :json),
-        plant: view.plant_path(id: "__ID__"),
-        new_plant: view.new_plant_path,
-        unplaced: view.unplaced_plants_path,
-        place: view.place_plant_path(id: "__ID__"),
-        unplace: view.unplace_plant_path(id: "__ID__"),
         unifi_devices: view.map_unifi_devices_path,
         search: view.map_search_path,
         sketches: view.map_sketches_path(format: :json),
@@ -100,25 +82,10 @@ module Maps
         sketch_strokes: view.strokes_map_sketch_path(id: "__ID__", format: :json),
         venues_todo: view.map_venues_todo_path,
         observations: view.map_observations_path,
-        bioindicators: view.map_bioindicators_path,
         uploads: view.rails_direct_uploads_path,
         new_comment: (view.new_map_comment_path if can_edit),
-        new_observation: (view.new_map_observation_path if can_edit),
-        new_bioindicator: (view.new_map_bioindicator_path if can_edit)
+        new_observation: (view.new_map_observation_path if can_edit)
       }
-    end
-
-    # Les filtres de la recherche dans les plantes, combinables.
-    def plant_filters
-      month_options = MapTask::MONTHS.map { |month| { value: month.to_s, label: MapTask.month_name(month) } }
-      [
-        { name: "health", label: "Santé", options: options(Plant::HEALTHS) },
-        { name: "status", label: "Statut", options: options(Plant::STATUSES) },
-        { name: "stratum", label: "Strate", options: options(Plant::STRATA) },
-        { name: "zone", label: "Zone", options: Plant.zones.map { |zone| { value: zone, label: zone } } },
-        { name: "harvest_month", label: "Se récolte en", options: month_options },
-        { name: "task_month", label: "A une tâche en", options: month_options }
-      ]
     end
 
     # Le pied du panneau : les pages annexes de la carte, et la carte publique
@@ -126,11 +93,7 @@ module Maps
     def pages
       [
         { label: "Carnet", href: view.map_carnet_path },
-        { label: "Récoltes", href: view.map_recoltes_path },
-        { label: "Plantes", href: view.map_plantes_path },
-        { label: "Espèces", href: view.map_especes_path },
         { label: "Biodiversité", href: view.map_biodiversite_path },
-        { label: "Relief 3D", href: view.map_relief_path },
         { label: "Terranova", href: ENV.fetch("TERRANOVA_MAP_URL", TERRANOVA_URL), external: true }
       ]
     end

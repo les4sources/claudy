@@ -1,6 +1,4 @@
-import type { ReactNode } from 'react'
-
-export type StripMonth = { number: number; name: string; abbr: string; count: number; marks?: ReactNode }
+export type StripMonth = { number: number; name: string; abbr: string; count: number }
 
 // L'année en douze cases : combien de choses chaque mois, celui qui court cerclé.
 // Une case ouvre son mois dessous.
@@ -21,7 +19,7 @@ export function YearStrip({
 }) {
   return (
     <div className="ui-mp-year" role="group" aria-label={label}>
-      {months.map(({ number, name, abbr, count, marks }) => (
+      {months.map(({ number, name, abbr, count }) => (
         <button
           key={number}
           type="button"
@@ -32,7 +30,6 @@ export function YearStrip({
         >
           <span>{abbr}</span>
           <b>{count}</b>
-          {marks !== undefined && <span className="ui-mp-marks">{marks}</span>}
         </button>
       ))}
     </div>

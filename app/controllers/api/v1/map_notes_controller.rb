@@ -1,10 +1,10 @@
 module Api
   module V1
-    # Les notes datées d'une plante ou d'un objet de la carte (epic #348,
+    # Les notes datées d'un objet de la carte (epic #348,
     # phase 8) : « 12 mars : bourgeons gelés ». À ne pas confondre avec
     # `NotesController`, les post-it du calendrier.
     #
-    # POST /plants/:plant_id/notes, POST /map_features/:map_feature_id/notes,
+    # POST /map_features/:map_feature_id/notes,
     # PATCH et DELETE /map_notes/:id (suppression douce).
     class MapNotesController < BaseController
       include MapWriting

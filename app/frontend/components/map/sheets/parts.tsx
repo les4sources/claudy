@@ -3,7 +3,7 @@
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react'
 
 import { plural } from '../../../utils/plural'
-import { Button, Confirm, Gallery, Icon, IconButton, Notice, type Photo } from '../../ui'
+import { Button, Confirm, Gallery, Icon, IconButton, Notice, PlayBadge, type Photo } from '../../ui'
 import { uploadPhotos } from './api'
 import { useGesture, useSheet } from './context'
 import type { SheetPhoto } from './types'
@@ -115,7 +115,7 @@ export function Audit({ lines }: { lines: string[] }) {
   )
 }
 
-// ── Photos ──────────────────────────────────────────────────────────────────
+// ── Photos et vidéos ──────────────────────────────────────────────────────────────────
 
 // Celles de la fiche, la première en grand. `credit` et `remote` : les photos
 // restées chez leur source, qu'on montre sans pouvoir les retirer.
@@ -124,7 +124,7 @@ export function Photos({ photos, canEdit, remote = [], credit }: { photos: Sheet
   const { errors, busy, run } = useGesture()
   return (
     <>
-      {photos.length > 0 && <Gallery cover label="Photos" photos={photos} onRemove={canEdit ? (photo) => setAsked(photo as SheetPhoto) : undefined} />}
+      {photos.length > 0 && <Gallery cover label="Photos et vidéos" photos={photos} onRemove={canEdit ? (photo) => setAsked(photo as SheetPhoto) : undefined} />}
       {remote.length > 0 && (
         <>
           <Gallery cover={photos.length === 0} label={credit ?? 'Photos'} photos={remote} />
@@ -134,7 +134,7 @@ export function Photos({ photos, canEdit, remote = [], credit }: { photos: Sheet
       <Errors errors={errors} />
       <Confirm
         open={asked !== null}
-        title="Retirer cette photo ?"
+        title={asked?.video ? 'Retirer cette vidéo ?' : 'Retirer cette photo ?'}
         confirmLabel="Retirer"
         danger
         busy={busy}
@@ -147,8 +147,10 @@ export function Photos({ photos, canEdit, remote = [], credit }: { photos: Sheet
 
 export type PickedPhotos = {
   files: File[]
+  // Ce qui n'a pas pu être pris (trop lourd), à dire sous le bouton.
+  refused: string[]
   percent: number | null
-  add: (files: File[]) => void
+  add: (files: File[], maxSize?: number) => void
   drop: (file: File) => void
   clear: () => void
   // Les envoie et rend leurs identifiants, à joindre au formulaire.
@@ -159,14 +161,23 @@ export type PickedPhotos = {
 export function usePhotos(): PickedPhotos {
   const { view } = useSheet()
   const [files, setFiles] = useState<File[]>([])
+  const [refused, setRefused] = useState<string[]>([])
   const [percent, setPercent] = useState<number | null>(null)
   const same = (a: File, b: File) => a.name === b.name && a.size === b.size && a.lastModified === b.lastModified
   return {
     files,
+    refused,
     percent,
-    add: (more) => setFiles((now) => [...now, ...more.filter((file) => !now.some((other) => same(file, other)))]),
+    add(more, maxSize = Infinity) {
+      const heavy = more.filter((file) => file.size > maxSize)
+      setRefused(heavy.map((file) => `« ${file.name} » dépasse ${Math.round(maxSize / 1024 / 1024)} Mo : raccourcis la vidéo ou réduis sa qualité.`))
+      setFiles((now) => [...now, ...more.filter((file) => !heavy.includes(file) && !now.some((other) => same(file, other)))])
+    },
     drop: (file) => setFiles((now) => now.filter((other) => other !== file)),
-    clear: () => setFiles([]),
+    clear() {
+      setFiles([])
+      setRefused([])
+    },
     async upload() {
       if (files.length === 0) return []
       setPercent(0)
@@ -179,7 +190,7 @@ export function usePhotos(): PickedPhotos {
   }
 }
 
-export function PhotoPicker({ photos, accept, label = 'Ajouter une photo', hint }: { photos: PickedPhotos; accept: string; label?: string; hint?: string }) {
+export function PhotoPicker({ photos, accept, maxSize }: { photos: PickedPhotos; accept: string; maxSize?: number }) {
   const id = useId()
   const { files } = photos
   return (
@@ -198,7 +209,7 @@ export function PhotoPicker({ photos, accept, label = 'Ajouter une photo', hint 
       )}
       <label className="ui-ms-add" htmlFor={id}>
         <Icon name="plus" size={16} />
-        {files.length > 0 ? 'Ajouter une autre photo' : label}
+        {files.length > 0 ? 'Ajouter un autre fichier' : 'Ajouter une photo ou une vidéo'}
         <input
           id={id}
           type="file"
@@ -206,12 +217,13 @@ export function PhotoPicker({ photos, accept, label = 'Ajouter une photo', hint 
           accept={accept}
           multiple
           onChange={(event) => {
-            photos.add(Array.from(event.target.files ?? []))
+            photos.add(Array.from(event.target.files ?? []), maxSize)
             event.target.value = ''
           }}
         />
       </label>
-      {files.length > 0 ? <p className="ui-hint">{plural(files.length, 'photo prête', 'photos prêtes')}, à envoyer en enregistrant.</p> : hint && <p className="ui-hint">{hint}</p>}
+      {files.length > 0 && <p className="ui-hint">{plural(files.length, 'fichier prêt', 'fichiers prêts')}, à envoyer en enregistrant.</p>}
+      <Errors errors={photos.refused} />
     </div>
   )
 }
@@ -223,13 +235,23 @@ function Preview({ file }: { file: File }) {
     setUrl(made)
     return () => URL.revokeObjectURL(made)
   }, [file])
-  return <span className="ui-gal-i">{url && <img src={url} alt={file.name} />}</span>
+  return (
+    <span className="ui-gal-i">
+      {url && !file.type.startsWith('video/') && <img src={url} alt={file.name} />}
+      {url && file.type.startsWith('video/') && (
+        <>
+          <video src={`${url}#t=0.1`} preload="metadata" muted playsInline aria-label={file.name} />
+          <PlayBadge />
+        </>
+      )}
+    </span>
+  )
 }
 
 export function SaveButton({ busy, photos, children }: { busy: boolean; photos?: PickedPhotos; children: ReactNode }) {
   return (
     <Button type="submit" variant="primary" loading={busy}>
-      {typeof photos?.percent === 'number' ? `Envoi des photos… ${photos.percent} %` : children}
+      {typeof photos?.percent === 'number' ? `Envoi… ${photos.percent} %` : children}
     </Button>
   )
 }
@@ -375,7 +397,7 @@ export function Suggest<T extends Suggestion>({
   )
 }
 
-// Ces recherches (espèces, variétés) existaient avant les fiches : elles
+// Ces recherches (les espèces relevées) existaient avant les fiches : elles
 // répondent dans le JSON courant.
 export async function search<T>(url: string, params: Record<string, string>): Promise<T[]> {
   const query = new URLSearchParams(Object.entries(params).filter(([, value]) => value !== ''))

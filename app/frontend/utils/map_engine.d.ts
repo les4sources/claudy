@@ -3,22 +3,9 @@
 // publie (`MapState`), et les gestes qu'on peut lui demander.
 
 export type LayerKind =
-  | 'network' | 'management' | 'venues' | 'welcome' | 'plants' | 'comments' | 'biodiversity' | 'bioindicators'
+  | 'network' | 'management' | 'venues' | 'welcome' | 'comments' | 'biodiversity'
 
 export type MapLayer = { id: string; name: string; kind: LayerKind; network: string | null; color: string | null }
-
-export type GeoportailLayer = {
-  key: string
-  name: string
-  group: string
-  url: string
-  layers: string
-  opacity: number
-  zIndex: number
-  maxNativeZoom: number | null
-  infoService: string | null
-  infoLayers: string | null
-}
 
 export type MapUrls = {
   features: string
@@ -26,11 +13,6 @@ export type MapUrls = {
   occupancy: string
   venue: string
   currentTasks: string
-  plant: string
-  newPlant: string
-  unplaced: string
-  place: string
-  unplace: string
   unifiDevices: string
   search: string
   sketches: string
@@ -38,12 +20,10 @@ export type MapUrls = {
   sketchStrokes: string
   venuesTodo: string
   observations: string
-  bioindicators: string
   uploads: string
   // Absentes en lecture seule : on ne pose rien sur la carte.
   newComment: string | null
   newObservation: string | null
-  newBioindicator: string | null
 }
 
 export type MapOptions = {
@@ -55,12 +35,8 @@ export type MapOptions = {
   date: string
   today: string
   focusFeature: number | null
-  focusPlant: number | null
-  openNewPlant: boolean
   readOnly: boolean
-  unplaced: number
   layers: MapLayer[]
-  geoportail: GeoportailLayer[]
   urls: MapUrls
 }
 
@@ -69,33 +45,16 @@ export type SketchTool = 'pen' | 'eraser' | 'hand'
 export type Sketch = { id: string; name: string; folder: string | null; count: number }
 
 export type Geometry = { type: string; coordinates: unknown[] }
-export type MapList = 'observations' | 'bioindicators' | 'venues' | 'unplaced'
+export type MapList = 'observations' | 'venues'
 
 // Ce qu'un geste de la fiche change sur la carte (`MapSheetResponse`).
 export type SheetEvent =
   | { type: 'saved'; id: number; layerId: string }
   | { type: 'deleted'; id: number | null; layerId: string }
-  | { type: 'unplaced'; layerId: string }
-  | { type: 'created' }
   | { type: 'comments' }
-
-type PickedPlant = { plantId: number; plantName: string; featureId?: number | null }
-
-export type PlacementState = {
-  open: boolean
-  banner: boolean
-  selectedId: number | null
-  name: string | null
-  mode: 'place' | 'move' | null
-  hint: string
-  warn: boolean
-  confirm: { label: string; precise: boolean } | null
-  last: string | null
-}
 
 export type SearchState = {
   query: string
-  filters: Record<string, string>
   supported: boolean
   active: boolean
   pending: boolean
@@ -126,13 +85,9 @@ export type MapState = {
   tool: MapTool | null
   notice: string | null
   locating: boolean
-  relief: boolean
-  geoportail: string[]
   monthFocus: boolean
   hideResolved: boolean
   date: string
-  unplaced: number
-  placement: PlacementState
   search: SearchState
   measure: { active: boolean; shown: boolean }
   sketches: SketchState
@@ -149,42 +104,21 @@ export class MapEngine {
   togglePanel(): void
   chooseLayer(id: string | null): void
   useTool(tool: MapTool): void
-  toggleRelief(on: boolean): void
-  toggleGeoportail(key: string, on: boolean): void
   toggleMonthFocus(on: boolean): void
   toggleLocate(): void
   shiftDate(days: number): void
   setDate(iso: string): void
-  newPlant(): void
-  openPlacement(): void
   openPanel(url: string): void
   closePanel(): void
   onSheetEvent(event: SheetEvent): void
   loadLayer(id: string): Promise<void>
-  pickPlant(plant: PickedPlant): void
-  movePlant(plant: PickedPlant): void
-  gpsPlacePlant(plant: PickedPlant): void
-  placePlantFromPanel(plant: PickedPlant): void
   focusObservation(id: number): void
-  focusBioindicator(id: number): void
 
   comments: { toggleResolved(on: boolean): void }
   biodiversity: { setFilter(ids: number[] | null): void }
-  bioindicators: { setFilter(ids: number[] | null): void }
   measure: { toggle(): void; finish(asArea: boolean): void; clearAll(): void }
-  placement: {
-    setList(plants: { id: number; name: string }[], filters: { zone: string | null; total: number }): void
-    close(): void
-    cancel(): void
-    startGps(): void
-    confirmGps(): void
-    undo(): void
-    openLast(): void
-    adjustLast(): void
-  }
   search: {
     setQuery(query: string): void
-    setFilter(name: string, value: string): void
     clear(): void
     step(delta: number): void
     keydown(event: { key: string; preventDefault(): void }): void
