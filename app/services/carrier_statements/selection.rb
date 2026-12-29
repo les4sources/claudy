@@ -5,6 +5,8 @@ module CarrierStatements
   # une fois est payée une fois. La table des lignes porte un index UNIQUE sur
   # `experience_booking_id` — ce service évite simplement de proposer ce que cet
   # index refuserait.
+  #
+  # Depuis le 2026-12-29, aussi les services de cuisine servis (`meals`).
   class Selection
     attr_reader :human, :period_from, :period_to
 
@@ -29,17 +31,32 @@ module CarrierStatements
       end
     end
 
-    def total_fee_cents = bookings.sum { |b| b.carrier_fee_cents.to_i }
+    def meals
+      @meals ||= begin
+        scope = Kitchen::CookShare.served.where(responsible_human: human)
+                                  .where.not(id: reported.meals.select(:meal_order_id))
+                                  .includes(:responsible_human, stay: :customer)
+        scope = scope.where(date: period_from..) if period_from
+        scope = scope.where(date: ..period_to) if period_to
+        scope.chronological.select { |order| order.cook_fee_effective_cents.positive? }
+      end
+    end
 
-    def any? = bookings.any?
+    def total_fee_cents
+      bookings.sum { |b| b.carrier_fee_cents.to_i } + meals.sum(&:cook_fee_effective_cents)
+    end
+
+    def size = bookings.size + meals.size
+
+    def any? = bookings.any? || meals.any?
 
     private
 
     # Jointure sur le relevé : le `default_scope` de soft-deletion s'applique,
     # donc les lignes d'un relevé supprimé ne bloquent rien. Le contrôleur les
     # détruit de toute façon — ceci est la ceinture, ça la bretelle.
-    def already_reported_ids
-      CarrierStatementLine.joins(:carrier_statement).select(:experience_booking_id)
-    end
+    def already_reported_ids = reported.activities.select(:experience_booking_id)
+
+    def reported = CarrierStatementLine.joins(:carrier_statement)
   end
 end

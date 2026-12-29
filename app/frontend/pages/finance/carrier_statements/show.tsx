@@ -28,17 +28,21 @@ import {
 import { centsToInput, formatCents, isUnreadable, toCents } from '../../../utils/money'
 import { keepScroll } from '../../../utils/visits'
 
-type Line = { id: number; date: string | null; label: string; feeCents: number; bookingUrl: string; url: string }
+type Line = { id: number; date: string | null; label: string; feeCents: number; sourceUrl: string | null; url: string }
 
 export type Props = {
   guide: GuideProps
   statement: {
     person: string
+    title: string
     period: string
     reference: string
     status: { kind: StatusKind; label: string }
     stage: 'draft' | 'issued' | 'paid'
     totalCents: number
+    netCents: number
+    // Ajoutée sur les repas par la société qui paie la personne.
+    vat: { label: string; cents: number } | null
     remainingCents: number
     sentOn: string | null
     recipientEmail: string | null
@@ -61,7 +65,7 @@ export default function Show({ guide, statement, lines, payments, candidates, re
       <PageHeader
         dense
         crumbs={[{ label: 'Porteurs', href: urls.index }, { label: statement.person }]}
-        title={`Relevé de ${statement.person}`}
+        title={`${statement.title}, ${statement.person}`}
         tags={<Status {...statement.status} />}
         phrase={statement.period}
         actions={
@@ -124,13 +128,13 @@ export default function Show({ guide, statement, lines, payments, candidates, re
         )}
         <div className="ui-bk-split">
           <div className="ui-stack">
-            <Card title="Les prestations" sub={draft && 'Corriger un montant ici le corrige aussi sur la réservation.'}>
+            <Card title="Les prestations" sub={draft && 'Corriger un montant ici le corrige aussi sur la prestation.'}>
               <Table
                 caption="Les prestations du relevé"
                 rows={lines}
                 rowKey={(line) => line.id}
                 columns={draft ? DRAFT_COLUMNS : COLUMNS}
-                totals={{ label: 'Total', values: { fee: <Money cents={statement.totalCents} strong /> } }}
+                totals={{ label: statement.vat ? 'Total hors TVA' : 'Total', values: { fee: <Money cents={statement.netCents} strong /> } }}
               />
             </Card>
             {candidates.length > 0 && <AlreadyPaid candidates={candidates} remainingCents={statement.remainingCents} url={urls.pay} />}
@@ -178,6 +182,13 @@ function facts(statement: Props['statement']): Fact[] {
         </>
       ),
     },
+    ...(statement.vat
+      ? [
+          { label: 'Hors TVA', value: <Money cents={statement.netCents} /> },
+          { label: statement.vat.label, value: <Money cents={statement.vat.cents} /> },
+          { label: 'À payer', value: <Money cents={statement.totalCents} strong /> },
+        ]
+      : []),
     ...(payee ? [{ label: 'Adressé à', value: `${payee}, qui paie ${person}` }] : []),
     { label: 'Email', value: recipientEmail ?? 'Aucune adresse : partage le lien de la page à la main' },
     ...(stage === 'draft' ? [] : [{ label: 'Envoyé le', value: sentOn ?? 'Pas envoyé' }]),
@@ -207,12 +218,15 @@ function Fee({ line }: { line: Line }) {
 const COLUMNS: Column<Line>[] = [
   {
     key: 'label',
-    label: 'Activité',
-    render: (line) => (
-      <a className="ui-row-t" href={line.bookingUrl}>
-        {line.label}
-      </a>
-    ),
+    label: 'Prestation',
+    render: (line) =>
+      line.sourceUrl ? (
+        <a className="ui-row-t" href={line.sourceUrl}>
+          {line.label}
+        </a>
+      ) : (
+        line.label
+      ),
   },
   { key: 'date', label: 'Date', render: (line) => line.date ?? '—' },
   { key: 'fee', label: 'Rémunération', align: 'right', mobile: 'aside', render: (line) => <Money cents={line.feeCents} /> },

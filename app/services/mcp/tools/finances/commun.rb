@@ -206,6 +206,11 @@ module Mcp
           par_reference!(CarrierStatement.includes(:human), reference, /\AACT-(\d+)/i, "le relevé de porteur")
         end
 
+        # La prestation que paie une ligne de relevé, comme on la désigne.
+        def source_de_ligne(ligne)
+          ligne.meal? ? "repas ##{ligne.meal_order_id}" : "réservation ##{ligne.experience_booking_id}"
+        end
+
         def ligne_releve_porteur(r)
           "Relevé ##{r.id} #{r.reference} · #{r.human&.name} · du #{r.period_from} au #{r.period_to} · " \
             "#{euros(r.total_fee_cents)} · #{r.status_label.downcase}#{' · envoyé' if r.sent_at}"

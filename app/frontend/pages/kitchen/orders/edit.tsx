@@ -17,6 +17,7 @@ import {
   FormActions,
   FormErrors,
   FormSection,
+  Money,
   PageHeader,
   TextField,
   UnsavedGuard,
@@ -27,7 +28,7 @@ const LABELS = { base: 'La demande', kind: 'Type', people: 'Convives', unitPrice
 
 export type Props = OrderFormData & { order: NonNullable<OrderFormData['order']> }
 
-export default function Edit({ order, stay, contactLabel, origin, history, options, gouterCents, trioCents, deleteText, urls }: Props) {
+export default function Edit({ order, stay, contactLabel, origin, history, options, cook, gouterCents, trioCents, deleteText, urls }: Props) {
   const form = useForm({
     contactLabel,
     origin,
@@ -86,58 +87,71 @@ export default function Edit({ order, stay, contactLabel, origin, history, optio
         }
       />
       <UnsavedGuard dirty={form.isDirty && !form.processing} />
-      <form className="ui-form" onSubmit={submit} noValidate>
-        <FormErrors errors={errors} labels={LABELS} />
-        <FormSection title="Pour qui">
-          {stay ? (
-            <Facts items={[{ label: 'Séjour', value: <a href={stay.url}>{stay.label}</a> }]} />
-          ) : (
-            <TextField
-              label="Pour qui ?"
-              placeholder="Nom du groupe, de la personne, de l’école…"
-              autoComplete="off"
-              value={data.contactLabel}
-              error={errors.contactLabel}
-              hint="Pas encore de séjour. Rattache-la depuis la page Cuisine quand la réservation existera."
-              onChange={(event) => form.setData('contactLabel', event.target.value)}
+      <div className="ui-stack">
+        <form className="ui-form" onSubmit={submit} noValidate>
+          <FormErrors errors={errors} labels={LABELS} />
+          <FormSection title="Pour qui">
+            {stay ? (
+              <Facts items={[{ label: 'Séjour', value: <a href={stay.url}>{stay.label}</a> }]} />
+            ) : (
+              <TextField
+                label="Pour qui ?"
+                placeholder="Nom du groupe, de la personne, de l’école…"
+                autoComplete="off"
+                value={data.contactLabel}
+                error={errors.contactLabel}
+                hint="Pas encore de séjour. Rattache-la depuis la page Cuisine quand la réservation existera."
+                onChange={(event) => form.setData('contactLabel', event.target.value)}
+              />
+            )}
+            <ChoiceField label="D’où vient la demande" options={options.origins} value={data.origin} onChange={(value) => form.setData('origin', value)} />
+          </FormSection>
+          <FormSection title="Prestation">
+            <PrestationFields
+              value={data.prestation}
+              days={[]}
+              rates={{ kinds: options.kinds, gouterCents, trioCents }}
+              options={options}
+              error={(field) => errors[field]}
+              onChange={(patch) => {
+                form.setData('prestation', { ...data.prestation, ...patch })
+                form.clearErrors(...(Object.keys(patch) as never[]))
+              }}
             />
-          )}
-          <ChoiceField label="D’où vient la demande" options={options.origins} value={data.origin} onChange={(value) => form.setData('origin', value)} />
-        </FormSection>
-        <FormSection title="Prestation">
-          <PrestationFields
-            value={data.prestation}
-            days={[]}
-            rates={{ kinds: options.kinds, gouterCents, trioCents }}
-            options={options}
-            error={(field) => errors[field]}
-            onChange={(patch) => {
-              form.setData('prestation', { ...data.prestation, ...patch })
-              form.clearErrors(...(Object.keys(patch) as never[]))
-            }}
-          />
-          {cancelled && (
-            <TextField
-              label="Motif d’annulation"
-              value={data.cancellationReason}
-              error={errors.cancellationReason}
-              hint="La cuisine le reçoit, pas le client."
-              onChange={(event) => form.setData('cancellationReason', event.target.value)}
+            {cancelled && (
+              <TextField
+                label="Motif d’annulation"
+                value={data.cancellationReason}
+                error={errors.cancellationReason}
+                hint="La cuisine le reçoit, pas le client."
+                onChange={(event) => form.setData('cancellationReason', event.target.value)}
+              />
+            )}
+          </FormSection>
+          <FormActions>
+            <Button type="submit" variant="primary" loading={form.processing}>
+              Enregistrer
+            </Button>
+            <Link className="ui-btn ui-btn-g" href={urls.board}>
+              Annuler
+            </Link>
+          </FormActions>
+        </form>
+        {cook && (
+          <Card title="Ce qu’on doit à la cuisine">
+            <Facts
+              items={[
+                { label: cook.person, value: <Money cents={cook.feeCents} strong /> },
+                { label: 'Calcul', value: cook.how },
+                { label: 'Paiement', value: cook.statementUrl ? <a href={cook.statementUrl}>{cook.state}</a> : cook.state },
+              ]}
             />
-          )}
-        </FormSection>
-        <FormActions>
-          <Button type="submit" variant="primary" loading={form.processing}>
-            Enregistrer
-          </Button>
-          <Link className="ui-btn ui-btn-g" href={urls.board}>
-            Annuler
-          </Link>
-        </FormActions>
-      </form>
-      <Card title="Historique">
-        <History entries={history} />
-      </Card>
+          </Card>
+        )}
+        <Card title="Historique">
+          <History entries={history} />
+        </Card>
+      </div>
     </>
   )
 }

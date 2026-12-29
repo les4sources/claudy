@@ -58,7 +58,11 @@ module CarrierStatements
           JournalEntry.where(source_type: "CarrierStatement", source_id: @statement.id)
                       .update_all(source_type: nil, source_id: nil)
 
-          @statement.update!(third_party: target)
+          # La TVA suit le tiers : une société l'ajoute sur les repas.
+          @statement.third_party = target
+          @statement.freeze_vat_rate
+          @statement.recompute_total
+          @statement.save!
           Accounting::PostCarrierStatement.new(statement: @statement, whodunnit: @whodunnit).run!
           @statement.update!(posted_at: Time.current)
         end

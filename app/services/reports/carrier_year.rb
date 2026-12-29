@@ -26,12 +26,15 @@ module Reports
   # cas échéant) ; celui d'une prestation pas encore relevée est la
   # rémunération figée sur la réservation. Sans montant = compté à part
   # (`missing_fee`), jamais comme zéro silencieux.
+  #
+  # Les REPAS (`Kitchen::CookShare`) suivent les mêmes états, sauf `to_confirm` :
+  # un service passé est servi. Montants hors TVA, ce que la personne touche.
   class CarrierYear
     STATES = %w[paid issued draft pending to_confirm].freeze
     OWED_STATES = %w[issued draft pending].freeze
     COUNTED_STATES = %w[paid issued draft pending].freeze
 
-    Item = Struct.new(:carrier_id, :date, :label, :fee_cents, :state, :statement, :booking_id, keyword_init: true)
+    Item = Struct.new(:carrier_id, :date, :label, :fee_cents, :state, :statement, :booking_id, :meal_order_id, keyword_init: true)
 
     # Les montants d'un groupe de prestations, par état.
     class Sums
@@ -65,7 +68,7 @@ module Reports
         items.filter_map(&:statement).uniq.sort_by { |statement| [statement.period_from, statement.id] }
       end
 
-      def unreported = items.select { |item| item.statement.nil? }.sort_by { |item| [item.date || Date.new(0), item.booking_id] }
+      def unreported = items.select { |item| item.statement.nil? }.sort_by { |item| [item.date || Date.new(0), item.booking_id || item.meal_order_id] }
 
       # Le relevé de ce porteur à cette date, pour une prestation de l'année.
       def statement_items(statement) = items.select { |item| item.statement == statement }
@@ -80,7 +83,7 @@ module Reports
 
     def year_range = Date.new(year, 1, 1)..Date.new(year, 12, 31)
 
-    def items = @items ||= reported_items + pending_items + to_confirm_items
+    def items = @items ||= reported_items + pending_items + pending_meals + to_confirm_items
 
     def totals = @totals ||= Sums.new(items)
 
@@ -126,7 +129,8 @@ module Reports
         fee_cents: line.fee_cents,
         state: statement.status,
         statement: statement,
-        booking_id: line.experience_booking_id
+        booking_id: line.experience_booking_id,
+        meal_order_id: line.meal_order_id
       )
     end
 
@@ -134,9 +138,21 @@ module Reports
     # (une prestation à 0 € a été retirée d'un relevé, elle n'est plus due).
     def pending_items
       carrier_scope(ExperienceBooking.held)
-        .where.not(id: CarrierStatementLine.joins(:carrier_statement).select(:experience_booking_id))
+        .where.not(id: CarrierStatementLine.activities.joins(:carrier_statement).select(:experience_booking_id))
         .where("experience_bookings.carrier_fee_cents IS NULL OR experience_bookings.carrier_fee_cents <> 0")
         .map { |booking| booking_item(booking, "pending") }
+    end
+
+    def pending_meals
+      Kitchen::CookShare.served.where(date: year_range)
+                        .where.not(id: CarrierStatementLine.meals.joins(:carrier_statement).select(:meal_order_id))
+                        .includes(:responsible_human, stay: :customer).filter_map do |order|
+        fee = order.cook_fee_effective_cents
+        next unless fee.positive?
+
+        Item.new(carrier_id: order.responsible_human_id, date: order.date, label: CarrierStatements::Generate.meal_label(order),
+                 fee_cents: fee, state: "pending", meal_order_id: order.id)
+      end
     end
 
     # Confirmées et passées, sans verdict : elles deviendront dues si elles ont

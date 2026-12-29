@@ -45,7 +45,7 @@ const props: Props = {
           url: '/finance/carrier_statements/8',
         },
       ],
-      unreported: [{ id: 99, date: '12 nov.', label: 'Grimpe dans les arbres', feeCents: 8000, state: 'pending' }],
+      unreported: [{ id: '99', date: '12 nov.', label: 'Grimpe dans les arbres', feeCents: 8000, state: 'pending' }],
     },
     {
       id: 2,

@@ -5,6 +5,7 @@ import type { Day, Kind } from './types'
 
 // L'ordre de la journée, celui des lignes de la grille.
 export const MOMENTS = [
+  { value: 'matin', label: 'Matin' },
   { value: 'midi', label: 'Midi' },
   { value: 'gouter', label: 'Goûter' },
   { value: 'soir', label: 'Soir' },
@@ -34,8 +35,10 @@ export const blankPrestation = (key: number): Prestation => ({
 
 export const cellKey = (day: string, moment: string) => `${day}|${moment}`
 
-// Le goûter n'existe qu'avec des repas : un buffet ou un apéro n'en a pas.
-export const momentsFor = (kind: string) => MOMENTS.filter((moment) => moment.value !== 'gouter' || kind === 'repas')
+// Le petit déjeuner se sert le matin, et lui seul. Le goûter n'existe qu'avec
+// des repas : un buffet ou un apéro n'en a pas.
+export const momentsFor = (kind: string) =>
+  MOMENTS.filter(({ value }) => (kind === 'petit_dejeuner' ? value === 'matin' : value !== 'matin' && (value !== 'gouter' || kind === 'repas')))
 
 // Les cases qui comptent vraiment : celles qu'on voit. Une case cochée puis
 // cachée (autre type, autre séjour) ne part pas au serveur dans notre dos.
@@ -75,7 +78,7 @@ export function estimate(prestation: Prestation, days: Day[], rates: Rates): { s
   const cells = checkedCells(prestation, days)
   const cents = days.reduce((sum, day) => {
     const moments = cells.filter((cell) => cell.day === day.date)
-    if (prestation.kind === 'repas' && forced === null && moments.length === MOMENTS.length) return sum + (rates.trioCents ?? 0) * people
+    if (prestation.kind === 'repas' && forced === null && moments.length === momentsFor('repas').length) return sum + (rates.trioCents ?? 0) * people
     return sum + moments.reduce((total, cell) => total + rate(cell.moment) * people, 0)
   }, 0)
   return { services: cells.length, cents }

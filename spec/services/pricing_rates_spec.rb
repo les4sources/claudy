@@ -57,6 +57,7 @@ RSpec.describe "Tarifs paramétrés (Pricing::Rates)" do
         van.per_night
         terrace.per_person_day
         hamac.simple
+        meal.petit_dejeuner.per_person
         meal.repas.per_person
         meal.trio.per_person
         meal.buffet_vege.per_person

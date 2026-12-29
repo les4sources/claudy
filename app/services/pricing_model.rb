@@ -14,7 +14,7 @@
 #   - #campings       => [ { kind: "tente"|"hamac", people: Integer, nights: Integer }, ... ]
 #   - #vans           => [ { nights: Integer }, ... ] (ou Integer count via #vans_count)
 #   - #halls          => [ { kind: "grande_salle"|..., days: Integer }, ... ]
-#   - #meals          => [ { kind: "repas"|"trio"|"buffet_vege"|"buffet_viande"|"apero", people: Integer }, ... ]
+#   - #meals          => [ { kind: "repas"|"petit_dejeuner"|"trio"|"buffet_vege"|"buffet_viande"|"apero", people: Integer }, ... ]
 #   - #pizza_parties  => [ { people: Integer }, ... ]
 # Toute méthode absente est traitée comme vide / zéro — le draft minimal n'a
 # besoin que de #lodging + #nights.

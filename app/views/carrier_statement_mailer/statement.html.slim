@@ -2,18 +2,25 @@
   p Bonjour,
 
   p
-    | Voici le relevé des activités tenues par #{@human.name} pour
+    | Voici le #{@statement.title.downcase_first} de #{@human.name} pour
     strong = " #{@statement.period_label}"
     | , à facturer à la Fondation Les 4 Sources.
 - else
   p Bonjour #{@human.name},
 
   p
-    | Voici ton relevé d'activités pour
+    | Voici ton #{@statement.title.downcase_first} pour
     strong = " #{@statement.period_label}"
     | .
 
 table(cellpadding="6" style="border-collapse: collapse; margin: 16px 0;")
+  - if @statement.vat?
+    tr
+      td Total hors TVA
+      td(align="right")= number_to_currency(@statement.net_cents / 100.0)
+    tr
+      td= @statement.vat_label
+      td(align="right")= number_to_currency(@statement.vat_cents / 100.0)
   tr
     td
       strong = @statement.paid_through? ? "Total" : "Total à te verser"
