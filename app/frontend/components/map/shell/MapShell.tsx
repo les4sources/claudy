@@ -3,7 +3,6 @@ import { StayModal } from '../../ui'
 import { SheetHost } from '../sheets/SheetHost'
 import { Corner, DayBar, DrawBar, PhoneBar, WelcomeLegend } from './Bars'
 import { Panel } from './Panel'
-import { PlacementBanner, PlacementDrawer } from './Placement'
 import { SketchBar } from './Sketches'
 import type { MapView, Props } from './types'
 import { useMapEngine } from './useMapEngine'
@@ -23,8 +22,6 @@ export function MapShell({ options, screen }: { options: MapOptions; screen: Pro
         <DayBar {...view} />
         <WelcomeLegend {...view} legend={screen.legend} />
         <PhoneBar {...view} />
-        <PlacementDrawer {...view} />
-        <PlacementBanner {...view} />
         <Corner {...view} />
         <div className="ui-map-sheet" hidden={!state.sheetOpen}>
           <SheetHost {...view} />

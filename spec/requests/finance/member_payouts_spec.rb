@@ -32,7 +32,7 @@ RSpec.describe "Finances — payer un cuisinier", type: :request do
       expect(response).to have_http_status(:ok)
       dette = inertia.props[:payables].find { |payable| payable["id"] == compte_zoe.id }
       expect(dette).to include("name" => "Zoé Renard", "iban" => "BE68539007547034", "dueCents" => 1_750)
-      expect(dette["communication"]).to include(compte_zoe.code)
+      expect(dette["communication"]).to eq("Repas")
       expect(inertia.props[:payablesCents]).to eq(2_450)
     end
 

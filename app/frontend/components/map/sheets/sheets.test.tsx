@@ -4,13 +4,13 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { MapEngine, MapOptions, MapState } from '../../../utils/map_engine'
 import { railsKeys } from './api'
 import { SheetHost } from './SheetHost'
-import type { Answer, CommentProps, FeatureProps, PlantProps } from './types'
+import type { Answer, CommentProps, FeatureProps, ObservationProps } from './types'
 
 const reply = (body: object, status = 200) =>
   Promise.resolve(new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/vnd.claudy.sheet+json' } }))
 
 const fetched = vi.fn<(url: string, init: RequestInit) => Promise<Response>>()
-const engine = { onSheetEvent: vi.fn(), closePanel: vi.fn(), loadLayer: vi.fn(), movePlant: vi.fn(), openPanel: vi.fn() }
+const engine = { onSheetEvent: vi.fn(), closePanel: vi.fn(), loadLayer: vi.fn(), openPanel: vi.fn() }
 const act = (gesture: (map: MapEngine) => void) => gesture(engine as unknown as MapEngine)
 const options = { urls: { uploads: '/uploads' } } as unknown as MapOptions
 
@@ -24,11 +24,11 @@ const sent = (index: number) => {
 }
 
 const FEATURE = {
-  kind: 'feature', id: 20, canEdit: true, url: '/map/features/20', title: 'La prairie du bas', photos: [], accept: 'image/jpeg', audit: ['Créé le 3 mai 2026'],
+  kind: 'feature', id: 20, canEdit: true, url: '/map/features/20', title: 'La prairie du bas', photos: [], accept: 'image/jpeg', maxSize: 1000, audit: ['Créé le 3 mai 2026'],
   layer: { id: '2', kind: 'management', network: null, label: 'Gestion', color: null },
   featureKind: 'zone', missingTranslations: [], venueKeys: [],
   values: {
-    name: 'La prairie du bas', nameEn: '', nameNl: '', description: '', descriptionEn: '', descriptionNl: '', managementNotes: '', instructions: '',
+    name: 'La prairie du bas', nameEn: '', nameNl: '', description: '', descriptionEn: '', descriptionNl: '', managementNotes: '',
     nodeType: '', waterSource: '', equipment: '', unifiDeviceId: '', gauge: 'main', access: 'public', icon: '',
   },
   choices: { nodeTypes: [], waterSources: [], nonPotable: [], equipments: [], gauges: [], access: [], icons: [], venues: [] },
@@ -136,27 +136,49 @@ describe('les fiches de la carte', () => {
     expect(sent(1)).toMatchObject({ url: '/map/comments/1/resolve', method: 'POST' })
   })
 
-  it('propose les espèces connues, vide la variété quand l’espèce change, et sait en créer une', async () => {
-    const plant = {
-      kind: 'plant', id: null, canEdit: true, url: '/map/plants', title: 'Nouvelle plante', photos: [], accept: 'image/jpeg', audit: [],
-      head: { number: null, species: null, latinName: null, status: 'Plantée', health: null, healthLabel: 'Santé inconnue', dead: false, stratum: null, stratumLabel: null, zone: null },
-      values: { name: '', number: '', zone: '', status: 'planted', health: '', production: '', stratum: '', habit: '', population: '', nursery: '', stockType: '', plantCount: '', notionUrl: '',
-        plantedOn: '2026-12-27', plantedYear: '', altitude: '', matureHeight: '', matureSpread: '', notes: '', speciesName: '', varietyName: 'Cox', purchasePrice: '' },
-      choices: { statuses: [{ value: 'planted', label: 'Plantée' }], healths: [], productions: [], strata: [], habits: [], populations: [], stockTypes: [] },
-      suggestions: { zones: ['Verger'], nurseries: [] }, speciesId: null, speciesUrl: '/map/species.json', varietiesUrl: '/map/species/__ID__/varieties.json', identifyUrl: null,
-      mature: { height: '4', spread: '3' }, harvest: null, notes: null, tasks: null, placement: null,
-    } satisfies PlantProps
-    await open(plant)
-    const species = screen.getByRole('combobox', { name: 'Espèce' })
-    fetched.mockReturnValue(reply([{ id: 3, name: 'Pommier', latin_name: 'Malus domestica' }]))
-    fireEvent.change(species, { target: { value: 'pom' } })
-    const list = await screen.findByRole('listbox', { name: 'Espèce' })
-    expect(within(list).getAllByRole('option').map((option) => option.textContent)).toEqual(['PommierMalus domestica', 'Créer « pom »'])
-    fireEvent.keyDown(species, { key: 'ArrowDown' })
-    fireEvent.keyDown(species, { key: 'Enter' })
-    expect((species as HTMLInputElement).value).toBe('Pommier')
-    expect((screen.getByRole('combobox', { name: 'Variété' }) as HTMLInputElement).value).toBe('')
-    expect(fetched.mock.calls.at(-1)?.[0]).toBe('/map/species.json?q=pom')
+  it('propose les espèces déjà relevées', async () => {
+    const observation = {
+      kind: 'observation', id: null, canEdit: true, url: '/map/observations', removeUrl: null, title: 'Nouveau relevé', photos: [], remotePhotos: [], accept: 'image/jpeg', maxSize: 1000, audit: [],
+      point: { lat: 50.3, lng: 4.9 }, maxLength: 120, today: '2026-12-29', realms: [{ value: 'fauna', label: 'Faune' }], observers: [], imported: null,
+      suggestionsUrl: '/map/observations/species.json',
+      values: { realm: 'fauna', speciesCommon: '', speciesLatin: '', observedOn: '2026-12-29', count: '', observerId: '', description: '' },
+    } as unknown as ObservationProps
+    await open(observation)
+    const species = screen.getByRole('combobox', { name: /Espèce/ })
+    fetched.mockReturnValue(reply([{ common: 'Chevêche d’Athéna', latin: 'Athene noctua', realm: 'fauna' }]))
+    fireEvent.change(species, { target: { value: 'chev' } })
+    const list = await screen.findByRole('listbox', { name: /Espèce/ })
+    expect(within(list).getAllByRole('option')[0].textContent).toContain('Chevêche d’Athéna')
+    expect(fetched.mock.calls.at(-1)?.[0]).toContain('/map/observations/species.json?')
+  })
+
+  it('met en forme les notes d’un réseau, sans fichier et sans consigne à part', async () => {
+    const node = { ...FEATURE, layer: { id: '1', kind: 'network', network: 'water', label: 'Eau', color: '#2563EB' }, featureKind: 'node', tasks: null, values: { ...FEATURE.values, description: '<p>Un quart de tour</p>' } }
+    await open(node)
+    const editor = document.querySelector('lexxy-editor') as HTMLElement & { value: string }
+    expect(editor.getAttribute('attachments')).toBe('false')
+    expect(editor.getAttribute('value')).toBe('<p>Un quart de tour</p>')
+    expect(screen.queryByLabelText(/Consigne/)).toBeNull()
+    editor.value = '<p>Un <strong>demi</strong>-tour</p>'
+    fireEvent(editor, new Event('lexxy:change'))
+    fetched.mockReturnValueOnce(reply({ sheet: node }))
+    fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }))
+    await waitFor(() => expect(fetched).toHaveBeenCalledTimes(2))
+    expect(sent(1).body.map_feature.description).toBe('<p>Un <strong>demi</strong>-tour</p>')
+    expect(sent(1).body.map_feature).not.toHaveProperty('instructions')
+  })
+
+  it('montre une vidéo à lire, et refuse un fichier trop lourd avant l’envoi', async () => {
+    const film = { id: 7, url: '/map/features/20/photos/7/video', thumbUrl: null, video: true, alt: 'La vanne', removeUrl: '/map/features/20/photos/7' }
+    await open({ ...FEATURE, photos: [film] })
+    fireEvent.click(screen.getByRole('button', { name: 'Lire la vidéo : La vanne' }))
+    const player = document.querySelector('video[controls]') as HTMLVideoElement
+    expect(player.getAttribute('src')).toBe(film.url)
+    fireEvent.error(player)
+    expect(screen.getByRole('link', { name: 'Télécharge-la' }).getAttribute('href')).toBe(`${film.url}?download=1`)
+    const heavy = new File([new Uint8Array(2000)], 'long.mp4', { type: 'video/mp4' })
+    fireEvent.change(document.querySelector('.ui-ms-pick input') as HTMLInputElement, { target: { files: [heavy] } })
+    expect(screen.getByText(/« long.mp4 » dépasse/)).toBeTruthy()
   })
 
   it('écrit les noms comme Rails les lit', () => {

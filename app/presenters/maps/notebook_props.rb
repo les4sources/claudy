@@ -22,13 +22,8 @@ module Maps
         detail: [record.sector_label, record.frequency].compact_blank.join(" · "),
         months: record.months,
         notes: record.notes.presence,
-        subject: { name: record.subject_name, url: subject_url(record.subject) }
+        subject: { name: record.subject_name, url: view.map_path(feature: record.subject.id) }
       }
-    end
-
-    # Le porteur, sur la carte ; une plante pas encore placée ouvre sa fiche.
-    def subject_url(subject)
-      subject.is_a?(Plant) ? view.plant_on_map_path(subject) : view.map_path(feature: subject.id)
     end
   end
 end

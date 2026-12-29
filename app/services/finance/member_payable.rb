@@ -28,8 +28,8 @@ module Finance
     def payable_iban = row.iban
     def payable_communication = row.communication
     def payable_due_on = nil
-    def payable_reference = member_account.code
-    def payable_label = "Compte de membre en crédit #{member_account.code}"
+    def payable_reference = member_account.name
+    def payable_label = "Compte de membre en crédit"
     def payable_path = Rails.application.routes.url_helpers.finance_account_path(member_account)
     def payable_legal_entity = @legal_entity
     def legal_entity_id = @legal_entity&.id

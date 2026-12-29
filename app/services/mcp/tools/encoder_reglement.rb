@@ -58,7 +58,7 @@ module Mcp
         end.join
 
         Plan.new(
-          resume: "#{compte.code} — #{compte.name} : règlement de #{euros(cents)} reçu le #{recu_le} " \
+          resume: "#{compte.name} : règlement de #{euros(cents)} reçu le #{recu_le} " \
                   "(#{AccountSettlement::METHOD_LABELS[options[:method]]}, #{AccountSettlement::CHANNEL_LABELS[options[:received_channel]]})\n" \
                   "  Postes : #{repartition.join(', ')}#{"\n  Référence : #{options[:reference]}" if options[:reference]}" \
                   "#{avertissement}\n\nAvant : #{avant}\nAprès : #{apres[compte.id]}",
@@ -70,7 +70,7 @@ module Mcp
       def appliquer(plan)
         compte = plan.donnees[:compte]
         reglement = enregistrer(compte, plan.donnees[:options])
-        "Règlement ##{reglement.id} encodé sur #{compte.code}. Reste dû : #{postes_dus(compte.reload)}"
+        "Règlement ##{reglement.id} encodé sur #{compte.name}. Reste dû : #{postes_dus(compte.reload)}"
       end
 
       def enregistrer(compte, options)

@@ -11,7 +11,7 @@ module MapSheetHelpers
     map_data_at(path)["sheet"]
   end
 
-  # Une liste du panneau (relevés, plantes à placer, lieux à tracer).
+  # Une liste du panneau (relevés, lieux à tracer).
   def map_data_at(path)
     get path, headers: sheet_format
     expect(response).to have_http_status(:ok)

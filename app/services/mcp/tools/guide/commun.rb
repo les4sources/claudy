@@ -35,6 +35,12 @@ module Mcp
 
         def pages_lisibles = GuidePage.readable_by(user)
 
+        # Ce qu'il désigne par son numéro ou son titre : les brouillons aussi,
+        # pour qui écrit dans le Guide.
+        def chapitres_ouvrables = GuideChapter.openable_by(user)
+
+        def pages_ouvrables = GuidePage.openable_by(user)
+
         def id_ou_nil(reference)
           texte = reference.to_s.strip.delete_prefix("#")
           texte.match?(/\A\d+\z/) ? texte.to_i : nil
@@ -44,9 +50,9 @@ module Mcp
           raise Base::Error, "Précise la page (identifiant ou titre)." if reference.blank?
 
           id = id_ou_nil(reference)
-          return pages_lisibles.includes(:chapter).find_by(id: id) || raise(Base::Error, "Aucune page ##{id} dans le Guide.") if id
+          return pages_ouvrables.includes(:chapter).find_by(id: id) || raise(Base::Error, "Aucune page ##{id} dans le Guide.") if id
 
-          trouvees = pages_lisibles.includes(:chapter).where("guide_pages.title ILIKE ?", "%#{GuidePage.sanitize_sql_like(reference.to_s.strip)}%").to_a
+          trouvees = pages_ouvrables.includes(:chapter).where("guide_pages.title ILIKE ?", "%#{GuidePage.sanitize_sql_like(reference.to_s.strip)}%").to_a
           exacte = trouvees.select { |page| page.title.casecmp?(reference.to_s.strip) }
           trouvees = exacte if exacte.one?
           return trouvees.first if trouvees.one?
@@ -60,9 +66,9 @@ module Mcp
           raise Base::Error, "Précise le chapitre (identifiant ou titre)." if reference.blank?
 
           id = id_ou_nil(reference)
-          return chapitres_lisibles.find_by(id: id) || raise(Base::Error, "Aucun chapitre ##{id} dans le Guide.") if id
+          return chapitres_ouvrables.find_by(id: id) || raise(Base::Error, "Aucun chapitre ##{id} dans le Guide.") if id
 
-          trouves = chapitres_lisibles.where("title ILIKE ?", "%#{GuideChapter.sanitize_sql_like(reference.to_s.strip)}%").to_a
+          trouves = chapitres_ouvrables.where("title ILIKE ?", "%#{GuideChapter.sanitize_sql_like(reference.to_s.strip)}%").to_a
           exact = trouves.select { |chapitre| chapitre.title.casecmp?(reference.to_s.strip) }
           trouves = exact if exact.one?
           return trouves.first if trouves.one?

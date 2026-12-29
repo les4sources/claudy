@@ -27,7 +27,7 @@ module Mcp
         entries = compte.account_entries.where(id: ids).includes(:reversal, :account_settlement).order(:entry_date, :id).to_a
 
         manquantes = ids - entries.map(&:id)
-        raise Error, "Lignes introuvables sur #{compte.code} : #{manquantes.map { |id| "##{id}" }.join(', ')}." if manquantes.any?
+        raise Error, "Lignes introuvables sur #{compte.name} : #{manquantes.map { |id| "##{id}" }.join(', ')}." if manquantes.any?
 
         deja = entries.select(&:reversal)
         if deja.any?
@@ -43,7 +43,7 @@ module Mcp
         avant = postes_dus(compte)
         apres = reste_du_apres([compte]) { AccountEntry.create!(nouvelles) }
         Plan.new(
-          resume: "#{compte.code} — #{compte.name} : #{entries.size} contre-écriture(s) datée(s) du #{date}\n" \
+          resume: "#{compte.name} : #{entries.size} contre-écriture(s) datée(s) du #{date}\n" \
                   "#{entries.map { |e| "  annule #{ligne(e)}" }.join("\n")}\n\n" \
                   "Avant : #{avant}\nAprès : #{apres[compte.id]}",
           empreinte: [compte.id, date.iso8601, entries.map { |e| [e.id, e.amount_cents] }],
@@ -55,7 +55,7 @@ module Mcp
         creees = AccountEntry.create!(plan.donnees[:nouvelles].map { |attrs| attrs.merge(posted_at: Time.current) })
         compte = plan.donnees[:compte].reload
         "Contre-écritures passées : #{creees.map { |e| "##{e.id} (annule ##{e.reversal_of_id})" }.join(', ')}. " \
-          "Reste dû sur #{compte.code} : #{postes_dus(compte)}"
+          "Reste dû sur #{compte.name} : #{postes_dus(compte)}"
       end
     end
   end

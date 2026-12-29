@@ -30,6 +30,7 @@ module MemberAccounts
         ),
         strip: strip_props(account, strip),
         outstanding: outstanding_props(account, outstanding),
+        credits: credits(outstanding),
         ledger: GroupedLedger.new(account.account_entries.recent_first.includes(:account_settlement)).groupes.map { |group| group_props(account, group) },
         choices: {
           flows: options(AccountEntry::FLOWS, AccountEntry::FLOW_LABELS),
@@ -95,7 +96,7 @@ module MemberAccounts
 
     def identity(account)
       {
-        id: account.id, name: account.name, code: account.code, kind: account.kind, active: account.active?,
+        id: account.id, name: account.name, kind: account.kind, active: account.active?,
         anchor: anchor(account),
         balance_cents: account.balance_cents, url: view.finance_account_path(account)
       }
@@ -152,6 +153,22 @@ module MemberAccounts
         end,
         advances: outstanding.avances.map { |flow, cents| { label: AccountEntry::FLOW_LABELS.fetch(flow, "Divers"), amount_cents: cents } }
       }
+    end
+
+    # D'où vient ce qui est « En sa faveur » : les versements que rien n'a encore
+    # consommés, poste par poste. Leur somme, moins ce qui reste à régler, vaut
+    # le solde affiché.
+    def credits(outstanding)
+      outstanding.versements_en_avance.map do |flow, payments|
+        {
+          label: AccountEntry::FLOW_LABELS.fetch(flow, "Divers"),
+          amount_cents: payments.sum(&:reste_cents),
+          lines: payments.each_with_index.map do |payment, index|
+            { key: "#{index}-#{payment.ligne.cle}", date: long_date(payment.ligne.entry_date), label: payment.ligne.label,
+              communication: payment.ligne.communication, amount_cents: payment.reste_cents, paid_cents: payment.verse_cents }
+          end
+        }
+      end
     end
 
     def group_props(account, group)

@@ -27,11 +27,11 @@ module Mcp
           return version(page, arguments["version"].to_i) if arguments["version"].present?
 
           contributeurs = page.contributors.map(&:display_name)
-          renvois = page.backlinks.select { |other| other.chapter.readable_by?(user) }.map { |other| "##{other.id} « #{other.title} »" }
+          renvois = page.backlinks.select { |other| other.chapter.openable_by?(user) }.map { |other| "##{other.id} « #{other.title} »" }
           ecrans = page.screen_links.map { |link| link.label.presence || link.screen }
           [
             "#{ligne_page(page)}",
-            "Chapitre ##{page.chapter.id} « #{page.chapter.title} » · #{page.revisions.size} version(s)",
+            "Chapitre ##{page.chapter.id} « #{page.chapter.title} »#{' [brouillon, hors du Guide publié]' if page.chapter.draft?} · #{page.revisions.size} version(s)",
             ("Contributeur·rices : #{contributeurs.join(', ')}" if contributeurs.any?),
             ("Pages qui renvoient ici : #{renvois.join(', ')}" if renvois.any?),
             ("Écrans qui l'ouvrent (« Voir la procédure ») : #{ecrans.join(', ')}" if ecrans.any?),

@@ -6,7 +6,6 @@ import type { SelectOption, StatusKind } from '../ui'
 export type Account = {
   id: number
   name: string
-  code: string
   kind: 'household' | 'human' | 'entity'
   // « Ménage · Famille Dupont », « Personne », « Entité ».
   anchor: string
@@ -44,6 +43,14 @@ export type Outstanding = {
   advanceCents: number
   postes: { flow: string; label: string; count: number; amountCents: number; url: string }[]
   advances: { label: string; amountCents: number }[]
+}
+
+// Ce qui a été versé et que rien n'a encore consommé, poste par poste.
+export type Credit = {
+  label: string
+  amountCents: number
+  // `amountCents` : ce qu'il reste du versement ; `paidCents` : ce qu'il valait.
+  lines: { key: string; date: string; label: string; communication: string | null; amountCents: number; paidCents: number }[]
 }
 
 export type LedgerEntry = {

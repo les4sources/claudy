@@ -68,8 +68,9 @@ module MemberAccounts
     # `cle` relie une ligne restée due à l'écriture qui l'a portée (son id, ou
     # `:ouverture`) : la frise de l'année en a besoin pour dire, ligne par
     # ligne, ce qui reste du montant facturé.
+    # `communication` est celle du virement, quand la ligne est un règlement.
     Ligne = Struct.new(:entry_date, :label, :flow, :amount_cents, :mois_vise, :quantity, :unit_price_cents, :cle,
-                       keyword_init: true) do
+                       :communication, keyword_init: true) do
       def flow_label = AccountEntry::FLOW_LABELS[flow]
     end
 
@@ -78,6 +79,10 @@ module MemberAccounts
     # exprès — « triodos-2026:SRC-0002:2026-08-11:2 » porte une date de
     # RÉCEPTION, pas le mois réglé, et ne doit rien viser.
     MOIS_VISE = /\Areprise-[a-z-]+:(\d{4})-(\d{2})\z/
+
+    # Un versement pas encore consommé : ce qu'il en reste, et son montant
+    # d'origine (« 25 € sur les 75 € versés le 3 novembre »).
+    Versement = Struct.new(:ligne, :reste_cents, :verse_cents, keyword_init: true)
 
     # Un poste et ce qu'il doit encore. `advance_cents` est son contraire : ce
     # qui a été versé au-delà de ce que le poste réclamait.
@@ -132,6 +137,13 @@ module MemberAccounts
       calcul[:avances]
     end
 
+    # D'où vient chaque avance : `{ "charges" => [Versement, …] }`, du plus ancien
+    # au plus récent. Un solde « en sa faveur » nu ne dit rien (Michael,
+    # 2026-12-29) ; la somme des versements d'un poste vaut son avance.
+    def versements_en_avance
+      calcul[:versements]
+    end
+
     # Ce qui reste à payer, tous postes confondus.
     def total_cents
       calcul[:total_cents]
@@ -173,13 +185,14 @@ module MemberAccounts
     def calcul
       @calcul ||= begin
         ouverts = Hash.new { |hash, key| hash[key] = [] }
-        reserves = Hash.new(0)
-
-        mouvements.group_by { |ligne| self.class.poste_de(ligne.flow) }
-                  .each { |poste, lignes| reserves[poste] = imputer(lignes, ouverts[poste]) }
+        versements = mouvements.group_by { |ligne| self.class.poste_de(ligne.flow) }
+                               .to_h { |poste, lignes| [poste, imputer(lignes, ouverts[poste])] }
+                               .reject { |_, restants| restants.empty? }
+        reserves = Hash.new(0).merge(versements.transform_values { |restants| restants.sum(&:reste_cents) })
 
         { postes: assembler(ouverts, reserves),
-          avances: reserves.select { |_, cents| cents.positive? },
+          avances: reserves.to_h,
+          versements: versements,
           total_cents: ouverts.values.sum { |lignes| lignes.sum(&:amount_cents) },
           advance_cents: reserves.values.sum }
       end
@@ -187,23 +200,33 @@ module MemberAccounts
 
     # Le FIFO d'un seul poste : chaque règlement éteint les dettes les plus
     # anciennes du poste, et ce qui ne trouve rien à éteindre devient une avance
-    # sur ce poste — pas sur le compte.
+    # sur ce poste — pas sur le compte. Rend les versements non consommés : une
+    # dette qui arrive entame d'abord le plus ancien.
     def imputer(lignes, ouverts)
-      reserve = 0
+      reserve = []
 
       lignes.each do |mouvement|
         if mouvement.amount_cents.positive?
-          reste = mouvement.amount_cents
-          impute = [reserve, reste].min
-          reserve -= impute
-          reste -= impute
+          reste = entamer(reserve, mouvement.amount_cents)
           ouverts << mouvement.dup.tap { |m| m.amount_cents = reste } if reste.positive?
         else
-          reserve += eteindre(ouverts, -mouvement.amount_cents, mouvement.mois_vise)
+          reste = eteindre(ouverts, -mouvement.amount_cents, mouvement.mois_vise)
+          reserve << Versement.new(ligne: mouvement, reste_cents: reste, verse_cents: -mouvement.amount_cents) if reste.positive?
         end
       end
 
       reserve
+    end
+
+    # Paie une dette avec les versements en réserve ; rend ce qu'il en reste dû.
+    def entamer(reserve, montant)
+      while montant.positive? && reserve.any?
+        impute = [reserve.first.reste_cents, montant].min
+        reserve.first.reste_cents -= impute
+        montant -= impute
+        reserve.shift if reserve.first.reste_cents.zero?
+      end
+      montant
     end
 
     # Impute un règlement sur les dettes ouvertes du poste — celles du mois
@@ -262,7 +285,8 @@ module MemberAccounts
       @account.account_entries.chronological.includes(:account_settlement).map do |entry|
         Ligne.new(entry_date: entry.entry_date, label: entry.label.presence || entry.flow_label,
                   flow: entry.flow, amount_cents: entry.amount_cents, mois_vise: mois_vise(entry),
-                  quantity: entry.quantity, unit_price_cents: entry.unit_price_cents, cle: entry.id)
+                  quantity: entry.quantity, unit_price_cents: entry.unit_price_cents, cle: entry.id,
+                  communication: entry.account_settlement&.reference.presence)
       end
     end
   end

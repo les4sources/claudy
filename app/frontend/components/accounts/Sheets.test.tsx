@@ -39,7 +39,7 @@ const props: Props = {
   notes: null,
   photo: null,
   entryMode: 'quantity',
-  accounts: [{ id: 7, name: 'Ada', code: 'SRC-0007' }, { id: 8, name: 'Lou', code: 'SRC-0008' }],
+  accounts: [{ id: 7, name: 'Ada' }, { id: 8, name: 'Lou' }],
   items,
   cells: [],
   urls: { index: '/fiches', edit: '/fiches/1/edit', save: '/fiches/1/save', catalog: '/catalogue' },
@@ -69,7 +69,7 @@ test('une case illisible bloque l’enregistrement au lieu d’effacer sa ligne'
 
 test('tous les comptes sont cochés d’office, et rien ne s’émet avant la fin du mois', () => {
   const visit = vi.spyOn(router, 'visit').mockImplementation(() => undefined)
-  const candidates = [1, 2].map((id) => ({ id, name: `Compte ${id}`, code: `SRC-${id}`, balanceCents: 1500, barMissing: false, url: '#' }))
+  const candidates = [1, 2].map((id) => ({ id, name: `Compte ${id}`, balanceCents: 1500, barMissing: false, url: '#' }))
   const { rerender } = render(<IssueCard candidates={candidates} monthName="août 2026" opensOn={null} url="/emettre" />)
 
   fireEvent.click(screen.getByLabelText('Émettre pour Compte 2'))

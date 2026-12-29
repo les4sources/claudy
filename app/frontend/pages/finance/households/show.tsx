@@ -4,12 +4,12 @@ import { Head, Link } from '@inertiajs/react'
 
 import { Balance } from '../../../components/accounts/Balance'
 import type { Household } from '../../../components/accounts/HouseholdForm'
-import { Button, Card, Code, Empty, Facts, PageHeader, Row, Rows, type Fact } from '../../../components/ui'
+import { Button, Card, Empty, Facts, PageHeader, Row, Rows, type Fact } from '../../../components/ui'
 
 export type Props = {
   household: Household & { notes: string | null }
   members: { id: number; name: string; kind: string; startedOn: string | null; endedOn: string | null }[]
-  accounts: { id: number; name: string; code: string; balanceCents: number; url: string }[]
+  accounts: { id: number; name: string; balanceCents: number; url: string }[]
   urls: { index: string; accounts: string; edit: string; newAccount: string }
 }
 
@@ -61,7 +61,6 @@ export default function Show({ household, members, accounts, urls }: Props) {
                     icon="wallet"
                     title={account.name}
                     href={account.url}
-                    sub={[<Code key="code">{account.code}</Code>]}
                     aside={<Balance cents={account.balanceCents} />}
                   />
                 ))}

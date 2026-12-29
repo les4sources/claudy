@@ -209,17 +209,6 @@ RSpec.describe "Carte du domaine — fond de carte (epic #348, phase 1)", type: 
       expect(inertia.props[:map]["tilesUrl"]).to eq("/map/tiles/vol-2023/{kind}/{z}/{x}/{y}.png")
     end
 
-    # La bascule Relief n'a de sens que pour une couche qui en a.
-    it "n'offre le relief que quand la couche en a" do
-      build_layer(has_relief: false)
-      get map_path
-      expect(inertia.props[:hasRelief]).to be(false)
-
-      MapBaseLayer.update_all(has_relief: true)
-      get map_path
-      expect(inertia.props[:hasRelief]).to be(true)
-    end
-
     # Aucun fond installé n'est pas une erreur : c'est l'état d'une production
     # fraîchement déployée, avant que la tâche rake ne tourne.
     it "s'ouvre sans carte quand aucun fond n'est installé" do

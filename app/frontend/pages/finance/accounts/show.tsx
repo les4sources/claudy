@@ -4,13 +4,14 @@
 import { Head, router } from '@inertiajs/react'
 import { useState } from 'react'
 
+import { CreditCard } from '../../../components/accounts/CreditCard'
 import { DetailDialog } from '../../../components/accounts/DetailDialog'
 import { EntryFormDialog, SettlementDialog } from '../../../components/accounts/EntryDialogs'
 import { Ledger } from '../../../components/accounts/Ledger'
 import { OutstandingCard } from '../../../components/accounts/OutstandingCard'
-import type { Account, AccountDetail, EntryChoices, LedgerGroup, Outstanding, Strip } from '../../../components/accounts/types'
+import type { Account, AccountDetail, Credit, EntryChoices, LedgerGroup, Outstanding, Strip } from '../../../components/accounts/types'
 import { YearStrip } from '../../../components/accounts/YearStrip'
-import { Button, Code, Money, PageHeader, Status } from '../../../components/ui'
+import { Button, PageHeader, Status } from '../../../components/ui'
 import { formatCents } from '../../../utils/money'
 import { keep } from '../../../utils/visits'
 
@@ -18,6 +19,7 @@ export type Props = {
   account: Account & { openingBalanceCents: number; openingBalanceOn: string | null }
   strip: Strip
   outstanding: Outstanding
+  credits: Credit[]
   ledger: LedgerGroup[]
   detail: AccountDetail | null
   choices: EntryChoices
@@ -25,7 +27,7 @@ export type Props = {
   urls: { index: string; show: string; reading: string; edit: string; settlements: string; entries: string }
 }
 
-export default function Show({ account, strip, outstanding, ledger, detail, choices, today, urls }: Props) {
+export default function Show({ account, strip, outstanding, credits, ledger, detail, choices, today, urls }: Props) {
   const [adding, setAdding] = useState<'settlement' | 'entry' | null>(null)
   // L'adresse suit la fenêtre ouverte : elle se partage et se recharge.
   const openDetail = (url: string) => router.get(url, {}, { ...keep, only: ['detail'] })
@@ -41,7 +43,7 @@ export default function Show({ account, strip, outstanding, ledger, detail, choi
         phrase={<BalancePhrase cents={account.balanceCents} />}
         intro={
           <p className="ui-ma-id">
-            <Code>{account.code}</Code> {account.anchor}
+            {account.anchor}
             {!account.active && <Status kind="off" label="Inactif" />}
           </p>
         }
@@ -62,24 +64,10 @@ export default function Show({ account, strip, outstanding, ledger, detail, choi
       <div className="ui-stack">
         <YearStrip strip={strip} onOpen={openDetail} />
         {(outstanding.totalCents > 0 || account.balanceCents >= 0) && (
-          <OutstandingCard outstanding={outstanding} code={account.code} onOpen={openDetail} />
+          <OutstandingCard outstanding={outstanding} onOpen={openDetail} hideAdvances={account.balanceCents < 0} />
         )}
         {account.balanceCents < 0 && (
-          <section className="ui-card ui-ma-card is-credit" aria-label="En sa faveur">
-            <header className="ui-ma-h">
-              <div>
-                <h2>En sa faveur</h2>
-                <p>
-                  {account.kind === 'human'
-                    ? `Les 4 Sources doit cette somme à ${account.name} : elle se règle par virement.`
-                    : 'Ce compte est créditeur : Les 4 Sources lui doit cette somme.'}
-                </p>
-              </div>
-              <span className="ui-ma-total">
-                <Money cents={-account.balanceCents} strong />
-              </span>
-            </header>
-          </section>
+          <CreditCard account={account} credits={credits} dueCents={outstanding.totalCents} />
         )}
         <section className="ui-card ui-ma-card" aria-labelledby="grand-livre">
           <header className="ui-ma-h">
@@ -99,7 +87,7 @@ export default function Show({ account, strip, outstanding, ledger, detail, choi
         </section>
       </div>
       <DetailDialog detail={detail} account={account.name} onClose={closeDetail} />
-      <SettlementDialog {...form} open={adding === 'settlement'} url={urls.settlements} code={account.code} />
+      <SettlementDialog {...form} open={adding === 'settlement'} url={urls.settlements} />
       <EntryFormDialog {...form} open={adding === 'entry'} url={urls.entries} />
     </>
   )

@@ -32,16 +32,6 @@ fr:
         label: Libellé
         sector: Filière
         months: Les mois
-      plant:
-        name: Nom
-        number: Numéro
-        plant_count: Nombre de plants
-        planted_year: Année de plantation
-        purchase_price_cents: Prix d'achat
-        mature_height: Hauteur adulte
-        mature_spread: Largeur adulte
-        notion_url: Lien Notion
-        altitude: Altitude
       cash_account:
         iban: IBAN
       sales_invoice:

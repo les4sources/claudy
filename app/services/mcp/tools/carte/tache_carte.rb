@@ -1,7 +1,7 @@
 module Mcp
   module Tools
     module Carte
-      # Les tâches de gestion d'une plante ou d'un objet de la carte
+      # Les tâches de gestion d'un objet de la carte
       # (MapTasksController#create, #update, #destroy) : ce qui revient
       # chaque année, rangé par mois dans le carnet.
       class TacheCarte < Ecriture
@@ -9,14 +9,12 @@ module Mcp
 
         tool "tache_carte",
              title: "Tâche de gestion de la carte",
-             description: "`ajouter` une tâche annuelle (« Fauche des orties », juin et septembre) à une `plante` ou à un " \
+             description: "`ajouter` une tâche annuelle (« Fauche des orties », juin et septembre) à un " \
                           "`element` de la carte ; `modifier` ou `supprimer` (motif obligatoire) une `tache` existante " \
-                          "(#id, rendu par carnet_taches ou les fiches). Filière par défaut : nourricier pour une plante, " \
-                          "terrain pour un objet.",
+                          "(#id, rendu par carnet_taches ou les fiches). Filière par défaut : terrain.",
              schema: {
                properties: {
                  geste: { type: "string", enum: %w[ajouter modifier supprimer] },
-                 plante: PLANTE,
                  element: ELEMENT,
                  tache: { type: %w[integer string], description: "La tâche (#id), pour modifier ou supprimer." },
                  libelle: TEXTE,
@@ -33,15 +31,15 @@ module Mcp
         def planifier(arguments)
           case arguments["geste"]
           when "ajouter"
-            sujet = sujet!(arguments)
+            sujet = element!(arguments["element"])
             attributs = attributs!(arguments)
             raise Error, "Donne le libellé de la tâche." if attributs[:label].blank?
 
             tache = sujet.map_tasks.new(created_by: user, **attributs)
             valide!(tache)
             Plan.new(resume: "Ajouter à #{nom_sujet(sujet)} : #{ligne_tache(tache).sub('Tâche # ', 'Tâche : ')}",
-                     empreinte: [sujet.class.name, sujet.id, signature(arguments)],
-                     donnees: { geste: "ajouter", type: sujet.class.name, id: sujet.id, attributs: attributs })
+                     empreinte: [sujet.id, signature(arguments)],
+                     donnees: { geste: "ajouter", id: sujet.id, attributs: attributs })
           when "modifier"
             tache = tache!(arguments["tache"])
             attributs = attributs!(arguments)
@@ -66,7 +64,7 @@ module Mcp
           d = plan.donnees
           case d[:geste]
           when "ajouter"
-            sujet = { "Plant" => Plant, "MapFeature" => MapFeature }.fetch(d[:type]).find(d[:id])
+            sujet = MapFeature.find(d[:id])
             tache = sujet.map_tasks.create!(created_by: user, **d[:attributs])
             "#{ligne_tache(tache)} ajoutée à #{nom_sujet(sujet)}."
           when "modifier"
@@ -78,16 +76,6 @@ module Mcp
             tache.soft_delete!(validate: false)
             "Tâche ##{tache.id} supprimée."
           end
-        end
-
-        def sujet!(arguments)
-          raise Error, "Donne la plante OU l'objet de la carte." if arguments["plante"].present? == arguments["element"].present?
-          return plante!(arguments["plante"]) if arguments["plante"].present?
-
-          element = element!(arguments["element"])
-          raise Error, "L'objet ##{element.id} est le point d'une plante : passe `plante`." if element.plant_point?
-
-          element
         end
 
         def tache!(reference)
@@ -106,7 +94,7 @@ module Mcp
         end
 
         def nom_sujet(sujet)
-          sujet.is_a?(Plant) ? "la plante #{nom_plante(sujet)}" : "l'objet ##{sujet.id} #{sujet.display_name.presence || 'sans nom'}"
+          "l'objet ##{sujet.id} #{sujet.display_name.presence || 'sans nom'}"
         end
       end
     end

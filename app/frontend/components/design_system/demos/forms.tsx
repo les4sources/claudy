@@ -233,6 +233,9 @@ export function RichTextDemo({ props }: { props: DsProps }) {
       <Specimen title="Éditeur" note="L’éditeur Lexxy (gras, listes, liens, images)." code={'<RichTextEditor label="Note" initialHtml={…} onChange={setHtml} directUploadUrl={…} blobUrlTemplate={…} />'}>
         <RichTextEditor label="Note interne" initialHtml={html} onChange={setHtml} directUploadUrl={props.urls.directUpload} blobUrlTemplate={props.urls.blobTemplate} rows="6rem" />
       </Specimen>
+      <Specimen title="Texte seul" note="Sans adresse d’envoi : la mise en forme, sans image ni fichier." code={'<RichTextEditor label="Notes" initialHtml={…} onChange={setNotes} />'}>
+        <RichTextEditor label="Notes" initialHtml="<p>Un quart de tour <strong>vers la droite</strong>.</p>" onChange={() => {}} rows="6rem" />
+      </Specimen>
       <Specimen title="Lecture" note="Le HTML déjà assaini par Rails, jamais un texte venu d’ailleurs." code={'<RichTextView html={note} />'}>
         <RichTextView html={html} />
       </Specimen>

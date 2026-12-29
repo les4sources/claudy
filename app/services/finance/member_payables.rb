@@ -12,7 +12,14 @@ module Finance
   class MemberPayables
     Row = Struct.new(:member_account, :human, :due_cents, :iban, :iban_holder, keyword_init: true) do
       def payable? = iban.present?
-      def communication = member_account.code
+
+      # Ce que la maison paie, dit par son poste (« Repas » pour un cuisinier
+      # du batch cooking) : les postes en faveur de la personne.
+      def communication
+        credits = member_account.account_entries.group_by(&:flow)
+                                .select { |_, entries| entries.sum(&:amount_cents).negative? }.keys
+        AccountEntry::FLOW_LABELS.values_at(*credits).compact.join(", ").presence || "Les 4 Sources"
+      end
     end
 
     def initialize(kind: "human")

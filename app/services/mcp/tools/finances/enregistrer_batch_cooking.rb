@@ -11,7 +11,7 @@ module Mcp
         tool "enregistrer_batch_cooking",
              title: "Enregistrer une session de batch cooking",
              description: "Crée ou corrige une session de batch cooking : date, nombre de repas, PERSONNES servies par " \
-                          "compte (`servis` : {\"SRC-0002\": 3}), cuisiniers et leurs portions (`cuisiniers` : " \
+                          "compte (`servis` : {\"Frennet\": 3}), cuisiniers et leurs portions (`cuisiniers` : " \
                           "{\"Stéphanie\": 6} ; sans portions, partage égal des personnes servies). Les écritures sur " \
                           "les comptes sont recalculées (rejouable) ; une écriture déjà sur un décompte émis bloque la " \
                           "correction. `supprimer: true` retire la session et ses écritures (motif obligatoire).",
@@ -22,7 +22,7 @@ module Mcp
                  repas: { type: "integer", description: "Nombre de repas préparés par personne (défaut 5)." },
                  notes: { type: "string" },
                  servis: { type: "object", additionalProperties: { type: "integer" },
-                           description: "Compte (code SRC-… ou nom) → nombre de personnes. Donné, il REMPLACE la liste." },
+                           description: "Compte (nom ou numéro) → nombre de personnes. Donné, il REMPLACE la liste." },
                  cuisiniers: { type: "object", additionalProperties: { type: %w[number string null] },
                                description: "Membre (nom) → portions (null = partage égal). Donné, il REMPLACE la liste." },
                  supprimer: { type: "boolean" }
@@ -67,7 +67,7 @@ module Mcp
             synchroniser_cuisiniers(session, d[:cuisiniers]) if d[:cuisiniers]
             ::Finance::RecordBatchCooking.new(session: session.reload, whodunnit: whodunnit).run!
           end
-          servis = session.servings.includes(:member_account).map { |s| "#{s.member_account.code} #{s.member_account.name} × #{s.people}" }
+          servis = session.servings.includes(:member_account).map { |s| "#{s.member_account.name} × #{s.people}" }
           cuistots = session.cooks.includes(:human).map { |c| "#{c.human&.name} #{format('%g', c.portions)} portion(s)" }
           "Session du #{session.cooked_on} · #{session.meals_count} repas · #{session.people_served} personne(s)\n" \
             "  Servis : #{servis.join(', ')}\n  Cuisiniers : #{cuistots.join(', ').presence || 'personne'}\n" \
@@ -100,7 +100,7 @@ module Mcp
 
           valeur.each_with_object({}) do |(reference, personnes), voulus|
             compte = compte!(reference)
-            raise Error, "Le compte #{compte.code} est désactivé." unless compte.active?
+            raise Error, "Le compte #{compte.name} est désactivé." unless compte.active?
 
             n = Integer(personnes.to_s, exception: false)
             raise Error, "servis #{reference} : nombre de personnes illisible « #{personnes} »." if n.nil? || n.negative?

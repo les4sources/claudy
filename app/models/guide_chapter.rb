@@ -6,6 +6,7 @@
 #  access_roles :string           default([]), not null, is an Array
 #  deleted_at   :datetime
 #  description  :text
+#  draft        :boolean          default(FALSE), not null
 #  position     :integer          default(0), not null
 #  title        :string           not null
 #  created_at   :datetime         not null
@@ -24,6 +25,10 @@
 # Chaque chapitre dit quels rôles le lisent (`access_roles`, Michael
 # 2026-10-19) ; les Sourciers lisent tout, sans qu'on ait à les cocher. Un
 # chapitre décoché pour tous les rôles reste donc lisible par les Sourciers.
+#
+# `draft` (Michael, 2026-12-29) : un chapitre en brouillon garde tout, mais
+# sort du Guide publié (sommaire, recherche, palette, menus). Seuls ceux qui
+# écrivent le Guide l'ouvrent, depuis la page « Brouillons ».
 class GuideChapter < ApplicationRecord
   # Les rôles qu'on coche (le Sourcier lit tout d'office).
   READER_ROLES = (Access::ROLE_NAMES - %w[sourcier]).freeze
@@ -52,17 +57,26 @@ class GuideChapter < ApplicationRecord
   # il s'agit.
   def to_param = [id, title.to_s.parameterize.presence].compact.join("-")
 
-  # Les chapitres que ce compte lit. Personne de connecté : aucun.
+  scope :published, -> { where(draft: false) }
+  scope :drafts, -> { where(draft: true) }
+
+  # Le Guide PUBLIÉ de ce compte : ce que toute liste montre, jamais un
+  # brouillon, même à un Sourcier. Personne de connecté : aucun.
   scope :readable_by, lambda { |user|
     next none if user.nil?
-    next all if user.reads_whole_guide?
+    next published if user.reads_whole_guide?
 
     roles = user.guide_roles & READER_ROLES
-    roles.empty? ? none : where("guide_chapters.access_roles && ARRAY[?]::varchar[]", roles)
+    roles.empty? ? none : published.where("guide_chapters.access_roles && ARRAY[?]::varchar[]", roles)
   }
 
-  def readable_by?(user)
+  # Ce que ce compte peut ouvrir par son adresse : le Guide publié et, pour qui
+  # l'écrit, les brouillons.
+  scope :openable_by, ->(user) { user&.guide_writer? ? all : readable_by(user) }
+
+  def openable_by?(user)
     return false if user.nil?
+    return user.guide_writer? if draft?
 
     user.reads_whole_guide? || access_roles.intersect?(user.guide_roles)
   end
@@ -72,7 +86,8 @@ class GuideChapter < ApplicationRecord
 
   # Qui le lit, pour celles et ceux qui l'écrivent.
   def readers_sentence
-    reader_labels.any? ? "Lue par les Sourciers et : #{reader_labels.join(', ')}" : "Lue par les Sourciers seulement"
+    readers = reader_labels.any? ? "lue par les Sourciers et : #{reader_labels.join(', ')}" : "lue par les Sourciers seulement"
+    draft? ? "Une fois publiée, #{readers}" : readers.upcase_first
   end
 
   # Un chapitre qui a encore des pages ne se supprime pas : ses pages

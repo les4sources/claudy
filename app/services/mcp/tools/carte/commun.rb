@@ -1,23 +1,16 @@
 module Mcp
   module Tools
     module Carte
-      # Ce que partagent les outils de la carte du domaine et des plantes :
-      # plantes nourricières, catalogue d'espèces, calendrier de récolte,
-      # carnet de tâches, notes, objets de la carte, fils de commentaires,
-      # relevés de biodiversité.
+      # Ce que partagent les outils de la carte du domaine : objets de la carte,
+      # carnet de tâches, notes, fils de commentaires, relevés de biodiversité.
+      # Les plantes se gèrent sur Terranova (Michael, 2026-12-29).
       #
       # La carte est fermée aux porteurs d'activité restreints
       # (`BaseController::RESTRICTED_ALLOWLIST`) : ces outils aussi.
       #
-      # Ce qui se dessine à la main (zones, tracés de réseau, aménagements,
-      # croquis) et ce qui demande une photo (Pl@ntNet, bio-indicatrices) reste
-      # à l'écran.
+      # Ce qui se dessine à la main (zones, tracés de réseau, croquis) reste à
+      # l'écran.
       module Commun
-        PLANTE = {
-          type: %w[integer string],
-          description: "La plante : #id (identifiant Claudy, rendu par plantes), « n°42 » (son numéro sur le terrain) ou son nom."
-        }.freeze
-        ESPECE = { type: %w[integer string], description: "L'espèce : #id ou son nom (« Pommier »)." }.freeze
         ELEMENT = { type: %w[integer string], description: "L'objet de la carte : #id, rendu par elements_carte." }.freeze
         LATITUDE = { type: "number", description: "Latitude WGS84 (ex. 50.3349)." }.freeze
         LONGITUDE = { type: "number", description: "Longitude WGS84 (ex. 4.8571)." }.freeze
@@ -54,48 +47,6 @@ module Mcp
           raise Base::Error, "Identifiant de #{quoi} illisible : « #{reference} »." unless id.match?(/\A\d+\z/)
 
           id.to_i
-        end
-
-        # #12 ou 12 : l'identifiant ; « n°42 » : le numéro de terrain ; sinon
-        # le nom, l'espèce ou la variété, s'il ne désigne qu'une plante.
-        def plante!(reference)
-          texte = reference.to_s.strip
-          raise Base::Error, "Précise la plante (#id, n°42 ou nom)." if texte.empty?
-
-          if texte.match?(/\A#?\d+\z/)
-            return Plant.includes(:plant_species, :plant_variety, :map_feature).find_by(id: texte.delete("#")) ||
-                   raise(Base::Error, "Aucune plante ##{texte.delete('#')}.")
-          end
-
-          if (numero = texte[/\An(?:°|o|um(?:éro)?)\.?\s*(\d+(?:[.,]\d+)?)\z/i, 1])
-            return Plant.find_by(number: BigDecimal(numero.tr(",", "."))) || raise(Base::Error, "Aucune plante n°#{numero}.")
-          end
-
-          trouvees = Plant.search(texte).includes(:plant_species, :plant_variety).ordered.limit(11).to_a
-          exacte = trouvees.select { |p| p.display_name.to_s.casecmp?(texte) }
-          trouvees = exacte if exacte.one?
-          return trouvees.first if trouvees.one?
-          raise Base::Error, "Aucune plante ne correspond à « #{texte} »." if trouvees.empty?
-
-          raise Base::Error, "Plusieurs plantes correspondent à « #{texte} » : " \
-                             "#{trouvees.first(10).map { |p| nom_plante(p) }.join(', ')}. Précise l'identifiant."
-        end
-
-        def espece!(reference)
-          texte = reference.to_s.strip
-          raise Base::Error, "Précise l'espèce (#id ou nom)." if texte.empty?
-          if texte.match?(/\A#?\d+\z/)
-            return PlantSpecies.find_by(id: texte.delete("#")) || raise(Base::Error, "Aucune espèce ##{texte.delete('#')}.")
-          end
-
-          exacte = PlantSpecies.named(texte).first
-          return exacte if exacte
-
-          trouvees = PlantSpecies.search(texte).ordered.limit(11).to_a
-          return trouvees.first if trouvees.one?
-          raise Base::Error, "Aucune espèce ne s'appelle « #{texte} » dans le catalogue." if trouvees.empty?
-
-          raise Base::Error, "Plusieurs espèces correspondent à « #{texte} » : #{trouvees.map(&:full_name).join(', ')}."
         end
 
         def element!(reference)
@@ -148,31 +99,6 @@ module Mcp
           cle = choix.find { |_, libelle| I18n.transliterate(libelle.to_s).casecmp?(I18n.transliterate(texte)) }&.first
           cle || raise(Base::Error, "#{champ} « #{texte} » inconnu. Valeurs : #{choix.map { |k, v| "#{k} (#{v})" }.join(', ')}.")
         end
-
-        def nom_plante(plante)
-          numero = plante.number_label ? "n°#{plante.number_label} " : ""
-          "##{plante.id} #{numero}#{plante.display_name}"
-        end
-
-        def position(plante)
-          return "à placer" unless plante.placed?
-
-          "placée (#{format('%.6f', plante.latitude)}, #{format('%.6f', plante.longitude)})"
-        end
-
-        def ligne_plante(plante)
-          details = [nom_plante(plante)]
-          espece = plante.species_and_variety_name
-          details << espece if espece && espece != plante.display_name
-          details << plante.status_label
-          details << plante.health_label if plante.health
-          details << plante.stratum_label if plante.stratum
-          details << "zone #{plante.zone}" if plante.zone
-          details << position(plante) unless plante.status == "to_place" && !plante.placed?
-          details.join(" · ")
-        end
-
-        def ligne_fenetre(fenetre) = "#{fenetre.part_label} : #{fenetre.months_label}"
 
         def ligne_tache(tache)
           mois = tache.months.any? ? tache.months.map { |m| MapTask.month_abbr(m) }.join(", ") : "sans mois"

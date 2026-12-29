@@ -11,9 +11,7 @@ module Finance
   # **Ce service ne crée RIEN** (invariant B4, cf. l'en-tête de
   # `Finance::SuggestAllocations`) : il propose, il motive, un humain clique.
   #
-  # Quatre indices, du plus sûr au moins sûr. La communication qui porte le code
-  # du compte est une quasi-certitude — c'est la communication qu'on a soi-même
-  # donnée à l'habitant. L'IBAN déjà vu sur ce compte vient juste après : il
+  # Trois indices, du plus sûr au moins sûr. L'IBAN déjà vu sur ce compte : il
   # désigne un compte en banque, pas une coïncidence. Le nom est un indice
   # humain, faillible. Le montant exact ne dit rien tout seul — deux ménages
   # peuvent devoir la même somme.
@@ -43,7 +41,6 @@ module Finance
 
     CONFIDENCE_RECORDED = 100
 
-    CONFIDENCE_CODE = 95
     CONFIDENCE_IBAN = 85
     CONFIDENCE_NAME = 70
     CONFIDENCE_AMOUNT = 60
@@ -126,9 +123,7 @@ module Finance
     end
 
     def match_for(entry, compte, du)
-      if code_cite?(entry, compte)
-        build(entry, compte, du, "La communication porte le code du compte (#{compte.code})", CONFIDENCE_CODE)
-      elsif iban_connu?(entry, compte)
+      if iban_connu?(entry, compte)
         build(entry, compte, du, "Cet IBAN a déjà servi à régler ce compte", CONFIDENCE_IBAN)
       elsif (nom = nom_reconnu(entry, compte))
         build(entry, compte, du, "Le nom de la contrepartie ressemble à #{nom}", CONFIDENCE_NAME)
@@ -145,8 +140,8 @@ module Finance
     # Le POSTE que ce virement éteint le plus probablement. Ce n'est qu'une
     # présélection : depuis le lettrage par poste, c'est le choix du poste qui
     # fait la valeur du rapprochement, et il revient à un humain. On le lit
-    # d'abord dans la communication — « Bar avril », « Charges juin » sont ce que
-    # les habitants écrivent — puis, à défaut, on propose le poste le plus
+    # d'abord dans la communication — « Bar avril », « Charges juin » : le
+    # décompte demande d'y écrire la catégorie payée (Michael, 2026-12-29) — puis, à défaut, on propose le poste le plus
     # ancien encore ouvert, celui qu'un virement vient le plus souvent solder.
     POSTES_PAR_MOTIF = [
       [/poulet|épicerie|epicerie/i, "grocery"],
@@ -157,7 +152,10 @@ module Finance
       # avant « charges », sinon le virement de loyer retombait dans les frais.
       [/loyer/i, "rent"],
       # La cagnotte se lettre avec les charges (`Outstanding::LETTRES_ENSEMBLE`).
-      [/frais|charges|participation|cagnotte/i, "charges"]
+      [/frais|charges|participation|cagnotte/i, "charges"],
+      # Les deux derniers intitulés que le décompte peut demander d'écrire.
+      [/\banimaux\b/i, "pet"],
+      [/\bdivers\b/i, "other"]
     ].freeze
 
     def poste_probable(entry, compte)
@@ -176,15 +174,6 @@ module Finance
     def poste_le_plus_lourd(compte)
       flow, cents = nets.fetch(compte.id, {}).max_by { |_, montant| montant }
       cents.to_i.positive? ? flow : "other"
-    end
-
-    # La communication est saisie par l'habitant : elle arrive avec des espaces,
-    # des tirets et une casse imprévisible. On compare sur la forme nue.
-    def code_cite?(entry, compte)
-      haystack = squeezed(entry.communication)
-      return false if haystack.blank?
-
-      haystack.include?(squeezed(compte.code))
     end
 
     def iban_connu?(entry, compte)
@@ -223,18 +212,17 @@ module Finance
     # qui vient, ou le 11 alors que Claudy ne pose la charge que le 30 : à cet
     # instant le ménage peut ne rien devoir. Lu aux seuls débiteurs, son
     # virement n'était jamais proposé. Un compte à jour revient donc, mais
-    # seulement s'il est désigné sans doute possible : son code dans la
-    # communication, ou un IBAN déjà rapproché ET une communication qui parle
-    # de charges. Jamais sur un nom ou un montant, et jamais pour un virement
+    # seulement s'il est désigné sans doute possible : un IBAN déjà rapproché
+    # ET une communication qui parle de charges. Jamais sur un nom ou un montant, et jamais pour un virement
     # d'épicerie ou de pain parti du même compte en banque : sans dette en
     # face, rien d'autre ne distingue des charges payées d'avance d'un achat.
     # Le loyer se paie d'avance comme les charges : il ouvre la même exception.
     CHARGES_MOTIF = Regexp.union(POSTES_PAR_MOTIF.to_h.invert.values_at("charges", "rent"))
 
     def a_jour_designes(entry)
-      a_jour.select do |compte, _|
-        code_cite?(entry, compte) || (iban_connu?(entry, compte) && entry.communication.to_s.match?(CHARGES_MOTIF))
-      end
+      return [] unless entry.communication.to_s.match?(CHARGES_MOTIF)
+
+      a_jour.select { |compte, _| iban_connu?(entry, compte) }
     end
 
     def a_jour

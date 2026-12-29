@@ -86,11 +86,7 @@ module InterfaceHelper
         [
           ["Carte", map_path, :map, false],
           ["Carnet", map_carnet_path, :book, controller_name == "map_tasks"],
-          ["Récoltes", map_recoltes_path, :calendar, controller_name == "harvest_calendar"],
-          ["Plantes", map_plantes_path, :list, controller_name == "plants"],
-          ["Espèces", map_especes_path, :folder, controller_name == "plant_species"],
-          ["Biodiversité", map_biodiversite_path, :search, controller_name == "map_observations"],
-          ["Relief 3D", map_relief_path, :external, false]
+          ["Biodiversité", map_biodiversite_path, :search, controller_name == "map_observations"]
         ].map { |label, path, icon, current| [label, path, icon, section_readable?(:map), current] }
       else []
       end
@@ -101,7 +97,7 @@ module InterfaceHelper
 
   # Les onglets de l'écran courant, s'il appartient à une section à onglets.
   def interface_section_tabs
-    # La carte et le relief prennent tout l'écran : seules leurs pages annexes
+    # La carte prend tout l'écran : seules ses pages annexes
     # ont des onglets.
     return [] if @map_view
 
@@ -124,7 +120,7 @@ module InterfaceHelper
     interface_current_key == key
   end
 
-  # La carte et le relief prennent toute la place à droite de la barre latérale,
+  # La carte prend toute la place à droite de la barre latérale,
   # sans marge ni pied de page.
   def interface_full_screen? = @map_view ? true : false
 

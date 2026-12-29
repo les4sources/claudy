@@ -1,6 +1,6 @@
 # Une couche typée de la carte du domaine (epic #348, phase 2, décision 1).
 #
-# « Tout est une couche » : gestion, accueil, plantes, réseaux, commentaires,
+# « Tout est une couche » : gestion, accueil, réseaux, commentaires,
 # dessins, biodiversité. Chacune s'allume ou s'éteint dans le panneau de
 # gauche, et la couche ACTIVE est celle que la barre d'outils édite.
 #
@@ -9,23 +9,19 @@
 # dessin) en ont plusieurs.
 class MapLayer < ApplicationRecord
   # `venues` (phase 3) vient en tête : c'est la carte du jour, la vue par défaut.
-  # `design` : les aménagements à l'essai dessinés sur le relief 3D (baissières,
-  # keylines, mares), qu'on simule avant de creuser. `bioindicators` : les
-  # relevés photo de plantes bio-indicatrices, analysés ensuite par Claude.
-  KINDS = %w[venues management welcome plants network comments sketch biodiversity design bioindicators].freeze
+  # Les plantes, les aménagements à l'essai et les bio-indicatrices ont quitté
+  # la carte (Michael, 2026-12-29) : les plantes se gèrent sur Terranova.
+  KINDS = %w[venues management welcome network comments sketch biodiversity].freeze
   MULTIPLE_KINDS = %w[network sketch].freeze
 
   KIND_LABELS = {
     "venues" => "Hébergements et salles",
     "management" => "Gestion",
     "welcome" => "Accueil",
-    "plants" => "Plantes nourricières",
     "network" => "Réseau",
     "comments" => "Commentaires",
     "sketch" => "Notes manuscrites",
-    "biodiversity" => "Biodiversité",
-    "design" => "Aménagements à l'essai",
-    "bioindicators" => "Bio-indicatrices"
+    "biodiversity" => "Biodiversité"
   }.freeze
 
   # Les réseaux (phase 9) : une couche `network` par réseau, reconnue par
@@ -121,7 +117,6 @@ class MapLayer < ApplicationRecord
   def management? = kind == "management"
   def venues? = kind == "venues"
   def welcome? = kind == "welcome"
-  def design? = kind == "design"
 
   # Les couches qu'on trace à la main avec la barre d'outils Geoman.
   def editable? = management? || venues? || welcome? || network?

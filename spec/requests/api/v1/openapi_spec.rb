@@ -67,14 +67,9 @@ RSpec.describe "Api::V1 OpenAPI", type: :request do
     expect(used - declared).to be_empty
   end
 
-  describe "carte et plantes (epic #348, phase 8)" do
+  describe "carte (epic #348, phase 8)" do
     let(:expected) do
       {
-        "/plant_species" => %w[get post], "/plant_species/{id}" => %w[get patch],
-        "/plant_varieties" => %w[get post], "/plant_varieties/{id}" => %w[get],
-        "/plants" => %w[get post], "/plants/{id}" => %w[get patch delete],
-        "/plants/{plant_id}/notes" => %w[post], "/plants/{plant_id}/photos" => %w[post],
-        "/plants/{plant_id}/photos/{id}" => %w[delete],
         "/map_features" => %w[get post], "/map_features/{id}" => %w[get patch delete],
         "/map_features/{map_feature_id}/notes" => %w[post], "/map_features/{map_feature_id}/photos" => %w[post],
         "/map_features/{map_feature_id}/photos/{id}" => %w[delete],
@@ -96,28 +91,15 @@ RSpec.describe "Api::V1 OpenAPI", type: :request do
     it "les annonce dans l'index de découverte" do
       get "/api/v1", headers: auth
       expect(JSON.parse(response.body)["resources"].map { |r| r["name"] })
-        .to include("plant_species", "plant_varieties", "plants", "map_features", "map_notes", "map_tasks")
+        .to include("map_features", "map_notes", "map_tasks")
     end
 
     it "décrit les schémas des ressources" do
-      expect(spec["components"]["schemas"]).to include("Plant", "PlantDetail", "PlantInput", "PlantSpecies",
-                                                       "PlantVariety", "HarvestWindow", "MapNote", "MapFeature",
-                                                       "MapTask", "Photo")
-      expect(spec.dig("components", "schemas", "Plant", "properties").keys)
-        .to include("id", "created_at", "updated_at", "number", "latitude", "longitude", "placed", "species",
-                    "variety", "harvest_windows_effective")
+      expect(spec["components"]["schemas"]).to include("MapNote", "MapFeature", "MapTask", "Photo")
     end
 
     it "reprend exactement les listes fermées des modèles" do
       enum = ->(name) { spec.dig("components", "schemas", name, "enum") }
-      expect(enum.call("PlantStatus")).to eq(Plant::STATUSES.keys)
-      expect(enum.call("PlantHealth")).to eq(Plant::HEALTHS.keys)
-      expect(enum.call("PlantProduction")).to eq(Plant::PRODUCTIONS.keys)
-      expect(enum.call("PlantHabit")).to eq(Plant::HABITS.keys)
-      expect(enum.call("PlantStratum")).to eq(Plant::STRATA.keys)
-      expect(enum.call("PlantPopulation")).to eq(Plant::POPULATIONS.keys)
-      expect(enum.call("PlantStockType")).to eq(Plant::STOCK_TYPES.keys)
-      expect(enum.call("HarvestPart")).to eq(PlantHarvestWindow::PARTS.keys)
       expect(enum.call("MapFeatureKind")).to eq(MapFeature::FEATURE_KINDS)
       expect(enum.call("MapLayerKind")).to eq(MapLayer::KINDS)
       expect(enum.call("MapTaskSector")).to eq(MapTask::SECTORS.keys)

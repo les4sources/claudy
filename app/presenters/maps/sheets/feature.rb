@@ -22,6 +22,7 @@ module Maps
           length: (record.length_in_meters&.round if record.line?),
           photos: photos(alt: record.display_name || "Objet de la carte"),
           accept: accept,
+          max_size: max_size,
           tasks: (tasks if persisted? && layer.management?),
           voice_notes: (voice_notes if persisted? && record.voice_notes?),
           audit: persisted? ? audit("Créé", updated: "Modifié") : []
@@ -38,7 +39,7 @@ module Maps
         {
           name: names["fr"], name_en: names["en"], name_nl: names["nl"],
           description: descriptions["fr"], description_en: descriptions["en"], description_nl: descriptions["nl"],
-          management_notes: record.management_notes, instructions: record.instructions,
+          management_notes: record.management_notes,
           node_type: record.node_type, water_source: record.water_source,
           equipment: record.equipment, unifi_device_id: record.unifi_device_id,
           gauge: record.gauge || MapFeature::DEFAULT_GAUGE,

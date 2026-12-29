@@ -15,7 +15,7 @@ module CommandPaletteHelper
     if section_readable?(:everyone) && current_user&.human_id.present?
       screens << { label: "Mes notes de frais", hint: "notes de mission, remboursements", icon: :receipt, path: my_expense_reports_path }
     end
-    # Les onglets d'Accueil, de Situation et de la Carte (Séjours, Paiements, Plantes…) n'ont
+    # Les onglets d'Accueil, de Situation et de la Carte (Séjours, Paiements, Carnet…) n'ont
     # plus d'entrée propre dans la barre depuis le 2026-11-29 : on les cherche ici.
     %i[home situation map].each do |section|
       screens += interface_tabs_for(section).map { |t| { label: t[:label], hint: ("carte du domaine" if section == :map && t[:path] != map_path), icon: t[:icon], path: t[:path] } }

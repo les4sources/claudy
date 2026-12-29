@@ -119,6 +119,22 @@ RSpec.describe MemberAccounts::Outstanding do
     verifie_invariant
   end
 
+  # Michael, 2026-12-29 : « on ne comprend pas d'où ça vient ».
+  it "dit de quels versements vient une avance, les plus anciens consommés d'abord" do
+    reglement(Date.new(2026, 11, 3), 7_500, flow: "charges")
+    conso(Date.new(2026, 11, 30), 5_000, flow: "charges")
+    reglement(Date.new(2026, 12, 3), 7_500, flow: "charges")
+    reglement(Date.new(2026, 12, 3), 35_000, flow: "rent")
+
+    calcul = described_class.new(account.reload)
+
+    charges = calcul.versements_en_avance["charges"]
+    expect(charges.map { |v| [v.ligne.entry_date, v.reste_cents, v.verse_cents] })
+      .to eq([[Date.new(2026, 11, 3), 2_500, 7_500], [Date.new(2026, 12, 3), 7_500, 7_500]])
+    expect(calcul.versements_en_avance.transform_values { |v| v.sum(&:reste_cents) }).to eq(calcul.avances)
+    verifie_invariant
+  end
+
   it "absorbe une avance à la consommation suivante du même poste" do
     reglement(Date.new(2026, 3, 1), 10_000)
 

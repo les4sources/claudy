@@ -1,6 +1,6 @@
 module Api
   module V1
-    # Les photos d'une plante ou d'un objet de la carte (epic #348, phase 8).
+    # Les photos et vidéos d'un objet de la carte (epic #348, phase 8).
     #
     # POST multipart (`photos[]`, un ou plusieurs fichiers) : la réponse liste les
     # pièces jointes CRÉÉES, `{ photos: [{ id, filename, url }] }`. Un fichier qui

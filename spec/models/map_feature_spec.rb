@@ -135,22 +135,60 @@ RSpec.describe MapFeature, "photos HEIC" do
   end
 end
 
-# Phase 7 : le point d'une plante dit à la carte de quoi colorer sa pastille.
-RSpec.describe MapFeature, "#as_geojson d'une plante" do
-  it "porte la plante (id, numéro, santé, strate, statut, mort)" do
-    plant = Plant.create!(name: "Néflier du bas", number: 9.1, health: "worrying", stratum: "shrub", status: "dead")
-    plant.place!(latitude: 50.34, longitude: 4.905)
-
-    properties = plant.map_feature.as_geojson[:properties]
-    expect(properties).to include(feature_kind: "plant", name: "Néflier du bas", plant_id: plant.id, number: "9.1",
-                                  health: "worrying", stratum: "shrub", status: "dead", dead: true)
+# Vidéos (Michael, 2026-12-29) : rangées avec les photos, lues sans conversion.
+RSpec.describe MapFeature, "vidéos" do
+  def feature_with(content_type, filename)
+    feature = MapLayer.for_kind(:management).map_features.new(feature_kind: "point", geometry: { "type" => "Point", "coordinates" => [4.905, 50.34] })
+    feature.photos.attach(io: StringIO.new("x"), filename: filename, content_type: content_type)
+    feature
   end
 
-  it "n'ajoute rien aux autres objets" do
-    feature = MapLayer.for_kind(:management).map_features.create!(
-      feature_kind: "point", geometry: { "type" => "Point", "coordinates" => [4.905, 50.34] }
-    )
-    expect(feature.as_geojson[:properties]).not_to have_key(:plant_id)
+  it "accepte MP4, MOV et WebM, refuse le reste en le nommant" do
+    { "video/mp4" => "a.mp4", "video/quicktime" => "a.mov", "video/webm" => "a.webm" }.each do |type, name|
+      expect(feature_with(type, name)).to be_valid, name
+    end
+    feature = feature_with("video/x-msvideo", "vieux.avi")
+    expect(feature).not_to be_valid
+    expect(feature.errors[:photos].join).to include("vieux.avi", "MP4, MOV ou WebM")
+  end
+
+  it "refuse un fichier de plus de 200 Mo" do
+    feature = feature_with("video/mp4", "long.mp4")
+    feature.photos.first.blob.byte_size = 201.megabytes
+    expect(feature).not_to be_valid
+    expect(feature.errors[:photos].join).to include("long.mp4", "200 Mo")
+  end
+end
+
+# Les notes d'un réseau sont mises en forme ; ailleurs, du texte brut.
+RSpec.describe MapFeature, "notes d'un réseau" do
+  let(:water) { MapLayer.ensure_networks!.find { |layer| layer.network == "water" } }
+  let(:point) { { "type" => "Point", "coordinates" => [4.905, 50.34] } }
+
+  def notes(text, layer: water, kind: "node")
+    layer.map_features.create!(feature_kind: kind, geometry: point, name_i18n: { "fr" => "V1" }, description_i18n: { "fr" => text })
+  end
+
+  it "garde la mise en forme et écarte scripts, images et fichiers" do
+    node = notes(%(<p>Un <strong>quart</strong> de tour</p><script>alert(1)</script><img src="x" onerror="y"><p onclick="z">Fin</p>))
+    expect(node.description(:fr)).to include("<strong>quart</strong>", "<p>Fin</p>")
+    expect(node.description(:fr)).not_to match(/script|img|onclick|onerror/)
+  end
+
+  it "met un texte brut en paragraphes, sans prendre « < 3 bar » pour une balise" do
+    node = notes("Pression < 3 bar\n\nPurger l'hiver")
+    expect(node.description(:fr)).to include("<p>Pression &lt; 3 bar</p>")
+    expect(node.description_text(:fr)).to eq("Pression < 3 bar\n\nPurger l'hiver")
+    expect { node.save! }.not_to(change { node.reload.description(:fr) })
+  end
+
+  it "vide des notes où rien ne se lit" do
+    expect(notes("<p><br></p>").description_i18n["fr"]).to eq("")
+  end
+
+  it "ne touche pas au texte d'une autre couche" do
+    welcome = notes("Ouvert <b>tôt</b>", layer: MapLayer.for_kind(:welcome), kind: "point")
+    expect(welcome.description(:fr)).to eq("Ouvert <b>tôt</b>")
   end
 end
 

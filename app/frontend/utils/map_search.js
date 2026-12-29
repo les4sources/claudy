@@ -4,7 +4,7 @@
 // recherche globale) : la couche active dit où l'on cherche, le placeholder dit
 // quoi. La recherche se fait côté serveur (`GET /map/search?mode=…&q=…`, JSON
 // d'identifiants) : ce qu'on cherche ne vit pas toujours dans le GeoJSON chargé
-// (libellés des tâches, messages d'un fil, espèce d'une plante, client du jour).
+// (libellés des tâches, messages d'un fil, client du jour).
 //
 // Effet : les objets trouvés s'ALLUMENT (opacité pleine, halo `ember`, libellé
 // forcé même sous le zoom 18) et le reste de la couche s'ESTOMPE à 25 %. Des
@@ -25,7 +25,7 @@ const DEBOUNCE_MS = 250;
 
 // Les modes où l'on cherche, les mêmes que `Maps::Search`. Le libellé du champ
 // et l'affichage sont dans `components/map/shell/Search`.
-const KINDS = ['management', 'plants', 'network', 'comments', 'biodiversity', 'venues', 'welcome'];
+const KINDS = ['management', 'network', 'comments', 'biodiversity', 'venues', 'welcome'];
 
 export class MapSearch {
   constructor(controller) {
@@ -33,7 +33,6 @@ export class MapSearch {
     this.kind = null;
     this.layerId = null;
     this.query = '';
-    this.values = {};
     this.hits = null; // Set des ids allumés, ou null sans recherche.
     this.results = [];
     this.index = -1;
@@ -45,11 +44,6 @@ export class MapSearch {
   setQuery(query) {
     this.query = query;
     this.schedule();
-  }
-
-  setFilter(name, value) {
-    this.values = { ...this.values, [name]: value };
-    this.run();
   }
 
   destroy() {
@@ -78,17 +72,6 @@ export class MapSearch {
     return KINDS.includes(this.kind);
   }
 
-  filters() {
-    if (this.kind !== 'plants') return {};
-    return Object.fromEntries(
-      Object.entries(this.values).filter(([, value]) => value)
-    );
-  }
-
-  hasCriteria() {
-    return Boolean(this.query.trim()) || Object.keys(this.filters()).length > 0;
-  }
-
   schedule() {
     clearTimeout(this.timer);
     this.timer = setTimeout(() => this.run(), DEBOUNCE_MS);
@@ -98,14 +81,13 @@ export class MapSearch {
   async run() {
     clearTimeout(this.timer);
     this.timer = null;
-    if (!this.supported() || !this.hasCriteria()) {
+    if (!this.supported() || !this.query.trim()) {
       this.reset();
       return;
     }
     const params = new URLSearchParams({ mode: this.kind, q: this.query.trim() });
     if (this.kind === 'network' && this.layerId) params.set('layer_id', this.layerId);
     if (this.kind === 'venues' && this.c.dateValue) params.set('date', this.c.dateValue);
-    Object.entries(this.filters()).forEach(([key, value]) => params.set(key, value));
 
     // Une réponse lente ne doit pas écraser une saisie plus récente.
     const sequence = ++this.sequence;
@@ -175,13 +157,12 @@ export class MapSearch {
     this.update();
   }
 
-  // Efface la saisie, les filtres et l'effet sur la carte.
+  // Efface la saisie et l'effet sur la carte.
   clear() {
     clearTimeout(this.timer);
     this.timer = null;
     this.sequence++;
     this.query = '';
-    this.values = {};
     this.reset();
   }
 
@@ -227,7 +208,6 @@ export class MapSearch {
     this.c.setState({
       search: {
         query: this.query,
-        filters: this.values,
         supported: this.supported(),
         active: this.active,
         pending: Boolean(this.timer),

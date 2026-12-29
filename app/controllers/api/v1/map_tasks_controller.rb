@@ -1,10 +1,10 @@
 module Api
   module V1
     # Les tâches de gestion de la carte (epic #348, phase 8) : « Taille
-    # d'hiver », en février, sur une plante ou un objet de la carte. À ne pas
+    # d'hiver », en février, sur un objet de la carte. À ne pas
     # confondre avec `TasksController`, les tâches du collectif.
     #
-    # Le porteur se donne par `subject_type` (liste fermée : MapFeature, Plant)
+    # Le porteur se donne par `subject_type` (liste fermée : MapFeature)
     # et `subject_id`, et ne change plus ensuite.
     class MapTasksController < BaseController
       include MapWriting

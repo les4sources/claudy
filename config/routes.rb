@@ -92,8 +92,16 @@ Rails.application.routes.draw do
     # pages sont les « chapitres ». `show` ouvre la section dans la nouvelle
     # interface.
     resources :chapters, only: %i[show new create edit update destroy] do
-      collection { patch :reorder }
-      member { patch :reorder_pages }
+      collection do
+        # Les sections en brouillon, hors du Guide publié (Michael, 2026-12-29).
+        get :drafts, path: "brouillons"
+        patch :reorder
+      end
+      member do
+        patch :reorder_pages
+        patch :publish
+        patch :unpublish
+      end
       resources :tables, only: :create
     end
     # Les tableaux d'une section (Michael 2026-12-17) : gestes en JSON de la
@@ -717,15 +725,6 @@ Rails.application.routes.draw do
     get "unifi/devices", to: "map_unifi#devices", as: :map_unifi_devices, defaults: { format: :json }
     # Phase 14 : la recherche du mode actif, en JSON d'identifiants.
     get "search", to: "maps#search", as: :map_search, defaults: { format: :json }
-    # Le relief en 3D et la simulation du ruissellement : la page, puis les
-    # deux fichiers qu'elle lit (MNT en binaire, ortho qui le drape).
-    get "relief", to: "map_reliefs#show", as: :map_relief
-    get "relief/grid", to: "map_reliefs#grid", as: :map_relief_grid
-    get "relief/texture", to: "map_reliefs#texture", as: :map_relief_texture
-    get "relief/surface", to: "map_reliefs#surface", as: :map_relief_surface
-    get "relief/landcover", to: "map_reliefs#landcover", as: :map_relief_landcover
-    # Les aménagements à l'essai (baissières, keylines, mares) de la vue 3D.
-    resources :map_designs, path: "relief/designs", only: %i[index create update destroy], defaults: { format: :json }
     # Le carnet de gestion (phase 6) : les tâches de l'année, mois par mois.
     # `carnet` en français, imposé par l'epic. Les routes de tâches précèdent
     # `resources :map_tasks`, qui lirait sinon `current` comme un `:id`.
@@ -734,6 +733,7 @@ Rails.application.routes.draw do
     resources :map_tasks, path: "tasks", only: %i[update destroy]
     resources :map_features, path: "features", only: %i[index show new create update destroy] do
       delete "photos/:photo_id", action: :destroy_photo, on: :member, as: :photo
+      get "photos/:photo_id/video", action: :video, on: :member, as: :video
       # Une tâche naît sur son porteur : le type polymorphe vient de la route,
       # jamais d'un paramètre.
       resources :map_tasks, path: "tasks", only: %i[create]
@@ -767,62 +767,11 @@ Rails.application.routes.draw do
     get "observations/species", to: "map_observations#species", as: :map_observation_species
     get "biodiversite", to: "map_observations#page", as: :map_biodiversite
     resources :map_observations, path: "observations", only: %i[index create update]
-    # Les relevés de plantes bio-indicatrices : même création atomique, et
-    # `request_analysis` qui en redemande une (l'analyse elle-même passe par
-    # l'API agent).
-    get "bioindicators/new", to: "map_bioindicators#new", as: :new_map_bioindicator
-    resources :map_bioindicators, path: "bioindicators", only: %i[index create update] do
-      post :request_analysis, on: :member
-    end
     # La carte du jour (phase 3) : occupation au jour choisi, panneau du groupe
     # présent, gîtes et salles restant à tracer. Lecture seule.
     get "occupancy", to: "map_venues#occupancy", as: :map_occupancy
     get "venues/todo", to: "map_venues#todo", as: :map_venues_todo
     get "venues/:id", to: "map_venues#show", as: :map_venue
-    # Les plantes nourricières (phase 7) : la fiche d'une plante placée s'ouvre
-    # au clic sur son point. Espèces et variétés alimentent l'autocomplétion de
-    # la fiche (JSON) ; elles se créent par leur NOM à l'enregistrement de la
-    # plante, jamais par un id arbitraire.
-    # Le mode Placement : la liste des plantes à placer, chargée dans le tiroir
-    # de la carte. Avant `resources :plants`, qui lirait sinon `unplaced`
-    # comme un `:id`.
-    get "plants/unplaced", to: "plants#unplaced", as: :unplaced_plants
-    # « Quelle est cette plante ? » : les photos partent chez Pl@ntNet, les
-    # espèces probables reviennent dans la fiche, à valider ou refuser.
-    post "plants/identify", to: "plants#identify", as: :identify_plants
-    # « Nouvelle plante » : la fiche vide s'ouvre dans le panneau de la carte,
-    # et une espèce encore inconnue se crée par son nom, comme à l'édition.
-    resources :plants, only: %i[new create show update destroy] do
-      member do
-        delete "photos/:photo_id", action: :destroy_photo, as: :photo
-        # Pose ou déplace le point de la plante (clic, GPS, glisser).
-        post :place
-        post :unplace
-      end
-      # Le calendrier de récolte propre à la plante : PATCH remplace toutes ses
-      # fenêtres, DELETE la rend à celui de l'espèce, `customize` copie celui de
-      # l'espèce pour le modifier.
-      resource :harvest, controller: "plant_harvests", only: %i[update destroy] do
-        post :customize
-      end
-      # Les notes datées de la plante : ajout inline et suppression (soft).
-      resources :map_notes, path: "notes", only: %i[create destroy]
-      # Les tâches de la plante (filière `nourricier` par défaut), même
-      # contrôleur que celles des objets : modification et suppression passent
-      # par `/map/tasks/:id`.
-      resources :map_tasks, path: "tasks", only: %i[create]
-    end
-    get "species", to: "plant_species#autocomplete", as: :map_species
-    get "species/:id/varieties", to: "plant_species#varieties", as: :map_species_varieties
-    # Les pages annexes des plantes (phase 7), en français comme le carnet :
-    # le calendrier des récoltes, la liste de toutes les plantes, le catalogue
-    # des espèces (fiche éditable, variétés, fenêtres de récolte par défaut).
-    get "recoltes", to: "harvest_calendar#index", as: :map_recoltes
-    get "plantes", to: "plants#index", as: :map_plantes
-    resources :plant_species, path: "especes", as: :map_especes, only: %i[index show update destroy] do
-      resources :plant_varieties, path: "varietes", as: :varieties, only: %i[create update destroy]
-      resource :harvest, controller: "species_harvests", as: :harvest, only: %i[update]
-    end
   end
 
   # Organisation
@@ -1324,21 +1273,9 @@ Rails.application.routes.draw do
       resources :compliance_obligations, only: [:index, :show, :create, :update]
       resources :compliance_deadlines, only: [:index, :show, :update]
 
-      # Carte du domaine et plantes nourricières (epic #348, phase 8). POST est
-      # ouvert : les ~95 plantes vivent dans une base Notion et entrent par un
-      # import agent. Espèces, variétés et plantes (sur `notion_url`) sont des
-      # UPSERT — un import rejoué ne double rien.
-      resources :plant_species, only: [:index, :show, :create, :update]
-      # Les fiches des plantes bio-indicatrices : POST est un UPSERT sur le nom
-      # latin, une analyse rejouée complète la fiche au lieu de la doubler.
-      resources :bioindicator_species, only: [:index, :show, :create, :update]
-      resources :plant_varieties, only: [:index, :show, :create]
-      # `map_notes` / `map_tasks` : les notes et tâches de la CARTE, distinctes
-      # des post-it du calendrier (`notes`) et des tâches du collectif (`tasks`).
-      resources :plants, only: [:index, :show, :create, :update, :destroy] do
-        resources :notes, only: [:create], controller: "map_notes"
-        resources :photos, only: [:create, :destroy], controller: "map_photos"
-      end
+      # Carte du domaine (epic #348, phase 8). `map_notes` / `map_tasks` : les
+      # notes et tâches de la CARTE, distinctes des post-it du calendrier
+      # (`notes`) et des tâches du collectif (`tasks`).
       resources :map_features, only: [:index, :show, :create, :update, :destroy] do
         resources :notes, only: [:create], controller: "map_notes"
         resources :photos, only: [:create, :destroy], controller: "map_photos"

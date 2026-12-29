@@ -55,7 +55,7 @@ module Finance
       account = MemberAccount.new(account_params)
 
       if account.save
-        redirect_to finance_account_path(account), notice: "Le compte « #{account.name} » a été créé (#{account.code})."
+        redirect_to finance_account_path(account), notice: "Le compte « #{account.name} » a été créé."
       else
         redirect_to new_finance_account_path, inertia: { errors: form_errors(account) }
       end
