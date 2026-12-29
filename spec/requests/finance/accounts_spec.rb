@@ -412,6 +412,20 @@ RSpec.describe "Finances > Comptes", type: :request do
       expect(props[:outstanding]).to include("totalCents" => 0, "postes" => [])
     end
 
+    it "détaille ce qui est en sa faveur, versement par versement" do
+      account = create_account(name: "Chevêche")
+      Finance::RecordSettlement.new(member_account: account, amount_cents: 35_000, received_on: Date.new(2026, 12, 3),
+                                    reference: "Loyer décembre", flow: "rent").run!
+      account.account_entries.create!(entry_date: Date.new(2026, 12, 12), amount_cents: 2_500, label: "Batch cooking", flow: "meal")
+
+      get finance_account_path(account)
+
+      credit = props[:credits].sole
+      expect(credit).to include("label" => "Loyer", "amountCents" => 35_000)
+      expect(credit["lines"].sole).to include("communication" => "Loyer décembre", "date" => "3 décembre 2026", "amountCents" => 35_000)
+      expect(props[:credits].sum { |c| c["amountCents"] } - props[:outstanding]["totalCents"]).to eq(-props[:account]["balanceCents"])
+    end
+
     it "annonce une avance plutôt qu'une dette quand le compte est créditeur" do
       account = create_account(name: "Semisto")
       account.account_entries.create!(entry_date: Date.current, amount_cents: -4_000, label: "Provision")

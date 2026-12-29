@@ -6,7 +6,10 @@ import type { Outstanding } from './types'
 // CE QUI RESTE À PAYER, poste par poste (Michael, 2026-09-20 : « quand on paie
 // 345 €, c'est pour nos charges, pas pour régler d'autres dettes »). Une avance
 // se dit à part : elle n'éteint pas les autres postes.
-export function OutstandingCard({ outstanding, onOpen }: { outstanding: Outstanding; onOpen?: (url: string) => void }) {
+// `hideAdvances` : la carte « En sa faveur », juste en dessous, les détaille.
+type Props = { outstanding: Outstanding; onOpen?: (url: string) => void; hideAdvances?: boolean }
+
+export function OutstandingCard({ outstanding, onOpen, hideAdvances = false }: Props) {
   if (outstanding.totalCents === 0) {
     if (outstanding.advanceCents === 0) return null
     return (
@@ -47,7 +50,7 @@ export function OutstandingCard({ outstanding, onOpen }: { outstanding: Outstand
           </li>
         ))}
       </ul>
-      {outstanding.advances.length > 0 && (
+      {!hideAdvances && outstanding.advances.length > 0 && (
         <div className="ui-ma-adv">
           <p>
             <b>Déjà versé en avance.</b> Cette avance reste sur son poste, elle n’éteint pas les autres.

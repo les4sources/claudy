@@ -2,6 +2,7 @@ import { router } from '@inertiajs/react'
 import { fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, expect, test, vi } from 'vitest'
 
+import { CreditCard } from './CreditCard'
 import { SettlementDialog } from './EntryDialogs'
 import { HouseholdForm } from './HouseholdForm'
 import { Ledger } from './Ledger'
@@ -81,4 +82,26 @@ test('une ligne vierge attend, datée de l’arrivée du ménage, et le bouton e
   expect(since()).toEqual(['2023-04-01'])
   fireEvent.click(screen.getByRole('button', { name: 'Ajouter une personne' }))
   expect(since()).toEqual(['2023-04-01', '2023-04-01'])
+})
+
+test('ce qui est en sa faveur se détaille, versement par versement, moins ce qui reste dû', () => {
+  render(
+    <CreditCard
+      account={{ id: 1, name: 'Chevêche', kind: 'household', anchor: 'Ménage', active: true, balanceCents: -7500, url: '/comptes/1' }}
+      credits={[{
+        label: 'Charges',
+        amountCents: 10000,
+        lines: [
+          { key: '0-1', date: '3 novembre 2026', label: 'Règlement — Virement', communication: 'Frais de novembre', amountCents: 2500, paidCents: 7500 },
+          { key: '1-2', date: '3 décembre 2026', label: 'Règlement — Virement', communication: null, amountCents: 7500, paidCents: 7500 },
+        ],
+      }]}
+      dueCents={2500}
+    />,
+  )
+
+  expect(screen.getByText('Frais de novembre')).toBeTruthy()
+  expect(screen.getAllByText(/^reste de/)).toHaveLength(1)
+  expect(screen.getByText('Règlement — Virement')).toBeTruthy()
+  expect(screen.getByText('Moins ce qui reste à régler')).toBeTruthy()
 })

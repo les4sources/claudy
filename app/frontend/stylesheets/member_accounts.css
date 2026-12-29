@@ -61,6 +61,16 @@ a.ui-ma-cell:hover { border-color: currentColor; }
 .ui-ma-adv .ui-money-v { color: inherit; }
 .ui-ma-how { padding-top: 12px; border-top: 1px solid rgb(111 91 0 / .22); font-size: 13px; line-height: 1.55; }
 
+/* D'où vient ce qui est « En sa faveur ». */
+.ui-ma-credits > * { padding: 11px 0; border-top: 1px solid #a9dcc6; }
+.ui-ma-credits > :last-child { padding-bottom: 0; }
+.ui-ma-credits h3 { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; font-size: 15px; font-weight: 600; color: var(--ui-ink); }
+.ui-ma-credits li { display: grid; grid-template-columns: minmax(0, 1fr) auto 90px; align-items: baseline; gap: 16px; padding-top: 6px; font-size: 14px; color: var(--ui-ink2); }
+.ui-ma-credits li > :first-child { overflow-wrap: anywhere; }
+.ui-ma-credits li > :last-child { justify-self: end; }
+.ui-ma-credits small { margin-left: 8px; font-size: 13px; color: var(--ui-green-ink); }
+.ui-ma-when { white-space: nowrap; }
+
 /* Le grand livre replié. */
 .ui-ma-one { font-weight: 500; }
 .ui-ma-fold { display: inline-flex; align-items: center; gap: 7px; min-height: 28px; padding: 0; border: 0; background: none; font: inherit; font-weight: 600; color: var(--ui-ink); text-align: left; cursor: pointer; }
