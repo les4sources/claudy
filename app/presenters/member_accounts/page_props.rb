@@ -95,7 +95,7 @@ module MemberAccounts
 
     def identity(account)
       {
-        id: account.id, name: account.name, code: account.code, kind: account.kind, active: account.active?,
+        id: account.id, name: account.name, kind: account.kind, active: account.active?,
         anchor: anchor(account),
         balance_cents: account.balance_cents, url: view.finance_account_path(account)
       }

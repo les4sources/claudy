@@ -4,7 +4,7 @@
    Le problème, constaté en ouvrant les écrans sur un iPhone 14 : un tableau à six
    colonnes dans un conteneur qui défile horizontalement pousse les ACTIONS hors
    de l'écran, et coupe les noms sur trois lignes. « Michael & Malau » devenait
-   trois lignes, « SRC-0001 » se brisait au tiret, et le bouton « Marquer réglé »
+   trois lignes, un code se brisait au tiret, et le bouton « Marquer réglé »
    n'était atteignable qu'en devinant qu'il fallait faire glisser le tableau.
 
    Or l'encodage se fait AU BAR, sur un téléphone. C'est le cas d'usage principal

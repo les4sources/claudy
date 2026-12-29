@@ -94,7 +94,7 @@ module Mcp
         # montre ceux du même montant, ou prévient qu'il n'y en a aucun.
         def deja_au_grand_livre(compte, cents)
           reglements = compte.account_entries.where(amount_cents: -cents).order(:entry_date).to_a
-          return "Attention : aucun règlement de #{euros(cents)} au grand livre de #{compte.code}. Vérifie avant de confirmer." if reglements.empty?
+          return "Attention : aucun règlement de #{euros(cents)} au grand livre de #{compte.name}. Vérifie avant de confirmer." if reglements.empty?
 
           "Au grand livre : #{reglements.map { |r| "#{I18n.l(r.entry_date)} #{r.flow_label} « #{r.label} »" }.join(' ; ')}"
         end
@@ -115,7 +115,7 @@ module Mcp
             [releve, ligne_releve_depot(releve)]
           when "virement_membre", "reglement_membre", "reglement_deja_encode"
             compte = compte!(arguments["compte"])
-            [compte, "#{compte.code} — #{compte.name} (#{postes_dus(compte)})"]
+            [compte, "#{compte.name} (#{postes_dus(compte)})"]
           when "sejour"
             raise Error, "Donne le séjour." if arguments["sejour"].blank?
 
@@ -163,19 +163,19 @@ module Mcp
               ::Finance::RecordMemberPayout.new(member_account: MemberAccount.find(d[:cible]), cash_entry: entry,
                                                 amount_cents: d[:montant], whodunnit: whodunnit).run!
               compte = MemberAccount.find(d[:cible])
-              "#{ligne_tresorerie(entry.reload)}\n#{compte.code} : #{postes_dus(compte)}"
+              "#{ligne_tresorerie(entry.reload)}\n#{compte.name} : #{postes_dus(compte)}"
             when "reglement_membre"
               reglement = ::Finance::RecordMemberSettlement.new(member_account: MemberAccount.find(d[:cible]), cash_entry: entry,
                                                                 amount_cents: d[:montant], flow: d[:poste], whodunnit: whodunnit)
               reglement.run!
               compte = MemberAccount.find(d[:cible])
               relie = reglement.linked_existing? ? "\nRelié au règlement déjà sur le compte, sans second règlement." : ""
-              "#{ligne_tresorerie(entry.reload)}#{relie}\n#{compte.code} : #{postes_dus(compte)}"
+              "#{ligne_tresorerie(entry.reload)}#{relie}\n#{compte.name} : #{postes_dus(compte)}"
             when "reglement_deja_encode"
               ::Finance::RecordMemberSettlement.new(member_account: MemberAccount.find(d[:cible]), cash_entry: entry,
                                                     amount_cents: d[:montant], whodunnit: whodunnit,
                                                     already_recorded: true).run!
-              "#{ligne_tresorerie(entry.reload)}\nRelié à #{MemberAccount.find(d[:cible]).code}, sans nouveau règlement."
+              "#{ligne_tresorerie(entry.reload)}\nRelié à #{MemberAccount.find(d[:cible]).name}, sans nouveau règlement."
             when "sejour" then ventiler_sejour(entry, Stay.find(d[:cible]), d[:montant])
             when "facture_vente"
               facture = SalesInvoice.find(d[:cible])

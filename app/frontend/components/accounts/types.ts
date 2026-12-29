@@ -6,7 +6,6 @@ import type { SelectOption, StatusKind } from '../ui'
 export type Account = {
   id: number
   name: string
-  code: string
   kind: 'household' | 'human' | 'entity'
   // « Ménage · Famille Dupont », « Personne », « Entité ».
   anchor: string

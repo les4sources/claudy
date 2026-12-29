@@ -4,7 +4,7 @@ import { Head, Link } from '@inertiajs/react'
 
 import { Balance } from '../../../components/accounts/Balance'
 import type { Account } from '../../../components/accounts/types'
-import { Button, Code, Empty, PageHeader, Segmented, Status, Table, type Segment } from '../../../components/ui'
+import { Button, Empty, PageHeader, Segmented, Status, Table, type Segment } from '../../../components/ui'
 
 export type Props = {
   accounts: (Account & { entriesCount: number; lastEntryOn: string | null })[]
@@ -53,7 +53,6 @@ export default function Index({ accounts, filters, urls }: Props) {
                   </>
                 ),
               },
-              { key: 'code', label: 'Code', mobile: 'hide', render: (account) => <Code>{account.code}</Code> },
               { key: 'last', label: 'Dernière écriture', render: (account) => account.lastEntryOn ?? 'Aucune' },
               { key: 'count', label: 'Écritures', align: 'right', mobile: 'hide', render: (account) => account.entriesCount },
               { key: 'balance', label: 'Solde', align: 'right', mobile: 'aside', render: (account) => <Balance cents={account.balanceCents} /> },

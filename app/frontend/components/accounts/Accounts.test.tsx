@@ -58,7 +58,7 @@ test('le grand livre se déplie, et une écriture verrouillée ne se supprime pa
 test('un règlement est un montant positif', () => {
   const post = vi.spyOn(router, 'visit').mockImplementation(() => undefined)
   const choices = { flows: [{ value: 'charges', label: 'Charges' }], methods: [{ value: 'bank_transfer', label: 'Virement' }], channels: [{ value: 'bank', label: 'Banque' }] }
-  render(<SettlementDialog open onClose={() => {}} url="/reglements" today="2026-12-26" choices={choices} code="SRC-0001" />)
+  render(<SettlementDialog open onClose={() => {}} url="/reglements" today="2026-12-26" choices={choices} />)
 
   fireEvent.change(screen.getByLabelText(/^Montant/), { target: { value: '-50' } })
   fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }))

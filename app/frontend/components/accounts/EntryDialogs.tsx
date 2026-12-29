@@ -10,7 +10,7 @@ type Props = { open: boolean; onClose: () => void; url: string; today: string; c
 // UN RÈGLEMENT REÇU : ce que le foyer a payé, le poste qu'il éteint, et où
 // l'argent a atterri. Rails crée une seule écriture, en faveur du compte
 // (`Finance::RecordSettlement`).
-export function SettlementDialog({ code, ...props }: Props & { code: string }) {
+export function SettlementDialog(props: Props) {
   const { choices, today, url } = props
   const [data, setData] = useState({ amount: '', received_on: today, flow: 'charges', method: 'bank_transfer', received_channel: 'bank', reference: '' })
   const set = (change: Partial<typeof data>) => setData((before) => ({ ...before, ...change }))
@@ -47,7 +47,7 @@ export function SettlementDialog({ code, ...props }: Props & { code: string }) {
             onChange={(received_channel) => set({ received_channel })}
             hint="L’endroit où l’argent a atterri, pas forcément le compte réglé."
           />
-          <TextField label="Communication" value={data.reference} placeholder={code} onChange={(event) => set({ reference: event.target.value })} />
+          <TextField label="Communication" value={data.reference} placeholder="Bar, charges, repas…" onChange={(event) => set({ reference: event.target.value })} />
         </>
       )}
     </EntryDialog>

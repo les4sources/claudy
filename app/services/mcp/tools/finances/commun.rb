@@ -315,7 +315,7 @@ module Mcp
           case document
           when PurchaseInvoice then "facture d'achat ##{document.id} #{document.reference}"
           when ExpenseReport then "#{document.kind_label.downcase} #{document.reference || "##{document.id}"}"
-          when MemberAccount then "compte #{document.code} #{document.name}"
+          when MemberAccount then "compte #{document.name}"
           when Stay then "séjour ##{document.id}"
           when SalesInvoice then "facture de vente #{document.number}"
           when Event then "événement ##{document.id} #{document.name}"

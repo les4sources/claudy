@@ -48,6 +48,12 @@
 # lui-même plutôt que dérivé de l'association. L'association, elle, lit aussi
 # une personne inactive (`including_inactive`) : son compte garde son email et
 # son tiers.
+#
+# `code` (SRC-0001…) devait servir de communication aux virements. Les habitants
+# écrivent plutôt la catégorie payée (bar, charges, repas), et le code est retiré
+# (Michael, 2026-12-29) : plus aucun écran, email ni rapprochement ne l'emploie.
+# La colonne ne reste que pour les rattrapages passés, dont les références et les
+# clés d'idempotence au grand livre le contiennent. Ne pas le réafficher.
 class MemberAccount < ApplicationRecord
   KINDS = %w[household human entity].freeze
 

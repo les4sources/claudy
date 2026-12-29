@@ -36,10 +36,7 @@ table(cellpadding="6" style="border-collapse: collapse; margin: 16px 0;")
             = "#{entry.quantity.to_s.sub('.0', '')} × #{number_to_currency(entry.unit_price_cents.to_i / 100.0)}"
         td(align="right")= number_to_currency(entry.amount_cents / 100.0)
 
-p
-  | Pour payer par virement, la communication à indiquer est
-  strong = " #{@account.code}"
-  | . C'est elle qui permet de rattacher ton paiement sans avoir à te courir après.
+p= @statement.payment_instruction
 
 p = link_to "→ Voir et imprimer ce décompte", @statement_url
 

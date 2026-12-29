@@ -18,7 +18,7 @@ module Mcp
         compte = compte!(arguments["compte"])
         flow = poste!(arguments["poste"])
         lignes = compte.account_entries.where(flow: flow).includes(:account_settlement).to_a
-        return "Aucune ligne #{AccountEntry::FLOW_LABELS[flow]} sur #{compte.code}." if lignes.empty?
+        return "Aucune ligne #{AccountEntry::FLOW_LABELS[flow]} sur #{compte.name}." if lignes.empty?
 
         facture = Hash.new(0)
         regle = Hash.new(0)
@@ -41,7 +41,7 @@ module Mcp
             "écart #{euros(ecart).rjust(11)}  cumul #{euros(cumul).rjust(11)}"
         end
 
-        "#{compte.code} — #{compte.name} · #{AccountEntry::FLOW_LABELS[flow]} mois par mois\n#{corps.join("\n")}\n" \
+        "#{compte.name} · #{AccountEntry::FLOW_LABELS[flow]} mois par mois\n#{corps.join("\n")}\n" \
           "« (AAAA-MM reçu) » = règlement sans mois nommé, rangé au mois de sa réception."
       end
 

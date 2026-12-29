@@ -33,7 +33,7 @@ module RecurringCharges
         scopes: options(RecurringCharge::SCOPES, RecurringCharge::SCOPE_LABELS),
         bases: options(RecurringCharge::BASES, RecurringCharge::BASIS_LABELS),
         flows: options(AccountEntry::FLOWS, AccountEntry::FLOW_LABELS),
-        accounts: MemberAccount.ordered.map { |account| { value: account.id.to_s, label: "#{account.name} (#{account.code})" } },
+        accounts: MemberAccount.ordered.map { |account| { value: account.id.to_s, label: account.name } },
         rates: Rate.ordered.map { |rate| { value: rate.key, label: [rate.label.presence, rate.key].compact.join(" · ") } },
         urls: { index: view.finance_recurring_charges_path, update: (view.finance_recurring_charge_path(charge) if charge.persisted?) }
       }

@@ -48,7 +48,7 @@ module Mcp
           AccountEntry.create!(abandons.map { |a| a[:attrs].merge(posted_at: Time.current) })
         end
         corps = abandons.map do |a|
-          "  #{a[:compte].code} #{a[:compte].name.ljust(24)} #{euros(a[:du]).rjust(11)}  " \
+          "  #{a[:compte].name.ljust(24)} #{euros(a[:du]).rjust(11)}  " \
             "(#{a[:mois].size} mois : #{a[:mois].first(6).join(', ')}#{' …' if a[:mois].size > 6})\n" \
             "      après : #{apres[a[:compte].id]}"
         end
