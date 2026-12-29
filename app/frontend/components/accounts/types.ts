@@ -46,6 +46,14 @@ export type Outstanding = {
   advances: { label: string; amountCents: number }[]
 }
 
+// Ce qui a été versé et que rien n'a encore consommé, poste par poste.
+export type Credit = {
+  label: string
+  amountCents: number
+  // `amountCents` : ce qu'il reste du versement ; `paidCents` : ce qu'il valait.
+  lines: { key: string; date: string; label: string; communication: string | null; amountCents: number; paidCents: number }[]
+}
+
 export type LedgerEntry = {
   id: number
   date: string
