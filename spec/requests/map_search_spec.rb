@@ -33,24 +33,18 @@ RSpec.describe "Carte du domaine — recherche par mode (epic #348, phase 14)", 
   context "connecté" do
     before { sign_in user }
 
-    it "la page carte reçoit l'adresse de la recherche et les filtres des plantes" do
+    it "la page carte reçoit l'adresse de la recherche" do
       MapBaseLayer.create!(key: "test-layer", name: "Couche de test", min_zoom: 12, max_zoom: 20,
                            bounds: { "south" => 50.339, "west" => 4.903, "north" => 50.343, "east" => 4.912 })
-      Plant.create!(name: "Cassis", status: "planted", zone: "Potager")
       get map_path
       expect(response).to have_http_status(:ok)
       expect(inertia.props[:map]["urls"]["search"]).to eq(map_search_path)
-      filters = inertia.props[:plantFilters].index_by { |filter| filter["name"] }
-      expect(filters.transform_values { |filter| filter["label"] }).to eq(
-        "health" => "Santé", "status" => "Statut", "stratum" => "Strate", "zone" => "Zone",
-        "harvest_month" => "Se récolte en", "task_month" => "A une tâche en"
-      )
-      expect(filters["zone"]["options"]).to eq([{ "value" => "Potager", "label" => "Potager" }])
-      expect(filters["health"]["options"].pluck("label")).to include("Inquiétante")
     end
 
     it "refuse un mode inconnu (422) et rend une liste vide sans critère" do
       get map_search_path, params: { mode: "globale", q: "x" }, headers: { "Accept" => "application/json" }
+      expect(response).to have_http_status(:unprocessable_content)
+      get map_search_path, params: { mode: "plants", q: "x" }, headers: { "Accept" => "application/json" }
       expect(response).to have_http_status(:unprocessable_content)
 
       body = search(mode: "management", q: "  ")
@@ -83,88 +77,22 @@ RSpec.describe "Carte du domaine — recherche par mode (epic #348, phase 14)", 
       end
     end
 
-    describe "mode Plantes" do
-      let(:plants_layer) { MapLayer.for_kind(:plants) }
-      let(:pommier) { PlantSpecies.create!(name: "Pommier", latin_name: "Malus domestica") }
-
-      def placed_plant(attrs)
-        plant = Plant.create!({ status: "planted" }.merge(attrs))
-        point_feature = feature(plants_layer, kind: "plant")
-        plant.update!(map_feature: point_feature)
-        [plant, point_feature]
-      end
-
-      it "cherche par nom, espèce, variété, numéro et zone, parmi les plantes placées" do
-        variety = PlantVariety.create!(plant_species: pommier, name: "Reinette Hernaut")
-        _, reinette = placed_plant(name: "Pommier du haut", plant_species: pommier, plant_variety: variety, number: 12)
-        _, noisetier = placed_plant(name: "Noisetier", number: 7, zone: "Verger")
-        Plant.create!(name: "Pommier à placer", status: "to_place", plant_species: pommier)
-
-        expect(search(mode: "plants", q: "malus")["feature_ids"]).to eq([reinette.id])
-        expect(search(mode: "plants", q: "hernaut")["feature_ids"]).to eq([reinette.id])
-        expect(search(mode: "plants", q: "#12")["feature_ids"]).to eq([reinette.id])
-        expect(search(mode: "plants", q: "verger")["feature_ids"]).to eq([noisetier.id])
-        expect(search(mode: "plants", q: "pommier")["feature_ids"]).to eq([reinette.id])
-      end
-
-      describe "filtres" do
-        let(:verger_ids) { [@saine[1].id, @malade[1].id] }
-
-        before do
-          @saine = placed_plant(name: "Pommier sain", plant_species: pommier, health: "healthy", stratum: "tree", zone: "Verger")
-          @malade = placed_plant(name: "Poirier malade", health: "sick", stratum: "tree", zone: "Verger", status: "to_move")
-          @arbuste = placed_plant(name: "Cassis", health: "healthy", stratum: "shrub", zone: "Potager")
-        end
-
-        it "filtre par santé, statut, strate et zone, combinables avec le texte" do
-          expect(search(mode: "plants", health: "healthy")["feature_ids"]).to contain_exactly(@saine[1].id, @arbuste[1].id)
-          expect(search(mode: "plants", status: "to_move")["feature_ids"]).to eq([@malade[1].id])
-          expect(search(mode: "plants", stratum: "shrub")["feature_ids"]).to eq([@arbuste[1].id])
-          expect(search(mode: "plants", zone: "Verger")["feature_ids"]).to match_array(verger_ids)
-          expect(search(mode: "plants", zone: "Verger", health: "healthy")["feature_ids"]).to eq([@saine[1].id])
-          expect(search(mode: "plants", q: "poirier", stratum: "tree")["feature_ids"]).to eq([@malade[1].id])
-          expect(search(mode: "plants", q: "poirier", stratum: "shrub")["feature_ids"]).to be_empty
-        end
-
-        it "« se récolte en » suit les fenêtres de la plante, sinon celles de son espèce" do
-          pommier.harvest_windows.create!(part: "fruit", months: [9, 10])
-          @arbuste[0].harvest_windows.create!(part: "fruit", months: [7])
-
-          expect(search(mode: "plants", harvest_month: 9)["feature_ids"]).to eq([@saine[1].id])
-          expect(search(mode: "plants", harvest_month: 7)["feature_ids"]).to eq([@arbuste[1].id])
-          expect(search(mode: "plants", harvest_month: 7, zone: "Verger")["feature_ids"]).to be_empty
-        end
-
-        it "« a une tâche en » lit les tâches de la plante et de son point" do
-          MapTask.create!(subject: @malade[0], label: "Tailler", months: [2])
-          MapTask.create!(subject: @arbuste[1], label: "Pailler", months: [2, 11])
-
-          expect(search(mode: "plants", task_month: 2)["feature_ids"]).to contain_exactly(@malade[1].id, @arbuste[1].id)
-          expect(search(mode: "plants", task_month: 11, q: "cassis")["feature_ids"]).to eq([@arbuste[1].id])
-          expect(search(mode: "plants", task_month: 5)["feature_ids"]).to be_empty
-        end
-
-        it "ignore une valeur de filtre inconnue plutôt que de tout rendre" do
-          expect(search(mode: "plants", health: "radieuse", task_month: 13)["feature_ids"]).to be_empty
-          expect(search(mode: "management", health: "healthy")["feature_ids"]).to be_empty
-        end
-      end
-    end
-
     describe "mode Réseaux" do
       let(:water) { MapLayer.ensure_networks!.find { |layer| layer.network == "water" } }
       let(:electric) { MapLayer.ensure_networks!.find { |layer| layer.network == "electric" } }
 
-      it "cherche dans le nom, le type de nœud (libellé) et la consigne" do
+      it "cherche dans le nom, le type de nœud (libellé) et les notes, pas dans leurs balises" do
         vanne = feature(water, kind: "node", name: "V1", properties: { "node_type" => "valve" })
         citerne = feature(water, kind: "node", name: "Citerne nord", properties: { "node_type" => "cistern" })
         consigne = feature(water, kind: "node", name: "R2",
-                                  properties: { "node_type" => "tap", "instructions" => "Purger avant l'hiver" })
+                                  properties: { "node_type" => "tap" },
+                                  description_i18n: { "fr" => "<p><strong>Purger</strong> avant l'hiver</p>" })
         tableau = feature(electric, kind: "node", name: "Tableau gîte", properties: { "node_type" => "panel" })
 
         expect(search(mode: "network", q: "vanne")["feature_ids"]).to eq([vanne.id])
         expect(search(mode: "network", q: "citerne")["feature_ids"]).to eq([citerne.id])
         expect(search(mode: "network", q: "purger")["feature_ids"]).to eq([consigne.id])
+        expect(search(mode: "network", q: "strong")["feature_ids"]).to be_empty
         expect(search(mode: "network", q: "tableau")["feature_ids"]).to eq([tableau.id])
         # La couche réseau active restreint la recherche à son réseau.
         expect(search(mode: "network", q: "tableau", layer_id: water.id)["feature_ids"]).to be_empty

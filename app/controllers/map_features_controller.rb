@@ -3,21 +3,22 @@
 # Deux publics pour le même contrôleur : la carte elle-même, qui lit et écrit
 # les GÉOMÉTRIES en JSON (chargement d'une couche, sommets déplacés, objet
 # supprimé), et la fiche latérale (React, format `sheet`, `MapSheetResponse`),
-# qui édite le reste (nom, description, consigne, photos).
+# qui édite le reste (nom, notes, photos et vidéos).
 #
 # Supprimer = soft-delete : un objet effacé par erreur se retrouve dans
 # PaperTrail et dans la table.
 class MapFeaturesController < InertiaController
   include MapSheetResponse
+  include ActiveStorage::FileServer
 
   access_section :map
 
-  before_action :get_feature, only: %i[show update destroy destroy_photo]
+  before_action :get_feature, only: %i[show update destroy destroy_photo video]
 
   # GET /map/features.json?layer_id=… — une `FeatureCollection` GeoJSON.
   def index
     layer = MapLayer.find(params.require(:layer_id))
-    features = layer.map_features.ordered.with_attached_photos.includes(:map_layer, { plant: :plant_species }, :map_comments, map_feature_venues: :venue)
+    features = layer.map_features.ordered.with_attached_photos.includes(:map_layer, :map_comments, map_feature_venues: :venue)
     render json: { type: "FeatureCollection", features: features.map(&:as_geojson) }
   end
 
@@ -66,7 +67,30 @@ class MapFeaturesController < InertiaController
     end
   end
 
-  # Retire UNE photo de la galerie.
+  # Une vidéo de la fiche, lue dans la page. `serve_file` répond aux demandes
+  # partielles (`Range`) : Safari n'ouvre pas une vidéo sans elles, et on peut
+  # avancer sans tout charger. L'adresse n'expire pas pendant la lecture, et
+  # reste derrière la section Carte.
+  def video
+    media = @feature.photos.find(params[:photo_id])
+    return head(:not_found) unless MapFeature.video?(media)
+
+    blob = media.blob
+    return redirect_to(blob.url(disposition: :inline), allow_other_host: true) unless blob.service.respond_to?(:path_for)
+
+    path = blob.service.path_for(blob.key)
+    return head(:not_found) unless File.exist?(path)
+
+    response.headers["Cache-Control"] = "private, max-age=3600"
+    disposition = ActionDispatch::Http::ContentDisposition.format(disposition: params[:download] ? "attachment" : "inline",
+                                                                 filename: blob.filename.sanitized)
+    # Un MOV d'iPhone est un MP4 à l'étiquette près : Chrome et Firefox ne
+    # l'ouvrent que sous ce nom.
+    type = %w[video/quicktime video/x-m4v].include?(blob.content_type) && !params[:download] ? "video/mp4" : blob.content_type
+    serve_file path, content_type: type, disposition: disposition
+  end
+
+  # Retire UNE photo ou vidéo de la galerie.
   def destroy_photo
     @feature.photos.find(params[:photo_id]).purge_later
     @feature.reload
@@ -82,7 +106,7 @@ class MapFeaturesController < InertiaController
   def feature_params
     params.require(:map_feature).permit(:map_layer_id, :feature_kind, :geometry, :name, :description,
                                         :name_en, :name_nl, :description_en, :description_nl, :access, :icon,
-                                        :management_notes, :node_type, :instructions, :equipment, :gauge, :water_source,
+                                        :management_notes, :node_type, :equipment, :gauge, :water_source,
                                         :unifi_device_id, photos: [], venue_keys: [])
   end
 
@@ -111,10 +135,6 @@ class MapFeaturesController < InertiaController
     # L'équipement UniFi lié à un nœud Ethernet (phase 10) : un choix vide le délie.
     if attrs.key?(:unifi_device_id)
       @feature.properties = @feature.properties.to_h.merge("unifi_device_id" => attrs[:unifi_device_id].to_s.strip.presence).compact
-    end
-    # La consigne d'un nœud de réseau (phase 9) : « quart de tour vers la droite ».
-    if attrs.key?(:instructions)
-      @feature.properties = @feature.properties.to_h.merge("instructions" => attrs[:instructions].to_s.strip.presence).compact
     end
     if attrs.key?(:management_notes)
       @feature.properties = @feature.properties.to_h.merge("management_notes" => attrs[:management_notes].to_s.strip)

@@ -19,15 +19,18 @@ module Maps
 
       def time(value) = "#{day(value.to_date)} à #{value.strftime('%-Hh%M')}"
 
-      # `alt` : ce que montre la photo, pour qui ne la voit pas.
+      # `alt` : ce que montre la photo, pour qui ne la voit pas. Une vidéo n'a
+      # pas de miniature : la galerie en montre la première image.
       def photos(alt:)
         return [] unless persisted?
 
         record.photos.select(&:persisted?).map do |photo|
+          video = record.class.video?(photo)
           {
             id: photo.id,
-            url: view.url_for(record.class.photo_source(photo, :preview)),
-            thumb_url: view.url_for(record.class.photo_source(photo, :thumb)),
+            url: video ? view.video_map_feature_path(record, photo_id: photo.id) : view.url_for(record.class.photo_source(photo, :preview)),
+            thumb_url: (view.url_for(record.class.photo_source(photo, :thumb)) unless video),
+            video: video,
             alt: alt,
             remove_url: photo_path(photo)
           }
@@ -36,21 +39,18 @@ module Maps
 
       def photo_path(photo) = view.photo_map_feature_path(record, photo_id: photo.id)
 
-      def accept = record.class.accepted_photo_types.join(",")
+      def accept = record.class.accepted_media_types.join(",")
+
+      def max_size = HasMapPhotos::MAX_FILE_SIZE
 
       def tasks
-        plant = record.is_a?(::Plant)
         {
           list: record.map_tasks.ordered.map { |task| task_props(task) },
-          create_url: plant ? view.plant_map_tasks_path(record) : view.map_feature_map_tasks_path(record),
-          notebook_url: view.map_carnet_path(sector: ("nourricier" if plant)),
+          create_url: view.map_feature_map_tasks_path(record),
+          notebook_url: view.map_carnet_path,
           sector: MapTask::SUBJECT_TYPES.fetch(record.class.name),
           sectors: options(MapTask::SECTORS),
-          empty: if plant
-                   "Aucune tâche : taille, paillage, protection, récolte… chaque geste revient au bon mois dans le carnet."
-                 else
-                   "Aucune tâche : la consigne ci-dessus devient un plan de travail en ajoutant ses tâches mois par mois."
-                 end
+          empty: "Aucune tâche : la consigne de gestion devient un plan de travail en ajoutant ses tâches mois par mois."
         }
       end
 

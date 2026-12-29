@@ -21,15 +21,14 @@ RSpec.describe "Carte du domaine — panneau", type: :request do
 
     layers = inertia.props[:map]["layers"]
     expect(layers.first(4).pluck("network")).to eq(%w[water electric gas ethernet])
-    expect(layers.drop(4).pluck("kind")).to match_array(%w[venues management welcome plants comments biodiversity bioindicators])
+    expect(layers.drop(4).pluck("kind")).to match_array(%w[venues management welcome comments biodiversity])
   end
 
   it "range les pages annexes en pied, dans l'ordre" do
     get map_path
 
-    expect(inertia.props[:pages].map { |page| page.values_at("label", "href") }.first(6)).to eq([
-      ["Carnet", map_carnet_path], ["Récoltes", map_recoltes_path], ["Plantes", map_plantes_path],
-      ["Espèces", map_especes_path], ["Biodiversité", map_biodiversite_path], ["Relief 3D", map_relief_path]
+    expect(inertia.props[:pages].map { |page| page.values_at("label", "href") }.first(2)).to eq([
+      ["Carnet", map_carnet_path], ["Biodiversité", map_biodiversite_path]
     ])
   end
 end

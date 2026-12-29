@@ -3,13 +3,11 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Button, Notice, Skeleton } from '../../ui'
 import type { MapView } from '../shell/types'
 import { explain, request, type Method } from './api'
-import { BioindicatorSheet } from './BioindicatorSheet'
 import { CommentNewSheet, CommentSheet } from './CommentSheets'
 import { SheetProvider } from './context'
 import { FeatureSheet } from './FeatureSheet'
 import { ObservationSheet } from './ObservationSheet'
 import { SheetFrame } from './parts'
-import { PlantSheet } from './PlantSheet'
 import type { Answer, Sheet } from './types'
 import { VenueSheet } from './VenueSheet'
 
@@ -96,16 +94,12 @@ function Body({ sheet }: { sheet: Sheet }) {
   switch (sheet.kind) {
     case 'feature':
       return <FeatureSheet sheet={sheet} />
-    case 'plant':
-      return <PlantSheet sheet={sheet} />
     case 'commentNew':
       return <CommentNewSheet sheet={sheet} />
     case 'comment':
       return <CommentSheet sheet={sheet} />
     case 'observation':
       return <ObservationSheet sheet={sheet} />
-    case 'bioindicator':
-      return <BioindicatorSheet sheet={sheet} />
     case 'venue':
       return <VenueSheet sheet={sheet} />
   }

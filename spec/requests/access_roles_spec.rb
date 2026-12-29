@@ -26,7 +26,7 @@ RSpec.describe "Rôles d'accès", type: :request do
     end
 
     it "ne modifie rien sur la carte" do
-      post plants_path, params: { plant: { name: "Pommier" } }
+      post map_features_path, params: { map_feature: { name: "Pommier" } }
       expect(response).to redirect_to(root_path)
       expect(flash[:alert]).to eq(AccessControl::READ_ONLY)
     end

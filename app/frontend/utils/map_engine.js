@@ -4,8 +4,6 @@ import 'leaflet/dist/leaflet.css';
 import '@geoman-io/leaflet-geoman-free/dist/leaflet-geoman.css';
 import '~/stylesheets/map.css';
 import { welcomeIcon, welcomeMarker, welcomeProperties, welcomeStyle } from '~/utils/map_welcome';
-import { isPlantFeature, plantIcon, plantMarker } from '~/utils/map_plants';
-import { PlantPlacement } from '~/utils/map_placement';
 import {
   NETWORK_LABEL_MIN_ZOOM,
   isNetworkFeature,
@@ -17,11 +15,9 @@ import { UnifiStatusPoller } from '~/utils/map_unifi';
 import { CommentMode, commentMarker, isCommentFeature } from '~/utils/map_comments';
 import { SketchMode } from '~/utils/map_sketches';
 import { BiodiversityMode, isObservationFeature, observationMarker } from '~/utils/map_biodiversity';
-import { bioindicatorMarker, bioindicatorMode, isBioindicatorFeature } from '~/utils/map_bioindicators';
 import { MapSearch } from '~/utils/map_search';
 import { syncPointLabel } from '~/utils/map_labels';
 import { MeasureTool } from '~/utils/map_measure';
-import { GeoportailInfo } from '~/utils/map_geoportail';
 
 // Style de la couche Gestion (phase 2) : polygones `forest` remplis à 25 %,
 // accès en pointillés `bark`, points en marqueur rond. Couleurs du thème
@@ -39,8 +35,6 @@ const LABEL_MIN_ZOOM = 18;
 // l'ortho 2023), Leaflet agrandit les dernières tuiles : deux crans de plus
 // pour poser un point au pied d'un arbre ou d'une prise.
 const OVERZOOM = 2;
-// Plantes (phase 7) : le pictogramme de strate apparaît un cran avant les noms.
-const PLANT_GLYPH_MIN_ZOOM = 17;
 // Une seule couche à la fois (Michael, 2026-09-28 : plusieurs couches
 // superposées, « on s'y perd ») : on retient la dernière choisie. La clé a
 // changé quand la vue par défaut est devenue celle des réseaux (Michael,
@@ -70,19 +64,15 @@ export function initialState(options) {
     sheet: null,
     sheetOpen: false,
     pendingGeometry: null,
-    revisions: { observations: 0, bioindicators: 0, venues: 0, unplaced: 0 },
+    revisions: { observations: 0, venues: 0 },
     editable: false,
     tool: null,
     notice: null,
     locating: false,
-    relief: false,
-    geoportail: [],
     monthFocus: false,
     hideResolved: false,
     date: options.date,
-    unplaced: options.unplaced,
-    placement: { open: false, banner: false, selectedId: null, name: null, mode: null, hint: '', warn: false, confirm: null, last: null },
-    search: { query: '', filters: {}, supported: false, active: false, pending: false, count: 0, index: -1 },
+    search: { query: '', supported: false, active: false, pending: false, count: 0, index: -1 },
     measure: { active: false, shown: false },
     sketches: { list: [], shown: [], activeId: null, tool: 'hand', canUndo: false, status: 'saved' },
   };
@@ -106,7 +96,7 @@ export class MapEngine {
     this.onChange(this.state);
   }
 
-  // La même chose pour un pan de l'état (`placement`, `search`, `sketches`…).
+  // La même chose pour un pan de l'état (`search`, `sketches`…).
   setPart(name, patch) {
     this.setState({ [name]: { ...this.state[name], ...patch } });
   }
@@ -125,7 +115,7 @@ export class MapEngine {
     if (layer && this.shownLayerId !== layer.id) this.setActiveLayer(layer.id, layer.kind);
   }
 
-  // Une liste du panneau (relevés, « à tracer », « à placer ») a changé : l'écran
+  // Une liste du panneau (relevés, « à tracer ») a changé : l'écran
   // la redemande.
   bumpRevision(name) {
     this.setPart('revisions', { [name]: this.state.revisions[name] + 1 });
@@ -152,7 +142,6 @@ export class MapEngine {
     L.control.zoom({ position: 'topright' }).addTo(this.map);
 
     this.rgbLayer = this.tileLayer('rgb').addTo(this.map);
-    this.demLayer = null;
 
     // Vue d'arrivée : l'emprise du fond, un cran plus près (Michael,
     // 2026-09-30) — le domaine entier à l'écran laissait les objets trop petits.
@@ -169,7 +158,6 @@ export class MapEngine {
     this.map.on('locationfound', (event) => this.onLocationFound(event));
     this.map.on('locationerror', () => this.onLocationError());
 
-    this.placement = new PlantPlacement(this);
     this.unifi = new UnifiStatusPoller(this, this.urls.unifiDevices, (feature, selected) =>
       networkNodeIcon(L, feature, selected)
     );
@@ -179,14 +167,10 @@ export class MapEngine {
     this.sketches = new SketchMode(this);
     // Phase 13 : le mode Biodiversité (utils/map_biodiversity.js).
     this.biodiversity = new BiodiversityMode(this);
-    // Les plantes bio-indicatrices : la même mécanique, sa propre couche.
-    this.bioindicators = bioindicatorMode(this);
     // Phase 14 : la recherche du mode actif (utils/map_search.js).
     this.search = new MapSearch(this);
     // Phase 14 : l'outil Mesure, dans tous les modes (utils/map_measure.js).
     this.measure = new MeasureTool(this, L);
-    // L'information au clic des couches du Géoportail (utils/map_geoportail.js).
-    this.geoportailInfo = new GeoportailInfo(this, L);
     this.setupFeatures();
 
     // Sur un téléphone, le panneau des couches ouvert couvrait les deux tiers
@@ -201,14 +185,11 @@ export class MapEngine {
 
   destroy() {
     clearTimeout(this.noticeTimer);
-    this.placement?.destroy();
     this.unifi?.stop();
     this.sketches?.destroy();
     this.search?.destroy();
     this.measure?.destroy();
     this.biodiversity?.destroy();
-    this.bioindicators?.destroy();
-    this.geoportailInfo?.destroy();
     if (this.map) {
       this.map.remove();
       this.map = null;
@@ -249,54 +230,6 @@ export class MapEngine {
   // qu'on vient toucher.
   collapsePanelOnPhone() {
     if (this.narrow && this.panelOpen) this.setPanelOpen(false);
-  }
-
-  toggleRelief(on) {
-    this.setState({ relief: on });
-    if (on) {
-      // Le relief se SUPERPOSE à l'ortho, il ne la remplace pas : à 60 %, on
-      // lit encore ce qu'il y a au sol.
-      this.demLayer = this.tileLayer('dem');
-      this.demLayer.setOpacity(0.6);
-      // Au-dessus des photos du Géoportail (z-index 2 à 4), sous ses autres couches.
-      this.demLayer.setZIndex(5);
-      this.demLayer.addTo(this.map);
-    } else if (this.demLayer) {
-      this.map.removeLayer(this.demLayer);
-      this.demLayer = null;
-    }
-  }
-
-  // Une couche WMS du Géoportail de Wallonie (MapGeoportailLayer), décrite dans
-  // les options. Le SPW dessine chaque tuile à la demande, à n'importe quel
-  // zoom, sauf les couches qu'il masque sous une échelle : celles-là portent un
-  // zoom plafond, au-delà duquel Leaflet agrandit la dernière tuile dessinée.
-  toggleGeoportail(key, on) {
-    const layer = this.options.geoportail.find((l) => l.key === key);
-    if (!layer) return;
-    this.geoportailLayers ||= {};
-    this.setState({ geoportail: this.state.geoportail.filter((k) => k !== key).concat(on ? [key] : []) });
-
-    if (on && !this.geoportailLayers[key]) {
-      this.geoportailLayers[key] = L.tileLayer
-        .wms(layer.url, {
-          layers: layer.layers,
-          styles: '',
-          format: 'image/png',
-          transparent: true,
-          version: '1.3.0',
-          opacity: layer.opacity,
-          zIndex: layer.zIndex,
-          minZoom: this.options.minZoom,
-          maxZoom: this.options.maxZoom + OVERZOOM,
-          maxNativeZoom: layer.maxNativeZoom || undefined,
-          keepBuffer: 4,
-        })
-        .addTo(this.map);
-    } else if (!on && this.geoportailLayers[key]) {
-      this.map.removeLayer(this.geoportailLayers[key]);
-      delete this.geoportailLayers[key];
-    }
   }
 
   toggleLocate() {
@@ -411,8 +344,6 @@ export class MapEngine {
     if (!this.map) return;
     // Après la couche active par défaut : l'objet demandé par l'URL l'emporte.
     this.focusFeature();
-    if (this.options.focusPlant) this.openPanel(this.plantUrl(this.options.focusPlant));
-    if (this.options.openNewPlant) this.newPlant();
   }
 
   onMapClick(event) {
@@ -424,25 +355,10 @@ export class MapEngine {
     }
     // Pendant une mesure (phase 14), le clic pose un sommet : aucun mode ne le prend.
     if (this.measure?.active) return;
-    // En mode Placement, toucher la carte pose la plante choisie.
-    this.placement?.onMapClick(event);
     // En mode Commentaires, toucher la carte ouvre un nouveau commentaire.
     this.comments?.onMapClick(event);
     // En mode Biodiversité, toucher la carte ouvre un nouveau relevé.
     this.biodiversity?.onMapClick(event);
-    this.bioindicators?.onMapClick(event);
-    // Hors de tout mode et de tout tracé, une couche du Géoportail affichée
-    // répond au clic : ce qu'elle sait de l'endroit touché, dans une bulle.
-    const busy =
-      this.placement?.active ||
-      this.comments?.active ||
-      this.biodiversity?.active ||
-      this.bioindicators?.active ||
-      this.sketches?.activeId ||
-      this.map.pm?.globalDrawModeEnabled?.() ||
-      this.map.pm?.globalEditModeEnabled?.() ||
-      this.map.pm?.globalRemovalModeEnabled?.();
-    if (!busy) this.geoportailInfo?.onMapClick(event);
   }
 
   async loadLayer(id) {
@@ -466,11 +382,9 @@ export class MapEngine {
       // Un point d'accueil porte son icône (phase 4) ; les autres restent des
       // pastilles rondes.
       pointToLayer: (feature, latlng) => {
-        if (isPlantFeature(feature)) return plantMarker(L, feature, latlng);
         if (isNetworkFeature(feature)) return networkNodeMarker(L, feature, latlng);
         if (isCommentFeature(feature)) return commentMarker(L, feature, latlng);
         if (isObservationFeature(feature)) return observationMarker(L, feature, latlng);
-        if (isBioindicatorFeature(feature)) return bioindicatorMarker(L, feature, latlng);
         if (this.isWelcome(feature)) return welcomeMarker(L, feature, latlng);
         return L.circleMarker(latlng, this.featureStyle(feature, false));
       },
@@ -494,14 +408,13 @@ export class MapEngine {
     layer.layerId = layerId;
     const name = feature.properties?.name;
     if (name) {
-      // Le nom d'une plante se pose à droite de sa pastille, pas dessus.
-      const plant = isPlantFeature(feature);
-      // Un relevé (phase 13) et un nœud de réseau (phase 9) aussi ; le nom d'un
-      // objet de réseau n'apparaît qu'au zoom 19.
-      const observation = isObservationFeature(feature) || isBioindicatorFeature(feature);
+      // Le nom d'un relevé (phase 13) et d'un nœud de réseau (phase 9) se pose à
+      // droite de la pastille, pas dessus ; celui d'un objet de réseau
+      // n'apparaît qu'au zoom 19.
+      const observation = isObservationFeature(feature);
       const node = isNetworkFeature(feature) && feature.geometry?.type === 'Point';
       const network = isNetworkFeature(feature) ? ' map-network-label' : '';
-      const aside = plant || observation || node;
+      const aside = observation || node;
       // Un point ne montre son nom qu'au survol ou au toucher (et tant qu'il
       // est sélectionné ou trouvé par la recherche) : serrés, leurs libellés
       // permanents se recouvraient. Zones et tracés gardent le leur.
@@ -511,7 +424,7 @@ export class MapEngine {
         direction: aside ? 'right' : 'center',
         offset: aside ? [4, 0] : [0, 0],
         className:
-          (plant ? 'map-feature-label map-plant-label' : observation ? 'map-feature-label map-observation-label' : 'map-feature-label') +
+          (observation ? 'map-feature-label map-observation-label' : 'map-feature-label') +
           network +
           (point ? ' map-hover-label' : ''),
       });
@@ -522,22 +435,14 @@ export class MapEngine {
     layer.on('click', (event) => {
       // L'outil Mesure (phase 14) prend le clic avant tout mode.
       if (this.measure?.interceptFeatureClick(event)) return;
-      // En mode Placement, un objet touché (une zone, un autre arbre) ne
-      // s'ouvre pas : la plante choisie se pose là où l'on a touché.
-      if (this.placement?.active) {
-        L.DomEvent.stopPropagation(event);
-        this.placement.onMapClick(event);
-        return;
-      }
       // En mode Commentaires, on commente l'endroit touché, même dans une zone.
       if (this.comments?.interceptFeatureClick(event, feature)) return;
       // En mode Biodiversité, de même : le relevé se pose là où l'on touche.
       if (this.biodiversity?.interceptFeatureClick(event, feature)) return;
-      if (this.bioindicators?.interceptFeatureClick(event, feature)) return;
       // Pendant un tracé, le clic appartient à Geoman (il pose un sommet) : sans
       // cette sortie, poser un point DANS une zone ouvrait la fiche de la zone.
       if (this.map.pm?.globalDrawModeEnabled?.()) {
-        // Un marqueur (nœud de réseau, plante…) ne remonte pas son clic à la
+        // Un marqueur (nœud de réseau, point d'accueil…) ne remonte pas son clic à la
         // carte, où Geoman l'attend : on le lui passe, au centre du marqueur.
         // Un tracé commence et finit ainsi SUR un nœud, pas à côté.
         if (layer.options?.bubblingMouseEvents === false) {
@@ -560,15 +465,6 @@ export class MapEngine {
     const weight = selected ? 5 : 2;
     if (this.isVenue(feature)) return this.venueStyle(feature, selected);
     if (this.isWelcome(feature)) return welcomeStyle(feature, selected);
-    // Les aménagements à l'essai du relief 3D : l'eau, en bleu ; une keyline en
-    // tirets violets, comme dans la vue 3D.
-    const design = feature?.properties?.design?.type;
-    // Masqué dans la vue 3D : un fantôme pointillé, qu'on sait où il est.
-    if (design && feature.properties.design.enabled === false) return { color: '#a8a29e', weight: 2, opacity: 0.6, dashArray: '4 6', fillOpacity: 0.05 };
-    if (design === 'pond') return { color: '#0369a1', weight, fillColor: '#38bdf8', fillOpacity: 0.35 };
-    if (design === 'swale') return { color: '#0284c7', weight: selected ? 6 : 4, lineCap: 'round' };
-    if (design === 'keyline') return { color: '#7c3aed', weight: selected ? 6 : 4, dashArray: '8 6', lineCap: 'round' };
-    if (design === 'hedge') return { color: '#15803d', weight: selected ? 9 : 7, opacity: 0.8, lineCap: 'round' };
     // Réseaux (phase 9) : la couleur vient du JSON, ou de la couche active
     // pour ce qu'on dessine.
     const networkColor = feature?.properties?.color || this.layerNetworkColor(feature?.properties?.layer_id);
@@ -593,7 +489,6 @@ export class MapEngine {
   updateLabels() {
     const container = this.map.getContainer();
     container.classList.toggle('map-labels-hidden', this.map.getZoom() < LABEL_MIN_ZOOM);
-    container.classList.toggle('map-plant-glyphs-hidden', this.map.getZoom() < PLANT_GLYPH_MIN_ZOOM);
     container.classList.toggle('map-network-labels-hidden', this.map.getZoom() < NETWORK_LABEL_MIN_ZOOM);
   }
 
@@ -644,7 +539,6 @@ export class MapEngine {
     const writableKind = this.options.readOnly ? null : kind;
     this.comments?.onActivate(writableKind);
     this.biodiversity?.onActivate(writableKind);
-    this.bioindicators?.onActivate(writableKind);
     // Changer de couche change de mode de recherche : la recherche s'efface.
     this.search?.onActivate(id, kind);
   }
@@ -750,81 +644,13 @@ export class MapEngine {
     this.discardPending();
     this.selectedFeatureId = id;
     this.highlightSelection();
-    // Le point d'une plante ouvre la fiche de la plante (phase 7).
-    const plantId = this.findFeatureLayer(String(id))?.layer?.feature?.properties?.plant_id;
-    this.openPanel(plantId ? this.plantUrl(plantId) : this.featureUrl(id));
-  }
-
-  plantUrl(id) {
-    return this.urls.plant.replace('__ID__', encodeURIComponent(id));
-  }
-
-  placeUrl(id) {
-    return this.urls.place.replace('__ID__', encodeURIComponent(id));
-  }
-
-  unplaceUrl(id) {
-    return this.urls.unplace.replace('__ID__', encodeURIComponent(id));
-  }
-
-  // ── Mode Placement (phase 7) : `PlantPlacement` (utils/map_placement.js). ──
-
-  openPlacement() {
-    if (this.options.readOnly) return;
-    this.placement.open();
-  }
-
-  // « Nouvelle plante » (panneau des couches, tiroir de placement) : la fiche
-  // vide, dans la zone filtrée du tiroir s'il est ouvert. La couche Plantes
-  // s'affiche : c'est là que la plante sera posée.
-  newPlant() {
-    if (this.options.readOnly) return;
-    this.placement?.cancel();
-    this.placement?.showPlantsLayer();
-    const url = new URL(this.urls.newPlant, window.location.origin);
-    const zone = this.placement?.zone;
-    if (zone) url.searchParams.set('zone', zone);
-    this.selectedFeatureId = null;
-    this.highlightSelection();
-    this.openPanel(url.pathname + url.search);
+    this.openPanel(this.featureUrl(id));
   }
 
   // Phase 13 : une ligne de la liste des relevés centre la carte sur le relevé
   // et ouvre sa fiche.
   focusObservation(id) {
     this.biodiversity?.focus(id);
-  }
-
-  // Une ligne de la liste des bio-indicatrices, de même.
-  focusBioindicator(id) {
-    this.bioindicators?.focus(id);
-  }
-
-  pickPlant(plant) {
-    if (this.options.readOnly) return;
-    this.placement.pick(plant);
-  }
-
-  // Depuis la fiche : « Déplacer » (glisser) et « Placer ici (GPS) » pour une
-  // plante placée ; « Placer sur la carte » et « Je suis devant » sinon.
-  movePlant(plant) {
-    if (this.options.readOnly) return;
-    this.placement.startMove(plant);
-  }
-
-  gpsPlacePlant(plant) {
-    if (this.options.readOnly) return;
-    if (plant.featureId) {
-      this.placement.startMove(plant, { gps: true });
-    } else {
-      this.placement.pick(plant, { fromPanel: true });
-      this.placement.startGps();
-    }
-  }
-
-  placePlantFromPanel(plant) {
-    if (this.options.readOnly) return;
-    this.placement.pick(plant, { fromPanel: true });
   }
 
   highlightSelection() {
@@ -842,13 +668,6 @@ export class MapEngine {
         if (layer.setIcon && this.isWelcome(layer.feature)) {
           layer.setIcon(welcomeIcon(L, welcomeProperties(layer.feature).icon, selected));
         }
-        // Seules les pastilles dont l'état change sont redessinées : une couche
-        // de plusieurs centaines de plantes ne se recrée pas à chaque clic.
-        if (layer.setIcon && isPlantFeature(layer.feature) && layer.plantSelected !== selected) {
-          layer.plantSelected = selected;
-          layer.setIcon(plantIcon(L, layer.feature, selected));
-          layer.setZIndexOffset(selected ? 1000 : layer.feature.properties?.dead ? -100 : 0);
-        }
         if (layer.setIcon && isNetworkFeature(layer.feature) && layer.networkSelected !== selected) {
           layer.networkSelected = selected;
           layer.setIcon(networkNodeIcon(L, layer.feature, selected));
@@ -856,7 +675,6 @@ export class MapEngine {
         }
         this.comments?.highlight(layer, selected);
         this.biodiversity?.highlight(layer, selected);
-        this.bioindicators?.highlight(layer, selected);
       });
     });
     // `setIcon` remplace l'élément du marqueur : la vue « ce mois-ci » doit
@@ -892,14 +710,6 @@ export class MapEngine {
     if (event.type === 'saved') this.onSaved(event);
     else if (event.type === 'deleted') this.onDeleted(event);
     else if (event.type === 'comments') this.comments?.refresh();
-    // Plante créée (« Nouvelle plante ») : une de plus à placer.
-    else if (event.type === 'created') this.placement?.bumpCount(1);
-    else if (event.type === 'unplaced') {
-      // La fiche reste ouverte, le point de la plante disparaît.
-      this.selectedFeatureId = null;
-      this.placement?.bumpCount(1);
-      this.loadLayer(event.layerId).then(() => this.highlightSelection());
-    }
   }
 
   // Enregistré : l'objet vit désormais dans la couche rechargée, le tracé
@@ -908,7 +718,6 @@ export class MapEngine {
     this.discardPending();
     this.selectedFeatureId = id;
     this.biodiversity?.onChanged(layerId);
-    this.bioindicators?.onChanged(layerId);
     // La couche de l'objet enregistré, pas forcément la couche active ; si
     // c'est celle des lieux, l'occupation et la liste « À tracer » suivent.
     await this.loadLayer(layerId);
@@ -925,9 +734,7 @@ export class MapEngine {
     this.closePanel();
     this.loadLayer(layerId);
     this.biodiversity?.onChanged(layerId);
-    this.bioindicators?.onChanged(layerId);
     if (String(layerId) === this.venuesLayerId) this.bumpRevision('venues');
-    this.bumpRevision('unplaced');
   }
 
   featureUrl(id) {
@@ -1034,10 +841,9 @@ export class MapEngine {
       });
     });
     // Mêmes éléments recréés, même besoin pour la recherche (phase 14) et
-    // pour le filtre des listes de relevés.
+    // pour le filtre de la liste des relevés.
     this.search?.apply();
     this.biodiversity?.applyFilter();
-    this.bioindicators?.applyFilter();
   }
 
   // ── Carte du jour (epic #348, phase 3) ────────────────────────────────────
