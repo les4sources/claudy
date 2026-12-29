@@ -152,6 +152,26 @@ RSpec.describe Mcp::Server, "finances : reversements" do
       expect(ActionMailer::Base.deliveries).to be_empty
     end
 
+    it "lie un relevé émis à la facture qui comprend déjà ses prestations" do
+      held_booking(on: Date.current - 20)
+      srl = ThirdParty.create!(name: "SPRL Domaine d'Ahinvaux", code: "DOMAINEDAH", kind: "supplier")
+      carrier.update!(carrier_payee: srl)
+      releve = CarrierStatements::Generate.new(human: carrier, period_from: Date.current - 60, period_to: Date.current).run!
+      CarrierStatements::Issue.new(statement: releve).run!
+      facture = PurchaseInvoice.create!(legal_entity: entity, third_party: srl, number: "2026-013", issued_on: Date.current, total_cents: 551_987)
+
+      arguments = { "geste" => "lier_facture", "releve" => releve.id, "facture" => facture.id }
+      expect(texte(outil("releve_porteur", arguments))).to include("contre-passée", "Aucun email ne part")
+      expect(releve.reload).to be_issued
+
+      expect(confirme("releve_porteur", arguments)).to include("Relevé lié à la facture", "déjà facturé")
+      expect(releve.reload).to be_invoiced
+      expect(texte(outil("releves_porteurs", { "releve" => releve.id }))).to include("rien à payer en plus")
+
+      expect(confirme("releve_porteur", { "geste" => "rouvrir", "releve" => releve.id })).to include("Relevé rouvert")
+      expect(releve.reload).to be_draft
+    end
+
     it "supprime un brouillon et libère ses prestations" do
       held_booking(on: Date.current - 30)
       releve = CarrierStatements::Generate.new(human: carrier, period_from: Date.current - 60, period_to: Date.current).run!

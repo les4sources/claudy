@@ -9,7 +9,7 @@ module Finance
   class CarrierStatementsController < ::InertiaController
     include AccountingReactScreen
 
-    before_action :get_statement, only: %i[show issue pay repost reopen destroy]
+    before_action :get_statement, only: %i[show issue pay repost reopen link_invoice destroy]
 
     # Par porteur : ce qui a été tenu et pas encore relevé, et ses relevés.
     def index
@@ -71,8 +71,22 @@ module Finance
       @statement = CarrierStatements::Reopen.new(statement: @statement, reason: params[:reason],
                                                  whodunnit: current_user&.email).run!
       redirect_to finance_carrier_statement_path(@statement),
-                  notice: "Relevé rouvert en brouillon : l'écriture est contre-passée. Corrige ses lignes, puis réémets-le."
+                  notice: "Relevé rouvert en brouillon. Corrige ses lignes, puis réémets-le."
     rescue CarrierStatements::Reopen::Refused,
+           Accounting::ReverseEntry::AlreadyReversed,
+           Accounting::PostDocument::MissingFiscalYear,
+           ActiveRecord::RecordInvalid => e
+      redirect_to finance_carrier_statement_path(@statement), alert: e.message
+    end
+
+    # « Déjà facturé » (Michael, 2026-12-29) : une facture du tiers payé comprend
+    # déjà ces prestations, le relevé ne fait plus ni charge ni dette.
+    def link_invoice
+      invoice = PurchaseInvoice.find_by(id: params[:purchase_invoice_id])
+      CarrierStatements::LinkInvoice.new(statement: @statement, purchase_invoice: invoice, whodunnit: current_user&.email).run!
+      redirect_to finance_carrier_statement_path(@statement),
+                  notice: "Relevé compris dans la facture #{invoice.reference} : rien à payer en plus."
+    rescue CarrierStatements::LinkInvoice::Refused,
            Accounting::ReverseEntry::AlreadyReversed,
            Accounting::PostDocument::MissingFiscalYear,
            ActiveRecord::RecordInvalid => e
@@ -116,6 +130,10 @@ module Finance
     # On ne supprime QUE des brouillons : un relevé émis est comptabilisé, il se
     # corrige par contre-passation, pas en disparaissant.
     def destroy
+      if @statement.invoiced?
+        return redirect_to finance_carrier_statement_path(@statement),
+                           alert: "Ce relevé est lié à une facture : rouvre-le d'abord en brouillon."
+      end
       unless @statement.draft?
         return redirect_to finance_carrier_statement_path(@statement),
                            alert: "Un relevé émis ne se supprime pas : passe par une contre-passation."

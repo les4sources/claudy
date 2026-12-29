@@ -9,6 +9,7 @@ module Reports
   #
   # - `paid`       : sur un relevé payé ;
   # - `issued`     : sur un relevé émis, pas encore (entièrement) payé ;
+  #   Un relevé « Déjà facturé » suit sa facture : payé quand elle l'est ;
   # - `draft`      : sur un relevé brouillon, pas encore émis ;
   # - `pending`    : tenue, rémunérée, jamais mise sur un relevé — exactement ce
   #                  que propose `CarrierStatements::Selection` ;
@@ -105,6 +106,12 @@ module Reports
 
     def any? = items.any?
 
+    def self.statement_state(statement)
+      return statement.status unless statement.invoiced?
+
+      statement.purchase_invoice.paid? ? "paid" : "issued"
+    end
+
     private
 
     attr_reader :today
@@ -116,7 +123,7 @@ module Reports
                           .left_joins(experience_booking: :experience_availability)
                           .where("COALESCE(carrier_statement_lines.occurred_on, experience_availabilities.available_on) BETWEEN ? AND ?",
                                  year_range.first, year_range.last)
-                          .includes(:carrier_statement, experience_booking: { experience_availability: :experience })
+                          .includes({ carrier_statement: :purchase_invoice }, experience_booking: { experience_availability: :experience })
                           .map { |line| reported_item(line) }
     end
 
@@ -127,7 +134,7 @@ module Reports
         date: line.occurred_on || line.experience_booking&.experience_availability&.available_on,
         label: line.label.presence || line.experience_booking&.experience&.name.to_s,
         fee_cents: line.fee_cents,
-        state: statement.status,
+        state: self.class.statement_state(statement),
         statement: statement,
         booking_id: line.experience_booking_id,
         meal_order_id: line.meal_order_id

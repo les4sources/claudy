@@ -169,6 +169,8 @@ class PurchaseInvoice < ApplicationRecord
   # `nullify` : détacher une facture ne doit jamais effacer le relevé — c'est le
   # travail de l'artisan, pas une pièce jointe.
   has_many :consignment_reports, dependent: :nullify
+  # Les relevés de porteurs « Déjà facturés » que cette facture comprend.
+  has_many :carrier_statements, dependent: :restrict_with_error
   # Les échéances de paiement que cette facture solde (échéancier comptable) :
   # le précompte immobilier est « fait » quand SA facture est payée.
   has_many :compliance_deadlines, dependent: :nullify

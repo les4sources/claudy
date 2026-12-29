@@ -11,16 +11,56 @@
 # Deux gestes, et l'ordre compte : GÉNÉRER produit un brouillon qu'on relit,
 # ÉMETTRE en fait un document. Le second est irréversible — d'où le premier.
 # (Même forme que `RevenueShareStatement`, issue #247.)
+# == Schema Information
+#
+# Table name: carrier_statements
+#
+#  id                  :bigint           not null, primary key
+#  deleted_at          :datetime
+#  issued_at           :datetime
+#  paid_on             :date
+#  period_from         :date             not null
+#  period_to           :date             not null
+#  posted_at           :datetime
+#  sent_at             :datetime
+#  status              :string           default("draft"), not null
+#  token               :string           not null
+#  total_fee_cents     :integer          default(0), not null
+#  created_at          :datetime         not null
+#  updated_at          :datetime         not null
+#  human_id            :bigint           not null
+#  purchase_invoice_id :bigint
+#  third_party_id      :bigint
+#
+# Indexes
+#
+#  index_carrier_statements_on_deleted_at           (deleted_at)
+#  index_carrier_statements_on_human_id             (human_id)
+#  index_carrier_statements_on_purchase_invoice_id  (purchase_invoice_id)
+#  index_carrier_statements_on_status               (status)
+#  index_carrier_statements_on_third_party_id       (third_party_id)
+#  index_carrier_statements_on_token                (token) UNIQUE
+#
+# Foreign Keys
+#
+#  fk_rails_...  (human_id => humans.id)
+#  fk_rails_...  (purchase_invoice_id => purchase_invoices.id)
+#  fk_rails_...  (third_party_id => third_parties.id)
+#
 class CarrierStatement < ApplicationRecord
   include Payable
 
-  STATUSES = %w[draft issued paid].freeze
-  STATUS_LABELS = { "draft" => "Brouillon", "issued" => "Émis", "paid" => "Payé" }.freeze
+  # `invoiced` (Michael, 2026-12-29) : compris dans une facture du tiers payé,
+  # qui porte la charge et la dette (`CarrierStatements::LinkInvoice`). Ni
+  # écriture ni virement à lui : il suit le sort de sa facture.
+  STATUSES = %w[draft issued invoiced paid].freeze
+  STATUS_LABELS = { "draft" => "Brouillon", "issued" => "Émis", "invoiced" => "Déjà facturé", "paid" => "Payé" }.freeze
 
   belongs_to :human
   # Le tiers payé à la place du porteur (`Human#carrier_payee`), figé à la
   # génération : le relevé lui est adressé, la dette est à son nom.
   belongs_to :third_party, optional: true
+  belongs_to :purchase_invoice, optional: true
   has_many :carrier_statement_lines, dependent: :destroy
   has_many :experience_bookings, through: :carrier_statement_lines
   has_many :meal_orders, through: :carrier_statement_lines
@@ -32,6 +72,7 @@ class CarrierStatement < ApplicationRecord
 
   validates :period_from, :period_to, presence: true
   validates :status, inclusion: { in: STATUSES }
+  validates :purchase_invoice, presence: true, if: :invoiced?
   validate :period_ends_after_it_starts
 
   before_validation :ensure_token
@@ -50,6 +91,7 @@ class CarrierStatement < ApplicationRecord
   def status_label = STATUS_LABELS.fetch(status, status)
   def draft?  = status == "draft"
   def issued? = status == "issued"
+  def invoiced? = status == "invoiced"
   def paid?   = status == "paid"
   def posted? = posted_at.present?
 

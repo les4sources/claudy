@@ -420,7 +420,8 @@ module Finance
          "Quand une société est payée à la place de la personne, la TVA sur les repas s'ajoute au total. Ne réencode pas sa facture : le relevé porte déjà la dette.",
          "Génère le relevé en brouillon et relis-le.",
          "Émets-le : il est alors figé, comptabilisé et envoyé au porteur, et rejoint la file À payer.",
-         "Une erreur sur un relevé émis, pas encore payé ? Rouvre-le en brouillon : l'écriture est contre-passée, corrige ou retire ses lignes, puis réémets-le."],
+         "Une erreur sur un relevé émis, pas encore payé ? Rouvre-le en brouillon : l'écriture est contre-passée, corrige ou retire ses lignes, puis réémets-le.",
+         "Ses prestations sont déjà dans une facture reçue (celle de la SPRL, par exemple) ? Lie-le à cette facture : elle porte la charge et la dette, le relevé garde seulement la trace."],
         %w[releve]
       ),
       "finance/consignment_reports" => Page.new(

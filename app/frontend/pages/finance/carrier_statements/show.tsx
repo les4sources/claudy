@@ -38,7 +38,7 @@ export type Props = {
     period: string
     reference: string
     status: { kind: StatusKind; label: string }
-    stage: 'draft' | 'issued' | 'paid'
+    stage: 'draft' | 'issued' | 'invoiced' | 'paid'
     totalCents: number
     netCents: number
     // Ajoutée sur les repas par la société qui paie la personne.
@@ -54,10 +54,11 @@ export type Props = {
   candidates: SelectOption[]
   repost: { from: string; to: string; url: string } | null
   reopen: { refusal: string | null; url: string } | null
+  invoicing: { linked: { label: string; totalCents: number; status: string; date: string; url: string } | null; choices: SelectOption[]; url: string } | null
   urls: { index: string; self: string; issue: string; pay: string; payables: string; publicPage: string | null }
 }
 
-export default function Show({ guide, statement, lines, payments, candidates, repost, reopen, urls }: Props) {
+export default function Show({ guide, statement, lines, payments, candidates, repost, reopen, invoicing, urls }: Props) {
   const draft = statement.stage === 'draft'
   return (
     <>
@@ -126,6 +127,12 @@ export default function Show({ guide, statement, lines, payments, candidates, re
             Les deux écritures restent au grand livre, aucun email ne part.
           </Notice>
         )}
+        {invoicing?.linked && (
+          <Notice tone="ok" title="Déjà facturé">
+            Compris dans la facture <a href={invoicing.linked.url}>{invoicing.linked.label}</a> du {invoicing.linked.date} ({formatCents(invoicing.linked.totalCents)},{' '}
+            {invoicing.linked.status.toLowerCase()}). C’est elle qui porte la charge et la dette : rien à payer en plus.
+          </Notice>
+        )}
         <div className="ui-bk-split">
           <div className="ui-stack">
             <Card title="Les prestations" sub={draft && 'Corriger un montant ici le corrige aussi sur la prestation.'}>
@@ -138,12 +145,13 @@ export default function Show({ guide, statement, lines, payments, candidates, re
               />
             </Card>
             {candidates.length > 0 && <AlreadyPaid candidates={candidates} remainingCents={statement.remainingCents} url={urls.pay} />}
-            {reopen && <Reopen reopen={reopen} email={statement.recipientEmail} />}
+            {invoicing && !invoicing.linked && <AlreadyInvoiced invoicing={invoicing} issued={!draft} />}
+            {reopen && <Reopen reopen={reopen} email={statement.recipientEmail} invoiced={statement.stage === 'invoiced'} />}
           </div>
           <div className="ui-stack">
             <Card title="Le relevé">
               <Facts items={facts(statement)} />
-              {!draft && !statement.settled && (
+              {statement.stage === 'issued' && !statement.settled && (
                 <p className="ui-hint">
                   Il attend dans <a href={urls.payables}>« À payer »</a> et se solde par rapprochement, pas à la main.
                 </p>
@@ -296,8 +304,38 @@ function AlreadyPaid({ candidates, remainingCents, url }: { candidates: SelectOp
   )
 }
 
+// Le tiers payé a déjà facturé ces prestations, parfois avec d'autres : la
+// facture porte la charge et la dette, le relevé garde la trace.
+function AlreadyInvoiced({ invoicing, issued }: { invoicing: NonNullable<Props['invoicing']>; issued: boolean }) {
+  const [invoice, setInvoice] = useState('')
+  const [asking, setAsking] = useState(false)
+  const [sending, setSending] = useState(false)
+  const send = () =>
+    router.post(invoicing.url, { purchase_invoice_id: invoice }, { ...keepScroll, onStart: () => setSending(true), onFinish: () => { setSending(false); setAsking(false) } })
+  return (
+    <Card title="Déjà facturé ?" sub="Ces prestations sont dans une facture déjà reçue, seules ou avec d’autres ? Choisis-la : rien ne sera compté ni payé deux fois.">
+      <form
+        className="ui-bk-pick is-duo"
+        onSubmit={(event) => {
+          event.preventDefault()
+          setAsking(true)
+        }}
+      >
+        <SearchableSelect label="Facture reçue" options={invoicing.choices} value={invoice} placeholder="Chercher par numéro, date ou montant" onChange={setInvoice} />
+        <Button type="submit" disabled={invoice === ''}>
+          Lier à cette facture
+        </Button>
+      </form>
+      <Confirm open={asking} title="Lier ce relevé à la facture ?" confirmLabel="Lier à cette facture" busy={sending} onConfirm={send} onCancel={() => setAsking(false)}>
+        {issued ? 'Il quitte « À payer » et son écriture est contre-passée : la facture porte déjà la charge et la dette.' : 'Il ne sera pas comptabilisé : la facture porte déjà la charge et la dette.'}{' '}
+        Aucun email ne part.
+      </Confirm>
+    </Card>
+  )
+}
+
 // Émis, pas encore payé : il se rouvre pour être corrigé, puis réémis.
-function Reopen({ reopen, email }: { reopen: NonNullable<Props['reopen']>; email: string | null }) {
+function Reopen({ reopen, email, invoiced }: { reopen: NonNullable<Props['reopen']>; email: string | null; invoiced: boolean }) {
   const [reason, setReason] = useState('')
   const [asking, setAsking] = useState(false)
   const [sending, setSending] = useState(false)
@@ -312,7 +350,7 @@ function Reopen({ reopen, email }: { reopen: NonNullable<Props['reopen']>; email
   return (
     <Card
       title="Une erreur sur ce relevé ?"
-      sub={`Rouvert, il quitte « À payer » et son écriture est contre-passée. Tu corriges ses lignes, puis tu le réémets : ${email ? `le relevé corrigé part à ${email}` : 'sans email, il se partage par son lien'}.`}
+      sub={`Rouvert, ${invoiced ? 'il est détaché de sa facture' : 'il quitte « À payer » et son écriture est contre-passée'}. Tu corriges ses lignes, puis tu le réémets : ${email ? `le relevé corrigé part à ${email}` : 'sans email, il se partage par son lien'}.`}
     >
       <form
         className="ui-bk-inline"
@@ -330,7 +368,7 @@ function Reopen({ reopen, email }: { reopen: NonNullable<Props['reopen']>; email
         <Button type="submit">Rouvrir en brouillon</Button>
       </form>
       <Confirm open={asking} title="Rouvrir ce relevé en brouillon ?" confirmLabel="Rouvrir en brouillon" busy={sending} onConfirm={send} onCancel={() => setAsking(false)}>
-        Son écriture sera contre-passée. Les deux restent au grand livre.
+        {invoiced ? 'Il sera détaché de sa facture, qui ne change pas.' : 'Son écriture sera contre-passée. Les deux restent au grand livre.'}
       </Confirm>
     </Card>
   )

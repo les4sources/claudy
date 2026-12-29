@@ -599,4 +599,106 @@ RSpec.describe "Porteurs — relevé de rémunération (epic #244, phase 3)", ty
       expect(response.body).to include("plus valable")
     end
   end
+
+  # Michael, 2026-12-29 : relevé #22 d'Olivier, dont les activités sont une
+  # partie de la facture 2026-013 que la SPRL avait déjà envoyée.
+  describe "déjà facturé par le tiers qui paie le porteur" do
+    let(:srl) { ThirdParty.create!(name: "SPRL Domaine d'Ahinvaux", code: "DOMAINEDAH", kind: "supplier", email: "srl@example.com") }
+    let(:statement) do
+      carrier.update!(carrier_payee: srl)
+      held_booking
+      CarrierStatements::Generate.new(human: carrier, period_from: Date.current - 60, period_to: Date.current).run!
+    end
+
+    def facture(cents: 551_987, third_party: srl, number: "2026-013", **attributes)
+      PurchaseInvoice.create!(legal_entity: entity, third_party: third_party, number: number, issued_on: Date.current,
+                              total_cents: cents, status: "to_process", **attributes)
+    end
+
+    def lier(invoice) = CarrierStatements::LinkInvoice.new(statement: statement.reload, purchase_invoice: invoice).run!
+
+    it "contre-passe l'écriture d'un relevé émis et le sort de « À payer », sans email" do
+      invoice = facture
+      CarrierStatements::Issue.new(statement: statement).run!
+      ancienne = JournalEntry.find_by(source: statement, journal: "purchases")
+      ActionMailer::Base.deliveries.clear
+
+      post link_invoice_finance_carrier_statement_path(statement), params: { purchase_invoice_id: invoice.id }
+
+      expect(statement.reload).to be_invoiced
+      expect(statement.purchase_invoice).to eq(invoice)
+      expect(statement.posted_at).to be_nil
+      expect(JournalEntry.find_by(source: statement)).to be_nil
+      lignes = [ancienne, JournalEntry.find_by!(reversal_of_id: ancienne.id)].flat_map(&:journal_lines)
+      expect(lignes.group_by(&:general_account).values).to all(satisfy { |g| g.sum(&:debit_cents) == g.sum(&:credit_cents) })
+      expect(ActionMailer::Base.deliveries).to be_empty
+
+      get finance_payables_path
+      expect(inertia.props[:rows].to_json).not_to include(statement.reference)
+
+      get finance_carrier_statement_path(statement)
+      expect(inertia.props[:invoicing]["linked"]["label"]).to include("2026-013")
+      expect(inertia.props[:statement]["status"]["label"]).to eq("Déjà facturé")
+
+      get public_carrier_statement_path(statement.token)
+      expect(response.body).to include("2026-013", "rien à verser en plus")
+    end
+
+    it "lie un brouillon sans jamais l'écrire au grand livre, et libère la place d'un nouveau brouillon" do
+      expect { lier(facture) }.not_to change(JournalEntry, :count)
+      expect(statement.reload).to be_invoiced
+
+      held_booking(on: Date.current - 5)
+      suivant = CarrierStatements::Generate.new(human: carrier, period_from: Date.current - 60, period_to: Date.current).run!
+      expect(suivant.carrier_statement_lines.count).to eq(1)
+    end
+
+    it "se défait : rouvert, il redevient un brouillon détaché de la facture" do
+      lier(facture)
+
+      post reopen_finance_carrier_statement_path(statement)
+
+      expect(statement.reload).to be_draft
+      expect(statement.purchase_invoice).to be_nil
+    end
+
+    it "ne s'émet pas et ne se paie pas : c'est la facture qui se paie" do
+      lier(facture)
+      expect { CarrierStatements::Issue.new(statement: statement.reload).run! }.to raise_error(CarrierStatements::Issue::AlreadyInvoiced)
+
+      ligne = build_cash_entry(cash_account, amount_cents: -1_000, label: "SPRL", entry_date: Date.current)
+      expect {
+        Finance::RecordCarrierStatementPayment.new(carrier_statement: statement, cash_entry: ligne).run!
+      }.to raise_error(Finance::RecordCarrierStatementPayment::NotPayable, /2026-013/)
+    end
+
+    it "refuse la facture d'un autre, une facture trop petite, et un relevé déjà rapproché" do
+      autre = ThirdParty.create!(name: "Autre", code: "AUTRE", kind: "supplier")
+      expect { lier(facture(third_party: autre)) }.to raise_error(CarrierStatements::LinkInvoice::Refused, /ne vient pas de/)
+      expect { lier(facture(cents: 100, number: "petite")) }.to raise_error(CarrierStatements::LinkInvoice::Refused, /plus petite/)
+
+      CarrierStatements::Issue.new(statement: statement.reload).run!
+      ligne = build_cash_entry(cash_account, amount_cents: -1_000, label: "SPRL", entry_date: Date.current)
+      Finance::RecordCarrierStatementPayment.new(carrier_statement: statement, cash_entry: ligne, amount_cents: 1_000).run!
+      expect { lier(facture) }.to raise_error(CarrierStatements::LinkInvoice::Refused, /virement/)
+    end
+
+    it "ne couvre pas plus de relevés que le montant de la facture" do
+      invoice = facture(cents: statement.total_fee_cents)
+      lier(invoice)
+      held_booking(on: Date.current - 5)
+      second = CarrierStatements::Generate.new(human: carrier, period_from: Date.current - 60, period_to: Date.current).run!
+
+      expect(CarrierStatements::LinkInvoice.new(statement: second, purchase_invoice: invoice).refusal).to include("plus petite")
+    end
+
+    it "suit sa facture dans l'année des porteurs : dû, puis payé" do
+      invoice = facture
+      lier(invoice)
+      expect(Reports::CarrierYear.statement_state(statement.reload)).to eq("issued")
+
+      invoice.update_columns(status: "paid")
+      expect(Reports::CarrierYear.statement_state(statement.reload)).to eq("paid")
+    end
+  end
 end
