@@ -14,6 +14,7 @@ module Accounting
       "ConsignmentReport" => "Relevé de dépôt-vente",
       "RevenueShareStatement" => "Partage de revenus",
       "EventSettlement" => "Règlement d'événement",
+      "EventSettlementLine" => "Part d'événement déjà facturée",
       "ManualEntry" => "Opération diverse",
       "FixedAssetDepreciation" => "Dotation aux amortissements",
       "GiftVoucherRedemption" => "Bon cadeau utilisé",
@@ -41,6 +42,7 @@ module Accounting
       when CarrierStatement then finance_carrier_statement_path(source)
       when ConsignmentReport then finance_consignment_report_path(source)
       when RevenueShareStatement then finance_revenue_share_statement_path(source)
+      when EventSettlement, EventSettlementLine then event_path(source.event, tab: "comptabilite")
       when ManualEntry then finance_manual_entry_path(source)
       when FixedAssetDepreciation then finance_fixed_assets_path
       when GiftVoucherRedemption then gift_voucher_path(source.gift_voucher)
@@ -68,6 +70,7 @@ module Accounting
       case source
       when CashEntry then [source.cash_account&.name, source.counterparty_name].compact_blank.join(" · ")
       when PurchaseInvoice, CarrierStatement, ConsignmentReport, RevenueShareStatement then source.reference
+      when EventSettlementLine then source.payable_label
       when ManualEntry, SalesInvoice, ExpenseReport, EventSettlement, FiscalYear then source.label
       when FixedAssetDepreciation then source.fixed_asset&.name
       when GiftVoucherRedemption then source.gift_voucher&.code

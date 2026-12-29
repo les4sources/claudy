@@ -127,6 +127,12 @@ class Event < ApplicationRecord
 
   def recorded_revenue? = cash_allocations.exists?
 
+  # La recette à partager : l'argent rattaché dès qu'il y en a, sinon le
+  # montant des ventes encodé sur l'événement.
+  def shared_revenue_cents
+    recorded_revenue? ? recorded_revenue_cents : sales_amount_cents.to_i
+  end
+
   # Les séjours qui touchent l'événement par une réservation d'espace, SANS que
   # leur argent lui soit rattaché. On les signale, on ne rattache rien d'office :
   # un séjour peut très bien avoir loué la salle pour autre chose le même jour.

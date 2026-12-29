@@ -54,7 +54,8 @@ module Finance
     def event_settlement_lines
       EventSettlementLine.joins(:event_settlement)
                          .where(event_settlements: { status: "issued" })
-                         .includes(:human, :cash_allocations, event_settlement: :event)
+                         .where(purchase_invoice_id: nil)
+                         .includes(:human, :third_party, :cash_allocations, event_settlement: :event)
                          .to_a
                          .reject(&:payable_settled?)
     end

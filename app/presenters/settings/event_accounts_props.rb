@@ -63,18 +63,54 @@ module Settings
     # ce sont les chiffres figés du règlement.
     def settlement
       {
-        status: settled && (settled.paid? ? { kind: "ok", label: "Réglé et payé" } : { kind: "wait", label: "Réglé, en attente de virement" }),
-        revenue_cents: share.revenue_cents, costs_cents: share.costs_cents, base_cents: share.base_cents, percent: share.share_percent,
+        status: settlement_status,
+        revenue_cents: share.revenue_cents, from_estimate: !settled && share.revenue_cents.positive? && !event.recorded_revenue?, costs_cents: share.costs_cents, base_cents: share.base_cents, percent: share.share_percent,
         organizers_cents: share.organizers_cents, house_cents: share.house_cents, total_cents: share.lines_total_cents,
         lines: share.lines.map do |line|
-          { id: line.human.id, person: AvatarProps.for(line.human), weight: line.weight, amount_cents: line.amount_cents, transfer: transfer(line.human) }
+          { id: line.human.id, person: AvatarProps.for(line.human), weight: line.weight, amount_cents: line.amount_cents, transfer: transfer(line.human),
+            **billing(line.human) }
         end
       }
+    end
+
+    def settlement_status
+      return unless settled
+      return { kind: "ok", label: "Réglé et payé" } if settled.paid?
+      return { kind: "wait", label: "Réglé, facture reçue à payer" } if settlement_lines.values.all? { |line| line.invoiced? || line.closed? }
+
+      { kind: "wait", label: "Réglé, en attente de virement" }
+    end
+
+    # La société qui paie l'organisateur, et sa facture : celle qui comprend
+    # déjà la part, ou celles parmi lesquelles la choisir.
+    def billing(human)
+      line = settlement_lines[human.id]
+      payee = settled ? line&.third_party : human.carrier_payee
+      { payee: payee&.name, invoice: (linked_invoice(line) if line&.invoiced?), invoicing: (invoicing(line) if line) }
+    end
+
+    def linked_invoice(line)
+      { label: line.purchase_invoice.reference, url: (view.finance_purchase_invoice_path(line.purchase_invoice) if accounting?),
+        unlink_url: (view.unlink_invoice_event_settlement_line_path(event, line) if current_user.sourcier?) }
+    end
+
+    def invoicing(line)
+      return if line.invoiced? || line.cash_allocations.any? || !line.amount_cents.positive? || !current_user.sourcier?
+
+      choices = Events::LinkInvoice.candidates(line)
+      return if choices.empty?
+
+      { url: view.link_invoice_event_settlement_line_path(event, line),
+        choices: choices.map do |invoice|
+          { value: invoice.id.to_s,
+            label: [invoice.reference, long_date(invoice.issued_on), view.humanized_money_with_symbol(Money.new(invoice.total_cents, "EUR"))].join(" · ") }
+        end }
     end
 
     def transfer(human)
       line = settlement_lines[human.id]
       return unless line
+      return { kind: line.closed? ? "ok" : "wait", label: line.closed? ? "Payé par facture" : "Déjà facturé" } if line.invoiced?
       return { kind: "ok", label: "Payé" } if line.payable_settled?
       return { kind: "todo", label: "Partiel, reste #{view.number_to_currency(line.remaining_cents / 100.0)}" } if line.partially_paid?
 
@@ -85,7 +121,7 @@ module Settings
     def share = @share ||= settled ? Events::ShareCalculation.for_settlement(settled) : Events::ShareCalculation.new(event)
 
     def settlement_lines
-      @settlement_lines ||= settled ? settled.event_settlement_lines.includes(:cash_allocations).index_by(&:human_id) : {}
+      @settlement_lines ||= settled ? settled.event_settlement_lines.includes(:cash_allocations, :third_party, :purchase_invoice).index_by(&:human_id) : {}
     end
 
     # Le règlement passe une écriture : c'est un geste de Sourcier.

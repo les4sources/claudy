@@ -171,6 +171,8 @@ class PurchaseInvoice < ApplicationRecord
   has_many :consignment_reports, dependent: :nullify
   # Les relevés de porteurs « Déjà facturés » que cette facture comprend.
   has_many :carrier_statements, dependent: :restrict_with_error
+  # Les parts d'organisateurs d'événements qu'elle comprend.
+  has_many :event_settlement_lines, dependent: :restrict_with_error
   # Les échéances de paiement que cette facture solde (échéancier comptable) :
   # le précompte immobilier est « fait » quand SA facture est payée.
   has_many :compliance_deadlines, dependent: :nullify
@@ -230,6 +232,12 @@ class PurchaseInvoice < ApplicationRecord
 
   STATUSES.each do |state|
     define_method("#{state}?") { status == state }
+  end
+
+  # La place qui reste pour des relevés de porteurs et des parts d'événements :
+  # ensemble, ils ne dépassent jamais la facture qui les comprend.
+  def fees_room_cents
+    total_cents - carrier_statements.sum(:total_fee_cents) - event_settlement_lines.sum(:amount_cents)
   end
 
   def credit_note? = kind == "credit_note"

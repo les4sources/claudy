@@ -38,6 +38,13 @@ Rails.application.routes.draw do
     # Règlement de l'événement (epic #245, phase 3) : fige le partage et passe
     # l'écriture. Pas de `destroy` — on ne dé-règle pas, on contre-passe.
     resource :settlement, only: %i[create], controller: "event_settlements"
+    # « Déjà facturé » par la société qui paie l'organisateur.
+    resources :settlement_lines, only: [], controller: "event_settlement_lines" do
+      member do
+        post :link_invoice
+        post :unlink_invoice
+      end
+    end
     member do
       # Formulaire de création prérempli depuis cet événement (rien en base).
       get :duplicate

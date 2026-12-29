@@ -43,5 +43,7 @@ a.ui-ev-cat:hover { text-decoration: underline; }
 .ui-ev-shares { margin: 16px 0 0; padding: 0; list-style: none; font-size: var(--ui-t-body); }
 .ui-ev-shares > li { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-top: 1.5px solid var(--ui-line-soft); }
 .ui-ev-shares > li > span:nth-child(2) { display: flex; flex: 1; flex-direction: column; align-items: flex-start; min-width: 0; }
+.ui-ev-invoice { display: grid; gap: 12px; justify-items: start; margin-top: 16px; }
+.ui-ev-invoice > :first-child { width: 100%; }
 .ui-ev-shares small { font-size: var(--ui-t-small); color: var(--ui-ink2); }
 @media (max-width: 767px) { .ui-ev-cost { grid-template-columns: minmax(0, 1fr); } }

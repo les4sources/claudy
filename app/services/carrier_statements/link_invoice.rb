@@ -96,8 +96,7 @@ module CarrierStatements
         raise Refused, "La facture #{@invoice.reference} ne vient pas de #{@statement.payee_name}, à qui ce relevé est adressé."
       end
 
-      linked = CarrierStatement.where(purchase_invoice: @invoice).where.not(id: @statement.id).sum(:total_fee_cents)
-      return if linked + @statement.total_fee_cents.to_i <= @invoice.total_cents
+      return if @statement.total_fee_cents.to_i <= @invoice.fees_room_cents
 
       raise Refused, "La facture #{@invoice.reference} est plus petite que les relevés qu'elle devrait couvrir."
     end

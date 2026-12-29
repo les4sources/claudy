@@ -43,6 +43,8 @@ module PurchaseInvoices
       @invoice.reload.consignment_reports.each do |report|
         Consignments::RefreshSettlement.new(consignment_report: report).run!
       end
+      # De même pour les parts d'événements que cette facture comprend.
+      EventSettlement.where(id: @invoice.event_settlement_lines.select(:event_settlement_id)).find_each(&:refresh_status!)
 
       @invoice.reload
     end

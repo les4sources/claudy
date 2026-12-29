@@ -1,7 +1,9 @@
 module Events
   # Ce qui revient à qui sur un événement (epic #245, décision 5).
   #
-  #   base = recettes encaissées − frais fixes
+  #   base = recettes − frais fixes
+  #   recettes = l'encaissé rattaché, ou à défaut le montant des ventes encodé
+  #   (Billetweb verse plusieurs événements d'un coup : rien ne s'y rattache)
   #   part organisateurs = base × taux, JAMAIS négative (base ≤ 0 → 0 partout)
   #   part 4 Sources = le reste
   #
@@ -23,7 +25,7 @@ module Events
 
     def initialize(event)
       @event = event
-      @revenue_cents = event.recorded_revenue_cents.to_i
+      @revenue_cents = event.shared_revenue_cents
       @costs_cents = event.fixed_costs_cents.to_i
       @share_percent = event.effective_organizer_share_percent.to_i
       @frozen_lines = nil
