@@ -617,17 +617,21 @@ namespace :accounting do
     # Une prestation n'est relevée qu'UNE fois : c'est l'invariant qui empêche
     # de payer deux fois le même travail. L'index unique le garantit en base ;
     # on le revérifie ici, parce qu'un index peut être retiré par mégarde.
-    doublons = CarrierStatementLine.group(:experience_booking_id).having("COUNT(*) > 1").count
+    doublons = CarrierStatementLine.activities.group(:experience_booking_id).having("COUNT(*) > 1").count
     doublons.each_key do |booking_id|
       ecarts << "Prestation ##{booking_id} : relevée #{doublons[booking_id]} fois"
     end
 
+    CarrierStatementLine.meals.group(:meal_order_id).having("COUNT(*) > 1").count.each do |order_id, fois|
+      ecarts << "Service de cuisine ##{order_id} : relevé #{fois} fois"
+    end
+
     CarrierStatement.includes(:human, :carrier_statement_lines, :cash_allocations).find_each do |statement|
       etiquette = "Relevé #{statement.reference} (#{statement.human&.name})"
-      total = statement.carrier_statement_lines.sum(&:fee_cents)
+      total = statement.carrier_statement_lines.sum(&:fee_cents) + statement.vat_cents
 
       if total != statement.total_fee_cents
-        ecarts << "#{etiquette} : lignes à #{total} cents pour un total figé de #{statement.total_fee_cents}"
+        ecarts << "#{etiquette} : lignes et TVA à #{total} cents pour un total figé de #{statement.total_fee_cents}"
       end
 
       next if statement.draft?

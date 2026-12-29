@@ -32,7 +32,7 @@ export function PrestationFields({
       ) : (
         <div className="ui-form-row">
           <DateField label="Date" value={value.date} error={error('date')} onChange={(event) => onChange({ date: event.target.value })} />
-          <SearchableSelect label="Moment" options={options.moments} value={value.moment} clearable placeholder="Midi, soir ou goûter" error={error('moment')} onChange={(moment) => onChange({ moment })} />
+          {value.kind !== 'petit_dejeuner' && <SearchableSelect label="Moment" options={options.moments.filter((moment) => moment.value !== 'matin')} value={value.moment} clearable placeholder="Midi, soir ou goûter" error={error('moment')} onChange={(moment) => onChange({ moment })} />}
         </div>
       )}
       <div className="ui-form-row">
@@ -76,7 +76,7 @@ function Grid({ value, days, rates, onChange }: { value: Prestation; days: Day[]
       <div className="ui-kt-gridh">
         <span className="ui-label">Services à préparer</span>
         <div>
-          {FILLS.map((item) => (
+          {FILLS.filter((item) => value.kind !== 'petit_dejeuner' || item.mode === 'all' || item.mode === 'none').map((item) => (
             <Button key={item.mode} small onClick={() => onChange(fill(value, days, item.mode))}>
               {item.label}
             </Button>

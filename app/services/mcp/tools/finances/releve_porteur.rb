@@ -14,7 +14,7 @@ module Mcp
 
         tool "releve_porteur",
              title: "Générer, émettre, corriger, repasser ou supprimer un relevé de porteur",
-             description: "`generer` : un brouillon pour un porteur, avec ses prestations tenues pas encore relevées " \
+             description: "`generer` : un brouillon pour un porteur ou pour la cuisine, avec ses prestations tenues et ses repas servis pas encore relevés " \
                           "(défaut : le trimestre précédent). `emettre` : fige le relevé, passe l'écriture (la " \
                           "rémunération entre dans « À payer ») et ÉCRIT AU PORTEUR (email avec le relevé) : dis-le " \
                           "avant qu'il accepte. `supprimer` : retire un brouillon, ses prestations redeviennent " \
@@ -32,6 +32,7 @@ module Mcp
                  du: DATE, au: DATE,
                  releve: { type: %w[integer string], description: "Pour tout geste sauf generer : le relevé (#12 ou ACT-12-202607)." },
                  reservation: { type: %w[integer string], description: "Pour corriger_ligne ou retirer_ligne : la réservation de la ligne (#47)." },
+                 repas: { type: %w[integer string], description: "Pour corriger_ligne ou retirer_ligne : la prestation de cuisine de la ligne (#13), à la place de reservation." },
                  montant: { type: %w[number string], description: "Pour corriger_ligne : la rémunération juste, en euros (40 ou 40,50 ; 0 accepté)." },
                  payer: { type: "boolean", description: "Pour retirer_ligne : false = ne jamais la payer (0 €) ; défaut true = reportée au relevé suivant." }
                },
@@ -58,7 +59,7 @@ module Mcp
         end
 
         def planifier_generation(arguments)
-          porteur = par_nom!(ExperienceBooking.carriers, arguments["porteur"], "porteur")
+          porteur = par_nom!(CarrierStatement.payees, arguments["porteur"], "porteur")
           defaut_du, defaut_au = ::CarrierStatements::Generate.default_period
           du = arguments["du"].present? ? date!(arguments["du"], "du") : defaut_du
           au = arguments["au"].present? ? date!(arguments["au"], "au") : defaut_au
@@ -66,10 +67,11 @@ module Mcp
             releve = metier! { generation(porteur, du, au).run! }
             [ligne_releve_porteur(releve), *releve.carrier_statement_lines.chronological.map { |l| "  #{l.occurred_on} · #{l.label} · #{euros(l.fee_cents)}" }]
           end
-          bookings = ::CarrierStatements::Selection.new(human: porteur, period_from: du, period_to: au).bookings.map(&:id)
+          selection = ::CarrierStatements::Selection.new(human: porteur, period_from: du, period_to: au)
+          sources = [selection.bookings.map(&:id), selection.meals.map { |o| [o.id, o.cook_fee_effective_cents] }]
           Plan.new(resume: ["Générer un brouillon pour #{porteur.name}, du #{du} au #{au} :", *apercu,
                             "Rien ne part : le brouillon se relit, puis s'émet."].join("\n"),
-                   empreinte: ["generer", porteur.id, du, au, bookings],
+                   empreinte: ["generer", porteur.id, du, au, sources],
                    donnees: { geste: "generer", porteur: porteur.id, du: du, au: au })
         end
 
@@ -121,41 +123,45 @@ module Mcp
         end
 
         def planifier_correction(releve, arguments)
-          ligne = ligne_de_releve!(releve, arguments["reservation"])
+          ligne = ligne_de_releve!(releve, arguments)
           texte = arguments["montant"].to_s.strip.delete(" €").tr(",", ".")
           raise Error, "montant : montant illisible « #{arguments['montant']} »." unless texte.match?(/\A\d+(\.\d{1,2})?\z/)
 
           cents = (BigDecimal(texte) * 100).to_i
           raise Error, "Cette ligne est déjà à #{euros(cents)}." if cents == ligne.fee_cents.to_i
 
-          total = releve.total_fee_cents.to_i - ligne.fee_cents.to_i + cents
+          total = simuler { CarrierStatementLine.find(ligne.id).correct_fee!(cents) && CarrierStatement.find(releve.id).total_fee_cents }
           resume = ["Dans #{ligne_releve_porteur(releve)}",
-                    "#{ligne.occurred_on} · #{ligne.display_label} (réservation ##{ligne.experience_booking_id}) : " \
-                    "#{euros(ligne.fee_cents)} → #{euros(cents)}. La réservation suit.",
+                    "#{ligne.occurred_on} · #{ligne.display_label} (#{source_de_ligne(ligne)}) : " \
+                    "#{euros(ligne.fee_cents)} → #{euros(cents)}. La prestation suit.",
                     "Nouveau total du brouillon : #{euros(total)}. Rien ne part."]
           Plan.new(resume: resume.join("\n"), empreinte: ["corriger_ligne", etat_de(releve), etat_de(ligne), cents],
                    donnees: { geste: "corriger_ligne", id: releve.id, ligne: ligne.id, cents: cents })
         end
 
         def planifier_retrait(releve, arguments)
-          ligne = ligne_de_releve!(releve, arguments["reservation"])
+          ligne = ligne_de_releve!(releve, arguments)
           payer = arguments["payer"] != false && arguments["payer"].to_s != "false"
           suite = payer ? "Elle revient au prochain relevé." : "Sa rémunération passe à 0 € : elle ne sera jamais payée."
+          total = simuler { ::CarrierStatements::RemoveLine.new(line: CarrierStatementLine.find(ligne.id), pay: payer).run!.total_fee_cents }
           resume = ["Retirer de #{ligne_releve_porteur(releve)}",
-                    "#{ligne.occurred_on} · #{ligne.display_label} (réservation ##{ligne.experience_booking_id}) · #{euros(ligne.fee_cents)}. #{suite}",
-                    "Nouveau total du brouillon : #{euros(releve.total_fee_cents.to_i - ligne.fee_cents.to_i)}. Rien ne part."]
+                    "#{ligne.occurred_on} · #{ligne.display_label} (#{source_de_ligne(ligne)}) · #{euros(ligne.fee_cents)}. #{suite}",
+                    "Nouveau total du brouillon : #{euros(total)}. Rien ne part."]
           Plan.new(resume: resume.join("\n"), empreinte: ["retirer_ligne", etat_de(releve), ligne.id, payer],
                    donnees: { geste: "retirer_ligne", id: releve.id, ligne: ligne.id, payer: payer })
         end
 
-        # La ligne d'un brouillon, désignée par sa réservation (#47).
-        def ligne_de_releve!(releve, reservation)
+        # La ligne d'un brouillon, désignée par sa réservation (#47) ou son repas (#13).
+        def ligne_de_releve!(releve, arguments)
           raise Error, "Ce relevé est #{releve.status_label.downcase} : rouvre-le d'abord (geste rouvrir)." unless releve.draft?
-          raise Error, "Donne la réservation de la ligne (reservation: 47)." if reservation.blank?
 
-          id = Integer(reservation.to_s.delete("#").strip, exception: false)
-          ligne = id && releve.carrier_statement_lines.find_by(experience_booking_id: id)
-          raise Error, "La réservation #{reservation} n'est pas sur ce relevé." unless ligne
+          colonne = arguments["repas"].present? ? :meal_order_id : :experience_booking_id
+          reference = arguments["repas"].presence || arguments["reservation"]
+          raise Error, "Donne la prestation de la ligne (reservation: 47, ou repas: 13)." if reference.blank?
+
+          id = Integer(reference.to_s.delete("#").strip, exception: false)
+          ligne = id && releve.carrier_statement_lines.find_by(colonne => id)
+          raise Error, "La prestation #{reference} n'est pas sur ce relevé." unless ligne
 
           ligne
         end
@@ -182,7 +188,7 @@ module Mcp
             "Relevé rouvert : #{ligne_releve_porteur(releve)}. Corrige ses lignes, puis réémets-le."
           when "corriger_ligne"
             ligne = CarrierStatementLine.find(d[:ligne])
-            metier! { ligne.experience_booking.update!(carrier_fee_cents: d[:cents]) }
+            metier! { ligne.correct_fee!(d[:cents]) }
             "Ligne corrigée : #{ligne_releve_porteur(CarrierStatement.find(d[:id]))}."
           when "retirer_ligne"
             releve = metier! do

@@ -415,8 +415,10 @@ module Finance
         %w[note-de-frais rapprocher]
       ),
       "finance/carrier_statements" => Page.new(
-        "Les relevés de rémunération des porteurs d'activité.",
-        ["Génère le relevé en brouillon et relis-le.",
+        "Les relevés de rémunération des porteurs d'activité et de la personne qui cuisine les repas.",
+        ["Un repas servi s'y ajoute tout seul : le prix du client, moins les consommables, fois la part réglée dans Paramètres › Cuisine.",
+         "Quand une société est payée à la place de la personne, la TVA sur les repas s'ajoute au total. Ne réencode pas sa facture : le relevé porte déjà la dette.",
+         "Génère le relevé en brouillon et relis-le.",
          "Émets-le : il est alors figé, comptabilisé et envoyé au porteur, et rejoint la file À payer.",
          "Une erreur sur un relevé émis, pas encore payé ? Rouvre-le en brouillon : l'écriture est contre-passée, corrige ou retire ses lignes, puis réémets-le."],
         %w[releve]

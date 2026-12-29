@@ -77,7 +77,7 @@ module StaysHelper
   end
 
   # Ordre d'un repas dans la journée, faute d'heure : le moment suffit.
-  MOMENT_MINUTES = { "midi" => 12 * 60, "gouter" => 16 * 60, "soir" => 19 * 60 }.freeze
+  MOMENT_MINUTES = { "matin" => 8 * 60, "midi" => 12 * 60, "gouter" => 16 * 60, "soir" => 19 * 60 }.freeze
 
   def stay_day_timeline(stay)
     jour = stay.arrival_date

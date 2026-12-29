@@ -18,6 +18,8 @@
 #  bread_reminder_sent_at :datetime
 #  cancellation_reason    :text
 #  contact_label          :string
+#  cook_fee_cents         :integer
+#  cook_settled_on        :date
 #  cost_cents             :integer
 #  cost_notes             :text
 #  date                   :date
@@ -57,8 +59,8 @@ class MealOrder < ApplicationRecord
   # n'est PLUS proposable (issue #238) : c'est devenu le bouton « Trio » de la
   # grille, qui coche midi + goûter + soir. `meal.trio.per_person` ne sert plus
   # qu'à la remise de formule.
-  KINDS       = %w[repas gouter trio buffet_vege buffet_viande apero].freeze
-  MOMENTS     = %w[midi soir gouter].freeze
+  KINDS       = %w[repas petit_dejeuner gouter trio buffet_vege buffet_viande apero].freeze
+  MOMENTS     = %w[matin midi soir gouter].freeze
   STATUSES    = %w[inquiry requested confirmed cancelled].freeze
   VALIDATIONS = %w[pending accepted refused].freeze
   FAMILIES    = %w[repas buffet apero].freeze
@@ -72,6 +74,7 @@ class MealOrder < ApplicationRecord
   # par la validation email de Stéphanie ; buffet et apéro par « je m'en charge »).
   KIND_FAMILIES = {
     "repas"         => "repas",
+    "petit_dejeuner" => "repas",
     "gouter"        => "repas",
     "trio"          => "repas",
     "buffet_vege"   => "buffet",
@@ -82,6 +85,7 @@ class MealOrder < ApplicationRecord
   # Source UNIQUE des libellés de type — vues admin, page client, fusion, emails.
   KIND_LABELS = {
     "repas"         => "Repas (midi ou soir)",
+    "petit_dejeuner" => "Petit déjeuner",
     "gouter"        => "Goûter",
     "trio"          => "Formule trio (midi + goûter + soir)",
     "buffet_vege"   => "Buffet végétarien",
@@ -89,7 +93,7 @@ class MealOrder < ApplicationRecord
     "apero"         => "Apéro produits locaux"
   }.freeze
 
-  MOMENT_LABELS     = { "midi" => "Midi", "soir" => "Soir", "gouter" => "Goûter" }.freeze
+  MOMENT_LABELS     = { "matin" => "Matin", "midi" => "Midi", "soir" => "Soir", "gouter" => "Goûter" }.freeze
   FAMILY_LABELS     = { "repas" => "Repas", "buffet" => "Buffet", "apero" => "Apéro" }.freeze
   # Pour les phrases d'avertissement : « … pour les buffets ».
   FAMILY_PLURALS    = { "repas" => "repas", "buffet" => "buffets", "apero" => "apéros" }.freeze
@@ -117,6 +121,10 @@ class MealOrder < ApplicationRecord
   belongs_to :stay, optional: true
   belongs_to :responsible_human, class_name: "Human", optional: true
 
+  # La ligne du relevé qui paie la personne qui a cuisiné (`Kitchen::CookShare`).
+  has_one :carrier_statement_line, dependent: :restrict_with_error
+  has_one :carrier_statement, through: :carrier_statement_line
+
   # Interrupteur des notifications, pour les migrations de données, les imports
   # et les specs qui ne testent pas les emails.
   attr_accessor :skip_notifications
@@ -137,6 +145,8 @@ class MealOrder < ApplicationRecord
   # Un séjour, ou un texte libre : jamais ni l'un ni l'autre. Une demande dont on
   # ne sait pas pour qui elle est ne sert à personne.
   validate :stay_or_contact_label
+  validates :cook_fee_cents, numericality: { only_integer: true, greater_than_or_equal_to: 0 }, allow_nil: true
+  validate :cook_payout_frozen_once_reported
 
   # Visible partout : tout sauf ce qui est annulé côté client ou refusé côté cuisine.
   scope :active, -> { where.not(status: "cancelled").where.not(validation: "refused") }
@@ -166,9 +176,12 @@ class MealOrder < ApplicationRecord
   # chose. Une ligne annulée par le client, elle, n'est plus à couvrir.
   scope :to_cover, -> { where(validation: "refused").where.not(status: "cancelled").upcoming }
 
+  # Un petit déjeuner se sert le matin : on ne le demande pas.
+  before_validation -> { self.moment = "matin" }, if: -> { kind == "petit_dejeuner" }
   before_create :assign_default_responsible
   before_save :reset_validation_on_sensitive_change
   before_save :recompute_price
+  after_save :sync_draft_statement_line
   after_commit :notify_kitchen, on: [:create, :update]
   # La remise de formule est DÉRIVÉE : elle se recalcule dès qu'une des lignes
   # du jour bouge. Passer par `after_commit` couvre les trois façons de la
@@ -312,6 +325,9 @@ class MealOrder < ApplicationRecord
     Kitchen::TrioDiscount.new(stay: stay, date: date).forms_trio?
   end
 
+  # Ce qu'on doit à la personne qui a cuisiné : montant posé, ou règle.
+  def cook_fee_effective_cents = Kitchen::CookShare.new(self).fee_cents
+
   # Marge de la ligne, une fois le coût réel saisi (phase 5).
   def margin_cents
     return nil if cost_cents.nil?
@@ -320,6 +336,28 @@ class MealOrder < ApplicationRecord
   end
 
   private
+
+  # Même règle que pour une activité (`ExperienceBooking`) : une fois sur un
+  # relevé, qui est payé ne change plus ; combien, seulement en brouillon.
+  def cook_payout_frozen_once_reported
+    return unless persisted? && (responsible_human_id_changed? || cook_fee_cents_changed? || cook_settled_on_changed?)
+    return if carrier_statement_line.nil?
+    return if carrier_statement.draft? && !responsible_human_id_changed? && !cook_settled_on_changed?
+
+    errors.add(:base, "Ce service figure sur un relevé de rémunération : qui l'a cuisiné et combien sont figés. " \
+                      "Retire-le du relevé en brouillon, ou rouvre le relevé.")
+  end
+
+  # Prix, convives ou part corrigés : le relevé en brouillon suit.
+  def sync_draft_statement_line
+    return unless %w[kind people price_cents unit_price_cents cook_fee_cents date moment].any? { |f| saved_change_to_attribute?(f) }
+    return unless carrier_statement&.draft?
+
+    carrier_statement_line.update!(fee_cents: cook_fee_effective_cents, occurred_on: date,
+                                   label: CarrierStatements::Generate.meal_label(self))
+    carrier_statement.reload.recompute_total
+    carrier_statement.save!
+  end
 
   def stay_or_contact_label
     return if stay_id.present? || stay.present?

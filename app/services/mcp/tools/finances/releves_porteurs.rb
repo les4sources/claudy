@@ -8,8 +8,8 @@ module Mcp
         include Commun
 
         tool "releves_porteurs",
-             title: "Relevés des porteurs d'activité",
-             description: "Par porteur d'activité : les prestations tenues pas encore relevées (nombre, rémunération) et " \
+             title: "Relevés des porteurs d'activité et de la cuisine",
+             description: "Par porteur d'activité, et pour qui cuisine les repas : les prestations tenues et repas servis pas encore relevés (nombre, rémunération) et " \
                           "ses relevés (brouillon, émis, payé). Avec `releve` : le détail d'un relevé, ligne par " \
                           "prestation. Générer, émettre ou supprimer un brouillon : releve_porteur.",
              schema: {
@@ -22,17 +22,17 @@ module Mcp
         def call(arguments)
           return detail(releve_porteur!(arguments["releve"])) if arguments["releve"].present?
 
-          porteurs = ExperienceBooking.carriers.order(:name)
+          porteurs = CarrierStatement.payees.order(:name)
           porteurs = porteurs.where(id: par_nom!(porteurs, arguments["porteur"], "porteur").id) if arguments["porteur"].present?
           du, au = ::CarrierStatements::Generate.default_period
           blocs = porteurs.filter_map do |porteur|
             selection = ::CarrierStatements::Selection.new(human: porteur)
             releves = CarrierStatement.where(human: porteur).recent_first.to_a
-            next if selection.bookings.empty? && releves.empty?
+            next if selection.size.zero? && releves.empty?
 
             lignes = ["#{porteur.name}#{" (#{porteur.email})" if porteur.email.present?}" \
                       "#{" · payé via #{porteur.carrier_payee.name}" if porteur.carrier_payee} · à relever : " \
-                      "#{selection.bookings.size} prestation(s), #{euros(selection.total_fee_cents)}"]
+                      "#{selection.size} prestation(s), #{euros(selection.total_fee_cents)}"]
             lignes + releves.map { |r| "  #{ligne_releve_porteur(r)}" }
           end
           entete = "Période par défaut d'une génération : du #{du} au #{au} (trimestre précédent)."
@@ -52,7 +52,8 @@ module Mcp
            ("Comptabilisé · paiement dans « À payer »" if releve.posted?),
            "Page du porteur : #{lien_public(:public_carrier_statement, releve.token)}",
            "Prestations :",
-           *lignes.map { |l| "  #{l.occurred_on} · #{l.label} · #{euros(l.fee_cents)} (réservation ##{l.experience_booking_id})" }]
+           *lignes.map { |l| "  #{l.occurred_on} · #{l.label} · #{euros(l.fee_cents)} (#{source_de_ligne(l)})" },
+           ("Hors TVA : #{euros(releve.net_cents)} · #{releve.vat_label} : #{euros(releve.vat_cents)}" if releve.vat?)]
             .compact.join("\n")
         end
       end

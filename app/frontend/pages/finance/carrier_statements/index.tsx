@@ -6,7 +6,7 @@ import type { FormEvent } from 'react'
 import { PageGuide, type GuideProps } from '../../../components/finance/PageGuide'
 import { Button, Card, DateField, Empty, Money, Notice, PageHeader, Status, Table, type Column, type StatusKind } from '../../../components/ui'
 
-type Pending = { id: number; date: string | null; activity: string | null; feeCents: number; url: string }
+type Pending = { id: string; date: string | null; activity: string | null; feeCents: number; url: string }
 type Statement = { id: number; period: string; totalCents: number; status: { kind: StatusKind; label: string }; url: string }
 
 type Carrier = {
@@ -35,14 +35,14 @@ export default function Index({ guide, carriers, period, urls }: Props) {
       <PageHeader
         dense
         title="Porteurs d’activité"
-        phrase="Ce que la maison doit aux personnes qui animent. Une prestation ne se relève qu’une fois."
+        phrase="Ce que la maison doit aux personnes qui animent, et à qui cuisine les repas. Une prestation ne se relève qu’une fois."
         actions={urls.year && <Button href={urls.year}>L’année des porteurs</Button>}
       />
       <div className="ui-stack">
         <PageGuide guide={guide} />
         {carriers.length === 0 && (
           <Empty title="Aucune prestation à relever, et aucun relevé">
-            Une prestation apparaît ici une fois que son porteur a dit, dans <a href={urls.outcomes}>« À confirmer »</a>, qu’elle a bien eu lieu.
+            Une prestation apparaît ici une fois que son porteur a dit, dans <a href={urls.outcomes}>« À confirmer »</a>, qu’elle a bien eu lieu ; un repas, le lendemain du service.
           </Empty>
         )}
         {carriers.map((carrier) => (
@@ -95,7 +95,7 @@ function Generate({ carrier, period, url }: { carrier: Carrier; period: Period; 
 }
 
 const PENDING: Column<Pending>[] = [
-  { key: 'activity', label: 'Activité', render: (booking) => <a className="ui-row-t" href={booking.url}>{booking.activity ?? 'Activité supprimée'}</a> },
+  { key: 'activity', label: 'Prestation', render: (booking) => <a className="ui-row-t" href={booking.url}>{booking.activity ?? 'Activité supprimée'}</a> },
   { key: 'date', label: 'Date', render: (booking) => booking.date ?? '—' },
   { key: 'fee', label: 'Rémunération', align: 'right', mobile: 'aside', render: (booking) => <Money cents={booking.feeCents} /> },
 ]

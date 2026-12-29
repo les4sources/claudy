@@ -72,7 +72,7 @@ class CarrierReportsController < InertiaController
 
   def item_props(item)
     {
-      id: item.booking_id,
+      id: item.meal_order_id ? "repas-#{item.meal_order_id}" : item.booking_id.to_s,
       date: item.date && I18n.l(item.date, format: "%-d %b"),
       label: item.label,
       fee_cents: item.fee_cents,

@@ -1,10 +1,10 @@
 - content_for :title do
-  | Relevé d'activités #{@human.name} — #{@statement.period_label}
+  | #{@statement.title} #{@human.name} — #{@statement.period_label}
 
 .mb-6.flex.items-start.justify-between
   div
     h1.text-2xl.font-semibold.text-gray-900
-      | Relevé d'activités — #{@statement.period_label}
+      | #{@statement.title} — #{@statement.period_label}
     p.text-sm.text-gray-500
       = @human.name
       - if @statement.paid_through?
@@ -17,6 +17,13 @@
 .mb-6.p-4.rounded-lg.bg-gray-50
   table.w-full.text-sm
     tbody
+      - if @statement.vat?
+        tr
+          td.py-1.text-gray-600 Total hors TVA
+          td.py-1.text-right.text-gray-900= number_to_currency(@statement.net_cents / 100.0)
+        tr
+          td.py-1.text-gray-600= @statement.vat_label
+          td.py-1.text-right.text-gray-900= number_to_currency(@statement.vat_cents / 100.0)
       tr
         td.py-2.font-semibold.text-gray-900 Total à verser
         td.py-2.text-right.text-xl.font-semibold.text-gray-900= number_to_currency(@statement.total_fee_cents / 100.0)

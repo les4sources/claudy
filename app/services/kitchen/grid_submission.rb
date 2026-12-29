@@ -32,7 +32,7 @@ module Kitchen
       def cells_hash = cells.respond_to?(:to_unsafe_h) ? cells.to_unsafe_h : (cells || {}).to_h
     end
 
-    MOMENTS = %w[midi gouter soir].freeze
+    MOMENTS = %w[matin midi gouter soir].freeze
 
     # `contact_label` : le texte libre « Pour qui ? » d'une saisie SANS séjour
     # (issue #315). L'un des deux est obligatoire, jamais aucun.

@@ -75,6 +75,7 @@ const form: OrderFormData = {
     statuses: [{ value: 'requested', label: 'Demande ferme' }],
     people: [],
   },
+  cook: null,
   gouterCents: 700,
   trioCents: 3500,
   deleteText: null,
