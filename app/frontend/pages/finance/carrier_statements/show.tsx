@@ -301,7 +301,7 @@ function AlreadyInvoiced({ invoicing, issued }: { invoicing: NonNullable<Props['
   return (
     <Card title="Déjà facturé ?" sub="Ces prestations sont dans une facture déjà reçue, seules ou avec d’autres ? Choisis-la : rien ne sera compté ni payé deux fois.">
       <form
-        className="ui-bk-pick"
+        className="ui-bk-pick is-duo"
         onSubmit={(event) => {
           event.preventDefault()
           setAsking(true)

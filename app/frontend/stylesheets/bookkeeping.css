@@ -105,6 +105,8 @@ img.ui-bk-source { background: none; }
 .ui-bk-lead p { margin: 0; }
 .ui-bk-settle, .ui-bk-pick { display: grid; grid-template-columns: minmax(0, 1fr) 130px auto; gap: 10px; align-items: end; }
 .ui-bk-settle { grid-template-columns: 170px 130px auto; }
+/* Un choix et son bouton, sans montant entre les deux. */
+.ui-bk-pick:where(.is-duo) { grid-template-columns: minmax(0, 1fr) auto; }
 .ui-bk-choice { display: flex; flex-direction: column; gap: 8px; padding: 14px; border: 1px solid var(--ui-line); border-radius: 12px; background: var(--ui-surface); }
 .ui-bk-choice :is(h3, p) { margin: 0; }
 .ui-bk-allocs { margin: 0; padding: 0; list-style: none; }
