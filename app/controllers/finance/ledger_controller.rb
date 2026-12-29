@@ -15,9 +15,14 @@ module Finance
         **books_props([(["Exporter ce compte", finance_export_ledger_path(books_params)] if @account),
                        ["Exporter tout le grand livre", finance_export_ledger_path(books_params(general_account_id: nil, third_party_id: nil))]].compact),
         filter: { account_id: @account&.id.to_s, third_party_id: @without_third_party ? "none" : @third_party&.id.to_s },
+        targets: select_options(Accounting::ChangeLineAccount.target_accounts),
         accounts: GeneralAccount.ordered.map { |account| { value: account.id.to_s, label: account.to_s } },
         third_parties: [{ value: "none", label: "(sans tiers)" }] + ThirdParty.ordered.map { |party| { value: party.id.to_s, label: party.name } },
-        account: (section_props if @account)
+        account: (section_props if @account),
+        # Au clic seulement : l'écriture lue en fenêtre (`?ecriture=`), et ce qui
+        # empêche de changer le compte d'une ligne (`?ligne=`).
+        entry: InertiaRails.optional { entry_props },
+        refusal: InertiaRails.optional { refusal_props }
       }
     end
 
@@ -43,15 +48,34 @@ module Finance
         entities: @entity || @entities.to_a, from: @from, to: @to, account: @account, third_party_id: third_party_filter
       ).section(@account)
 
-      { label: @account.to_s, opening_cents: section.opening_cents, closing_cents: section.closing_cents,
-        lines: section.running.map { |line, running| line_props(line, running) } }
+      # Un compte de banque ou de caisse suit ses relevés : rien à y changer.
+      changeable = Accounting::PostManualEntry.treasury_account_ids.exclude?(@account.id)
+
+      { id: @account.id, code: @account.code, label: @account.to_s, opening_cents: section.opening_cents, closing_cents: section.closing_cents,
+        lines: section.running.map { |line, running| line_props(line, running, changeable) } }
     end
 
-    def line_props(line, running)
+    def line_props(line, running, changeable)
       entry = line.journal_entry
-      { id: line.id, date_label: long_date(entry.entry_date), reference: entry.reference, url: entry_url(entry),
+      { id: line.id, entry_id: entry.id, date: entry.entry_date.iso8601, date_label: long_date(entry.entry_date), reference: entry.reference, url: entry_url(entry),
         label: line.label.presence || entry.label, third_party: line.third_party&.name, team: line.team&.name,
-        debit_cents: line.debit_cents, credit_cents: line.credit_cents, balance_cents: running }
+        debit_cents: line.debit_cents, credit_cents: line.credit_cents, balance_cents: running,
+        change_url: (finance_journal_line_path(line) if changeable && !entry.locked?) }
+    end
+
+    def entry_props
+      entry = JournalEntry.includes(*Bookkeeping::JournalEntryProps::INCLUDES).find_by(id: params[:ecriture])
+      return if entry.nil?
+
+      Bookkeeping::JournalEntryProps.new(view: helpers).sheet(entry).merge(url: entry_url(entry))
+    end
+
+    def refusal_props
+      line = JournalLine.find_by(id: params[:ligne])
+      return if line.nil?
+
+      reason = Accounting::ChangeLineAccount.new(line: line).refusal
+      { reason: reason, origin: (Accounting::EntryOrigin.new(line.journal_entry).path if reason) }
     end
 
     # La fiche de l'écriture ; pour une opération diverse, la sienne (motif,

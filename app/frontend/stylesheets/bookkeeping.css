@@ -228,3 +228,14 @@ td > .ui-bk-gestures.is-line:not(.ui-bk-start) { margin: 0; }
 
 /* Le choix de l'à-nouveau, entre son explication et ses lignes. */
 .ui-bk-mode { margin: 14px 0; }
+
+/* Le grand livre : le compte d'une ligne se change au clic ; la ligne partie
+   garde sa place, grisée, avec son nouveau compte. */
+.ui-bk-acc {
+  min-height: 32px; padding: 4px 8px; border: 1.5px solid var(--ui-line); border-radius: 8px; background: #fff; color: var(--ui-ink); cursor: pointer;
+  font: 600 var(--ui-t-small)/1.2 var(--ui-f-ui); font-variant-numeric: tabular-nums; white-space: nowrap;
+}
+.ui-bk-acc:hover { border-color: var(--ui-ink2); }
+.ui-bk-acc.is-moved { border-color: transparent; background: var(--ui-yellow); }
+/* Dans la fenêtre d'une écriture, la ligne d'où l'on vient. */
+.ui-table tbody tr.is-here > td:not([colspan]) { background: var(--ui-yellow-tint); }
