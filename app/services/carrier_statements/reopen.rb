@@ -12,6 +12,9 @@ module CarrierStatements
   # retirent, puis il se réémet : nouvelle écriture, et le relevé corrigé part
   # par email comme à la première émission.
   #
+  # Un relevé « Déjà facturé » se rouvre aussi : il n'a pas d'écriture, il est
+  # seulement détaché de sa facture (`LinkInvoice`).
+  #
   # Même forme que `Repost`. Refusé dès qu'un virement est rapproché du relevé :
   # il a été lettré sur la dette qu'on contre-passerait.
   class Reopen < ServiceBase
@@ -50,13 +53,15 @@ module CarrierStatements
         ApplicationRecord.transaction do
           @statement.lock!
 
-          Accounting::ReverseEntry.new(journal_entry: old_entry, entry_date: Date.current,
-                                       label: reversal_label(old_entry), whodunnit: @whodunnit).run!
-          JournalEntry.where(source_type: "CarrierStatement", source_id: @statement.id)
-                      .update_all(source_type: nil, source_id: nil)
+          if old_entry
+            Accounting::ReverseEntry.new(journal_entry: old_entry, entry_date: Date.current,
+                                         label: reversal_label(old_entry), whodunnit: @whodunnit).run!
+            JournalEntry.where(source_type: "CarrierStatement", source_id: @statement.id)
+                        .update_all(source_type: nil, source_id: nil)
+          end
 
           # `sent_at` part avec : la réémission enverra le relevé corrigé.
-          @statement.update!(status: "draft", issued_at: nil, posted_at: nil, sent_at: nil)
+          @statement.update!(status: "draft", purchase_invoice: nil, issued_at: nil, posted_at: nil, sent_at: nil)
         end
       end
 
@@ -68,14 +73,16 @@ module CarrierStatements
     end
 
     def garde_fous!(entry)
-      raise Refused, "Ce relevé est #{@statement.status_label.downcase} : il ne se rouvre pas." unless @statement.issued?
-      raise Refused, "Ce relevé n'a pas d'écriture à contre-passer." if entry.blank?
+      raise Refused, "Ce relevé est #{@statement.status_label.downcase} : il ne se rouvre pas." unless @statement.issued? || @statement.invoiced?
+      raise Refused, "Ce relevé n'a pas d'écriture à contre-passer." if entry.blank? && @statement.issued?
       if @statement.cash_allocations.any?
         raise Refused, "Un virement est déjà rapproché de ce relevé : retire d'abord ce rapprochement."
       end
       if CarrierStatement.draft.where(human_id: @statement.human_id).where.not(id: @statement.id).exists?
         raise Refused, "#{@statement.human.name} a déjà un relevé en brouillon : émets-le ou supprime-le d'abord."
       end
+      return if entry.nil?
+
       if entry.fiscal_year&.closed?
         raise Refused, "L'exercice #{entry.fiscal_year.label} est clôturé : l'écriture ne se contre-passe plus."
       end

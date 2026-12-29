@@ -60,7 +60,7 @@ class CarrierReportsController < InertiaController
       id: statement.id,
       reference: statement.reference,
       period: statement.period_label,
-      state: statement.status,
+      state: Reports::CarrierYear.statement_state(statement),
       prestations: in_year.size,
       year_cents: in_year.sum { |item| item.fee_cents.to_i },
       total_cents: statement.total_fee_cents,

@@ -11,6 +11,7 @@ module CarrierStatements
   # unique (source, journal) ; le statut verrouille le second.
   class Issue < ServiceBase
     class NoLines < StandardError; end
+    class AlreadyInvoiced < StandardError; end
 
     attr_reader :statement
 
@@ -31,6 +32,7 @@ module CarrierStatements
       PaperTrail.request(whodunnit: @whodunnit || "carrier_statement") do
         ApplicationRecord.transaction do
           @statement.lock!
+          raise AlreadyInvoiced, "Ce relevé est déjà facturé : rouvre-le d'abord en brouillon." if @statement.invoiced?
 
           if @statement.draft?
             raise NoLines, "Ce relevé n'a aucune ligne." if @statement.carrier_statement_lines.empty?

@@ -18,7 +18,7 @@
   table.w-full.text-sm
     tbody
       tr
-        td.py-2.font-semibold.text-gray-900 Total à verser
+        td.py-2.font-semibold.text-gray-900= @statement.invoiced? ? "Total" : "Total à verser"
         td.py-2.text-right.text-xl.font-semibold.text-gray-900= number_to_currency(@statement.total_fee_cents / 100.0)
 
 - if @lines.any?
@@ -36,6 +36,10 @@
 p.text-sm.text-gray-500
   - if @statement.paid?
     | Ce relevé a été payé#{@statement.paid_on ? " le #{l(@statement.paid_on, format: :long)}" : ""}.
+  - elsif @statement.invoiced?
+    | Ces prestations sont comprises dans la facture
+    strong = " #{@statement.purchase_invoice.number.presence || "du #{l(@statement.purchase_invoice.issued_on, format: :long)}"}"
+    |  : il n'y a rien à verser en plus.
   - else
     | Le virement partira avec la prochaine série de paiements, avec la communication
     strong = " #{@statement.reference}"

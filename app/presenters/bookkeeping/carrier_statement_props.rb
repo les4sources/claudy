@@ -2,7 +2,7 @@ module Bookkeeping
   # Les relevés des porteurs d'activité : ce qu'on doit à chacun, et la fiche
   # d'un relevé.
   class CarrierStatementProps < BaseProps
-    STATUSES = { "draft" => "wait", "issued" => "todo", "paid" => "ok" }.freeze
+    STATUSES = { "draft" => "wait", "issued" => "todo", "invoiced" => "ok", "paid" => "ok" }.freeze
 
     def index(rows, period:)
       from, to = period
@@ -25,6 +25,7 @@ module Bookkeeping
         },
         lines: lines(statement), payments: payments(statement), candidates: candidates.map { |entry| candidate(entry) },
         repost: repost(statement), reopen: reopen(statement),
+        invoicing: invoicing(statement),
         urls: { index: view.finance_carrier_statements_path, self: path, issue: view.issue_finance_carrier_statement_path(statement),
                 pay: view.pay_finance_carrier_statement_path(statement), payables: view.finance_payables_path,
                 public_page: (view.public_carrier_statement_path(statement.token) unless statement.draft?) }
@@ -84,8 +85,30 @@ module Bookkeeping
       { from: statement.payee_name, to: service.target_name, url: view.repost_finance_carrier_statement_path(statement) }
     end
 
+    # La facture du tiers payé qui comprend déjà ces prestations, ou celles
+    # parmi lesquelles la choisir.
+    def invoicing(statement)
+      invoice = statement.purchase_invoice
+      return if statement.paid? || (invoice.nil? && statement.cash_allocations.any?)
+
+      choices = invoice ? [] : CarrierStatements::LinkInvoice.candidates(statement).includes(:third_party)
+      return if invoice.nil? && choices.empty?
+
+      {
+        linked: invoice && { label: invoice.reference, total_cents: invoice.total_cents, status: invoice.status_label,
+                             date: long_date(invoice.issued_on), url: view.finance_purchase_invoice_path(invoice) },
+        choices: choices.map { |candidate| invoice_choice(candidate) },
+        url: view.link_invoice_finance_carrier_statement_path(statement)
+      }
+    end
+
+    def invoice_choice(invoice)
+      { value: invoice.id.to_s,
+        label: [invoice.reference, long_date(invoice.issued_on), view.humanized_money_with_symbol(Money.new(invoice.total_cents, "EUR"))].join(" · ") }
+    end
+
     def reopen(statement)
-      return unless statement.issued?
+      return unless statement.issued? || statement.invoiced?
 
       { refusal: CarrierStatements::Reopen.new(statement: statement).refusal, url: view.reopen_finance_carrier_statement_path(statement) }
     end

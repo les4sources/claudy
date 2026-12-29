@@ -486,6 +486,8 @@ Rails.application.routes.draw do
         post :repost
         # Le rouvrir en brouillon pour le corriger (contre-passation).
         post :reopen
+        # Le dire compris dans une facture déjà reçue (rien à payer en plus).
+        post :link_invoice
       end
       # Dans un brouillon : corriger le montant d'une ligne, ou la retirer.
       resources :lines, controller: "carrier_statement_lines", only: %i[update destroy]

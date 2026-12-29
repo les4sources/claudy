@@ -37,6 +37,9 @@ module Finance
     def record
       raise NotPayable, "Aucun relevé à payer." if @statement.blank?
       raise NotPayable, "Un brouillon ne se paie pas : émets d'abord le relevé." if @statement.draft?
+      if @statement.invoiced?
+        raise NotPayable, "Ce relevé est compris dans la facture #{@statement.purchase_invoice.reference} : c'est elle qui se paie."
+      end
       raise WrongDirection, "Un relevé se paie depuis une ligne SORTANTE." unless @entry.amount_cents.negative?
 
       du = @statement.remaining_cents

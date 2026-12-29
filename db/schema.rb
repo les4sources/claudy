@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_29_120000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_29_220000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "citext"
   enable_extension "pg_catalog.plpgsql"
@@ -469,8 +469,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_120000) do
     t.string "token", null: false
     t.integer "total_fee_cents", default: 0, null: false
     t.datetime "updated_at", null: false
+    t.bigint "purchase_invoice_id"
     t.index ["deleted_at"], name: "index_carrier_statements_on_deleted_at"
     t.index ["human_id"], name: "index_carrier_statements_on_human_id"
+    t.index ["purchase_invoice_id"], name: "index_carrier_statements_on_purchase_invoice_id"
     t.index ["status"], name: "index_carrier_statements_on_status"
     t.index ["third_party_id"], name: "index_carrier_statements_on_third_party_id"
     t.index ["token"], name: "index_carrier_statements_on_token", unique: true
@@ -3213,6 +3215,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_120000) do
   add_foreign_key "carrier_statement_lines", "carrier_statements"
   add_foreign_key "carrier_statement_lines", "experience_bookings"
   add_foreign_key "carrier_statements", "humans"
+  add_foreign_key "carrier_statements", "purchase_invoices"
   add_foreign_key "carrier_statements", "third_parties"
   add_foreign_key "cash_accounts", "general_accounts"
   add_foreign_key "cash_accounts", "legal_entities"

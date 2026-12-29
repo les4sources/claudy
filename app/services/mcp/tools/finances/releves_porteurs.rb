@@ -10,7 +10,7 @@ module Mcp
         tool "releves_porteurs",
              title: "Relevés des porteurs d'activité",
              description: "Par porteur d'activité : les prestations tenues pas encore relevées (nombre, rémunération) et " \
-                          "ses relevés (brouillon, émis, payé). Avec `releve` : le détail d'un relevé, ligne par " \
+                          "ses relevés (brouillon, émis, déjà facturé, payé). Avec `releve` : le détail d'un relevé, ligne par " \
                           "prestation. Générer, émettre ou supprimer un brouillon : releve_porteur.",
              schema: {
                properties: {
@@ -50,6 +50,7 @@ module Mcp
            "#{releve.recipient_email ? " · #{releve.recipient_email}" : ' · sans email'}",
            ("Émis le #{I18n.l(releve.issued_at.to_date)}#{releve.sent_at ? ', envoyé' : ', pas envoyé (aucun email)'}" if releve.issued_at),
            ("Comptabilisé · paiement dans « À payer »" if releve.posted?),
+           ("Compris dans la facture #{releve.purchase_invoice.reference} (##{releve.purchase_invoice_id}) : rien à payer en plus" if releve.invoiced?),
            "Page du porteur : #{lien_public(:public_carrier_statement, releve.token)}",
            "Prestations :",
            *lignes.map { |l| "  #{l.occurred_on} · #{l.label} · #{euros(l.fee_cents)} (réservation ##{l.experience_booking_id})" }]

@@ -25,6 +25,7 @@ const props: Props = {
   candidates: [],
   repost: null,
   reopen: null,
+  invoicing: null,
   urls: { index: '/i', self: '/finance/carrier_statements/2', issue: '/issue', pay: '/pay', payables: '/payables', publicPage: null },
 }
 
@@ -67,5 +68,30 @@ describe('le relevé d’un porteur', () => {
     expect(screen.getByRole('button', { name: 'Rapprocher' })).toBeTruthy()
     expect(screen.getByText(/Un virement est déjà rapproché/)).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Corriger' })).toBeNull()
+  })
+
+  it('demande confirmation avant de lier le relevé à une facture', () => {
+    const post = vi.spyOn(router, 'post').mockImplementation(() => {})
+    renderPage(Show, {
+      ...props,
+      statement: { ...props.statement, stage: 'issued', status: { kind: 'todo', label: 'Émis' } },
+      invoicing: { linked: null, choices: [{ value: '20', label: 'SPRL · 2026-013' }], url: '/link' },
+    })
+    fireEvent.click(screen.getByRole('combobox', { name: /Facture reçue/ }))
+    fireEvent.mouseDown(screen.getByRole('option', { name: 'SPRL · 2026-013' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Lier à cette facture' }))
+    expect(post).not.toHaveBeenCalled()
+    fireEvent.click(within(screen.getByRole('dialog', { name: 'Lier ce relevé à la facture ?' })).getByRole('button', { name: 'Lier à cette facture' }))
+    expect(post).toHaveBeenCalledWith('/link', { purchase_invoice_id: '20' }, expect.anything())
+  })
+
+  it('dit quelle facture le comprend une fois lié', () => {
+    renderPage(Show, {
+      ...props,
+      statement: { ...props.statement, stage: 'invoiced', status: { kind: 'ok', label: 'Déjà facturé' } },
+      invoicing: { linked: { label: 'SPRL · 2026-013', totalCents: 551_987, status: 'À payer', date: '14 septembre 2026', url: '/f/20' }, choices: [], url: '/link' },
+    })
+    expect(screen.getByRole('link', { name: 'SPRL · 2026-013' })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Lier à cette facture' })).toBeNull()
   })
 })

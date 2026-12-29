@@ -10,7 +10,7 @@ module Mcp
       class RelevePorteur < Ecriture
         include Commun
 
-        GESTES = %w[generer emettre supprimer repasser rouvrir corriger_ligne retirer_ligne].freeze
+        GESTES = %w[generer emettre supprimer repasser rouvrir corriger_ligne retirer_ligne lier_facture].freeze
 
         tool "releve_porteur",
              title: "Générer, émettre, corriger, repasser ou supprimer un relevé de porteur",
@@ -24,7 +24,10 @@ module Mcp
                           "payé, redevient brouillon (l'écriture est contre-passée, aucun email) pour être corrigé. Dans un " \
                           "brouillon : `corriger_ligne` (reservation + montant, la réservation suit) et `retirer_ligne` " \
                           "(reservation ; payer: false la passe à 0 € et elle ne revient plus, sinon elle revient au " \
-                          "relevé suivant). Puis `emettre` à nouveau. Voir releves_porteurs.",
+                          "relevé suivant). Puis `emettre` à nouveau. `lier_facture` (releve + facture) : les prestations sont déjà " \
+                          "comprises dans une facture d'achat du tiers payé, qui porte la charge et la dette ; le relevé " \
+                          "passe « Déjà facturé », son écriture éventuelle est contre-passée, sans email ; `rouvrir` le " \
+                          "détache. Voir releves_porteurs.",
              schema: {
                properties: {
                  geste: { type: "string", enum: GESTES },
@@ -33,6 +36,7 @@ module Mcp
                  releve: { type: %w[integer string], description: "Pour tout geste sauf generer : le relevé (#12 ou ACT-12-202607)." },
                  reservation: { type: %w[integer string], description: "Pour corriger_ligne ou retirer_ligne : la réservation de la ligne (#47)." },
                  montant: { type: %w[number string], description: "Pour corriger_ligne : la rémunération juste, en euros (40 ou 40,50 ; 0 accepté)." },
+                 facture: { type: %w[integer string], description: "Pour lier_facture : la facture d'achat (#20), rendue par factures_achat." },
                  payer: { type: "boolean", description: "Pour retirer_ligne : false = ne jamais la payer (0 €) ; défaut true = reportée au relevé suivant." }
                },
                required: %w[geste]
@@ -53,6 +57,7 @@ module Mcp
           when "rouvrir" then planifier_reouverture(releve_porteur!(arguments["releve"]))
           when "corriger_ligne" then planifier_correction(releve_porteur!(arguments["releve"]), arguments)
           when "retirer_ligne" then planifier_retrait(releve_porteur!(arguments["releve"]), arguments)
+          when "lier_facture" then planifier_liaison(releve_porteur!(arguments["releve"]), facture!(arguments["facture"]))
           else raise Error, "geste : #{GESTES.join(', ')}."
           end
         end
@@ -112,12 +117,31 @@ module Mcp
           reouverture = ::CarrierStatements::Reopen.new(statement: releve)
           raise Error, reouverture.refusal unless reouverture.possible?
 
+          if releve.invoiced?
+            return Plan.new(resume: "Rouvrir en brouillon #{ligne_releve_porteur(releve)}\nIl est détaché de la facture " \
+                                    "#{releve.purchase_invoice.reference}. Aucune écriture, aucun email.",
+                            empreinte: ["rouvrir", etat_de(releve)], donnees: { geste: "rouvrir", id: releve.id })
+          end
+
           resume = ["Rouvrir en brouillon #{ligne_releve_porteur(releve)}",
                     "L'écriture est contre-passée (les deux restent au grand livre) : #{euros(releve.total_fee_cents)} sortent de « À payer ».",
                     "Aucun email ne part. Corrige ensuite les lignes (corriger_ligne, retirer_ligne), puis réémets : " \
                     "le relevé corrigé partira alors à #{releve.recipient_email || 'personne (pas d’email)'}."]
           Plan.new(resume: resume.join("\n"), empreinte: ["rouvrir", etat_de(releve)],
                    donnees: { geste: "rouvrir", id: releve.id })
+        end
+
+        def planifier_liaison(releve, facture)
+          refus = ::CarrierStatements::LinkInvoice.new(statement: releve, purchase_invoice: facture).refusal
+          raise Error, refus if refus
+
+          resume = ["Marquer « Déjà facturé » #{ligne_releve_porteur(releve)}",
+                    "Ses prestations sont comprises dans la facture #{facture.reference} (##{facture.id}, #{euros(facture.total_cents)}), " \
+                    "qui porte la charge et la dette. La facture ne change pas.",
+                    ("L'écriture du relevé est contre-passée : #{euros(releve.total_fee_cents)} sortent de « À payer »." if releve.issued?),
+                    "Aucun email ne part."].compact
+          Plan.new(resume: resume.join("\n"), empreinte: ["lier_facture", etat_de(releve), etat_de(facture)],
+                   donnees: { geste: "lier_facture", id: releve.id, facture: facture.id })
         end
 
         def planifier_correction(releve, arguments)
@@ -180,6 +204,12 @@ module Mcp
               ::CarrierStatements::Reopen.new(statement: CarrierStatement.find(d[:id]), reason: @motif, whodunnit: whodunnit).run!
             end
             "Relevé rouvert : #{ligne_releve_porteur(releve)}. Corrige ses lignes, puis réémets-le."
+          when "lier_facture"
+            releve = metier! do
+              ::CarrierStatements::LinkInvoice.new(statement: CarrierStatement.find(d[:id]), purchase_invoice: PurchaseInvoice.find(d[:facture]),
+                                                   whodunnit: whodunnit).run!
+            end
+            "Relevé lié à la facture #{releve.purchase_invoice.reference} : #{ligne_releve_porteur(releve)}."
           when "corriger_ligne"
             ligne = CarrierStatementLine.find(d[:ligne])
             metier! { ligne.experience_booking.update!(carrier_fee_cents: d[:cents]) }
