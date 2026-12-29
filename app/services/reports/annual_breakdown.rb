@@ -111,11 +111,11 @@ module Reports
     def year_range = Date.new(year, 1, 1)..Date.new(year, 12, 31)
 
     def bookings_scope
-      Booking.where(status: "confirmed", from_date: year_range)
+      Booking.earning.where(status: "confirmed", from_date: year_range)
     end
 
     def space_bookings_scope
-      SpaceBooking.where(status: "confirmed", from_date: year_range)
+      SpaceBooking.earning.where(status: "confirmed", from_date: year_range)
     end
 
     # Un seul regroupement SQL pour les 12 mois × n hébergements. `Lodging#revenues`

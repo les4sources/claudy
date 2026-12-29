@@ -194,7 +194,7 @@ class Lodging < ApplicationRecord
 
   def average_booking_revenue(start_date, end_date)
     selected_bookings = bookings_for_date_range(start_date, end_date)
-    revenues = selected_bookings.sum(:price_cents)
+    revenues = selected_bookings.earning.sum(:price_cents)
     if revenues.zero?
       0.0
     else
@@ -204,7 +204,7 @@ class Lodging < ApplicationRecord
 
   def average_night_revenue(start_date, end_date)
     selected_bookings = bookings_for_date_range(start_date, end_date)
-    revenues = selected_bookings.sum(:price_cents)
+    revenues = selected_bookings.earning.sum(:price_cents)
     if revenues.zero?
       0.0
     else
@@ -292,9 +292,7 @@ class Lodging < ApplicationRecord
   # ici un séjour pré-confirmé gonflerait le chiffre d'affaires avec des
   # demandes que l'équipe peut encore refuser.
   def revenues(start_date, end_date)
-    bookings
-      .where(status: "confirmed", from_date: start_date..end_date)
-      .sum(:price_cents)
+    bookings_for_date_range(start_date, end_date).earning.sum(:price_cents)
   end
 
   # Number of occupied beds for a specific period
@@ -313,11 +311,12 @@ class Lodging < ApplicationRecord
   def beds_average_value(start_date, end_date)
     value = 0
     nights = 0
+    earning_ids = bookings_for_date_range(start_date, end_date).earning.ids.to_set
     bookings_for_date_range(start_date, end_date).each do |booking|
       (booking.from_date..booking.to_date - 1).each do |date|
         if (start_date..end_date).cover?(date)
           nights += 1
-          value += booking.price_cents / booking.nights_count / booking.beds_count
+          value += booking.price_cents / booking.nights_count / booking.beds_count if earning_ids.include?(booking.id)
         end
       end
     end
