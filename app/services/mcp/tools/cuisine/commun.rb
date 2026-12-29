@@ -14,11 +14,11 @@ module Mcp
 
         TYPE = {
           type: "string",
-          description: "repas (midi ou soir, Stéphanie), buffet_vege, buffet_viande ou apero. Le goûter se commande " \
+          description: "repas (midi ou soir, Stéphanie), petit_dejeuner (le matin), buffet_vege, buffet_viande ou apero. Le goûter se commande " \
                        "avec le type repas et le moment gouter."
         }.freeze
 
-        MOMENT = { type: "string", enum: MealOrder::MOMENTS, description: "midi, gouter ou soir." }.freeze
+        MOMENT = { type: "string", enum: MealOrder::MOMENTS, description: "matin (petit déjeuner), midi, gouter ou soir." }.freeze
 
         STATUT = {
           type: "string", enum: MealOrder::STATUSES,
@@ -95,7 +95,7 @@ module Mcp
           return nil if valeur.blank?
           return valeur if MealOrder::MOMENTS.include?(valeur)
 
-          raise Base::Error, "Moment inconnu : « #{valeur} » (midi, gouter ou soir)."
+          raise Base::Error, "Moment inconnu : « #{valeur} » (matin, midi, gouter ou soir)."
         end
 
         def convives!(valeur)

@@ -152,4 +152,31 @@ RSpec.describe Mcp::Server, "cuisine" do
     expect(resultat[:isError]).to be(true)
     expect(texte(resultat)).to include("pas accessible")
   end
+
+  it "inscrit et corrige des services passés par lot, sans email, puis les relève" do
+    passe = Stay.create!(customer: client, source: "manual", status: "confirmed", total_amount_cents: 40_000,
+                         price_override_cents: 40_000, arrival_date: Date.current - 9, departure_date: Date.current - 8)
+    ancien = passe.meal_orders.create!(kind: "repas", people: 6, date: Date.current - 9, moment: "midi", skip_notifications: true)
+    arguments = { "prestations" => [
+      { "prestation" => ancien.id, "prix_par_personne" => 17.5, "part_cuisine" => 42 },
+      { "type" => "petit_dejeuner", "date" => (Date.current - 8).iso8601, "convives" => 6, "prix_par_personne" => 5,
+        "sejour" => passe.id, "part_cuisine" => 2.1, "precisions" => "Consommables à 4,50 €" },
+      { "type" => "apero", "date" => (Date.current - 20).iso8601, "convives" => 28, "prix_par_personne" => 5,
+        "pour_qui" => "Un groupe", "responsable" => "Stéphanie", "cuisine_reglee_le" => (Date.current - 1).iso8601 }
+    ] }
+    apercu = outil("reprendre_prestations", arguments)
+    expect(texte(apercu)).to include("2 service(s) à inscrire, 1 à corriger", "part cuisine 42,00", "réglée le")
+    expect(MealOrder.count).to eq(1)
+    confirme("reprendre_prestations", arguments)
+    expect(ancien.reload.price_cents).to eq(10_500)
+    expect(passe.reload.total_amount_cents).to eq(40_000)
+    expect(emails_a).to be_empty
+
+    expect(texte(outil("releves_porteurs", {}))).to include("Stéphanie", "2 prestation(s), 44,10")
+    confirme("releve_porteur", { "geste" => "generer", "porteur" => "Stéphanie", "du" => (Date.current - 30).iso8601, "au" => Date.current.iso8601 })
+    releve = CarrierStatement.last
+    confirme("releve_porteur", { "geste" => "corriger_ligne", "releve" => releve.id, "repas" => ancien.id, "montant" => 40 })
+    expect(releve.reload.total_fee_cents).to eq(4_210)
+    expect(texte(outil("releves_porteurs", { "releve" => releve.id }))).to include("repas ##{ancien.id}")
+  end
 end

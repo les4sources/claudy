@@ -27,7 +27,7 @@ module Today
     NUMBERS_F = %w[zéro une deux trois quatre cinq six sept huit neuf dix].freeze
     NUMBERS_M = %w[zéro un deux trois quatre cinq six sept huit neuf dix].freeze
 
-    MOMENT_ORDER = { "midi" => 0, "gouter" => 1, "soir" => 2 }.freeze
+    MOMENT_ORDER = { "matin" => 0, "midi" => 1, "gouter" => 2, "soir" => 3 }.freeze
 
     attr_reader :date
 
@@ -63,7 +63,7 @@ module Today
     def meals_today
       @meals_today ||= MealOrder.where(date: @date).where.not(status: "cancelled")
                                 .includes(:responsible_human, stay: :customer)
-                                .sort_by { |meal| [MOMENT_ORDER.fetch(meal.moment.to_s, 3), meal.id] }
+                                .sort_by { |meal| [MOMENT_ORDER.fetch(meal.moment.to_s, 4), meal.id] }
     end
 
     def dinner = meals_today.select { |meal| meal.moment == "soir" && !meal.refused? }

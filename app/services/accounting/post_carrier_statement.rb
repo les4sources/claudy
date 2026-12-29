@@ -10,6 +10,9 @@ module Accounting
   # d'activité, parce que le coût des porteurs suit le pôle qui les a fait
   # travailler. Les activités sans pôle se regroupent sur une ligne sans pôle.
   #
+  # Les repas vont au pôle Accueil, comme leur recette (`VentilateStay`). La TVA
+  # qu'ajoute une société est dans la charge : la Fondation ne la récupère pas.
+  #
   # Idempotent : `PostDocument` rend l'écriture existante quand le même document
   # repasse dans le même journal.
   class PostCarrierStatement < ServiceBase
@@ -40,14 +43,14 @@ module Accounting
         label: label,
         source: @statement,
         whodunnit: @whodunnit,
-        lines: expense_lines + [supplier_line]
+        lines: expense_lines + meal_lines + [supplier_line]
       ).run!
     end
 
     # Une ligne de charge par pôle, pour que la lecture analytique dise quel
     # pôle a consommé quelle rémunération.
     def expense_lines
-      lines = @statement.carrier_statement_lines.includes(experience_booking: { experience_availability: { experience: :team } })
+      lines = @statement.carrier_statement_lines.activities.includes(experience_booking: { experience_availability: { experience: :team } })
 
       lines.group_by { |line| line.experience_booking.experience&.team }
            .map do |team, group|
@@ -60,6 +63,15 @@ module Accounting
            end
     end
 
+    def meal_lines
+      cents = @statement.carrier_statement_lines.meals.sum(:fee_cents) + @statement.vat_cents
+      return [] if cents.zero?
+
+      [{ account: expense_account, team: Team.accueil,
+         label: [label, "Repas", ("#{@statement.vat_label} comprise" if @statement.vat?)].compact.join(" · "),
+         debit_cents: cents }]
+    end
+
     def supplier_line
       {
         account: supplier_account,
@@ -70,7 +82,7 @@ module Accounting
     end
 
     def label
-      "Relevé d'activités #{@statement.human.name} — #{@statement.period_label}"
+      "#{@statement.title} #{@statement.human.name} — #{@statement.period_label}"
     end
 
     def legal_entity

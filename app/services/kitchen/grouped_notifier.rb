@@ -20,7 +20,7 @@ module Kitchen
   # TROISIÈME : une seule ligne pour un destinataire = l'email `new_request`
   # habituel, inchangé. On ne groupe que ce qui a besoin de l'être.
   class GroupedNotifier
-    MOMENT_ORDER = %w[midi gouter soir].freeze
+    MOMENT_ORDER = %w[matin midi gouter soir].freeze
 
     # Les services passés sont écartés : on ne demande pas à la cuisine de
     # préparer ce qui a déjà eu lieu (saisie a posteriori d'un séjour terminé).

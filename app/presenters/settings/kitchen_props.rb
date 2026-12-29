@@ -15,6 +15,10 @@ module Settings
         public_food_offer: PublicFoodOffer.visible?,
         accounts: records(config.selectable_expense_accounts, :to_s),
         expense_account_ids: config.expense_account_ids.map(&:to_s),
+        cook: { percent: field(Kitchen::CookShare.percent), vat_percent: field(Kitchen::CookShare.vat_percent),
+                consumables: Kitchen::CookShare::DEFAULT_CONSUMABLES_CENTS.keys.map do |kind|
+                  { kind: kind, label: MealOrder.label_for(kind).sub(/ \(.*\)\z/, ""), cents: Kitchen::CookShare.consumables_cents(kind) }
+                end },
         urls: { submit: view.kitchen_settings_path, products: view.kitchen_products_path }
       }
     end

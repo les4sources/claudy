@@ -19,7 +19,8 @@ module Bookkeeping
       {
         statement: {
           person: statement.human.name, period: statement.period_label, reference: statement.reference, status: status(statement),
-          stage: statement.status, total_cents: statement.total_fee_cents, remaining_cents: statement.remaining_cents,
+          stage: statement.status, title: statement.title, total_cents: statement.total_fee_cents, net_cents: statement.net_cents,
+          vat: ({ label: statement.vat_label, cents: statement.vat_cents } if statement.vat?), remaining_cents: statement.remaining_cents,
           sent_on: long_date(statement.sent_at&.to_date), recipient_email: statement.recipient_email,
           payee: (statement.payee_name if statement.paid_through?), settled: statement.payable_settled?
         },
@@ -40,10 +41,10 @@ module Bookkeeping
       payee = human.carrier_payee
       {
         id: human.id, name: human.name, payee: payee&.name, no_email: (payee || human).email.blank?, pending_cents: selection.total_fee_cents,
-        pending: selection.bookings.map do |booking|
-          { id: booking.id, date: long_date(booking.experience_availability&.available_on), activity: booking.experience&.name,
+        pending: (selection.bookings.map do |booking|
+          { id: "activite-#{booking.id}", date: long_date(booking.experience_availability&.available_on), activity: booking.experience&.name,
             fee_cents: booking.carrier_fee_cents.to_i, url: view.experience_booking_path(booking) }
-        end,
+        end + selection.meals.map { |order| pending_meal(order) }),
         statements: statements.map do |statement|
           { id: statement.id, period: statement.period_label, total_cents: statement.total_fee_cents, status: status(statement),
             url: view.finance_carrier_statement_path(statement) }
@@ -51,10 +52,21 @@ module Bookkeeping
       }
     end
 
+    def pending_meal(order)
+      { id: "repas-#{order.id}", date: long_date(order.date), activity: CarrierStatements::Generate.meal_label(order),
+        fee_cents: order.cook_fee_effective_cents, url: view.edit_kitchen_order_path(order) }
+    end
+
+    def source_url(line)
+      return view.experience_booking_path(line.experience_booking_id) unless line.meal?
+
+      view.edit_kitchen_order_path(line.meal_order_id) if line.meal_order
+    end
+
     def lines(statement)
       statement.carrier_statement_lines.chronological.map do |line|
         { id: line.id, date: long_date(line.occurred_on), label: line.display_label, fee_cents: line.fee_cents.to_i,
-          booking_url: view.experience_booking_path(line.experience_booking_id), url: view.finance_carrier_statement_line_path(statement, line) }
+          source_url: source_url(line), url: view.finance_carrier_statement_line_path(statement, line) }
       end
     end
 

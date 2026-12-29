@@ -34,7 +34,7 @@ export type StatementLine = {
 }
 
 export type UnreportedItem = {
-  id: number
+  id: string
   date: string | null
   label: string
   feeCents: number | null

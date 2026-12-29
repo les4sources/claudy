@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_29_220000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_29_230000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "citext"
   enable_extension "pg_catalog.plpgsql"
@@ -444,14 +444,17 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_220000) do
   create_table "carrier_statement_lines", force: :cascade do |t|
     t.bigint "carrier_statement_id", null: false
     t.datetime "created_at", null: false
-    t.bigint "experience_booking_id", null: false
+    t.bigint "experience_booking_id"
     t.integer "fee_cents", default: 0, null: false
     t.string "label"
     t.date "occurred_on"
     t.datetime "updated_at", null: false
+    t.bigint "meal_order_id"
     t.index ["carrier_statement_id"], name: "index_carrier_statement_lines_on_carrier_statement_id"
     t.index ["experience_booking_id"], name: "index_carrier_statement_lines_on_booking_unique", unique: true
     t.index ["experience_booking_id"], name: "index_carrier_statement_lines_on_experience_booking_id"
+    t.index ["meal_order_id"], name: "index_carrier_statement_lines_on_meal_order_id", unique: true
+    t.check_constraint "num_nonnulls(experience_booking_id, meal_order_id) = 1", name: "carrier_statement_lines_one_source"
   end
 
   create_table "carrier_statements", force: :cascade do |t|
@@ -469,6 +472,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_220000) do
     t.string "token", null: false
     t.integer "total_fee_cents", default: 0, null: false
     t.datetime "updated_at", null: false
+    t.decimal "vat_rate", precision: 5, scale: 2, default: "0.0", null: false
+    t.integer "vat_cents", default: 0, null: false
     t.bigint "purchase_invoice_id"
     t.index ["deleted_at"], name: "index_carrier_statements_on_deleted_at"
     t.index ["human_id"], name: "index_carrier_statements_on_human_id"
@@ -1994,6 +1999,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_220000) do
     t.datetime "updated_at", null: false
     t.datetime "validated_at"
     t.string "validation", default: "pending", null: false
+    t.integer "cook_fee_cents"
+    t.date "cook_settled_on"
     t.index ["deleted_at"], name: "index_meal_orders_on_deleted_at"
     t.index ["origin"], name: "index_meal_orders_on_origin"
     t.index ["responsible_human_id"], name: "index_meal_orders_on_responsible_human_id"
@@ -3214,6 +3221,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_220000) do
   add_foreign_key "bundles", "teams"
   add_foreign_key "carrier_statement_lines", "carrier_statements"
   add_foreign_key "carrier_statement_lines", "experience_bookings"
+  add_foreign_key "carrier_statement_lines", "meal_orders"
   add_foreign_key "carrier_statements", "humans"
   add_foreign_key "carrier_statements", "purchase_invoices"
   add_foreign_key "carrier_statements", "third_parties"

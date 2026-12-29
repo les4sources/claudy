@@ -7,8 +7,8 @@ module Finance
 
     before_action :get_line
 
-    # Le montant se corrige sur la réservation, qui reste la source : la ligne
-    # et le total du brouillon suivent (`ExperienceBooking#sync_draft_statement_line`).
+    # Le montant se corrige sur la prestation (réservation ou service de cuisine), qui reste la source : la ligne
+    # et le total du brouillon suivent (`CarrierStatementLine#correct_fee!`).
     def update
       return refuse_issued unless @statement.draft?
 
@@ -17,8 +17,8 @@ module Finance
         return redirect_to finance_carrier_statement_path(@statement), alert: "Montant illisible : « #{raw} » (exemple : 40 ou 40,50)."
       end
 
-      booking = @line.experience_booking
-      PaperTrail.request(whodunnit: current_user&.email) { booking.update!(carrier_fee: raw) }
+      cents = (BigDecimal(raw.tr(",", ".")) * 100).to_i
+      PaperTrail.request(whodunnit: current_user&.email) { @line.correct_fee!(cents) }
       redirect_to finance_carrier_statement_path(@statement),
                   notice: "#{@line.reload.display_label} : #{helpers.humanized_money_with_symbol(@line.fee)}."
     rescue ActiveRecord::RecordInvalid => e

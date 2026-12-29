@@ -17,7 +17,7 @@ module Finance
         { human: human, selection: CarrierStatements::Selection.new(human: human),
           statements: CarrierStatement.where(human: human).recent_first.to_a }
       end
-      rows.reject! { |row| row[:selection].bookings.empty? && row[:statements].empty? }
+      rows.reject! { |row| row[:selection].size.zero? && row[:statements].empty? }
       render inertia: props.index(rows, period: CarrierStatements::Generate.default_period).merge(guide: guide_props)
     end
 
@@ -140,7 +140,7 @@ module Finance
       end
 
       # Les lignes partent POUR DE BON, pas en soft-delete : l'index unique sur
-      # `experience_booking_id` est inconditionnel, une ligne fantôme
+      # la prestation est inconditionnel, une ligne fantôme
       # interdirait de jamais relever à nouveau ces prestations.
       CarrierStatement.transaction do
         @statement.carrier_statement_lines.destroy_all
@@ -168,11 +168,11 @@ module Finance
                .includes(:cash_account).ordered.limit(500)
     end
 
-    # Les humains qui portent une activité ou en ont tenu une prestation. On ne
+    # Les humains qui portent une activité, en ont tenu une, ou ont cuisiné. On ne
     # liste pas tout le collectif : l'écran répond à « qui dois-je payer », pas
     # « qui existe ».
     def carriers
-      ExperienceBooking.carriers.order(:name)
+      CarrierStatement.payees.order(:name)
     end
 
     def parsed_date(raw)

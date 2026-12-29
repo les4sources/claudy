@@ -59,6 +59,7 @@ module Mcp
       Tools::Cuisine::ReglagesCuisine,
       Tools::Cuisine::CommanderPrestations,
       Tools::Cuisine::ModifierPrestation,
+      Tools::Cuisine::ReprendrePrestations,
       Tools::Cuisine::ChangerStatutPrestation,
       Tools::Cuisine::RepondrePrestation,
       Tools::Cuisine::ConfierPrestation,

@@ -3,7 +3,7 @@ module Dashboards
   # concerne, et rien d'autre. AUCUN MONTANT. Un bloc vide ne disparaît pas : il
   # dit son vide.
   class PageProps
-    MOMENTS = %w[midi gouter soir].freeze
+    MOMENTS = %w[matin midi gouter soir].freeze
 
     def initialize(view:, user:, human:, today: Date.current)
       @view = view

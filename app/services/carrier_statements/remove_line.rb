@@ -9,7 +9,7 @@ module CarrierStatements
   #   ignore les prestations à 0 €.
   #
   # La ligne part pour de bon, pas en soft-delete : l'index unique sur
-  # `experience_booking_id` interdirait sinon de jamais la relever à nouveau.
+  # la prestation interdirait sinon de jamais la relever à nouveau.
   class RemoveLine < ServiceBase
     class Refused < StandardError; end
 
@@ -30,17 +30,23 @@ module CarrierStatements
     def remove
       raise Refused, "Ce relevé est #{@statement.status_label.downcase} : rouvre-le en brouillon pour le corriger." unless @statement.draft?
 
-      booking = @line.experience_booking
+      source = @line.meal? ? @line.meal_order : @line.experience_booking
       PaperTrail.request(whodunnit: @whodunnit || "carrier_statement") do
         ApplicationRecord.transaction do
           @statement.lock!
           @line.destroy!
-          booking.reload.update!(carrier_fee_cents: 0) unless @pay
+          write_off(source.reload) unless @pay
           @statement.recompute_total
           @statement.save!
         end
       end
       @statement
+    end
+
+    def write_off(source)
+      return source.update!(carrier_fee_cents: 0) if source.is_a?(ExperienceBooking)
+
+      source.update!(cook_fee_cents: 0, skip_notifications: true)
     end
   end
 end

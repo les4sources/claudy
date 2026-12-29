@@ -10,7 +10,7 @@ module Kitchen
 
     # Ordre d'affichage de l'écran et des sélecteurs.
     FAMILIES = [
-      { key: "repas",  label: "Repas",   hint: "Préparés par Stéphanie, validés par email." },
+      { key: "repas",  label: "Repas",   hint: "Petits déjeuners, repas et goûters, préparés par Stéphanie, validés par email." },
       { key: "buffet", label: "Buffets", hint: "Préparés par un membre du collectif, végé ou avec viande." },
       { key: "apero",  label: "Apéros",  hint: "Planche de produits locaux, préparée par un membre." }
     ].freeze

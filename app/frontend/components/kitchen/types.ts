@@ -101,6 +101,8 @@ export type OrderFormData = {
   origin: string
   history: HistoryEntry[]
   options: { kinds: Kind[]; moments: SelectOption[]; origins: SelectOption[]; statuses: SelectOption[]; people: SelectOption[] }
+  // Ce qu'on doit à qui a cuisiné, pour qui peut le voir.
+  cook: { person: string; feeCents: number; how: string; state: string; statementUrl: string | null } | null
   gouterCents: number | null
   trioCents: number | null
   deleteText: string | null

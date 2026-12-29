@@ -31,14 +31,14 @@ module CarrierStatements
       raise AlreadyDrafted, "Ce porteur a déjà un relevé en brouillon : relis-le ou supprime-le." if existing
 
       selection = Selection.new(human: @human, period_from: @period_from, period_to: @period_to)
-      raise NothingToReport, "Aucune prestation tenue à relever sur cette période." unless selection.any?
+      raise NothingToReport, "Aucune prestation tenue ni repas servi à relever sur cette période." unless selection.any?
 
       PaperTrail.request(whodunnit: @whodunnit || "carrier_statement") do
         CarrierStatement.transaction do
           @statement = CarrierStatement.create!(
             human: @human, third_party: @human.carrier_payee,
             period_from: @period_from, period_to: @period_to, status: "draft"
-          )
+          ) { |statement| statement.freeze_vat_rate }
 
           selection.bookings.each do |booking|
             @statement.carrier_statement_lines.create!(
@@ -49,12 +49,26 @@ module CarrierStatements
             )
           end
 
+          selection.meals.each do |order|
+            @statement.carrier_statement_lines.create!(
+              meal_order: order, fee_cents: order.cook_fee_effective_cents,
+              label: self.class.meal_label(order), occurred_on: order.date
+            )
+          end
+
           @statement.recompute_total
           @statement.save!
         end
       end
 
       @statement
+    end
+
+    # « Repas du soir · Ferme du Pré · 12 pers. »
+    def self.meal_label(order)
+      kind = order.label.sub(/ \(.*\)\z/, "")
+      kind = "#{kind} du #{order.moment_label.downcase}" if order.kind == "repas" && %w[midi soir].include?(order.moment)
+      [kind, order.client_label, "#{order.people} pers."].join(" · ")
     end
 
     # Une prestation raccourcie ou allongée le dit sur le relevé : le porteur

@@ -182,7 +182,7 @@ RSpec.describe "Porteurs — relevé de rémunération (epic #244, phase 3)", ty
       expect(statement.payable_third_party).to eq(srl)
       mail = ActionMailer::Base.deliveries.last
       expect(mail.to).to eq(["srl@example.com"])
-      expect(mail.body.encoded).to include("tenues par S")
+      expect(mail.body.encoded).to include(" de S")
       credit = JournalEntry.unscoped.find_by(source: statement, journal: "purchases")
                            .journal_lines.find { |l| l.credit_cents.to_i.positive? }
       expect(credit.third_party).to eq(srl)

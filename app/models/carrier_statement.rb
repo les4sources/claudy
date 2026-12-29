@@ -4,6 +4,10 @@
 # rien ne la payait. Le relevé rassemble les prestations `held` d'une période,
 # fige leur total, passe l'écriture et devient une dette à virer.
 #
+# Depuis le 2026-12-29 il paie aussi les repas (`Kitchen::CookShare`). Quand une
+# société paie la personne à notre place, elle ajoute la TVA sur les repas : le
+# taux est figé avec le tiers (`vat_rate`) et la TVA est comprise dans le total.
+#
 # Deux gestes, et l'ordre compte : GÉNÉRER produit un brouillon qu'on relit,
 # ÉMETTRE en fait un document. Le second est irréversible — d'où le premier.
 # (Même forme que `RevenueShareStatement`, issue #247.)
@@ -59,6 +63,7 @@ class CarrierStatement < ApplicationRecord
   belongs_to :purchase_invoice, optional: true
   has_many :carrier_statement_lines, dependent: :destroy
   has_many :experience_bookings, through: :carrier_statement_lines
+  has_many :meal_orders, through: :carrier_statement_lines
 
   has_paper_trail
   has_soft_deletion default_scope: true
@@ -71,6 +76,12 @@ class CarrierStatement < ApplicationRecord
   validate :period_ends_after_it_starts
 
   before_validation :ensure_token
+
+  # Toutes les personnes qu'un relevé peut payer : porteurs et cuisine.
+  def self.payees
+    Human.where(id: ExperienceBooking.carriers.select(:id))
+         .or(Human.where(id: Kitchen::CookShare.served.select(:responsible_human_id)))
+  end
 
   scope :recent_first, -> { order(period_from: :desc, id: :desc) }
   scope :draft, -> { where(status: "draft") }
@@ -92,15 +103,35 @@ class CarrierStatement < ApplicationRecord
     "#{I18n.l(period_from, format: '%-d %B %Y')} — #{I18n.l(period_to, format: '%-d %B %Y')}"
   end
 
+  # « Relevé d'activités », « Relevé de repas », ou les deux.
+  def title
+    meals = carrier_statement_lines.any?(&:meal?)
+    activities = carrier_statement_lines.reject(&:meal?).any?
+    return "Relevé d'activités et de repas" if meals && activities
+
+    meals ? "Relevé de repas" : "Relevé d'activités"
+  end
+
+  def net_cents = total_fee_cents.to_i - vat_cents.to_i
+  def vat? = vat_cents.to_i.positive?
+  def vat_label = "TVA #{vat_rate.to_s('F').sub(/\.0+\z/, '').tr('.', ',')} % sur les repas"
+
+  # Une société facture ses repas avec TVA ; la personne elle-même, sans. À
+  # appeler quand le tiers est posé ou changé.
+  def freeze_vat_rate
+    self.vat_rate = third_party ? Kitchen::CookShare.vat_percent : 0
+  end
+
   def mail_subject
-    "Relevé d'activités #{period_label} — " \
+    "#{title} #{period_label} — " \
       "#{ActionController::Base.helpers.number_to_currency(total_fee_cents / 100.0)}"
   end
 
   # Recalcule le total depuis les lignes. Utilisé tant que le relevé est
   # brouillon ; l'émission fige cette valeur et plus rien ne la touche.
   def recompute_total
-    self.total_fee_cents = carrier_statement_lines.sum(:fee_cents)
+    self.vat_cents = (carrier_statement_lines.meals.sum(:fee_cents) * vat_rate / 100).round
+    self.total_fee_cents = carrier_statement_lines.sum(:fee_cents) + vat_cents
   end
 
   # --- Contrat `Payable` (epic #240, phase 4) --------------------------------
@@ -116,7 +147,7 @@ class CarrierStatement < ApplicationRecord
   def payable_third_party = third_party || ThirdParty.for_human!(human)
   def payable_communication = reference
   def payable_reference = reference
-  def payable_label = "Relevé d'activités — #{human.name}#{" (via #{third_party.name})" if third_party}"
+  def payable_label = "#{title} — #{human.name}#{" (via #{third_party.name})" if third_party}"
   def payable_path = Rails.application.routes.url_helpers.finance_carrier_statement_path(self)
 
   private
