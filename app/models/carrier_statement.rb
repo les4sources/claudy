@@ -134,6 +134,20 @@ class CarrierStatement < ApplicationRecord
     self.total_fee_cents = carrier_statement_lines.sum(:fee_cents) + vat_cents
   end
 
+  # --- La part de la personne (Michael, 2026-12-29) ---------------------------
+  #
+  # Le total est ce que la société facture à la Fondation (40 €/h). Elle doit
+  # moins à la personne (30 €/h), sur son compte gérant : on l'affiche, on ne
+  # l'écrit pas au grand livre. Activités seulement, les repas ont leur règle.
+  # La proportion s'applique au montant de la ligne : une durée ou un montant
+  # corrigé à la main suit. nil quand la personne est payée en direct.
+  def person_share_cents
+    return unless paid_through?
+
+    activities = carrier_statement_lines.reject(&:meal?)
+    activities.sum(&:person_share_cents) if activities.any?
+  end
+
   # --- Contrat `Payable` (epic #240, phase 4) --------------------------------
 
   # À qui le relevé est adressé et payé : le tiers quand le porteur est payé

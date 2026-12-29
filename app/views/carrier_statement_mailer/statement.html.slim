@@ -26,6 +26,10 @@ table(cellpadding="6" style="border-collapse: collapse; margin: 16px 0;")
       strong = @statement.paid_through? ? "Total" : "Total à te verser"
     td(align="right")
       strong= number_to_currency(@statement.total_fee_cents / 100.0)
+  - if @statement.person_share_cents
+    tr
+      td= "Dont part de #{@human.name}, pour ses activités"
+      td(align="right")= number_to_currency(@statement.person_share_cents / 100.0)
 
 - if @lines.any?
   p

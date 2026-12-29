@@ -27,6 +27,10 @@
       tr
         td.py-2.font-semibold.text-gray-900= @statement.invoiced? ? "Total" : "Total à verser"
         td.py-2.text-right.text-xl.font-semibold.text-gray-900= number_to_currency(@statement.total_fee_cents / 100.0)
+      - if @statement.person_share_cents
+        tr
+          td.py-1.text-gray-600= "Dont part de #{@human.name}, pour ses activités"
+          td.py-1.text-right.text-gray-900= number_to_currency(@statement.person_share_cents / 100.0)
 
 - if @lines.any?
   h2.text-sm.uppercase.tracking-wide.text-gray-400.mb-2 Le détail

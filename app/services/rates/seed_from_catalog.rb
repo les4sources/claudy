@@ -200,12 +200,16 @@ module Rates
              unit: "percent")]
     end
 
-    # Rémunération des porteurs d'activité (epic #244). Une seule clé pour
-    # l'instant : le tarif horaire général, que chaque activité peut surcharger.
+    # Rémunération des porteurs d'activité (epic #244). Le tarif
+    # horaire général, que chaque activité peut surcharger, et ce qu'une société
+    # qui paie le porteur à notre place lui en reverse.
     def activity_entries
       [entry(Pricing::Catalog::ACTIVITY_CARRIER_HOURLY_KEY,
              Pricing::Catalog::ACTIVITY_CARRIER_HOURLY_CENTS,
-             "Porteur d'activité — €/heure de prestation")]
+             "Porteur d'activité — €/heure de prestation"),
+       entry(Pricing::Catalog::ACTIVITY_CARRIER_PERSON_HOURLY_KEY,
+             Pricing::Catalog::ACTIVITY_CARRIER_PERSON_HOURLY_CENTS,
+             "Porteur payé via une société — €/heure que la société lui doit")]
     end
 
     # Indemnité kilométrique des notes de mission (epic #241, phase 2).

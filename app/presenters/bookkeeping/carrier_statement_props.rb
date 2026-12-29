@@ -22,7 +22,8 @@ module Bookkeeping
           stage: statement.status, title: statement.title, total_cents: statement.total_fee_cents, net_cents: statement.net_cents,
           vat: ({ label: statement.vat_label, cents: statement.vat_cents } if statement.vat?), remaining_cents: statement.remaining_cents,
           sent_on: long_date(statement.sent_at&.to_date), recipient_email: statement.recipient_email,
-          payee: (statement.payee_name if statement.paid_through?), settled: statement.payable_settled?
+          payee: (statement.payee_name if statement.paid_through?), settled: statement.payable_settled?,
+          person_share_cents: statement.person_share_cents
         },
         lines: lines(statement), payments: payments(statement), candidates: candidates.map { |entry| candidate(entry) },
         repost: repost(statement), reopen: reopen(statement),
