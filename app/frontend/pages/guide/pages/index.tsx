@@ -7,7 +7,7 @@ import { Grip } from '../../../components/guide/Grip'
 import { useReorder } from '../../../components/guide/reorder'
 import { Avatar, Button, Card, Empty, FilterBar, Icon, PageHeader, Row, Rows, SearchFilter, type AvatarPerson } from '../../../components/ui'
 
-type SectionCard = {
+export type SectionCard = {
   id: number
   title: string
   url: string
@@ -26,10 +26,12 @@ export type Props = {
   recent: { id: number; title: string; section: string; url: string; by: AvatarPerson; ago: string }[]
   closed: boolean
   canWrite: boolean
-  urls: { root: string; newSection: string; newPage: string; reorder: string }
+  // Combien de sections en brouillon ; 0 pour qui lit seulement.
+  drafts: number
+  urls: { root: string; newSection: string; newPage: string; reorder: string; drafts: string }
 }
 
-export default function Index({ query, results, sections, recent, closed, canWrite, urls }: Props) {
+export default function Index({ query, results, sections, recent, closed, canWrite, drafts, urls }: Props) {
   return (
     <>
       <Head title="Le Guide des 4 Sources" />
@@ -39,6 +41,11 @@ export default function Index({ query, results, sections, recent, closed, canWri
         actions={
           canWrite && (
             <>
+              {drafts > 0 && (
+                <Button variant="ghost" href={urls.drafts}>
+                  Brouillons ({drafts})
+                </Button>
+              )}
               <Button icon="plus" href={urls.newSection}>
                 Nouvelle section
               </Button>

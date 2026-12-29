@@ -7,7 +7,7 @@ module Settings
         roles: Access::ROLES.map { |value, role| { value: value, label: role[:label], description: role[:description] } },
         users: User.includes(:human).order(:email).map { |user| account(user) },
         reader_roles: GuideChapter::READER_ROLES.map { |role| { value: role, label: Access.label(role) } },
-        chapters: GuideChapter.ordered.map { |chapter| { id: chapter.id, name: chapter.title, roles: chapter.access_roles } },
+        chapters: GuideChapter.ordered.map { |chapter| { id: chapter.id, name: chapter.draft? ? "#{chapter.title} (brouillon)" : chapter.title, roles: chapter.access_roles } },
         urls: { users: view.access_roles_path, chapters: view.access_guide_chapters_path }
       }
     end

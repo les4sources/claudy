@@ -13,7 +13,7 @@ module Guide
     end
 
     def new
-      chapter = GuideChapter.find_by(id: params[:chapter_id]) || GuideChapter.ordered.first
+      chapter = GuideChapter.find_by(id: params[:chapter_id]) || GuideChapter.order(:draft).ordered.first
       return redirect_to(new_guide_chapter_path, alert: "Crée d'abord une section.") if chapter.nil?
 
       # `title` : depuis un lien `[[Titre]]` vers une page qui n'existe pas encore.
@@ -24,7 +24,7 @@ module Guide
     def create
       page = GuidePage.new
       if Guide::SavePage.new(page, user: current_user).call(page_params)
-        redirect_to guide_page_path(page), notice: "Le chapitre est publié dans le Guide."
+        redirect_to guide_page_path(page), notice: created_notice(page)
       else
         refuse_form(page, new_guide_page_path(chapter_id: page.guide_chapter_id))
       end
@@ -48,6 +48,10 @@ module Guide
     end
 
     private
+
+    def created_notice(page)
+      page.chapter.draft? ? "Le chapitre est enregistré dans une section en brouillon." : "Le chapitre est publié dans le Guide."
+    end
 
     def form_props(page) = Guide::FormProps.new(view: helpers).page(page)
 
