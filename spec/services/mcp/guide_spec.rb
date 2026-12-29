@@ -136,6 +136,26 @@ RSpec.describe Mcp::Server, "Guide des 4 Sources" do
     expect(texte(outil("page_guide", { "page" => "Les clés" }, serveur: serveur))).to include("Aucune page du Guide")
   end
 
+  it "met un chapitre en brouillon, le liste à part et le republie" do
+    Guide::SavePage.new(GuidePage.new, user: michael).call(guide_chapter_id: procedures.id, title: "Les clés", body: "Le trousseau")
+
+    expect(texte(outil("enregistrer_chapitre_guide", { "chapitre" => procedures.id, "brouillon" => true }))).to include("État → brouillon")
+    confirme("enregistrer_chapitre_guide", { "chapitre" => procedures.id, "brouillon" => true })
+    expect(procedures.reload).to be_draft
+
+    expect(texte(outil("guide", {}))).to include("0 chapitre(s)", "En brouillon, hors du Guide publié — 1 chapitre(s)", "« Procédures »")
+    expect(texte(outil("guide", { "recherche" => "trousseau" }))).to include("Aucune page")
+    expect(texte(outil("page_guide", { "page" => "Les clés" }))).to include("[brouillon, hors du Guide publié]", "Le trousseau")
+
+    kid = User.create!(email: "kid@les4sources.be", password: "secret123456", access_roles: %w[kid])
+    serveur = described_class.new(user: kid)
+    expect(texte(outil("guide", {}, serveur: serveur))).not_to include("Procédures")
+    expect(texte(outil("page_guide", { "page" => "Les clés" }, serveur: serveur))).to include("Aucune page du Guide")
+
+    confirme("enregistrer_chapitre_guide", { "chapitre" => procedures.id, "brouillon" => false })
+    expect(procedures.reload).not_to be_draft
+  end
+
   it "laisse lire, mais pas écrire, un compte qui n'écrit pas dans le Guide" do
     kid = User.create!(email: "kid@les4sources.be", password: "secret123456", access_roles: %w[kid])
     serveur = described_class.new(user: kid)

@@ -24,7 +24,7 @@ module Guide
       saved = page.persisted?
       {
         chapter: { title: page.title.to_s, guide_chapter_id: page.guide_chapter_id.to_s, body: page.body.to_s },
-        sections: GuideChapter.ordered.map { |chapter| { value: chapter.id.to_s, label: chapter.title } },
+        sections: GuideChapter.ordered.map { |chapter| { value: chapter.id.to_s, label: chapter.draft? ? "#{chapter.title} (brouillon)" : chapter.title } },
         # Ce qu'on peut lier d'un `[[`, dans l'ordre du sommaire.
         linkable: GuidePage.joins(:chapter).merge(GuideChapter.ordered).order(:position, :id).includes(:chapter)
                            .where.not(id: page.id).map { |other| { title: other.title, section: other.chapter.title } },

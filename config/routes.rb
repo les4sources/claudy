@@ -92,8 +92,16 @@ Rails.application.routes.draw do
     # pages sont les « chapitres ». `show` ouvre la section dans la nouvelle
     # interface.
     resources :chapters, only: %i[show new create edit update destroy] do
-      collection { patch :reorder }
-      member { patch :reorder_pages }
+      collection do
+        # Les sections en brouillon, hors du Guide publié (Michael, 2026-12-29).
+        get :drafts, path: "brouillons"
+        patch :reorder
+      end
+      member do
+        patch :reorder_pages
+        patch :publish
+        patch :unpublish
+      end
       resources :tables, only: :create
     end
     # Les tableaux d'une section (Michael 2026-12-17) : gestes en JSON de la

@@ -13,7 +13,7 @@ module Guide
     end
 
     def create
-      chapter = readable_chapters.find(params[:chapter_id].to_i)
+      chapter = openable_chapters.find(params[:chapter_id].to_i)
       table = chapter.tables.new(created_by: current_user, last_editor: current_user)
       saved = ApplicationRecord.transaction do
         Guide::Tables::SaveColumns.new(table, user: current_user).call(table_params) || raise(ActiveRecord::Rollback)
@@ -75,7 +75,7 @@ module Guide
     private
 
     def set_table
-      @table = GuideTable.readable_by(current_user).find(params[:id].to_i)
+      @table = GuideTable.openable_by(current_user).find(params[:id].to_i)
     end
 
     def require_writer_json!

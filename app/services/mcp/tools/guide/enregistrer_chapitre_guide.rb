@@ -10,7 +10,9 @@ module Mcp
              description: "Sans `chapitre` : crée un chapitre (titre, introduction d'une phrase). Avec : le renomme, " \
                           "change son introduction ou sa place dans le sommaire. Avec supprimer (motif obligatoire) : " \
                           "le retire — seulement s'il n'a plus de page. `lecteurs` : les rôles qui lisent le chapitre " \
-                          "(les Sourciers lisent tout) ; un nouveau chapitre est lu par tous sauf les porteurs.",
+                          "(les Sourciers lisent tout) ; un nouveau chapitre est lu par tous sauf les porteurs. " \
+                          "`brouillon` : true sort le chapitre du Guide publié sans rien perdre (seuls les " \
+                          "Sourciers l'ouvrent encore), false le publie.",
              schema: {
                properties: {
                  chapitre: CHAPITRE,
@@ -20,6 +22,7 @@ module Mcp
                  lecteurs: { type: "array", items: { type: "string", enum: ::GuideChapter::READER_ROLES },
                              description: "La liste COMPLÈTE des rôles qui lisent le chapitre (porteur = comptes " \
                                           "restreints à leurs activités). Liste vide : les Sourciers seulement." },
+                 brouillon: { type: "boolean", description: "true : en brouillon ; false : publié (défaut d'un nouveau chapitre)." },
                  supprimer: { type: "boolean" }
                }
              }
@@ -40,6 +43,7 @@ module Mcp
 
             attributs[:access_roles] = ::GuideChapter::READER_ROLES & lecteurs
           end
+          attributs[:draft] = arguments["brouillon"] == true if arguments.key?("brouillon")
           position = arguments["position"].presence&.to_i
           raise Error, "Un nouveau chapitre demande un titre." if chapitre.nil? && attributs[:title].blank?
           raise Error, "Rien à changer." if chapitre && attributs.empty? && position.nil?
@@ -49,11 +53,12 @@ module Mcp
                       ("Titre → « #{attributs[:title]} »" if attributs.key?(:title)),
                       ("Introduction → « #{attributs[:description] || '(aucune)'} »" if attributs.key?(:description)),
                       ("Lu par → #{lecteurs_texte(attributs[:access_roles])}" if attributs.key?(:access_roles)),
+                      ("État → #{attributs[:draft] ? 'brouillon, hors du Guide publié' : 'publié'}" if attributs.key?(:draft)),
                       ("Place dans le sommaire → #{position}" if position)].compact.join("\n")
                    else
                      "CRÉER le chapitre « #{attributs[:title]} »#{" — #{attributs[:description]}" if attributs[:description]}" \
                        "#{position ? " en position #{position}" : ', à la fin du sommaire'}, lu par " \
-                       "#{lecteurs_texte(attributs.fetch(:access_roles, ::GuideChapter::DEFAULT_READER_ROLES))}."
+                       "#{lecteurs_texte(attributs.fetch(:access_roles, ::GuideChapter::DEFAULT_READER_ROLES))}#{', en brouillon' if attributs[:draft]}."
                    end
           Plan.new(resume: resume, empreinte: [chapitre && [chapitre.id, chapitre.updated_at.to_f], attributs, position],
                    donnees: { chapitre: chapitre&.id, attributs: attributs, position: position })
@@ -70,7 +75,7 @@ module Mcp
           chapitre.assign_attributes(plan.donnees[:attributs])
           raise Error, chapitre.errors.full_messages.to_sentence unless chapitre.save
 
-          GuideChapter.reorder!(ordre_avec(GuideChapter.ordered.to_a, chapitre, plan.donnees[:position])) if plan.donnees[:position]
+          GuideChapter.reorder!(ordre_avec(GuideChapter.published.ordered.to_a, chapitre, plan.donnees[:position])) if plan.donnees[:position]
           "Chapitre ##{chapitre.id} « #{chapitre.title} » enregistré (#{chapitre.pages.size} page(s))."
         end
 

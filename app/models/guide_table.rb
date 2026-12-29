@@ -7,7 +7,7 @@
 # `columns` : [{ "id", "name", "type", "options" => [{ "label", "tint" }], "width" }]
 # `frozen_columns` : combien de colonnes restent visibles à gauche au défilement.
 #
-# Il se lit avec sa section (`GuideChapter.readable_by`) et s'écrit comme le
+# Il se lit avec sa section (`GuideChapter.openable_by`) et s'écrit comme le
 # reste du Guide (Sourciers).
 class GuideTable < ApplicationRecord
   TYPES = %w[text long select person phone email money link folder].freeze
@@ -35,7 +35,7 @@ class GuideTable < ApplicationRecord
   before_create { self.position = (GuideTable.where(guide_chapter_id: guide_chapter_id).maximum(:position) || 0) + 1 if position.to_i.zero? }
 
   scope :ordered, -> { order(:position, :id) }
-  scope :readable_by, ->(user) { where(guide_chapter_id: GuideChapter.readable_by(user).select(:id)) }
+  scope :openable_by, ->(user) { where(guide_chapter_id: GuideChapter.openable_by(user).select(:id)) }
 
   def column_ids = columns.map { |column| column["id"] }
 
