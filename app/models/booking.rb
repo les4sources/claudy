@@ -53,6 +53,7 @@
 class Booking < ApplicationRecord
   # PublicActivity
   include PublicActivity::Model
+  include CountedAsRevenue
   tracked owner: Proc.new{ |controller, model| controller.current_user rescue nil }
 
   # Relationships

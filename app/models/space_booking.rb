@@ -44,6 +44,8 @@
 #  fk_rails_...  (event_id => events.id)
 #
 class SpaceBooking < ApplicationRecord
+  include CountedAsRevenue
+
   # PublicActivity
   include PublicActivity::Model
   tracked owner: Proc.new{ |controller, model| controller.current_user rescue nil }

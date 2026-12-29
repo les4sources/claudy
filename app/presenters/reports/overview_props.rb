@@ -41,8 +41,8 @@ module Reports
     def by_month(scope, column) = scope.group(Arel.sql("EXTRACT(MONTH FROM #{column})::integer"))
 
     def months
-      lodging_cents = by_month(bookings, "from_date").sum(:price_cents)
-      space_cents = by_month(SpaceBooking.where(status: "confirmed", from_date: year_range), "from_date").sum(:price_cents)
+      lodging_cents = by_month(bookings.earning, "from_date").sum(:price_cents)
+      space_cents = by_month(SpaceBooking.earning.where(status: "confirmed", from_date: year_range), "from_date").sum(:price_cents)
       # Repas, buffets et apéros facturables, à la date de la prestation (ou, à
       # défaut, de l'arrivée).
       kitchen_cents = KitchenRevenue.revenue_by_month(year)
@@ -65,7 +65,7 @@ module Reports
 
     def lodgings
       occupied = occupied_days(Reservation.eager_load(:booking).where(date: year_range, bookings: { status: "confirmed" }), "bookings.lodging_id")
-      revenues = bookings.group(:lodging_id, Arel.sql("EXTRACT(MONTH FROM from_date)::integer")).sum(:price_cents)
+      revenues = bookings.earning.group(:lodging_id, Arel.sql("EXTRACT(MONTH FROM from_date)::integer")).sum(:price_cents)
 
       Lodging.where(show_on_reports: true).order(:id).map do |lodging|
         place_props(lodging, occupied[lodging.id]) { |month| { revenue_cents: revenues[[lodging.id, month]].to_i } }
@@ -102,7 +102,7 @@ module Reports
     end
 
     def origins
-      sums = bookings.group(:platform).sum(:price_cents)
+      sums = bookings.earning.group(:platform).sum(:price_cents)
       sums.group_by { |platform, _| ORIGINS.fetch(platform, WEB_ORIGIN) }
           .map { |(label, hint), rows| { label: label, hint: hint, amount_cents: rows.sum(&:last) } }
           .sort_by { |row| -row[:amount_cents] }
