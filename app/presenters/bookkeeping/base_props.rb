@@ -14,6 +14,11 @@ module Bookkeeping
     def long_date(date) = date && I18n.l(date, format: "%-d %B %Y")
     def month_name(date) = I18n.l(date, format: "%B %Y")
 
+    # Ce qu'on ouvre derrière un montant : voir `Details`.
+    def detail(kind, **params) = Details.path(view, kind, **params)
+    def parts(...) = Details.parts(...)
+    def part(...) = Details.part(...)
+
     # Un champ texte n'accepte pas `nil` : les valeurs d'un formulaire partent
     # en chaînes, une date au format ISO.
     def field(value) = value.respond_to?(:iso8601) ? value.iso8601 : value.to_s

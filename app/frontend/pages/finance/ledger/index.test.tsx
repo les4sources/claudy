@@ -35,7 +35,7 @@ const props: Props = {
     { value: '12', label: '601100 Achats buffets' },
   ],
   thirdParties: [],
-  account: { id: 177, code: '499000', label: '499000 Attente', openingCents: 0, closingCents: -3000, lines: [line(1), line(2), line(3, { changeUrl: null })] },
+  account: { id: 177, code: '499000', label: '499000 Attente', openingCents: 0, closingCents: -3000, detail: '/detail?comptes=177', lines: [line(1), line(2), line(3, { changeUrl: null })] },
   refusal: { reason: null, origin: null },
 }
 

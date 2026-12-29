@@ -20,6 +20,9 @@ module AccountingReactScreen
 
   def long_date(date) = I18n.l(date, format: "%-d %B %Y")
 
+  # Ce qu'on ouvre derrière un montant : voir `Bookkeeping::Details`.
+  def amount_detail(kind, **params) = Bookkeeping::Details.path(helpers, kind, **params)
+
   # Les erreurs d'un modèle, un message par champ.
   def form_errors(record) = record.errors.to_hash.transform_values(&:first)
 

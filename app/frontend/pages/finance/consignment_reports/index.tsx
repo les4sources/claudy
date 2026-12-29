@@ -2,10 +2,10 @@
 // `Finance::ConsignmentReportsController#index`.
 import { Head, Link } from '@inertiajs/react'
 
+import { Amount, parts } from '../../../components/finance/Amount'
 import { PageGuide, type GuideProps } from '../../../components/finance/PageGuide'
 import { PeriodArrows } from '../../../components/finance/PeriodArrows'
 import { ActionButton, Button, Code, Empty, Money, Notice, PageHeader, Stat, Stats, Status, Table, type Column, type StatusKind } from '../../../components/ui'
-import { formatCents } from '../../../utils/money'
 import { plural } from '../../../utils/plural'
 
 type Report = {
@@ -32,6 +32,7 @@ export type Props = {
 }
 
 export default function Index({ guide, month, reports, totals, missing, urls }: Props) {
+  const byConsignor = (title: string, key: 'grossCents' | 'netCents') => parts(title, reports.map((report) => [report.consignor, report[key], { href: report.url }]), month.label)
   return (
     <>
       <Head title={`Dépôt-vente, ${month.label}`} />
@@ -61,8 +62,8 @@ export default function Index({ guide, month, reports, totals, missing, urls }: 
         {reports.length > 0 && (
           <Stats label={`Le dépôt-vente de ${month.label}`}>
             <Stat label="Déclarés" value={`${totals.declared} / ${reports.length}`} />
-            <Stat label="Total vendu" value={formatCents(totals.grossCents)} />
-            <Stat label="Part des artisans" value={formatCents(totals.netCents)} />
+            <Stat label="Total vendu" value={<Amount cents={totals.grossCents} detail={byConsignor('Total vendu', 'grossCents')} />} />
+            <Stat label="Part des artisans" value={<Amount cents={totals.netCents} detail={byConsignor('Part des artisans', 'netCents')} />} />
           </Stats>
         )}
         <section className="ui-card ui-list-card" aria-label="Les relevés du mois">

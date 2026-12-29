@@ -4,6 +4,7 @@
 import { Head, router, useForm } from '@inertiajs/react'
 import { useState, type FormEvent } from 'react'
 
+import { Amount, parts, type Part } from '../../../components/finance/Amount'
 import { CashLineDialog, type EditableLine } from '../../../components/finance/CashLineDialog'
 import { CashLineFields, cashLineParams, type Motif } from '../../../components/finance/CashLineFields'
 import { PageGuide, type GuideProps } from '../../../components/finance/PageGuide'
@@ -27,10 +28,10 @@ import {
   type Column,
   type Segment,
 } from '../../../components/ui'
-import { centsToInput, formatCents, isUnreadable, toCents } from '../../../utils/money'
+import { centsToInput, isUnreadable, toCents } from '../../../utils/money'
 import { keep } from '../../../utils/visits'
 
-type Line = EditableLine & { notes: string | null; motif: string | null; accountCode: string | null; amountCents: number; balanceCents: number }
+type Line = EditableLine & { notes: string | null; motif: string | null; accountCode: string | null; amountCents: number; balanceCents: number; urls: { entry: string } }
 
 type Photo = { url: string; image: boolean; pdf: boolean; filename: string; attachedOn: string; by: string | null }
 
@@ -38,7 +39,7 @@ export type Sheet = {
   month: { value: string; label: string; closed: boolean; previousUrl: string; nextUrl: string }
   accountId: number
   accounts: Segment[]
-  totals: { openingCents: number; incomingCents: number; outgoingCents: number; closingCents: number }
+  totals: { openingCents: number; incomingCents: number; outgoingCents: number; closingCents: number; openingDetail: string }
   rows: Line[]
   excluded: { id: number; date: string; label: string; reason: string }[]
   photo: Photo | null
@@ -65,6 +66,10 @@ export default function Show({ guide, sheet, defaultDate, accountsUrl }: Props) 
   }
 
   const { month, totals, rows, urls } = sheet
+  const lines = (sign: 1 | -1): Part[] => rows.filter((row) => row.amountCents * sign > 0).map((row) => [`${row.date} · ${row.label}`, row.amountCents * sign, { href: row.urls.entry }])
+  const incoming = parts('Entrées', lines(1), month.label)
+  const outgoing = parts('Sorties', lines(-1), month.label)
+  const closing = parts('Solde de clôture', [['Solde d’ouverture', totals.openingCents, totals.openingDetail], ['Entrées', totals.incomingCents, incoming], ['Sorties', totals.outgoingCents, outgoing, 'minus']], month.label)
   const scope = { month: month.value, cash_account_id: sheet.accountId }
 
   return (
@@ -90,10 +95,10 @@ export default function Show({ guide, sheet, defaultDate, accountsUrl }: Props) 
         <PageGuide guide={guide} />
         {sheet.accounts.length > 0 && <Segmented label="Caisse" items={sheet.accounts} />}
         <Stats label={`Soldes de ${month.label}`}>
-          <Stat label="Solde d’ouverture" value={formatCents(totals.openingCents)} />
-          <Stat label="Entrées" value={formatCents(totals.incomingCents)} />
-          <Stat label="Sorties" value={formatCents(totals.outgoingCents)} />
-          <Stat label="Solde de clôture" value={formatCents(totals.closingCents)} />
+          <Stat label="Solde d’ouverture" value={<Amount cents={totals.openingCents} detail={totals.openingDetail} />} />
+          <Stat label="Entrées" value={<Amount cents={totals.incomingCents} detail={incoming} />} />
+          <Stat label="Sorties" value={<Amount cents={totals.outgoingCents} detail={outgoing} />} />
+          <Stat label="Solde de clôture" value={<Amount cents={totals.closingCents} detail={closing} />} />
         </Stats>
         {month.closed ? (
           <Notice title="Mois arrêté">
@@ -109,7 +114,7 @@ export default function Show({ guide, sheet, defaultDate, accountsUrl }: Props) 
             rowKey={(row) => row.id}
             columns={month.closed ? COLUMNS : [...COLUMNS, correctColumn(setCorrecting)]}
             empty={<Empty>Aucune ligne pour ce mois.</Empty>}
-            totals={{ label: 'Solde de clôture', values: { balance: <Money cents={totals.closingCents} strong /> } }}
+            totals={{ label: 'Solde de clôture', values: { balance: <Amount cents={totals.closingCents} detail={closing} strong /> } }}
           />
         </Card>
         {sheet.excluded.length > 0 && (

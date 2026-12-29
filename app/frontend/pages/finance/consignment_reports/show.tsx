@@ -4,6 +4,7 @@
 import { Head, router, useForm } from '@inertiajs/react'
 import { useState, type FormEvent } from 'react'
 
+import { Amount, parts } from '../../../components/finance/Amount'
 import { PageGuide, type GuideProps } from '../../../components/finance/PageGuide'
 import {
   ActionButton,
@@ -301,15 +302,17 @@ function Invoicing({ invoicing: { linked, choices, urls }, consignor }: { invoic
 
 // La banque sert de contrôle. Un écart n'empêche rien : il se voit.
 function Bank({ bank }: { bank: Props['bank'] }) {
+  const received = parts('Reçu en banque', bank.transfers.map((transfer) => [[transfer.date, transfer.communication].filter(Boolean).join(' · '), transfer.cents, { href: transfer.url }]))
+  const gap = parts('Écart', [['Déclaré', bank.declaredCents], ['Reçu en banque', bank.receivedCents, received, 'minus'], ['Espèces déclarées', bank.cashCents, null, 'minus']])
   return (
     <Card title="Déclaré face à la banque" sub="Les virements rattachés à l’artisan sur ce mois.">
       <div className="ui-stack">
         <Facts
           items={[
             { label: 'Déclaré', value: <Money cents={bank.declaredCents} /> },
-            { label: 'Reçu en banque', value: <Money cents={bank.receivedCents} /> },
+            { label: 'Reçu en banque', value: <Amount cents={bank.receivedCents} detail={received} /> },
             { label: 'Espèces déclarées', value: <Money cents={bank.cashCents} /> },
-            { label: 'Écart', value: <Money cents={bank.gapCents} strong /> },
+            { label: 'Écart', value: <Amount cents={bank.gapCents} detail={gap} strong /> },
           ]}
         />
         {bank.gapCents !== 0 && (

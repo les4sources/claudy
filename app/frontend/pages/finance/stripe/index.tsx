@@ -3,9 +3,9 @@
 import { Head, Link } from '@inertiajs/react'
 import { useState } from 'react'
 
+import { Amount } from '../../../components/finance/Amount'
 import { PageGuide, type GuideProps } from '../../../components/finance/PageGuide'
 import { ActionButton, Button, Card, ChoiceField, Empty, Notice, PageHeader, Stat, Stats, Table, type Column, type SelectOption } from '../../../components/ui'
-import { formatCents } from '../../../utils/money'
 
 type Mapping = {
   id: number
@@ -29,7 +29,7 @@ type Account = {
   pendingCount: number
   lastImportOn: string | null
   mappings: Mapping[]
-  uncovered: { label: string; count: number; grossCents: number; newUrl: string }[]
+  uncovered: { label: string; count: number; grossCents: number; detail: string; newUrl: string }[]
   urls: { mode: string; pending: string; newMapping: string }
 }
 
@@ -94,7 +94,7 @@ function Mappings({ account }: { account: Account }) {
             {account.uncovered.map((row) => (
               <li key={row.label}>
                 <span>
-                  <strong>{row.label}</strong> : {row.count === 1 ? '1 transaction' : `${row.count} transactions`}, {formatCents(row.grossCents)}
+                  <strong>{row.label}</strong> : {row.count === 1 ? '1 transaction' : `${row.count} transactions`}, <Amount cents={row.grossCents} detail={row.detail} />
                 </span>
                 <Link href={row.newUrl}>Créer la correspondance</Link>
               </li>

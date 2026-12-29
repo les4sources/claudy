@@ -19,7 +19,8 @@ module Finance
         due_label: long_date(Date.new(@year + 1, 3, 31)),
         rows: rows.map do |row|
           { id: row.third_party&.id, name: row.third_party&.name || "(sans tiers)", vat_number: row.vat_number, base_cents: row.base_cents,
-            vat_cents: row.vat_cents, state: row.state, state_label: Accounting::Vat::CustomerListing::STATES.fetch(row.state) }
+            vat_cents: row.vat_cents, state: row.state, state_label: Accounting::Vat::CustomerListing::STATES.fetch(row.state),
+            details: { base: customer_detail(row, "base"), vat: customer_detail(row, "tva") } }
         end,
         listed: { count: listed.size, base_cents: listed.sum(&:base_cents), vat_cents: listed.sum(&:vat_cents) },
         pending_count: listing ? listing.pending.size : 0,
@@ -36,5 +37,9 @@ module Finance
       redirect_to finance_vat_listing_path(vat_params),
                   notice: exempt ? "#{party.name} sort du listing." : "#{party.name} revient dans le listing."
     end
+
+    private
+
+    def customer_detail(row, part) = amount_detail("listing-tva", structure: @entity.id, annee: @year, client: row.third_party&.id || "aucun", part: part)
   end
 end

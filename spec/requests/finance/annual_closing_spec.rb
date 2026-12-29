@@ -98,14 +98,16 @@ RSpec.describe "Finances > Clôture et états annuels", type: :request do
 
       expect(response).to have_http_status(:ok)
       accounts = inertia.props[:accounts]
+      expect(accounts["showAccounts"]).to be(false)
       expect(accounts).to include("balanced" => true, "assetsCents" => 300_000, "liabilitiesCents" => 300_000, "resultCents" => 300_000)
-      expect(accounts["statements"]["assets"]["rows"].find { |row| row["code"] == "54/58" }).to include("cents" => 300_000, "accounts" => [])
+      expect(accounts["statements"]["assets"]["rows"].find { |row| row["code"] == "54/58" }).to include("cents" => 300_000)
       expect(accounts["statements"]["income"]["rows"].find { |row| row["code"] == "9904" }).to include("cents" => 300_000, "kind" => "total")
     end
 
     it "déplie les comptes de chaque rubrique à la demande" do
       get finance_annual_accounts_path(fiscal_year_id: year_2025.id, detail: "1")
 
+      expect(inertia.props[:accounts]["showAccounts"]).to be(true)
       cash = inertia.props[:accounts]["statements"]["assets"]["rows"].find { |row| row["code"] == "54/58" }
       expect(cash["accounts"]).to contain_exactly(include("code" => "550000", "cents" => 300_000))
     end

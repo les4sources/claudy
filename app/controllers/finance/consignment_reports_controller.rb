@@ -193,6 +193,7 @@ module Finance
       reports.group_by(&:consignor).map do |consignor, list|
         {
           consignor: consignor,
+          list: list,
           reports: list.size,
           settled: list.count(&:settled?),
           gross_cents: list.sum(&:displayed_gross_cents),

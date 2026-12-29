@@ -3,13 +3,27 @@
 // `Finance::AnnualAccountsController#show`.
 import { Head } from '@inertiajs/react'
 
+import { Amount, parts, type Detail, type DetailSource } from '../../../components/finance/Amount'
 import { FilterForm } from '../../../components/finance/FilterForm'
 import { PageGuide, type GuideProps } from '../../../components/finance/PageGuide'
-import { Button, Card, CheckboxField, Empty, Money, Notice, PageHeader, SearchableSelect, Stat, Stats, Table, type Column, type SelectOption } from '../../../components/ui'
+import { Button, Card, CheckboxField, Empty, Notice, PageHeader, SearchableSelect, Stat, Stats, Table, type Column, type SelectOption } from '../../../components/ui'
 import { formatCents } from '../../../utils/money'
 
-type AccountRow = { id: number; code: string; name: string; cents: number | null; previousCents: number | null; url: string }
-type StatementRow = { code: string; label: string; level: number; kind: 'section' | 'total' | 'line'; cents: number | null; previousCents: number | null; accounts: AccountRow[] }
+type Details = { now: DetailSource; previous: DetailSource | null }
+type AccountRow = { id: number; code: string; name: string; cents: number | null; previousCents: number | null; url: string; details: Details }
+type StatementRow = {
+  code: string
+  label: string
+  level: number
+  kind: 'section' | 'total' | 'line'
+  key: string | null
+  cents: number | null
+  previousCents: number | null
+  // Une charge se retranche des totaux qui la suivent.
+  charge: boolean
+  accounts: AccountRow[]
+  details: Details | null
+}
 type Statement = { rows: StatementRow[]; total: { label: string; cents: number; previousCents: number | null } | null }
 
 export type Accounts = {
@@ -24,6 +38,7 @@ export type Accounts = {
   assetsCents: number
   liabilitiesCents: number
   resultCents: number
+  showAccounts: boolean
   statements: { assets: Statement; liabilities: Statement; income: Statement; appropriation: Statement }
   urls: { csv: string; export: string; closing: string | null }
 }
@@ -80,9 +95,9 @@ export default function Show({ guide, years, yearId, detail, accounts }: Props) 
               </Notice>
             )}
             <Stats label="En résumé">
-              <Stat label="Total de l’actif" value={formatCents(accounts.assetsCents)} />
-              <Stat label="Total du passif" value={formatCents(accounts.liabilitiesCents)} />
-              <Stat label="Résultat de l’exercice" value={formatCents(accounts.resultCents)} />
+              <Stat label="Total de l’actif" value={<Amount cents={accounts.assetsCents} detail={rubrics('Total de l’actif', accounts.statements.assets.rows, 'cents')} />} />
+              <Stat label="Total du passif" value={<Amount cents={accounts.liabilitiesCents} detail={rubrics('Total du passif', accounts.statements.liabilities.rows, 'cents')} />} />
+              <Stat label="Résultat de l’exercice" value={<Amount cents={accounts.resultCents} detail={resultDetail(accounts, 'cents')} />} />
             </Stats>
             <div className="ui-bk-halves">
               <StatementCard title="Actif" statement={accounts.statements.assets} accounts={accounts} />
@@ -102,20 +117,79 @@ export default function Show({ guide, years, yearId, detail, accounts }: Props) 
   )
 }
 
-type Line = { key: string; kind: 'section' | 'total' | 'line' | 'account'; code: string; label: string; level: number; cents: number | null; previousCents: number | null; url?: string }
+// --- Ce qu'il y a derrière chaque montant ---------------------------------
+
+type Year = 'cents' | 'previousCents'
+const amountOf = (row: { cents: number | null; previousCents: number | null }, year: Year) => row[year] ?? 0
+const ofYear = (details: Details | null, year: Year) => (details && (year === 'cents' ? details.now : details.previous)) ?? null
+
+// Les rubriques de premier rang d'un état : elles font son total.
+const rubrics = (title: string, rows: StatementRow[], year: Year): Detail =>
+  parts(title, rows.flatMap((row, index) => (row.level === 0 && row.kind !== 'section' ? [[row.label, amountOf(row, year), detailOf(rows, index, year)] as [string, number, DetailSource | null]] : [])))
+
+// Une rubrique : ses comptes. Un groupe : ses rubriques. Un résultat : le
+// résultat d'avant, et ce qui s'y ajoute ou s'en retranche depuis.
+function detailOf(rows: StatementRow[], index: number, year: Year): DetailSource | null {
+  const row = rows[index]
+  if (row.details) return ofYear(row.details, year)
+  if (row.kind === 'section') return null
+  if (row.kind === 'line') {
+    const [only, ...others] = row.accounts.filter((account) => amountOf(account, year) !== 0)
+    if (only && others.length === 0) return ofYear(only.details, year)
+    return parts(row.label, row.accounts.map((account) => [`${account.code} ${account.name}`, amountOf(account, year), ofYear(account.details, year)]))
+  }
+  const members = row.key ? sinceLastResult(rows, index) : children(rows, index)
+  return parts(
+    row.label,
+    members.map((at) => [rows[at].label, amountOf(rows[at], year), detailOf(rows, at, year), rows[at].charge && !row.charge ? 'minus' : undefined]),
+  )
+}
+
+function children(rows: StatementRow[], index: number) {
+  const found: number[] = []
+  for (let at = index + 1; at < rows.length && rows[at].level > rows[index].level; at++) if (rows[at].level === rows[index].level + 1) found.push(at)
+  return found
+}
+
+function sinceLastResult(rows: StatementRow[], index: number) {
+  const found: number[] = []
+  for (let at = index - 1; at >= 0 && rows[at].kind !== 'section'; at--) {
+    if (rows[at].level > 0) continue
+    found.unshift(at)
+    if (rows[at].kind === 'total' && rows[at].key) break
+  }
+  return found
+}
+
+function resultDetail(accounts: Accounts, year: Year) {
+  const { rows } = accounts.statements.income
+  const at = rows.findIndex((row) => row.key === 'result')
+  return at < 0 ? null : detailOf(rows, at, year)
+}
+
+function appropriationDetail(accounts: Accounts, index: number, year: Year): DetailSource | null {
+  const { rows } = accounts.statements.appropriation
+  const row = rows[index]
+  if (row.key === 'result_to_appropriate') return resultDetail(accounts, year)
+  if (row.key !== 'to_retain') return ofYear(row.details, year)
+  return parts(row.label, rows.slice(0, index).map((part, at) => [part.label, amountOf(part, year), appropriationDetail(accounts, at, year)]))
+}
+
+type Line = { key: string; kind: 'section' | 'total' | 'line' | 'account'; code: string; label: string; level: number; cents: number | null; previousCents: number | null; url?: string; details: Details }
 
 // Une rubrique, puis ses comptes quand le détail est demandé.
-function linesOf(rows: StatementRow[]): Line[] {
+function linesOf(rows: StatementRow[], showAccounts: boolean, detail: (index: number, year: Year) => DetailSource | null): Line[] {
   return rows.flatMap((row, index) => [
-    { ...row, key: `r${index}` },
-    ...row.accounts.map((account) => ({ ...account, key: `r${index}-${account.id}`, kind: 'account' as const, label: `${account.code} ${account.name}`, code: '', level: row.level + 1 })),
+    { ...row, key: `r${index}`, details: { now: detail(index, 'cents') ?? '', previous: detail(index, 'previousCents') } },
+    ...(showAccounts ? row.accounts : []).map((account) => ({ ...account, key: `r${index}-${account.id}`, kind: 'account' as const, label: `${account.code} ${account.name}`, code: '', level: row.level + 1 })),
   ])
 }
 
 function StatementCard({ title, statement, accounts }: { title: string; statement: Statement; accounts: Accounts }) {
-  const { total } = statement
+  const { total, rows } = statement
+  const detail = (index: number, year: Year) => (statement === accounts.statements.appropriation ? appropriationDetail(accounts, index, year) : detailOf(rows, index, year))
   // Une rubrique sans montant se dit ; un compte sans mouvement se tait.
-  const money = (line: Line, cents: number | null) => (line.kind === 'section' ? null : cents === null ? (line.kind === 'account' ? null : '—') : <Money cents={cents} />)
+  const money = (line: Line, cents: number | null, source: DetailSource | null) => (line.kind === 'section' ? null : cents === null ? (line.kind === 'account' ? null : '—') : <Amount cents={cents} detail={source} />)
   const columns: Column<Line>[] = [
     { key: 'code', label: 'Code', mobile: 'hide', render: (line) => <span className="ui-bk-code">{line.code}</span> },
     {
@@ -124,8 +198,8 @@ function StatementCard({ title, statement, accounts }: { title: string; statemen
       mobile: 'title',
       render: (line) => <span style={{ display: 'block', paddingLeft: line.level * 16 }}>{line.url ? <a href={line.url}>{line.label}</a> : line.label}</span>,
     },
-    { key: 'now', label: accounts.yearLabel, align: 'right', mobile: 'aside', render: (line) => money(line, line.cents) },
-    { key: 'before', label: accounts.previousLabel ?? 'N-1', align: 'right', render: (line) => money(line, line.previousCents) },
+    { key: 'now', label: accounts.yearLabel, align: 'right', mobile: 'aside', render: (line) => money(line, line.cents, line.details.now) },
+    { key: 'before', label: accounts.previousLabel ?? 'N-1', align: 'right', render: (line) => money(line, line.previousCents, line.details.previous) },
   ]
   return (
     <Card title={title}>
@@ -133,12 +207,14 @@ function StatementCard({ title, statement, accounts }: { title: string; statemen
         <Table
           caption={title}
           columns={columns}
-          rows={linesOf(statement.rows)}
+          rows={linesOf(rows, accounts.showAccounts, detail)}
           rowKey={(line) => line.key}
           rowClass={(line) => (line.kind === 'line' ? undefined : `is-${line.kind}`)}
           totals={
             total
-              ? { label: '', values: { label: total.label, now: <Money cents={total.cents} strong />, before: total.previousCents === null ? '—' : <Money cents={total.previousCents} /> } }
+              ? { label: '', values: { label: total.label, now: <Amount cents={total.cents} detail={rubrics(total.label, rows, 'cents')} strong />,
+                    before: total.previousCents === null ? '—' : <Amount cents={total.previousCents} detail={rubrics(total.label, rows, 'previousCents')} />,
+                   } }
               : undefined
           }
         />

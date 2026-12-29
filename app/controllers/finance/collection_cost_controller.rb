@@ -23,7 +23,8 @@ module Finance
         period: { from: @from.iso8601, to: @to.iso8601 },
         total: { gross_cents: cout.total_gross_cents, fees_cents: cout.total_fees_cents, rate_label: rate_label(cout.global_rate) },
         transfer_cents: cout.transfer_cents,
-        rows: cout.rows.map { |row| row.except(:rate, :basis).merge(rate_label: rate_label(row[:rate]), basis_label: basis_label(row[:basis])) },
+        transfer_detail: amount_detail("tresorerie", nature: "bank", sens: "entrees", statut: "toutes", du: @from.iso8601, au: @to.iso8601),
+        rows: cout.rows.map { |row| cost_props(row) },
         fee_months: cout.fee_months.map { |row| fee_month_props(row) },
         deposit_url: finance_stripe_fee_invoices_path
       }
@@ -39,12 +40,21 @@ module Finance
 
     def rate_label(rate) = rate && "#{helpers.number_with_precision(rate, precision: 2, separator: ',')} %"
 
+    def cost_props(row)
+      detail = ->(measure) { stripe_detail(row[:account_key], measure, @from, @to) }
+      row.except(:rate, :basis).merge(rate_label: rate_label(row[:rate]), basis_label: basis_label(row[:basis]),
+                                      details: { gross: detail.call("brut"), fees: detail.call("frais"), net: detail.call("net") })
+    end
+
+    def stripe_detail(key, measure, from, to) = amount_detail("stripe", compte: key, mesure: measure, du: from.iso8601, au: to.iso8601)
+
     def fee_month_props(row)
       invoice = row.invoice
       {
         key: "#{row.account_key}-#{row.month.iso8601}", account_key: row.account_key, month: row.month.to_s,
         month_label: I18n.l(row.month, format: "%B %Y"), label: row.label, basis_label: basis_label(row.basis),
-        counted_cents: row.counted_fee_cents, declared_cents: row.declared_fee_cents,
+        counted_cents: row.counted_fee_cents, detail: stripe_detail(row.account_key, "frais", row.month, row.month.end_of_month),
+        declared_cents: row.declared_fee_cents,
         # Relevé automatiquement chez Stripe : à vérifier sur le PDF déposé.
         fetched: invoice&.fetched_from_stripe? || false, gap_cents: row.gap_cents, has_gap: row.gap?,
         reference: invoice&.reference.to_s,

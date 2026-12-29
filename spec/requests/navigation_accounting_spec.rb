@@ -57,6 +57,7 @@ RSpec.describe "Barre de la Comptabilité", type: :request do
   describe "le recensement des écrans" do
     SANS_ENTREE = %w[
       finance/allocation_suggestions
+      finance/amount_details
       finance/carrier_statement_lines
       finance/cash_allocations
       finance/journal_lines

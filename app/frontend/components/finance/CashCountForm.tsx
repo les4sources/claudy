@@ -2,6 +2,7 @@ import { Link, router, useForm } from '@inertiajs/react'
 import type { FormEvent } from 'react'
 
 import { formatCents } from '../../utils/money'
+import { Amount } from './Amount'
 import { Button, Card, ChoiceField, DateField, FormActions, FormErrors, Notice, Stat, Stats, TextArea, TextField, UnsavedGuard } from '../ui'
 
 type Denomination = { key: string; cents: number; label: string }
@@ -12,6 +13,7 @@ export type CashCountFormProps = {
   notes: Denomination[]
   coins: Denomination[]
   expectedCents: number
+  expectedDetail: string | null
   urls: { index: string; save: string }
 }
 
@@ -39,7 +41,7 @@ const verdict = (difference: number) => {
 // vide un tiroir. Le total et l'écart suivent la frappe : découvrir l'écart sur
 // l'écran d'après est ce qui fait qu'on ne recompte pas. Le serveur refait le
 // calcul de son côté.
-export function CashCountForm({ account, count, notes, coins, expectedCents, urls }: CashCountFormProps) {
+export function CashCountForm({ account, count, notes, coins, expectedCents, expectedDetail, urls }: CashCountFormProps) {
   const form = useForm({
     countedOn: count.countedOn,
     comment: count.comment,
@@ -54,7 +56,7 @@ export function CashCountForm({ account, count, notes, coins, expectedCents, url
 
   // Le solde théorique est celui de la date comptée : il se relit avec elle.
   const readExpected = () => {
-    if (data.countedOn) router.reload({ only: ['expectedCents'], data: { counted_on: data.countedOn }, preserveUrl: true })
+    if (data.countedOn) router.reload({ only: ['expectedCents', 'expectedDetail'], data: { counted_on: data.countedOn }, preserveUrl: true })
   }
 
   const submit = (event: FormEvent) => {
@@ -107,7 +109,7 @@ export function CashCountForm({ account, count, notes, coins, expectedCents, url
         </div>
         <Stats label="Le comptage">
           <Stat label="Compté" value={formatCents(counted)} />
-          <Stat label="Solde théorique" value={formatCents(expectedCents)} />
+          <Stat label="Solde théorique" value={<Amount cents={expectedCents} detail={expectedDetail} />} />
           <Stat label="Écart" value={`${difference > 0 ? '+' : ''}${formatCents(difference)}`} sub={verdict(difference)} />
         </Stats>
         {difference !== 0 && (

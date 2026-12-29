@@ -2,6 +2,7 @@
 // Rendu par `Finance::CashCountsController#index`.
 import { Head, Link } from '@inertiajs/react'
 
+import { Amount, parts } from '../../../components/finance/Amount'
 import { PageGuide, type GuideProps } from '../../../components/finance/PageGuide'
 import { Button, Card, Empty, Money, PageHeader, Status, Table, type Column } from '../../../components/ui'
 
@@ -11,6 +12,7 @@ type Count = {
   draft: boolean
   countedCents: number
   expectedCents: number
+  expectedDetail: string
   differenceCents: number
   resolution: string | null
   comment: string | null
@@ -70,13 +72,13 @@ const COLUMNS: Column<Count>[] = [
     ),
   },
   { key: 'counted', label: 'Compté', align: 'right', render: (row) => <Money cents={row.countedCents} /> },
-  { key: 'expected', label: 'Théorique', align: 'right', render: (row) => <Money cents={row.expectedCents} /> },
+  { key: 'expected', label: 'Théorique', align: 'right', render: (row) => <Amount cents={row.expectedCents} detail={row.expectedDetail} /> },
   {
     key: 'difference',
     label: 'Écart',
     align: 'right',
     mobile: 'aside',
-    render: (row) => (row.differenceCents === 0 ? <Status kind="ok" label="Juste" /> : <Money cents={row.differenceCents} signed strong />),
+    render: (row) => (row.differenceCents === 0 ? <Status kind="ok" label="Juste" /> : <Amount cents={row.differenceCents} detail={parts('Écart', [['Compté', row.countedCents], ['Théorique', row.expectedCents, row.expectedDetail, 'minus']], row.date)} signed strong />),
   },
   {
     key: 'resolution',

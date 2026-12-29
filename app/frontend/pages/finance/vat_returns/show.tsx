@@ -4,6 +4,7 @@
 import { Head, router } from '@inertiajs/react'
 import { useState } from 'react'
 
+import { Amount, parts, type Detail } from '../../../components/finance/Amount'
 import { VatHeader, type VatScope } from '../../../components/finance/VatHeader'
 import {
   ActionButton,
@@ -25,7 +26,7 @@ import { centsToInput, formatCents, toCents } from '../../../utils/money'
 import { keep } from '../../../utils/visits'
 import type { Quarter } from './index'
 
-export type GridRow = { grid: string; label: string; cents: number }
+export type GridRow = { grid: string; label: string; cents: number; detail: string | Detail }
 export type Operation = {
   id: number
   dateLabel: string
@@ -61,7 +62,7 @@ export type Props = VatScope & {
   balanceCents: number
   negativeGrids: string[]
   operations: Operation[]
-  withoutDocument: { purchasesCents: number; salesCents: number }
+  withoutDocument: { purchasesCents: number; salesCents: number; details: { purchases: string; sales: string } }
   filing: Filing
   urls: { index: string; treat: string; file: string }
   legalEntityId: number
@@ -70,16 +71,21 @@ export type Props = VatScope & {
 const gridColumns: Column<GridRow>[] = [
   { key: 'grid', label: 'Grille', mobile: 'bare', render: (r) => <Code>{r.grid}</Code> },
   { key: 'label', label: 'Contenu', mobile: 'title', render: (r) => r.label },
-  { key: 'cents', label: 'Montant', align: 'right', mobile: 'aside', render: (r) => <Money cents={r.cents} /> },
+  { key: 'cents', label: 'Montant', align: 'right', mobile: 'aside', render: (r) => <Amount cents={r.cents} detail={r.detail} /> },
 ]
 
 function Grids({ sections, dueCents, deductibleCents, balanceCents }: Pick<Props, 'sections' | 'dueCents' | 'deductibleCents' | 'balanceCents'>) {
   const filled = sections.filter((section) => section.rows.length > 0)
   const toPay = balanceCents >= 0
+  const gridsOf = (title: string) => parts(title, (sections.find((section) => section.title === title)?.rows ?? []).map((row) => [`${row.grid} · ${row.label}`, row.cents, row.detail]))
+  const [due, deductible] = [gridsOf('TVA due'), gridsOf('TVA déductible')]
+  const balance = toPay
+    ? parts('À payer à l’État', [['TVA due', dueCents, due], ['TVA déductible', deductibleCents, deductible, 'minus']])
+    : parts('À récupérer de l’État', [['TVA déductible', deductibleCents, deductible], ['TVA due', dueCents, due, 'minus']])
   const result: GridRow[] = [
-    { grid: 'XX', label: 'Total de la TVA due', cents: dueCents },
-    { grid: 'YY', label: 'Total de la TVA déductible', cents: deductibleCents },
-    { grid: toPay ? '71' : '72', label: toPay ? 'À payer à l’État' : 'À récupérer de l’État', cents: Math.abs(balanceCents) },
+    { grid: 'XX', label: 'Total de la TVA due', cents: dueCents, detail: due },
+    { grid: 'YY', label: 'Total de la TVA déductible', cents: deductibleCents, detail: deductible },
+    { grid: toPay ? '71' : '72', label: toPay ? 'À payer à l’État' : 'À récupérer de l’État', cents: Math.abs(balanceCents), detail: balance },
   ]
   return (
     <Card title="Les grilles" sub="À recopier dans Intervat ; une grille absente reste vide">
@@ -253,8 +259,16 @@ export default function Show(props: Props) {
         <FilingCard key={`${quarter.key}-${balanceCents}-${filing.filed}`} filing={filing} quarter={quarter} balanceCents={balanceCents} urls={urls} legalEntityId={legalEntityId} pending={pending.length} />
         {(purchasesCents > 0 || salesCents > 0) && (
           <Notice title="Payé ou reçu sans facture">
-            {purchasesCents > 0 && `${formatCents(purchasesCents)} d’achats payés directement par la banque ou la caisse : sans facture encodée, leur TVA n’est pas récupérée. `}
-            {salesCents > 0 && `${formatCents(salesCents)} de recettes encaissées sans facture : leur TVA n’est pas comptée.`}
+            {purchasesCents > 0 && (
+              <>
+                <Amount cents={purchasesCents} detail={withoutDocument.details.purchases} /> d’achats payés directement par la banque ou la caisse : sans facture encodée, leur TVA n’est pas récupérée.{' '}
+              </>
+            )}
+            {salesCents > 0 && (
+              <>
+                <Amount cents={salesCents} detail={withoutDocument.details.sales} /> de recettes encaissées sans facture : leur TVA n’est pas comptée.
+              </>
+            )}
           </Notice>
         )}
         <Operations title="Les pièces comptées" sub="Chaque vente et chaque achat, avec les grilles où il va" operations={counted} treatUrl={urls.treat} legalEntityId={legalEntityId} empty="Aucune pièce" />

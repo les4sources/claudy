@@ -26,13 +26,15 @@ module Bookkeeping
       {
         year: { label: year.label, entity_name: year.legal_entity.name, ends_on: long_date(year.ends_on), entries: year.journal_entries.count },
         result_cents: preview.result_cents,
+        result_detail: result_detail(year, "credit"),
         next_year: { label: preview.next_year_label, exists: preview.next_year_exists, has_opening: preview.existing_opening },
         blockers: preview.blockers,
         warnings: preview.warnings,
         opening: service.opening,
         modes: modes(service),
-        appropriation: preview.appropriation.map { |line| account(line.account).merge(debit_cents: line.debit_cents, credit_cents: line.credit_cents, created: line.account.new_record?) },
-        opening_lines: with_opening ? opening_rows(preview.opening_lines) : [],
+        appropriation: preview.appropriation.map { |line| account(line.account).merge(debit_cents: line.debit_cents, credit_cents: line.credit_cents, created: line.account.new_record?,
+                                                                                 detail: result_detail(year, ("credit" if preview.profit?))) },
+        opening_lines: with_opening ? opening_rows(preview) : [],
         opening_count: with_opening ? preview.opening_lines.size : 0,
         opening_debit_cents: preview.opening_debit_cents,
         opening_credit_cents: preview.opening_credit_cents,
@@ -78,10 +80,35 @@ module Bookkeeping
     end
 
     # L'à-nouveau se lit par compte ; le détail par tiers se compte seulement.
-    def opening_rows(lines)
-      lines.group_by(&:account).map do |account, group|
-        account(account).merge(third_parties: group.count(&:third_party), cents: group.sum(&:cents))
+    # Le total des deux côtés se fait ligne à ligne : un compte qui a des tiers
+    # au débit et d'autres au crédit y compte des deux côtés.
+    def opening_rows(preview)
+      preview.opening_lines.group_by(&:account).map do |account, group|
+        cents = group.sum(&:cents)
+        account(account).merge(third_parties: group.count(&:third_party), cents: cents, debit_cents: group.sum(&:debit_cents),
+                               credit_cents: group.sum(&:credit_cents), detail: opening_detail(preview, account, cents))
       end
+    end
+
+    # Un compte de l'à-nouveau : son solde au dernier jour et, au résultat
+    # reporté, le résultat que la clôture va y verser.
+    def opening_detail(preview, account, cents)
+      year = preview.fiscal_year
+      side = "credit" if cents.negative?
+      balance = account.persisted? && detail("ecritures", comptes: account.id, structures: year.legal_entity_id, colonne: "solde", sens: side,
+                                                          du: year.starts_on.iso8601, au: year.ends_on.iso8601)
+      return balance unless account.code == GeneralAccount::RETAINED_EARNINGS_CODE && !preview.result_cents.zero?
+
+      sign = side ? 1 : -1
+      parts(account.to_s, [
+        part("Solde au #{long_date(year.ends_on)}", cents.abs - (sign * preview.result_cents), detail: balance || nil),
+        part("Résultat de l'exercice", sign * preview.result_cents, detail: result_detail(year, side))
+      ])
+    end
+
+    def result_detail(year, side)
+      detail("ecritures", classes: "6,7", affectation: "1", par: "compte", structures: year.legal_entity_id, sens: side,
+                          du: year.starts_on.iso8601, au: year.ends_on.iso8601)
     end
   end
 end

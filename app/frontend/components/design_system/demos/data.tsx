@@ -20,6 +20,7 @@ import {
   Table,
   type Column,
 } from '../../ui'
+import { Amount, parts } from '../../finance/Amount'
 import { STAY_STATUS, STAY_TYPES, PEOPLE, PHOTOS, STAYS, type StayRow } from '../fixtures'
 import { dsHref } from '../href'
 import { Rules, Specimen, Variant, Variants } from '../Specimen'
@@ -231,6 +232,9 @@ export function StatusDemo() {
   )
 }
 
+const RESULT = 425000
+const REVENUE = parts('Produits', [['Hébergements', 945000], ['Repas', 300000]])
+
 export function MoneyDemo() {
   return (
     <>
@@ -253,7 +257,26 @@ export function MoneyDemo() {
           </Variant>
         </Variants>
       </Specimen>
-      <Rules dos={['Les montants viennent en centimes de Rails ; React ne fait que les écrire.']} donts={['Recalculer un total dans React : Rails le donne.']} />
+      <Specimen
+        title="Un montant qui s’ouvre"
+        note="En Comptabilité, une somme se clique : la fenêtre donne ce qui la compose, et on descend jusqu’à l’écriture. Le détail vient d’une adresse de Rails (Bookkeeping::Details) ou des lignes déjà à l’écran (parts). Un écart entre les deux se dit."
+        code={'<Amount cents={row.debitCents} detail={column(row.detail, "debit")} />\n<Amount cents={total} detail={parts("Total", rows.map((row) => [row.name, row.cents, row.detail]))} />'}
+      >
+        <Variants>
+          <Variant label="somme à ouvrir">
+            <Amount cents={RESULT} detail={parts('Résultat', [['Produits', 1245000, REVENUE], ['Charges', 820000, null, 'minus']])} strong />
+          </Variant>
+          <Variant label="dans une phrase">
+            <span>
+              dont <Amount cents={1245000} detail={REVENUE} /> de produits
+            </span>
+          </Variant>
+          <Variant label="zéro : rien à ouvrir">
+            <Amount cents={0} detail={REVENUE} />
+          </Variant>
+        </Variants>
+      </Specimen>
+      <Rules dos={['Les montants viennent en centimes de Rails ; React ne fait que les écrire.', 'En Comptabilité, toute somme passe par Amount avec son détail.']} donts={['Recalculer un total dans React : Rails le donne.']} />
     </>
   )
 }

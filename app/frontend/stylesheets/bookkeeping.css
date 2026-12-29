@@ -239,3 +239,18 @@ td > .ui-bk-gestures.is-line:not(.ui-bk-start) { margin: 0; }
 .ui-bk-acc.is-moved { border-color: transparent; background: var(--ui-yellow); }
 /* Dans la fenêtre d'une écriture, la ligne d'où l'on vient. */
 .ui-table tbody tr.is-here > td:not([colspan]) { background: var(--ui-yellow-tint); }
+
+/* Un montant qui s'ouvre (`Amount`) : souligné d'un pointillé, plein au survol.
+   Il garde la taille et la couleur du montant qu'il remplace. */
+.ui-amt {
+  display: inline; margin: 0; padding: 0; border: 0; background: none; font: inherit; color: inherit; text-align: inherit; cursor: pointer;
+  text-decoration: underline dotted var(--ui-ink3); text-decoration-thickness: 1px; text-underline-offset: 4px;
+}
+.ui-amt:hover { text-decoration: underline solid currentColor; }
+.ui-amt .ui-money-v { font: inherit; color: inherit; }
+.ui-amt .ui-money-v.is-strong { font-weight: 700; }
+.ui-amt .ui-money-v.is-in { color: var(--ui-green-ink); }
+.ui-amt .ui-money-v.is-out { color: var(--ui-red-ink); }
+.ui-stat-v .ui-money-v { color: inherit; }
+/* Une ligne du détail qui mène plus loin, comme un lien. */
+.ui-amt-open { padding: 0; border: 0; background: none; font: inherit; color: inherit; text-align: left; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }

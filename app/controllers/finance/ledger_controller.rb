@@ -51,8 +51,14 @@ module Finance
       # Un compte de banque ou de caisse suit ses relevés : rien à y changer.
       changeable = Accounting::PostManualEntry.treasury_account_ids.exclude?(@account.id)
 
-      { id: @account.id, code: @account.code, label: @account.to_s, opening_cents: section.opening_cents, closing_cents: section.closing_cents,
+      { id: @account.id, code: @account.code, label: @account.to_s, opening_cents: section.opening_cents, closing_cents: section.closing_cents, detail: account_detail,
         lines: section.running.map { |line, running| line_props(line, running, changeable) } }
+    end
+
+    # Le report et le solde s'ouvrent : l'écran y ajoute la colonne.
+    def account_detail
+      amount_detail("ecritures", comptes: @account.id, tiers: @without_third_party ? "aucun" : @third_party&.id, structures: @entity&.id,
+                                 du: @from.iso8601, au: @to.iso8601)
     end
 
     def line_props(line, running, changeable)

@@ -35,6 +35,7 @@ module Bookkeeping
         mappings: block[:mappings].map { |mapping| mapping_row(mapping) },
         uncovered: block[:uncovered].map do |row|
           { label: row[:label], count: row[:count], gross_cents: row[:gross_cents],
+            detail: detail("stripe", compte: account.stripe_account_key, categorie: row[:category].presence || "aucune", mesure: "brut"),
             new_url: view.new_finance_stripe_category_mapping_path(account_key: account.stripe_account_key, category: row[:category]) }
         end,
         urls: { mode: view.finance_stripe_account_mode_path(account), pending: view.finance_unallocated_cash_entries_path(cash_account_id: account.id),

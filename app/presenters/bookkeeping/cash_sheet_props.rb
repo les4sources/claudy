@@ -14,7 +14,9 @@ module Bookkeeping
         account_id: sheet.account.id,
         accounts: accounts,
         totals: { opening_cents: sheet.opening_cents, incoming_cents: sheet.incoming_cents,
-                  outgoing_cents: sheet.outgoing_cents.abs, closing_cents: sheet.closing_cents },
+                  outgoing_cents: sheet.outgoing_cents.abs, closing_cents: sheet.closing_cents,
+                  opening_detail: detail("ecritures", comptes: sheet.account.general_account_id, structures: sheet.account.legal_entity_id, colonne: "report",
+                                                      du: sheet.from.iso8601, au: sheet.to.iso8601) },
         rows: sheet.rows.map { |row| row_props(row) },
         excluded: sheet.excluded_entries.map { |entry| { id: entry.id, date: long_date(entry.entry_date), label: entry.label, reason: entry.excluded_reason } },
         photo: photo,
@@ -61,7 +63,7 @@ module Bookkeeping
         amount_cents: entry.amount_cents, balance_cents: row.balance_cents,
         fields: { entry_date: field(entry.entry_date), amount_cents: entry.amount_cents.abs, motif_id: field(entry.cash_motif_id),
                   label: field(entry.label), notes: field(entry.notes) },
-        urls: { update: view.finance_cash_sheet_line_path(entry), exclude: view.finance_exclude_cash_sheet_line_path(entry) }
+        urls: { update: view.finance_cash_sheet_line_path(entry), exclude: view.finance_exclude_cash_sheet_line_path(entry), entry: view.finance_cash_entry_path(entry) }
       }
     end
 

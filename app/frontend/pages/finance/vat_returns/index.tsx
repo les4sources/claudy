@@ -2,8 +2,9 @@
 // déclarations d'une année. Rendu par `Finance::VatReturnsController#index`.
 import { Head } from '@inertiajs/react'
 
+import { Amount, parts } from '../../../components/finance/Amount'
 import { NoVatEntity, VatFilters, VatHeader, type VatScope } from '../../../components/finance/VatHeader'
-import { Card, Money, Stat, Stats, Status, Table, type Column } from '../../../components/ui'
+import { Card, Stat, Stats, Status, Table, type Column } from '../../../components/ui'
 
 export type Quarter = {
   key: string
@@ -16,6 +17,7 @@ export type Quarter = {
   dueCents: number
   deductibleCents: number
   balanceCents: number
+  details: { due: string; deductible: string; balance: string }
   pendingCount: number
   filedLabel: string | null
   declaredCents: number | null
@@ -23,7 +25,7 @@ export type Quarter = {
 
 export type Props = VatScope & {
   quarters: Quarter[]
-  accounts: { asOfLabel: string; owedCents: number; paidCents: number; yearCents: number } | null
+  accounts: { asOfLabel: string; owedCents: number; paidCents: number; yearCents: number; details: { owed: string; paid: string } } | null
 }
 
 function QuarterStatus({ quarter }: { quarter: Quarter }) {
@@ -45,14 +47,17 @@ const columns: Column<Quarter>[] = [
       </>
     ),
   },
-  { key: 'due', label: 'TVA due', align: 'right', render: (q) => <Money cents={q.dueCents} /> },
-  { key: 'deductible', label: 'TVA déductible', align: 'right', render: (q) => <Money cents={q.deductibleCents} /> },
-  { key: 'balance', label: 'À payer', align: 'right', mobile: 'aside', render: (q) => <Money cents={q.balanceCents} strong /> },
+  { key: 'due', label: 'TVA due', align: 'right', render: (q) => <Amount cents={q.dueCents} detail={q.details.due} /> },
+  { key: 'deductible', label: 'TVA déductible', align: 'right', render: (q) => <Amount cents={q.deductibleCents} detail={q.details.deductible} /> },
+  { key: 'balance', label: 'À payer', align: 'right', mobile: 'aside', render: (q) => <Amount cents={q.balanceCents} detail={q.details.balance} strong /> },
   { key: 'status', label: 'État', mobile: 'bare', render: (q) => <QuarterStatus quarter={q} /> },
 ]
 
 export default function Index({ quarters, accounts, ...scope }: Props) {
-  const sum = (key: 'dueCents' | 'deductibleCents' | 'balanceCents') => quarters.reduce((total, q) => total + q[key], 0)
+  const year = (key: 'due' | 'deductible' | 'balance', title: string, strong = false) => {
+    const detail = parts(title, quarters.map((q) => [q.label, q[`${key}Cents`], q.details[key]]), 'Trimestre par trimestre')
+    return <Amount cents={quarters.reduce((total, q) => total + q[`${key}Cents`], 0)} detail={detail} strong={strong} />
+  }
   return (
     <>
       <Head title="TVA" />
@@ -70,14 +75,14 @@ export default function Index({ quarters, accounts, ...scope }: Props) {
                 rowKey={(q) => q.key}
                 totals={{
                   label: 'Total de l’année',
-                  values: { due: <Money cents={sum('dueCents')} />, deductible: <Money cents={sum('deductibleCents')} />, balance: <Money cents={sum('balanceCents')} strong /> },
+                  values: { due: year('due', 'TVA due sur l’année'), deductible: year('deductible', 'TVA déductible sur l’année'), balance: year('balance', 'À payer sur l’année', true) },
                 }}
               />
             </Card>
             <Stats label={`Dans le grand livre au ${accounts.asOfLabel}`}>
-              <Stat label="TVA calculée sur l’année" value={<Money cents={accounts.yearCents} />} />
-              <Stat label="Déjà payée" value={<Money cents={accounts.paidCents} />} sub="Depuis la banque ou la caisse" />
-              <Stat label="Reste au grand livre" value={<Money cents={accounts.owedCents} />} sub={`Comptes 411 et 451, au ${accounts.asOfLabel}`} />
+              <Stat label="TVA calculée sur l’année" value={year('balance', 'TVA calculée sur l’année')} />
+              <Stat label="Déjà payée" value={<Amount cents={accounts.paidCents} detail={accounts.details.paid} />} sub="Depuis la banque ou la caisse" />
+              <Stat label="Reste au grand livre" value={<Amount cents={accounts.owedCents} detail={accounts.details.owed} />} sub={`Comptes 411 et 451, au ${accounts.asOfLabel}`} />
             </Stats>
           </>
         )}

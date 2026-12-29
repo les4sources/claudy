@@ -28,7 +28,7 @@ module Finance
         owed_cents: @balance.owed_cents,
         advances_cents: @balance.advances_cents,
         open_count: @balance.open_rows.count(&:third_party),
-        unassigned: unassigned && { due_cents: unassigned.due_cents, codes: unassigned.accounts.map(&:code) },
+        unassigned: unassigned && { due_cents: unassigned.due_cents, detail: party_detail(unassigned), codes: unassigned.accounts.map(&:code) },
         rows: (show_settled ? @balance.rows : @balance.open_rows).map { |row| row_props(row) },
         total_due_cents: @balance.total_due_cents
       }
@@ -46,7 +46,15 @@ module Finance
     def row_props(row)
       { id: row.third_party&.id, name: row.name,
         accounts: row.accounts.map { |account| { code: account.code, label: account.to_s, url: ledger_url(row, account) } },
-        opening_cents: row.opening_due_cents, debit_cents: row.debit_cents, credit_cents: row.credit_cents, due_cents: row.due_cents }
+        opening_cents: row.opening_due_cents, debit_cents: row.debit_cents, credit_cents: row.credit_cents, due_cents: row.due_cents,
+        detail: party_detail(row) }
+    end
+
+    # Un tiers, tous ses comptes du côté choisi ; l'écran y ajoute la colonne.
+    def party_detail(row)
+      amount_detail("ecritures", codes: Accounting::ThirdPartyBalance::SIDES.dig(@balance.side, :prefix), tiers: row.third_party&.id || "aucun",
+                                 structures: @balance.entities.map(&:id), du: "exercice", au: @as_of.iso8601,
+                                 sens: ("credit" if @balance.due_sign.negative?))
     end
 
     def ledger_url(row, account)

@@ -41,7 +41,7 @@ module Bookkeeping
       totals = %i[reports settled gross_cents commission_cents net_cents].index_with { |name| rows.sum { |row| row[name] } }
       {
         year: year, totals: totals,
-        rows: rows.map { |row| row.except(:consignor).merge(id: row[:consignor].id, name: row[:consignor].name) },
+        rows: rows.map { |row| row.except(:consignor, :list).merge(id: row[:consignor].id, name: row[:consignor].name, months: row[:list].map { |report| month_share(report) }) },
         urls: { previous: view.yearly_finance_consignment_reports_path(year: year - 1), next: view.yearly_finance_consignment_reports_path(year: year + 1),
                 month: view.finance_consignment_reports_path, csv: view.yearly_finance_consignment_reports_path(year: year, format: :csv) }
       }
@@ -65,6 +65,10 @@ module Bookkeeping
       { id: report.id, url: view.finance_consignment_report_path(report), consignor: report.consignor.name, reference: report.reference,
         status: status(report), when: moment(report), settlement: report.consignor.settlement_mode_label, **amounts(report),
         resend_url: (view.resend_finance_consignment_report_path(report) if report.editable_by_consignor?) }
+    end
+
+    def month_share(report)
+      { label: "#{month_name(report.period_month).upcase_first} · #{report.reference}", url: view.finance_consignment_report_path(report), **amounts(report) }
     end
 
     def moment(report)

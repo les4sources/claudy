@@ -1,7 +1,7 @@
 import { useState } from 'react'
 
-import { formatCents } from '../../../utils/money'
 import { Code, Empty, Money, Stat, Stats, Table, type Column, type SelectOption } from '../../ui'
+import { Amount, column } from '../Amount'
 import { OpenHere, type Entry } from '../EntryDetails'
 import { AccountDialog } from './AccountDialog'
 import { EntryDialog } from './EntryDialog'
@@ -35,7 +35,7 @@ export function LedgerLines({
   if (rows.length === 0) {
     return (
       <Empty title="Aucun mouvement sur ce compte pour cette période">
-        Report au {period.fromLabel} : {formatCents(account.openingCents)}
+        Report au {period.fromLabel} : <Amount cents={account.openingCents} detail={column(account.detail, 'report')} />
       </Empty>
     )
   }
@@ -82,8 +82,8 @@ export function LedgerLines({
   return (
     <>
       <Stats label="Soldes du compte">
-        <Stat label={`Report au ${period.fromLabel}`} value={formatCents(account.openingCents)} />
-        <Stat label={`Solde au ${period.toLabel}`} value={formatCents(account.closingCents)} />
+        <Stat label={`Report au ${period.fromLabel}`} value={<Amount cents={account.openingCents} detail={column(account.detail, 'report')} />} />
+        <Stat label={`Solde au ${period.toLabel}`} value={<Amount cents={account.closingCents} detail={column(account.detail, 'solde')} />} />
       </Stats>
       <section className="ui-card ui-list-card" aria-label="Les lignes du compte">
         <Table

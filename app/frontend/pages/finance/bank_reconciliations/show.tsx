@@ -4,11 +4,14 @@
 import { Head, router } from '@inertiajs/react'
 import { useState } from 'react'
 
+import { Amount, parts, type Detail, type DetailSource } from '../../../components/finance/Amount'
 import { PageGuide, type GuideProps } from '../../../components/finance/PageGuide'
 import { Button, Card, DateField, Disclosure, Empty, Money, Notice, PageHeader, Segmented, Status, Table, type Column, type Segment } from '../../../components/ui'
 import { formatCents } from '../../../utils/money'
 
 export type Other = { id: number; dateLabel: string; reference: string; label: string; cents: number; url: string }
+
+type Share = { label: string; cents: number; detail?: DetailSource; dateLabel?: string; url?: string }
 
 export type Row = {
   accountId: number
@@ -34,6 +37,7 @@ export type Row = {
   unexplainedCents: number | null
   earlierUnpostedCount: number
   ledgerUrl: string
+  details: { bank: Share[]; ledger: string; yearLines: string; unposted: string; opening: string; mismatches: Share[] }
 }
 
 export type Props = {
@@ -49,7 +53,7 @@ export type Props = {
   url: string
 }
 
-type Step = { key: string; label: React.ReactNode; cents: number | null; strong?: boolean; tone?: 'muted' }
+type Step = { key: string; label: React.ReactNode; cents: number | null; detail?: DetailSource; strong?: boolean; tone?: 'muted' }
 
 const plural = (count: number, one: string, many: string) => (count === 1 ? `1 ${one}` : `${count} ${many}`)
 
@@ -61,6 +65,11 @@ function RowStatus({ row }: { row: Row }) {
 
 function Reconciliation({ row, dateLabel, startLabel }: { row: Row; dateLabel: string; startLabel: string | null }) {
   const source = row.kind === 'cash' ? 'le comptage' : 'la banque'
+  const { bank, ledger, yearLines, unposted, opening, mismatches } = row.details
+  const over = `${row.code} ${row.name}`
+  const shares = (title: string, rows: Share[]): Detail => ({ title, over, rows: rows.map((share, index) => ({ key: String(index), ...share })) })
+  const bankDetail = shares(`Solde selon ${source}`, bank)
+  const bankStart = parts(`Solde au ${row.bankStartLabel}`, [[`Solde au ${dateLabel}`, row.bankCents ?? 0, bankDetail], ['Lignes de l’exercice', (row.bankCents ?? 0) - (row.bankStartCents ?? 0), yearLines, 'minus']], over)
   const steps: Step[] = [
     {
       key: 'bank',
@@ -71,6 +80,7 @@ function Reconciliation({ row, dateLabel, startLabel }: { row: Row; dateLabel: s
         </>
       ),
       cents: row.bankCents,
+      detail: bankDetail,
     },
     {
       key: 'ledger',
@@ -83,8 +93,9 @@ function Reconciliation({ row, dateLabel, startLabel }: { row: Row; dateLabel: s
         </>
       ),
       cents: row.ledgerCents,
+      detail: ledger,
     },
-    { key: 'difference', label: 'Écart', cents: row.differenceCents, strong: true },
+    { key: 'difference', label: 'Écart', cents: row.differenceCents, detail: parts('Écart', [[`Solde selon ${source}`, row.bankCents ?? 0, bankDetail], ['Solde du grand livre', row.ledgerCents, ledger, 'minus']], over), strong: true },
   ]
   if (row.bankCents !== null && !row.reconciled) {
     steps.push(
@@ -101,6 +112,7 @@ function Reconciliation({ row, dateLabel, startLabel }: { row: Row; dateLabel: s
           </>
         ),
         cents: row.unpostedCents,
+        detail: unposted,
         tone: 'muted',
       },
       {
@@ -109,21 +121,24 @@ function Reconciliation({ row, dateLabel, startLabel }: { row: Row; dateLabel: s
           <>
             Écart d’ouverture
             <div className="ui-small ui-muted">
-              {`${source === 'la banque' ? 'Banque' : 'Caisse'} au ${row.bankStartLabel} : ${formatCents(row.bankStartCents ?? 0)} · à-nouveau du compte : ${formatCents(row.openingCents)}`}
+              {source === 'la banque' ? 'Banque' : 'Caisse'} au {row.bankStartLabel} : <Amount cents={row.bankStartCents ?? 0} detail={bankStart} /> · à-nouveau du compte :{' '}
+              <Amount cents={row.openingCents} detail={opening} />
             </div>
           </>
         ),
         cents: row.openingGapCents,
+        detail: parts('Écart d’ouverture', [[`Solde au ${row.bankStartLabel}`, row.bankStartCents ?? 0, bankStart], ['À-nouveau du compte', row.openingCents, opening, 'minus']], over),
         tone: 'muted',
       },
       {
         key: 'others',
         label: `Écritures du compte sans ligne ${row.kind === 'cash' ? 'de caisse' : 'de banque'} (${plural(row.others.length, 'écriture', 'écritures')})`,
         cents: -row.othersCents,
+        detail: { title: 'Écritures sans ligne de banque', over, rows: row.others.map((o) => ({ key: String(o.id), label: o.label, sub: o.reference, dateLabel: o.dateLabel, cents: -o.cents, entryId: o.id })) },
         tone: 'muted',
       },
     )
-    if (row.mismatchCents !== 0) steps.push({ key: 'mismatch', label: 'Lignes passées pour un autre montant', cents: row.mismatchCents, tone: 'muted' })
+    if (row.mismatchCents !== 0) steps.push({ key: 'mismatch', label: 'Lignes passées pour un autre montant', cents: row.mismatchCents, detail: shares('Lignes passées pour un autre montant', mismatches), tone: 'muted' })
     if (row.unexplainedCents) {
       steps.push({ key: 'rest', label: 'Reste : des lignes passées dans un autre exercice que leur date', cents: row.unexplainedCents, strong: true })
     }
@@ -136,7 +151,7 @@ function Reconciliation({ row, dateLabel, startLabel }: { row: Row; dateLabel: s
       label: 'Montant',
       align: 'right',
       mobile: 'aside',
-      render: (step) => (step.cents === null ? '—' : <Money cents={step.cents} strong={step.strong} />),
+      render: (step) => (step.cents === null ? '—' : <Amount cents={step.cents} detail={step.detail} strong={step.strong} />),
     },
   ]
   return <Table columns={columns} rows={steps} rowKey={(step) => step.key} rowClass={(step) => (step.tone === 'muted' ? 'ui-rec-part' : undefined)} />

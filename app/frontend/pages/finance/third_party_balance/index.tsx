@@ -3,10 +3,11 @@
 // ce tiers. Rendu par `Finance::ThirdPartyBalanceController#index`.
 import { Head } from '@inertiajs/react'
 
+import { Amount, column, parts } from '../../../components/finance/Amount'
 import { EntityFilter } from '../../../components/finance/Books'
 import { FilterForm } from '../../../components/finance/FilterForm'
 import { PageGuide, type GuideProps } from '../../../components/finance/PageGuide'
-import { CheckboxField, DateField, Empty, Money, Notice, PageHeader, Segmented, Stat, Stats, Table, type Column, type Segment } from '../../../components/ui'
+import { CheckboxField, DateField, Empty, Notice, PageHeader, Segmented, Stat, Stats, Table, type Column, type Segment } from '../../../components/ui'
 import { formatCents } from '../../../utils/money'
 
 type PartyRow = {
@@ -17,6 +18,7 @@ type PartyRow = {
   debitCents: number
   creditCents: number
   dueCents: number
+  detail: string
 }
 
 export type Props = {
@@ -32,13 +34,15 @@ export type Props = {
   owedCents: number
   advancesCents: number
   openCount: number
-  unassigned: { dueCents: number; codes: string[] } | null
+  unassigned: { dueCents: number; detail: string; codes: string[] } | null
   rows: PartyRow[]
   totalDueCents: number
 }
 
 export default function Index({ guide, side, sides, entities, entityName, asOf, asOfLabel, showSettled, codes, owedCents, advancesCents, openCount, unassigned, rows, totalDueCents }: Props) {
   const suppliers = side === 'suppliers'
+  const owed = rows.filter((row) => row.dueCents > 0)
+  const advances = rows.filter((row) => row.dueCents < 0)
   return (
     <>
       <Head title="Balance tiers" />
@@ -58,13 +62,13 @@ export default function Index({ guide, side, sides, entities, entityName, asOf, 
           )}
         </FilterForm>
         <Stats label="En résumé">
-          <Stat label={suppliers ? 'Nous devons' : 'On nous doit'} value={formatCents(owedCents)} />
-          <Stat label={suppliers ? 'Avances versées' : 'Avances reçues'} value={formatCents(advancesCents)} />
+          <Stat label={suppliers ? 'Nous devons' : 'On nous doit'} value={<Amount cents={owedCents} detail={dueDetail(suppliers ? 'Nous devons' : 'On nous doit', owed)} />} />
+          <Stat label={suppliers ? 'Avances versées' : 'Avances reçues'} value={<Amount cents={advancesCents} detail={dueDetail('Avances', advances, -1)} />} />
           <Stat label="Tiers avec un solde" value={openCount} sub={[codes.length > 0 && `Comptes ${codes.join(', ')}`, entityName ?? 'toutes les structures'].filter(Boolean).join(' · ')} />
         </Stats>
         {unassigned && (
           <Notice tone="todo" title={`${formatCents(unassigned.dueCents)} sans tiers`}>
-            Sur {unassigned.codes.join(', ')}, on ne sait pas à qui. Retrouve ces lignes au grand livre (ligne « (sans tiers) ») et leur pièce.
+            <Amount cents={unassigned.dueCents} detail={column(unassigned.detail, 'solde')} /> :            sur {unassigned.codes.join(', ')}, on ne sait pas à qui. Retrouve ces lignes au grand livre (ligne « (sans tiers) ») et leur pièce.
           </Notice>
         )}
         {rows.length === 0 ? (
@@ -85,7 +89,7 @@ export default function Index({ guide, side, sides, entities, entityName, asOf, 
                 columns={COLUMNS}
                 rows={rows}
                 rowKey={(row) => row.id ?? 'sans-tiers'}
-                totals={{ label: 'Total', values: { due: <Money cents={totalDueCents} strong /> } }}
+                totals={{ label: 'Total', values: { due: <Amount cents={totalDueCents} detail={dueDetail('Solde de tous les tiers', rows)} strong /> } }}
               />
             </section>
             <p className="ui-hint">
@@ -98,7 +102,12 @@ export default function Index({ guide, side, sides, entities, entityName, asOf, 
   )
 }
 
-const amount = (cents: number) => (cents > 0 ? <Money cents={cents} /> : null)
+const dueDetail = (title: string, rows: PartyRow[], sign = 1) => parts(title, rows.map((row) => [row.name, sign * row.dueCents, sign === 1 ? column(row.detail, 'solde') : opposite(row.detail)]), 'Tiers par tiers')
+
+// Une avance se lit dans l'autre sens que le solde.
+const opposite = (url: string) => column(url.includes('sens=credit') ? url.replace('sens=credit', 'sens=debit') : `${url}&sens=credit`, 'solde')
+
+const amount = (cents: number, detail: string) => (cents > 0 ? <Amount cents={cents} detail={detail} /> : null)
 
 const COLUMNS: Column<PartyRow>[] = [
   { key: 'name', label: 'Tiers', render: (row) => <b>{row.name}</b> },
@@ -115,14 +124,14 @@ const COLUMNS: Column<PartyRow>[] = [
       </span>
     ),
   },
-  { key: 'opening', label: 'Ouverture', align: 'right', render: (row) => <Money cents={row.openingCents} /> },
-  { key: 'debit', label: 'Débit', align: 'right', render: (row) => amount(row.debitCents) },
-  { key: 'credit', label: 'Crédit', align: 'right', render: (row) => amount(row.creditCents) },
+  { key: 'opening', label: 'Ouverture', align: 'right', render: (row) => <Amount cents={row.openingCents} detail={column(row.detail, 'report')} /> },
+  { key: 'debit', label: 'Débit', align: 'right', render: (row) => amount(row.debitCents, column(row.detail, 'debit')) },
+  { key: 'credit', label: 'Crédit', align: 'right', render: (row) => amount(row.creditCents, column(row.detail, 'credit')) },
   {
     key: 'due',
     label: 'Solde',
     align: 'right',
     mobile: 'aside',
-    render: (row) => (row.dueCents < 0 ? <span className="ui-nowrap">{formatCents(-row.dueCents)} d’avance</span> : <Money cents={row.dueCents} strong />),
+    render: (row) => (row.dueCents < 0 ? <span className="ui-nowrap"><Amount cents={-row.dueCents} detail={opposite(row.detail)} /> d’avance</span> : <Amount cents={row.dueCents} detail={column(row.detail, 'solde')} strong />),
   },
 ]

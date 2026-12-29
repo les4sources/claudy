@@ -39,13 +39,20 @@ module Finance
         guide: guide_props,
         entities: entity_segments,
         period: { from: @from.iso8601, to: @to.iso8601 },
-        rows: rows.reject { |row| row[:team].blank? }.map { |row| row.except(:team).merge(id: row[:team].id, name: row[:team].name) },
-        unallocated: unallocated&.except(:team),
+        rows: rows.reject { |row| row[:team].blank? }.map { |row| row.except(:team).merge(id: row[:team].id, name: row[:team].name, details: details(row[:team])) },
+        unallocated: unallocated&.except(:team)&.merge(details: details(nil)),
         pending: { count: CashEntry.pending.count, url: finance_unallocated_cash_entries_path }
       }
     end
 
     private
+
+    def details(team)
+      url = lambda do |classes, sens|
+        amount_detail("ecritures", classes: classes, pole: team&.id || "aucun", structures: @entity&.id, du: @from.iso8601, au: @to.iso8601, sens: sens)
+      end
+      { revenue: url.call("7", "credit"), charges: url.call("6", nil), net: url.call("6,7", "credit") }
+    end
 
     def parsed_date(raw)
       raw.present? ? Date.parse(raw) : nil

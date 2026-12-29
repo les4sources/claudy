@@ -31,7 +31,7 @@ module Bookkeeping
 
     def statement_row(statement)
       { id: statement.id, account: statement.cash_account.name, label: statement.label, date: long_date(statement.new_balance_date),
-        old_balance_cents: statement.old_balance_cents, new_balance_cents: statement.new_balance_cents,
+        old_balance_cents: statement.old_balance_cents, new_balance_cents: statement.new_balance_cents, detail: detail("tresorerie", releve: statement.id),
         entries_count: statement.entries_count }
     end
   end
