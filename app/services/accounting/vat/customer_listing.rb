@@ -36,14 +36,15 @@ module Accounting
       def listed = rows.select { |row| row.state == :listed }
       def pending = operations.select(&:needs)
 
-      private
-
+      # Les ventes de l'année.
       def operations
         @operations ||= begin
           reader = Reader.new(@entity)
           reader.operations(reader.scope.where(entry_date: Date.new(year, 1, 1)..Date.new(year, 12, 31))).select(&:sale?)
         end
       end
+
+      private
 
       def number_of(party)
         Reservations::VatNumber.normalize(party&.vat_number.presence || party&.customer&.vat_number)

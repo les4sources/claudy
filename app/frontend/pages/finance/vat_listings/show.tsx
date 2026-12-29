@@ -3,8 +3,9 @@
 // Rendu par `Finance::VatListingsController#show`.
 import { Head } from '@inertiajs/react'
 
+import { Amount, parts } from '../../../components/finance/Amount'
 import { NoVatEntity, VatFilters, VatHeader, type VatScope } from '../../../components/finance/VatHeader'
-import { ActionButton, Card, Code, Empty, Money, Notice, Status, Table, type Column } from '../../../components/ui'
+import { ActionButton, Card, Code, Empty, Notice, Status, Table, type Column } from '../../../components/ui'
 
 export type Row = {
   id: number | null
@@ -14,6 +15,7 @@ export type Row = {
   vatCents: number
   state: 'listed' | 'small' | 'exempt' | 'foreign' | 'no_number'
   stateLabel: string
+  details: { base: string; vat: string }
 }
 
 export type Props = VatScope & {
@@ -32,11 +34,13 @@ export default function Show({ year, dueLabel, rows, listed, pendingCount, exemp
       {exempt ? 'Écarter (art. 44)' : 'Reprendre'}
     </ActionButton>
   )
+  const toList = rows.filter((row) => row.state === 'listed')
+  const listedBy = (title: string, key: 'base' | 'vat') => parts(title, toList.map((row) => [row.name, row[`${key}Cents`], row.details[key]]), 'Client par client')
   const columns: Column<Row>[] = [
     { key: 'name', label: 'Client', render: (r) => (r.id ? <a href={`/finance/third_parties/${r.id}/edit`}>{r.name}</a> : r.name) },
     { key: 'number', label: 'Numéro de TVA', render: (r) => (r.vatNumber ? <Code>{r.vatNumber}</Code> : <span className="ui-muted">Aucun</span>) },
-    { key: 'base', label: 'Hors TVA', align: 'right', mobile: 'aside', render: (r) => <Money cents={r.baseCents} /> },
-    { key: 'vat', label: 'TVA', align: 'right', render: (r) => <Money cents={r.vatCents} /> },
+    { key: 'base', label: 'Hors TVA', align: 'right', mobile: 'aside', render: (r) => <Amount cents={r.baseCents} detail={r.details.base} /> },
+    { key: 'vat', label: 'TVA', align: 'right', render: (r) => <Amount cents={r.vatCents} detail={r.details.vat} /> },
     { key: 'state', label: 'Listing', mobile: 'bare', render: (r) => <Status kind={r.state === 'listed' ? 'ok' : r.state === 'no_number' ? 'todo' : 'off'} label={r.stateLabel} /> },
     {
       key: 'actions',
@@ -69,7 +73,7 @@ export default function Show({ year, dueLabel, rows, listed, pendingCount, exemp
                 rows={rows}
                 rowKey={(r) => r.id ?? 'sans-tiers'}
                 empty={<Empty title="Aucune vente en Belgique">Le grand livre n’a aucune facture de vente cette année-là.</Empty>}
-                totals={{ label: 'Total à reprendre', values: { base: <Money cents={listed.baseCents} strong />, vat: <Money cents={listed.vatCents} strong /> } }}
+                totals={{ label: 'Total à reprendre', values: { base: <Amount cents={listed.baseCents} detail={listedBy('Hors TVA à reprendre', 'base')} strong />, vat: <Amount cents={listed.vatCents} detail={listedBy('TVA à reprendre', 'vat')} strong /> } }}
               />
             </Card>
           </>

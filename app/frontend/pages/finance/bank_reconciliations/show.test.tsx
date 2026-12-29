@@ -28,6 +28,7 @@ const row: Row = {
   unexplainedCents: 0,
   earlierUnpostedCount: 0,
   ledgerUrl: '/finance/ledger',
+  details: { bank: [{ label: 'Triodos', cents: 504000 }], ledger: '/grand-livre', yearLines: '/lignes', unposted: '/non-passees', opening: '/ouverture', mismatches: [] },
 }
 
 const props: Props = {

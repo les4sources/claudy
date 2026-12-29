@@ -1,6 +1,7 @@
+import { parts, type Detail, type Part } from './Amount'
 import { centsToInput, isUnreadable, toCents } from '../../utils/money'
 
-export type BudgetRow = { key: string; code: string; name: string; expense: boolean; referenceCents: number; budgetCents: number | null }
+export type BudgetRow = { key: string; code: string; name: string; expense: boolean; referenceCents: number; budgetCents: number | null; detail: string }
 export type Totals = { revenue: number; expense: number; net: number }
 export type NewLine = { teamId: string; accountId: string; amount: string }
 // Ce qui a été tapé et pas encore enregistré, par clé de ligne (« pôle-compte »).
@@ -17,6 +18,19 @@ export function totalsOf(rows: BudgetRow[], centsOf: (row: BudgetRow) => number 
   const sum = (expense: boolean) => rows.filter((row) => row.expense === expense).reduce((total, row) => total + (centsOf(row) ?? 0), 0)
   const [revenue, expense] = [sum(false), sum(true)]
   return { revenue, expense, net: revenue - expense }
+}
+
+type Group = { name: string; rows: BudgetRow[] }
+
+// Un total de la feuille, pôle par pôle puis compte par compte. Un résultat
+// retranche ses charges. `open` : une ligne du réel s'ouvre sur ses écritures.
+export function totalDetail(title: string, groups: Group[], kind: keyof Totals, centsOf: (row: BudgetRow) => number | null, open = false): Detail {
+  const ofGroup = (group: Group) => {
+    const rows = group.rows.filter((row) => kind === 'net' || row.expense === (kind === 'expense'))
+    return parts(group.name, rows.map((row): Part => [`${row.code} ${row.name}`, centsOf(row) ?? 0, open ? row.detail : null, kind === 'net' && row.expense ? 'minus' : undefined]), title)
+  }
+  if (groups.length === 1) return { ...ofGroup(groups[0]), title }
+  return parts(title, groups.map((group) => [group.name, totalsOf(group.rows, centsOf)[kind], ofGroup(group)]), 'Pôle par pôle')
 }
 
 export type LineErrors = { account?: string; amount?: string }

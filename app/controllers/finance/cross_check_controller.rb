@@ -38,11 +38,18 @@ module Finance
         cashed_cents: Payment.where(created_at: @from.beginning_of_day..@to.end_of_day).where(status: "paid").sum(:amount_cents),
         pending: { count: pending.count, cents: pending.sum(:amount_cents), all_count: CashEntry.pending.count },
         delta_cents: stays_cents - journal_cents,
-        rows: rows.map { |row| { id: row[:team]&.id, name: row[:team]&.name, revenue_cents: row[:revenue_cents] } }
+        rows: rows.map do |row|
+          { id: row[:team]&.id, name: row[:team]&.name, revenue_cents: row[:revenue_cents], detail: journal_detail(pole: row[:team]&.id || "aucun") }
+        end,
+        details: { journal: journal_detail(par: "pole"), stays: amount_detail("sejours", **period), cashed: amount_detail("paiements", **period),
+                   pending: amount_detail("tresorerie", statut: "a-affecter", **period) }
       }
     end
 
     private
+
+    def period = { du: @from.iso8601, au: @to.iso8601 }
+    def journal_detail(**filters) = amount_detail("ecritures", classes: "7", sens: "credit", **filters, **period)
 
     def month_url(date) = finance_cross_check_path(month: date.strftime("%Y-%m"))
 

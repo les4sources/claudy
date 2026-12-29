@@ -60,7 +60,7 @@ module Finance
         brut = groupe.sum(&:gross_cents)
         frais = groupe.sum(&:fees_cents)
 
-        { label: StripeService.label_for(account_key), basis: :payout, payouts: groupe.size,
+        { account_key: account_key, label: StripeService.label_for(account_key), basis: :payout, payouts: groupe.size,
           gross_cents: brut, fees_cents: frais, net_cents: groupe.sum(&:amount_cents),
           rate: rate(frais, brut) }
       end
@@ -76,7 +76,7 @@ module Finance
         # comme dans le calcul par versement.
         frais = scope.revenue.sum(:fee_cents).abs + scope.costs.sum(:net_cents).abs
 
-        { label: StripeService.label_for(account_key), basis: :transaction,
+        { account_key: account_key, label: StripeService.label_for(account_key), basis: :transaction,
           payouts: StripePayout.for_account(account_key).where(arrival_date: @from..@to).count,
           gross_cents: brut, fees_cents: frais, net_cents: scope.revenue.sum(:net_cents),
           rate: rate(frais, brut) }

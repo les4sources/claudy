@@ -4,7 +4,8 @@
 import { Head } from '@inertiajs/react'
 import { useState, type FormEvent } from 'react'
 
-import { EMPTY_DRAFT, budgetPayload, isTouched, lineErrors, totalsOf, typed, type BudgetRow, type Draft, type NewLine } from '../../../components/finance/budget'
+import { Amount } from '../../../components/finance/Amount'
+import { EMPTY_DRAFT, budgetPayload, isTouched, lineErrors, totalDetail, totalsOf, typed, type BudgetRow, type Draft, type NewLine, type Totals } from '../../../components/finance/budget'
 import { PageGuide, type GuideProps } from '../../../components/finance/PageGuide'
 import { Button, Card, Empty, MoneyField, Notice, PageHeader, SearchableSelect, Segmented, Stat, Stats, Table, UnsavedGuard, type Column, type Segment, type SelectOption } from '../../../components/ui'
 import { formatEuros, roundToEuro, toCents } from '../../../utils/money'
@@ -19,7 +20,7 @@ export type Props = {
   year: number
   draft: boolean
   referenceLabel: string
-  pending: { count: number; cents: number; url: string }
+  pending: { count: number; cents: number; detail: string; url: string }
   groups: { name: string; rows: BudgetRow[] }[]
   teams: SelectOption[]
   accounts: SelectOption[]
@@ -37,9 +38,17 @@ export default function Show({ guide, entities, years, entityId, entityName, yea
 
   const rows = groups.flatMap((group) => group.rows)
   const budgetOf = (row: BudgetRow) => toCents(typed(row, draft))
-  const budget = totalsOf(rows, budgetOf)
-  const reference = totalsOf(rows, (row) => row.referenceCents)
   const missing = lineErrors(draft.line)
+  // Chaque total s'ouvre sur les lignes de la feuille, le réel jusqu'aux écritures.
+  const actualOf = (row: BudgetRow) => row.referenceCents
+  const amount = (title: string, kind: keyof Totals, of = groups) => (
+    <Amount whole cents={totalsOf(of.flatMap((group) => group.rows), budgetOf)[kind]} detail={totalDetail(title, of, kind, budgetOf)} />
+  )
+  const actual = (title: string, kind: keyof Totals, of = groups) => (
+    <>
+      {referenceLabel} : <Amount whole cents={totalsOf(of.flatMap((group) => group.rows), actualOf)[kind]} detail={totalDetail(title, of, kind, actualOf, true)} />
+    </>
+  )
 
   const save = (event: FormEvent) => {
     event.preventDefault()
@@ -76,13 +85,13 @@ export default function Show({ guide, entities, years, entityId, entityName, yea
         {pending.count > 0 && (
           <Notice action={<Button href={pending.url}>Les affecter</Button>}>
             {pending.count === 1 ? '1 ligne de trésorerie attend' : `${pending.count} lignes de trésorerie attendent`} d’être {pending.count === 1 ? 'affectée' : 'affectées'} (
-            {formatEuros(pending.cents)} nets) : leur argent n’est dans aucun compte, donc pas dans le réel ci-dessous.
+            <Amount cents={pending.cents} detail={pending.detail} whole /> nets) : leur argent n’est dans aucun compte, donc pas dans le réel ci-dessous.
           </Notice>
         )}
         <Stats label="En résumé">
-          <Stat label="Produits prévus" value={formatEuros(budget.revenue)} sub={`${referenceLabel} : ${formatEuros(reference.revenue)}`} />
-          <Stat label="Charges prévues" value={formatEuros(budget.expense)} sub={`${referenceLabel} : ${formatEuros(reference.expense)}`} />
-          <Stat label="Résultat prévu" value={formatEuros(budget.net)} sub={`${referenceLabel} : ${formatEuros(reference.net)}`} />
+          <Stat label="Produits prévus" value={amount('Produits prévus', 'revenue')} sub={actual('Produits réels', 'revenue')} />
+          <Stat label="Charges prévues" value={amount('Charges prévues', 'expense')} sub={actual('Charges réelles', 'expense')} />
+          <Stat label="Résultat prévu" value={amount('Résultat prévu', 'net')} sub={actual('Résultat réel', 'net')} />
         </Stats>
         <form className="ui-stack" onSubmit={save} noValidate>
           {groups.length === 0 && (
@@ -92,7 +101,11 @@ export default function Show({ guide, entities, years, entityId, entityName, yea
             <Card
               key={`${scope}-${group.name}`}
               title={group.name}
-              sub={`Résultat prévu : ${formatEuros(totalsOf(group.rows, budgetOf).net)} (${referenceLabel} : ${formatEuros(totalsOf(group.rows, (row) => row.referenceCents).net)})`}
+              sub={
+                <>
+                  Résultat prévu : {amount('Résultat prévu', 'net', [group])} ({actual('Résultat réel', 'net', [group])})
+                </>
+              }
             >
               <Table
                 caption={`Budget ${year}, ${group.name}`}
@@ -135,7 +148,7 @@ const columns = ({ year, groupName, draft, set }: { year: number; groupName: str
       </>
     ),
   },
-  { key: 'reference', label: 'Réel', align: 'right', render: (row) => formatEuros(row.referenceCents) },
+  { key: 'reference', label: 'Réel', align: 'right', render: (row) => <Amount whole cents={row.referenceCents} detail={row.detail} /> },
   {
     key: 'budget',
     label: `Budget ${year}`,

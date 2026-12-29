@@ -114,6 +114,9 @@ module Accounting
     CHARGE_KEYS = %i[supplies services remuneration depreciation write_downs provisions_charge other_operating_charges
                      nonrecurring_operating_charges financial_charges nonrecurring_financial_charges taxes].freeze
 
+    # Une rubrique du bilan est-elle à l'actif ?
+    def self.asset?(key) = Figures::SIDE[key] == :asset
+
     attr_reader :fiscal_year, :previous_year
 
     def initialize(fiscal_year)

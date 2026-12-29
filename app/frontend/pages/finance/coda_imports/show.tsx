@@ -2,6 +2,7 @@
 // Rendu par `Finance::CodaImportsController#show`.
 import { Head } from '@inertiajs/react'
 
+import { Amount, parts } from '../../../components/finance/Amount'
 import { PageGuide, type GuideProps } from '../../../components/finance/PageGuide'
 import { Button, Card, Money, PageHeader, Stat, Stats, Status, Table, type Column } from '../../../components/ui'
 import type { CodaFile } from './index'
@@ -13,6 +14,7 @@ type Statement = {
   date: string | null
   oldBalanceCents: number
   newBalanceCents: number
+  detail: string
   entriesCount: number
 }
 
@@ -58,6 +60,9 @@ export default function Show({ guide, file, statements, urls }: Props) {
   )
 }
 
+const newBalance = (row: Statement) =>
+  parts('Nouveau solde', [['Ancien solde', row.oldBalanceCents], ['Les lignes du relevé', row.newBalanceCents - row.oldBalanceCents, row.detail]], `${row.account} · ${row.label}`)
+
 const COLUMNS: Column<Statement>[] = [
   { key: 'account', label: 'Compte', render: (row) => row.account },
   {
@@ -71,6 +76,6 @@ const COLUMNS: Column<Statement>[] = [
     ),
   },
   { key: 'old', label: 'Ancien solde', align: 'right', render: (row) => <Money cents={row.oldBalanceCents} /> },
-  { key: 'new', label: 'Nouveau solde', align: 'right', mobile: 'aside', render: (row) => <Money cents={row.newBalanceCents} strong /> },
+  { key: 'new', label: 'Nouveau solde', align: 'right', mobile: 'aside', render: (row) => <Amount cents={row.newBalanceCents} detail={newBalance(row)} strong /> },
   { key: 'entries', label: 'Lignes', align: 'right', render: (row) => row.entriesCount },
 ]

@@ -3,6 +3,7 @@
 // sortir, ce qu'il faut assainir. Rendu par `Finance::TreasuryController#show`.
 import { Head } from '@inertiajs/react'
 
+import { Amount, type Detail, type DetailSource } from '../../../components/finance/Amount'
 import { BalanceLine, type BalanceLineProps } from '../../../components/finance/BalanceLine'
 import { PageGuide, type GuideProps } from '../../../components/finance/PageGuide'
 import { Badge, Button, Card, Disclosure, Empty, Money, Notice, OPEN_STAY, PageHeader, Stat, Stats, Status, StayModal, Table, type Column } from '../../../components/ui'
@@ -10,7 +11,7 @@ import { formatCents } from '../../../utils/money'
 
 type Receivable = { id: number; name: string; url: string; dates: string; due: string; beyond: boolean; amountCents: number }
 type Outflow = { key: number; label: string; url: string | null; badge: string | null; payee: string | null; due: string; amountCents: number }
-type Account = { id: number; name: string; balanceCents: number; asOf: string | null; verified: string | null }
+type Account = { id: number; name: string; balanceCents: number; detail: DetailSource; asOf: string | null; verified: string | null }
 
 type Treasury = {
   historyMonths: number
@@ -23,12 +24,13 @@ type Treasury = {
     outgoingCents: number
     lowestCents: number
     lowestOn: string
+    details: { balance: Detail; incoming: Detail; late: Detail; outgoing: Detail; lowest: Detail }
   }
   chart: BalanceLineProps
   warnings: {
     staleDays: number | null
-    unverified: { id: number; name: string; balanceCents: number; countUrl: string | null }[]
-    liabilities: { count: number; retainedCents: number } | null
+    unverified: { id: number; name: string; balanceCents: number; detail: DetailSource; countUrl: string | null }[]
+    liabilities: { count: number; retainedCents: number; retained: Detail; beyond: Detail } | null
   }
   accounts: Account[]
   upcoming: Receivable[]
@@ -61,19 +63,28 @@ export default function Show({ guide, treasury, urls }: Props) {
 
 function Sections({ treasury, urls }: { treasury: Treasury; urls: Urls }) {
   const { summary, stale, outflows, horizonDays } = treasury
+  const { details } = summary
   const staleTotal = total(stale)
   return (
     <>
       <Warnings warnings={treasury.warnings} beyondCents={treasury.beyondCents} horizonDays={horizonDays} urls={urls} />
       <Stats label="Trésorerie de la Fondation">
-        <Stat label="Solde disponible" value={formatCents(summary.balanceCents)} sub={summary.asOf && `au ${summary.asOf}`} />
+        <Stat label="Solde disponible" value={<Amount cents={summary.balanceCents} detail={details.balance} />} sub={summary.asOf && `au ${summary.asOf}`} />
         <Stat
           label="À encaisser"
-          value={formatCents(summary.incomingCents)}
-          sub={summary.lateCents > 0 ? `soldes de séjours, dont ${formatCents(summary.lateCents)} de séjours passés` : 'soldes de séjours'}
+          value={<Amount cents={summary.incomingCents} detail={details.incoming} />}
+          sub={
+            summary.lateCents > 0 ? (
+              <>
+                soldes de séjours, dont <Amount cents={summary.lateCents} detail={details.late} /> de séjours passés
+              </>
+            ) : (
+              'soldes de séjours'
+            )
+          }
         />
-        <Stat label={`À payer (${horizonDays} jours)`} value={formatCents(summary.outgoingCents)} sub="file « À payer », charges fixes, dettes et litiges" />
-        <Stat label="Point bas projeté" value={formatCents(summary.lowestCents)} sub={`le ${summary.lowestOn}`} />
+        <Stat label={`À payer (${horizonDays} jours)`} value={<Amount cents={summary.outgoingCents} detail={details.outgoing} />} sub="file « À payer », charges fixes, dettes et litiges" />
+        <Stat label="Point bas projeté" value={<Amount cents={summary.lowestCents} detail={details.lowest} />} sub={`le ${summary.lowestOn}`} />
       </Stats>
       <Card
         title="La courbe"
@@ -95,7 +106,7 @@ function Sections({ treasury, urls }: { treasury: Treasury; urls: Urls }) {
               label: 'Vérifié par',
               render: (account) => account.verified ?? <Status kind="todo" label="Non vérifié, hors total" />,
             },
-            { key: 'balance', label: 'Solde', align: 'right', mobile: 'aside', render: (account) => <Money cents={account.balanceCents} strong /> },
+            { key: 'balance', label: 'Solde', align: 'right', mobile: 'aside', render: (account) => <Amount cents={account.balanceCents} detail={account.detail} strong /> },
           ]}
         />
       </Card>
@@ -168,15 +179,19 @@ function Warnings({ warnings, beyondCents, horizonDays, urls }: { warnings: Trea
       )}
       {unverified.map((account) => (
         <Notice key={account.id} tone="todo" title={account.name}>
-          {formatCents(account.balanceCents)} selon les lignes, mais jamais vérifié par un comptage : hors du solde disponible.{' '}
+          <Amount cents={account.balanceCents} detail={account.detail} /> selon les lignes, mais jamais vérifié par un comptage : hors du solde disponible.{' '}
           {account.countUrl && <a href={account.countUrl}>Compter la caisse</a>}
         </Notice>
       ))}
       {liabilities && (
         <Notice>
-          {formatCents(liabilities.retainedCents)} retenus pour {liabilities.count === 1 ? 'une dette ou un litige' : `${liabilities.count} dettes et litiges`} sans
+          <Amount cents={liabilities.retainedCents} detail={liabilities.retained} /> retenus pour {liabilities.count === 1 ? 'une dette ou un litige' : `${liabilities.count} dettes et litiges`} sans
           facture, déjà dans la courbe à leur date probable
-          {beyondCents > 0 && `, sauf ${formatCents(beyondCents)} au-delà des ${horizonDays} jours`}. <a href={urls.liabilities}>Voir</a>
+          {beyondCents > 0 && (
+            <>
+              , sauf <Amount cents={beyondCents} detail={liabilities.beyond} /> au-delà des {horizonDays} jours
+            </>
+          )}. <a href={urls.liabilities}>Voir</a>
         </Notice>
       )}
     </>

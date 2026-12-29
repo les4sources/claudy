@@ -30,14 +30,14 @@ module Finance
         **vat_scope_props { |entity_id, year| finance_vat_returns_path(legal_entity_id: entity_id, year: year) },
         quarter: { **quarter_props(@period), range_label: quarter_range(@period.quarter) },
         sections: Accounting::Vat::Grids::SECTIONS.map do |title, numbers|
-          { title: title, rows: numbers.reject { |n| grids[n].zero? }.map { |n| { grid: n, label: Accounting::Vat::Grids::LABELS.fetch(n), cents: grids[n] } } }
+          { title: title, rows: numbers.reject { |n| grids[n].zero? }.map { |n| { grid: n, label: Accounting::Vat::Grids::LABELS.fetch(n), cents: grids[n], detail: vat_detail(@period, n) } } }
         end,
         due_cents: grids.due_cents,
         deductible_cents: grids.deductible_cents,
         balance_cents: grids.balance_cents,
         negative_grids: grids.negative,
         operations: @period.operations.map { |operation| operation_props(operation, locked: @period.filed?) },
-        without_document: without,
+        without_document: without.merge(details: without_document_details),
         filing: filing_props,
         urls: { index: finance_vat_returns_path(legal_entity_id: @entity.id, year: @period.quarter.year), treat: treat_finance_vat_return_path(@period.quarter.key),
                 file: finance_vat_return_path(@period.quarter.key) },
@@ -111,6 +111,7 @@ module Finance
         due_cents: grids.due_cents,
         deductible_cents: grids.deductible_cents,
         balance_cents: grids.balance_cents,
+        details: { due: vat_detail(period, "due"), deductible: vat_detail(period, "deductible"), balance: vat_detail(period, "solde") },
         pending_count: period.pending.size,
         filed_label: (long_date(filed.filed_on) if filed),
         declared_cents: filed&.declared_cents
@@ -127,7 +128,18 @@ module Finance
                         .where(general_account_id: accounts.map(&:id),
                                journal_entries: { legal_entity_id: @entity.id, journal: %w[bank cash], entry_date: Date.new(@year, 1, 1)..as_of })
                         .sum("debit_cents - credit_cents").to_i
-      { as_of_label: long_date(as_of), owed_cents: -balances.values.sum, paid_cents: paid, year_cents: periods.sum { |p| p.grids.balance_cents } }
+      in_books = { codes: "411,451", structures: @entity.id, au: as_of.iso8601 }
+      { as_of_label: long_date(as_of), owed_cents: -balances.values.sum, paid_cents: paid, year_cents: periods.sum { |p| p.grids.balance_cents },
+        details: { owed: amount_detail("ecritures", **in_books, colonne: "solde", du: "exercice", sens: "credit"),
+                   paid: amount_detail("ecritures", **in_books, du: Date.new(@year, 1, 1).iso8601, journaux: "bank,cash") } }
+    end
+
+    def vat_detail(period, part) = amount_detail("tva", structure: period.entity.id, trimestre: period.quarter.key, part: part)
+
+    # Payé ou reçu directement en banque ou en caisse, sans facture.
+    def without_document_details
+      scope = { structures: @entity.id, du: @period.quarter.starts_on.iso8601, au: @period.quarter.ends_on.iso8601, journaux: "bank,cash", vivantes: "1" }
+      { purchases: amount_detail("ecritures", codes: "60,61", **scope), sales: amount_detail("ecritures", codes: "70", sens: "credit", **scope) }
     end
 
     # « d'octobre à décembre 2026 »

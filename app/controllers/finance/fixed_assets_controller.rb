@@ -13,7 +13,7 @@ module Finance
       @entity = LegalEntity.find_by(id: params[:legal_entity_id]) || @entities.first
       @years = @entity ? @entity.fiscal_years.sort_by(&:starts_on).reverse : []
       @year = @years.find { |year| year.id == params[:fiscal_year_id].to_i } || @years.find { |year| year.covers?(Date.current) } || @years.first
-      @assets = FixedAsset.where(legal_entity: @entity).includes(:general_account, :depreciation_account, :team, depreciations: :fiscal_year).ordered.to_a
+      @assets = FixedAsset.where(legal_entity: @entity).includes(:general_account, :depreciation_account, :team, depreciations: %i[fiscal_year journal_entry]).ordered.to_a
       @posting = @year && Accounting::PostDepreciations.new(fiscal_year: @year)
       render inertia: page_props.index(entity: @entity, years: @years, year: @year, assets: @assets, posting: @posting,
                                        ledger_check: @year ? ledger_check : [])
@@ -99,16 +99,16 @@ module Finance
       in_service = @assets.reject { |asset| asset.acquired_on > @year.ends_on || (asset.disposed_on && asset.disposed_on <= @year.ends_on) }
       accounts = (in_service.map(&:general_account) + in_service.map(&:depreciation_account)).uniq.sort_by(&:code)
       accounts.map do |account|
-        registry = in_service.sum do |asset|
-          value = asset.general_account_id == account.id ? asset.acquisition_cents : 0
-          if asset.depreciation_account_id == account.id
-            value -= asset.prior_depreciation_cents +
-                     asset.depreciations.select { |d| d.fiscal_year.starts_on <= @year.starts_on }.sum(&:amount_cents)
-          end
-          value
-        end
-        { account: account, registry_cents: registry, ledger_cents: sums[account.id] }
+        shares = in_service.map { |asset| [asset, registry_share(asset, account)] }
+        { account: account, registry_cents: shares.sum(&:last), ledger_cents: sums[account.id], shares: shares }
       end
+    end
+
+    def registry_share(asset, account)
+      value = asset.general_account_id == account.id ? asset.acquisition_cents : 0
+      return value unless asset.depreciation_account_id == account.id
+
+      value - asset.prior_depreciation_cents - asset.depreciations.select { |d| d.fiscal_year.starts_on <= @year.starts_on }.sum(&:amount_cents)
     end
   end
 end

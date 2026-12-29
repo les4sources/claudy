@@ -3,6 +3,7 @@
 // `Finance::JournalsController#index`.
 import { Head, Link } from '@inertiajs/react'
 
+import { Amount, parts } from '../../../components/finance/Amount'
 import { PageGuide, type GuideProps } from '../../../components/finance/PageGuide'
 import { Card, Empty, Money, Notice, PageHeader, Segmented, Table, type Column, type Segment } from '../../../components/ui'
 
@@ -26,7 +27,7 @@ export default function Index({ guide, entities, years, entityName, yearLabel, j
     { key: 'label', label: 'Journal', mobile: 'title', render: (j) => <Link href={j.url}>{j.label}</Link> },
     { key: 'last', label: 'Dernière écriture', render: (j) => j.lastLabel },
     { key: 'count', label: 'Écritures', align: 'right', render: (j) => j.count },
-    { key: 'total', label: 'Débit = crédit', align: 'right', mobile: 'aside', render: (j) => <Money cents={j.totalCents} /> },
+    { key: 'total', label: 'Débit = crédit', align: 'right', mobile: 'aside', render: (j) => <Link href={j.url} title="Voir les écritures"><Money cents={j.totalCents} /></Link> },
   ]
 
   return (
@@ -51,7 +52,7 @@ export default function Index({ guide, entities, years, entityName, yearLabel, j
             columns={columns}
             rows={journals}
             rowKey={(j) => j.key}
-            totals={{ label: 'Tous les journaux', values: { count: totalCount, total: <Money cents={totalCents} /> } }}
+            totals={{ label: 'Tous les journaux', values: { count: totalCount, total: <Amount cents={totalCents} detail={parts('Tous les journaux', journals.map((j) => [j.label, j.totalCents, { href: j.url }]), 'Total débit, égal au total crédit')} /> } }}
             empty={<Empty title="Aucune écriture">Rien n’est encore passé au grand livre pour cette structure et cet exercice.</Empty>}
           />
         </Card>

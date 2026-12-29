@@ -31,6 +31,9 @@ module Accounting
       sums(fiscal_year: @entity.fiscal_year_for(date), last_day: date - 1, by_third_party: by_third_party, only: only)
     end
 
+    # Les lignes que `before(date)` additionne : le détail d'un report.
+    def lines_before(date) = scopes(fiscal_year: @entity.fiscal_year_for(date), last_day: date - 1).reduce(:or)
+
     # L'exercice porte-t-il un à-nouveau vivant (ni contre-passé, ni
     # contre-passation) ? C'est lui qui coupe l'historique des classes 1 à 5.
     def self.opening_entries(fiscal_year)
@@ -63,21 +66,26 @@ module Accounting
     private
 
     def sums(fiscal_year:, last_day:, by_third_party:, only:)
-      base = JournalLine.joins(:journal_entry, :general_account)
-                        .where(journal_entries: { legal_entity_id: @entity.id })
-                        .where("journal_entries.entry_date <= ?", last_day)
-      base = base.where(general_account_id: only) if only
-
       result = Hash.new(0)
-      [[[6, 7], fiscal_year&.starts_on], [[1, 2, 3, 4, 5], balance_sheet_start(fiscal_year)]].each do |klasses, start|
-        scope = base.where(general_accounts: { klass: klasses })
-        scope = scope.where("journal_entries.entry_date >= ?", start) if start
+      scopes(fiscal_year: fiscal_year, last_day: last_day).each do |scope|
+        scope = scope.where(general_account_id: only) if only
         group = by_third_party ? %i[general_account_id third_party_id] : :general_account_id
         scope.group(group).sum("journal_lines.debit_cents - journal_lines.credit_cents").each do |key, cents|
           result[key] += cents.to_i unless cents.to_i.zero?
         end
       end
       result
+    end
+
+    # Les charges et produits de l'exercice, puis les comptes de bilan.
+    def scopes(fiscal_year:, last_day:)
+      base = JournalLine.joins(:journal_entry, :general_account)
+                        .where(journal_entries: { legal_entity_id: @entity.id })
+                        .where("journal_entries.entry_date <= ?", last_day)
+      [[[6, 7], fiscal_year&.starts_on], [[1, 2, 3, 4, 5], balance_sheet_start(fiscal_year)]].map do |klasses, start|
+        scope = base.where(general_accounts: { klass: klasses })
+        start ? scope.where("journal_entries.entry_date >= ?", start) : scope
+      end
     end
 
     def balance_sheet_start(fiscal_year)

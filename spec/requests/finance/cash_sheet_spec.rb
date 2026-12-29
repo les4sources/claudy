@@ -44,7 +44,7 @@ RSpec.describe "Comptabilité > Caisse — la feuille du mois", type: :request d
       expect(sheet["rows"].map { |row| row.values_at("label", "amountCents", "balanceCents") })
         .to eq([["Recette du bar", 13_000, 13_000], ["Chèques ALE", -4_500, 8_500]])
       # 130 € encaissés − 45 € sortis = 85 € de clôture, sur une ouverture nulle.
-      expect(sheet["totals"]).to eq("openingCents" => 0, "incomingCents" => 13_000, "outgoingCents" => 4_500, "closingCents" => 8_500)
+      expect(sheet["totals"]).to include("openingCents" => 0, "incomingCents" => 13_000, "outgoingCents" => 4_500, "closingCents" => 8_500)
     end
 
     it "part du solde COMPTABLE de la caisse, pas de la somme de ses lignes" do

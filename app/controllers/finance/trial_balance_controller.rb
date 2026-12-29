@@ -20,6 +20,7 @@ module Finance
         balanced: balance.balanced?,
         rows: balance.rows.map do |row|
           { id: row.account.id, code: row.account.code, name: row.account.name, url: finance_ledger_path(books_params(general_account_id: row.account.id)),
+            detail: detail_url(comptes: row.account.id),
             opening_cents: row.opening_cents, debit_cents: row.debit_cents, credit_cents: row.credit_cents, closing_cents: row.closing_cents }
         end,
         totals: { opening_cents: balance.opening_cents, debit_cents: balance.debit_cents, credit_cents: balance.credit_cents,
@@ -34,5 +35,10 @@ module Finance
       workbook = Accounting::BooksWorkbook.new(entity: @entity, from: @from, to: @to)
       send_workbook workbook.trial_balance, workbook.filename("balance")
     end
+
+    private
+
+    # L'écran y ajoute la colonne : report, débit, crédit ou solde.
+    def detail_url(**filters) = amount_detail("ecritures", **filters, structures: @entity&.id, du: @from.iso8601, au: @to.iso8601)
   end
 end

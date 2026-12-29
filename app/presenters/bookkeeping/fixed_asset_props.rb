@@ -10,7 +10,9 @@ module Bookkeeping
         assets: assets.map { |asset| row(asset, year) },
         totals: { acquisition_cents: assets.sum(&:acquisition_cents), depreciated_cents: assets.sum(&:depreciated_cents), net_cents: assets.sum(&:net_book_value_cents) },
         ledger_check: ledger_check.map do |check|
-          { code: check[:account].code, name: check[:account].name, registry_cents: check[:registry_cents], ledger_cents: check[:ledger_cents] }
+          { code: check[:account].code, name: check[:account].name, registry_cents: check[:registry_cents], ledger_cents: check[:ledger_cents],
+            shares: check[:shares].map { |asset, cents| part(asset.name, cents) },
+            detail: detail("ecritures", comptes: check[:account].id, structures: entity.id, colonne: "solde", du: year.starts_on.iso8601, au: year.ends_on.iso8601) }
         end,
         urls: { new: view.new_finance_fixed_asset_path(legal_entity_id: entity&.id), depreciate: view.depreciate_finance_fixed_assets_path }
       }
@@ -40,13 +42,21 @@ module Bookkeeping
         due: { count: posting.rows.size, cents: posting.total_cents, catch_ups: posting.rows.count(&:catch_up?) } }
     end
 
+    # Ce qui est amorti : avant Claudy, puis une dotation par exercice.
+    def depreciated(asset)
+      booked = asset.depreciations.sort_by { |item| item.fiscal_year.starts_on }
+      parts("Amorti", [part("Déjà amorti avant Claudy", asset.prior_depreciation_cents)] + booked.map do |item|
+        part("Dotation #{item.fiscal_year.label}", item.amount_cents, entry_id: item.journal_entry&.id)
+      end, over: asset.name)
+    end
+
     def row(asset, year)
       done = year && asset.depreciation_for(year)
       {
         id: asset.id, name: asset.name, account_code: asset.general_account.code, team_name: asset.team&.name,
         disposed_on: long_date(asset.disposed_on), acquired_on: long_date(asset.acquired_on), acquisition_cents: asset.acquisition_cents,
-        useful_life_years: asset.useful_life_years, depreciated_cents: asset.depreciated_cents, net_cents: asset.net_book_value_cents,
-        done_cents: done&.amount_cents, due_cents: year && !done ? asset.depreciation_due_cents(year) : 0,
+        useful_life_years: asset.useful_life_years, depreciated_cents: asset.depreciated_cents, depreciated: depreciated(asset), net_cents: asset.net_book_value_cents,
+        done_cents: done&.amount_cents, done_entry_id: done&.journal_entry&.id, due_cents: year && !done ? asset.depreciation_due_cents(year) : 0,
         edit_url: view.edit_finance_fixed_asset_path(asset),
         cancel_url: (view.finance_cancel_fixed_asset_depreciation_path(done) if done && !year.closed?)
       }

@@ -366,6 +366,10 @@ Rails.application.routes.draw do
     # une entité, une ligne par pôle et par compte.
     get "budget", to: "budgets#show", as: :budget
     patch "budget", to: "budgets#update"
+    # Ce qui compose un montant affiché (demande de Gaëlle, 2026-12-29) : une
+    # adresse par somme, en JSON, lue dans une fenêtre. Lecture seule.
+    get "detail/ecriture/:id", to: "amount_details#entry", as: :amount_detail_entry
+    get "detail/:kind", to: "amount_details#show", as: :amount_detail
     get "ledger", to: "ledger#index"
     get "ledger/export", to: "ledger#export", as: :export_ledger
     # Les journaux et la fiche d'une écriture (Michael, 2026-12-22). Lecture

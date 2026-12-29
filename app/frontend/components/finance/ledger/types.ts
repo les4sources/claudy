@@ -15,7 +15,7 @@ export type LedgerLine = {
   changeUrl: string | null
 }
 
-export type LedgerAccount = { id: number; code: string; label: string; openingCents: number; closingCents: number; lines: LedgerLine[] }
+export type LedgerAccount = { id: number; code: string; label: string; openingCents: number; closingCents: number; detail: string; lines: LedgerLine[] }
 
 // Ce qui empêche de changer le compte d'une ligne (`reason` vide : rien).
 export type Refusal = { reason: string | null; origin: string | null }

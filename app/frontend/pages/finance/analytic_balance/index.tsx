@@ -4,11 +4,12 @@
 // `Finance::AnalyticBalanceController#index`.
 import { Head } from '@inertiajs/react'
 
+import { Amount } from '../../../components/finance/Amount'
 import { EntityFilter, PeriodForm, type Period } from '../../../components/finance/Books'
 import { PageGuide, type GuideProps } from '../../../components/finance/PageGuide'
-import { Button, Empty, Money, Notice, PageHeader, Status, Table, type Column, type Segment } from '../../../components/ui'
+import { Button, Empty, Notice, PageHeader, Status, Table, type Column, type Segment } from '../../../components/ui'
 
-type Amounts = { revenueCents: number; chargesCents: number; netCents: number }
+type Amounts = { revenueCents: number; chargesCents: number; netCents: number; details: { revenue: string; charges: string; net: string } }
 type TeamRow = Amounts & { id: number | null; name: string }
 
 export type Props = {
@@ -49,7 +50,7 @@ export default function Index({ guide, entities, period, rows, unallocated, pend
 
 const COLUMNS: Column<TeamRow>[] = [
   { key: 'team', label: 'Pôle', render: (row) => (row.id ? <b>{row.name}</b> : <Status kind="todo" label="Non affecté à un pôle" />) },
-  { key: 'revenue', label: 'Produits', align: 'right', render: (row) => <Money cents={row.revenueCents} /> },
-  { key: 'charges', label: 'Charges', align: 'right', render: (row) => <Money cents={row.chargesCents} /> },
-  { key: 'net', label: 'Net', align: 'right', mobile: 'aside', render: (row) => <Money cents={row.netCents} signed strong /> },
+  { key: 'revenue', label: 'Produits', align: 'right', render: (row) => <Amount cents={row.revenueCents} detail={row.details.revenue} /> },
+  { key: 'charges', label: 'Charges', align: 'right', render: (row) => <Amount cents={row.chargesCents} detail={row.details.charges} /> },
+  { key: 'net', label: 'Net', align: 'right', mobile: 'aside', render: (row) => <Amount cents={row.netCents} detail={row.details.net} signed strong /> },
 ]

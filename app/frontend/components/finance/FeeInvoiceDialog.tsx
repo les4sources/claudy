@@ -13,6 +13,7 @@ export type FeeMonth = {
   label: string
   basisLabel: string
   countedCents: number
+  detail: string
   declaredCents: number | null
   fetched: boolean
   gapCents: number | null

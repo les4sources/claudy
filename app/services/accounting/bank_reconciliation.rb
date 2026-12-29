@@ -36,9 +36,12 @@ module Accounting
       def label = journal_entry.label
     end
 
+    # Un compte de trésorerie : son point de solde, et son solde à la date.
+    Point = Struct.new(:cash_account, :anchor, :cents, keyword_init: true)
+
     Row = Struct.new(
       :general_account, :cash_accounts, :anchor, :bank_cents, :ledger_cents, :bank_start_cents,
-      :opening_cents, :unposted_cents, :unposted_count, :others, :mismatch_cents, :earlier_unposted_count,
+      :opening_cents, :unposted_cents, :unposted_count, :others, :mismatch_cents, :mismatches, :earlier_unposted_count, :points,
       keyword_init: true
     ) do
       def difference_cents = bank_cents.nil? ? nil : bank_cents - ledger_cents
@@ -88,7 +91,8 @@ module Accounting
       year_sum = year_entries.sum(:amount_cents).to_i
 
       anchors = accounts.map { |account| anchor_for(account) }
-      bank = anchors.all? ? accounts.zip(anchors).sum { |account, anchor| bank_at(account, anchor) } : nil
+      points = anchors.all? ? accounts.zip(anchors).map { |account, anchor| Point.new(cash_account: account, anchor: anchor, cents: bank_at(account, anchor)) } : []
+      bank = anchors.all? ? points.sum(&:cents) : nil
 
       ledger = Balances.new(legal_entity).through(date, only: [general_account.id])[general_account.id].to_i
       year_lines = JournalLine.joins(:journal_entry)
@@ -109,10 +113,20 @@ module Accounting
         opening_cents: ledger - in_year,
         unposted_cents: unposted.sum(:amount_cents).to_i, unposted_count: unposted.count,
         others: others(year_lines.where.not(id: from_lines_scope.select(:id))),
-        mismatch_cents: posted_amount - from_lines,
+        mismatch_cents: posted_amount - from_lines, points: points,
+        mismatches: posted_amount == from_lines ? [] : mismatches(year_entries.where(id: posted_ids), from_lines_scope),
         earlier_unposted_count: entries.where(entry_date: ...start_date)
                                        .where.not(id: JournalEntry.where(source_type: "CashEntry").select(:source_id)).count
       )
+    end
+
+    # [[ligne de banque, ce qui manque à son écriture]] : les lignes passées
+    # pour un autre montant que le leur.
+    def mismatches(posted, lines)
+      booked = lines.group("journal_entries.source_id").sum("journal_lines.debit_cents - journal_lines.credit_cents")
+      amounts = posted.pluck(:id, :amount_cents).to_h
+      gaps = (amounts.keys | booked.keys).index_with { |id| amounts[id].to_i - booked[id].to_i }.reject { |_, cents| cents.zero? }
+      CashEntry.where(id: gaps.keys).order(:entry_date, :id).map { |entry| [entry, gaps[entry.id]] }
     end
 
     # Les écritures du compte qui ne viennent d'aucune ligne de banque, une par
