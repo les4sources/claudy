@@ -59,6 +59,7 @@ RSpec.describe "Barre de la Comptabilité", type: :request do
       finance/allocation_suggestions
       finance/carrier_statement_lines
       finance/cash_allocations
+      finance/journal_lines
       finance/stripe_fee_invoices
     ].freeze
 
