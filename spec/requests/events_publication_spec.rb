@@ -36,12 +36,21 @@ RSpec.describe "Événements — publication et duplication", type: :request do
   end
 
   it "ouvre un formulaire de création prérempli, sans dates, quand on duplique" do
+    team = Team.create!(name: "Accueil")
+    anna = Human.create!(name: "Anna")
+    event.update!(team: team, organizer_share_percent: 60, price_text: "15 €", notes: "<div>Penser au bois</div>")
+    event.event_organizers.create!(human: anna, weight: 2)
+
     get duplicate_event_path(event)
 
     expect_inertia.to render_component("events/new")
     expect(inertia.props[:source]).to eq("id" => event.id, "name" => "Pizza party")
     expect(inertia.props[:event]).to include("name" => "Pizza party", "summary" => "Le four est chaud.", "location" => "La grange",
-                                             "startsAtDate" => "", "endsAtDate" => "", "slug" => "")
+                                             "startsAtDate" => "", "endsAtDate" => "", "slug" => "",
+                                             "startsAtTime" => "18:30", "endsAtTime" => "22:00", "priceText" => "15 €",
+                                             "teamId" => team.id.to_s, "organizerSharePercent" => "60")
+    expect(inertia.props[:event]["notesHtml"]).to include("Penser au bois")
+    expect(inertia.props[:organizers]).to eq(["id" => anna.id, "weight" => 2])
     expect(Event.count).to eq(1)
   end
 
