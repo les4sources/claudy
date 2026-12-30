@@ -52,6 +52,18 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_30_220000) do
     t.check_constraint "amount_cents <> 0", name: "account_entries_amount_not_zero_check"
   end
 
+  create_table "account_reviews", force: :cascade do |t|
+    t.bigint "fiscal_year_id", null: false
+    t.bigint "general_account_id", null: false
+    t.bigint "user_id"
+    t.bigint "line_ids", default: [], null: false, array: true
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["fiscal_year_id", "general_account_id"], name: "index_account_reviews_on_fiscal_year_id_and_general_account_id", unique: true
+    t.index ["general_account_id"], name: "index_account_reviews_on_general_account_id"
+    t.index ["user_id"], name: "index_account_reviews_on_user_id"
+  end
+
   create_table "account_settlements", force: :cascade do |t|
     t.bigint "account_entry_id"
     t.bigint "amount_cents", null: false
@@ -3342,6 +3354,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_30_220000) do
   add_foreign_key "account_entries", "catalog_items"
   add_foreign_key "account_entries", "member_accounts"
   add_foreign_key "account_entries", "paper_sheets"
+  add_foreign_key "account_reviews", "fiscal_years"
+  add_foreign_key "account_reviews", "general_accounts"
+  add_foreign_key "account_reviews", "users"
   add_foreign_key "account_settlements", "account_entries"
   add_foreign_key "account_settlements", "member_accounts"
   add_foreign_key "account_statements", "member_accounts"

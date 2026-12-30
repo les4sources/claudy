@@ -41,6 +41,7 @@ module AccountingNavHelper
         ["Solde et prévisions", finance_treasury_path, %w[finance/treasury]]
       ]],
       ["Livres", "livres", [
+        ["Revue de l'année", finance_year_review_path, %w[finance/year_reviews]],
         ["Grand livre", finance_ledger_path, %w[finance/ledger]],
         ["Journaux", finance_journals_path, %w[finance/journals finance/journal_entries]],
         ["Opérations diverses", finance_manual_entries_path, %w[finance/manual_entries]],
@@ -133,6 +134,7 @@ module AccountingNavHelper
     "Porteurs" => "Rémunérer les porteurs d'activité",
     "Dépôt-vente" => "Régler les artisans",
     "Partages de revenus" => "Reverser la part d'un hébergement",
+    "Revue de l'année" => "Relire chaque compte de l'année et corriger sur place",
     "Grand livre" => "Toutes les écritures d'un compte",
     "Balance" => "Le total de chaque compte",
     "Lettrage" => "Pointer chaque facture avec ce qui la paie, tiers par tiers",

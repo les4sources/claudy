@@ -454,6 +454,11 @@ Rails.application.routes.draw do
     get "detail/:kind", to: "amount_details#show", as: :amount_detail
     get "ledger", to: "ledger#index"
     get "ledger/export", to: "ledger#export", as: :export_ledger
+    # La revue de l'année, compte par compte (Michael, 2026-12-30).
+    get "revue", to: "year_reviews#show", as: :year_review
+    get "revue/comptes/:account_id", to: "year_reviews#lines", as: :year_review_account
+    post "revue/comptes/:account_id", to: "year_reviews#approve"
+    delete "revue/comptes/:account_id", to: "year_reviews#reopen"
     # Les journaux et la fiche d'une écriture (Michael, 2026-12-22). Lecture
     # seule : l'`id` d'un journal est sa clé (« purchases », « bank-3 »).
     resources :journals, path: "journaux", only: %i[index show]
