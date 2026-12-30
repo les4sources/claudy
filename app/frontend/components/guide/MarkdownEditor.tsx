@@ -6,6 +6,9 @@
 // par leur adresse permanente ; à l'enregistrement, `Guide::SavePage` les
 // rattache au chapitre. `[[` ouvre la liste des chapitres du Guide.
 //
+// La page est nue : les outils (`WritingTools`) viennent quand on sélectionne du
+// texte ou qu'on s'arrête sur une ligne vide. Ctrl+S enregistre le formulaire.
+//
 // `onChange` n'est appelé qu'après une vraie modification : ouvrir un chapitre
 // et l'enregistrer sans y toucher ne crée pas de version fantôme, même si
 // l'éditeur aurait normalisé le Markdown autrement.
@@ -16,13 +19,13 @@ import Image from '@tiptap/extension-image'
 import { TaskItem, TaskList } from '@tiptap/extension-list'
 import Placeholder from '@tiptap/extension-placeholder'
 import { TableKit } from '@tiptap/extension-table'
+import { Selection } from '@tiptap/extensions'
 import { Markdown } from '@tiptap/markdown'
 import StarterKit from '@tiptap/starter-kit'
 import { useEffect, useReducer, useRef, useState } from 'react'
 
 import { GuideLink, normalizeTitle } from '../../utils/guide_link'
-import { Button, Dialog, TextField } from '../ui'
-import { EditorToolbar } from './EditorToolbar'
+import { WritingTools } from './WritingTools'
 
 export type Linkable = { title: string; section: string }
 type LinkMenu = { items: Linkable[]; from: number; to: number; left: number; top?: number; bottom?: number }
@@ -40,6 +43,7 @@ type Props = {
 }
 
 export function MarkdownEditor({ label, initial, onChange, linkable, uploadUrl, levels = [2, 3, 4] }: Props) {
+  const frame = useRef<HTMLDivElement>(null)
   const host = useRef<HTMLDivElement>(null)
   const source = useRef<HTMLTextAreaElement>(null)
   const file = useRef<HTMLInputElement>(null)
@@ -49,9 +53,10 @@ export function MarkdownEditor({ label, initial, onChange, linkable, uploadUrl, 
   const [status, setStatus] = useState<{ text: string; failed?: boolean } | null>(null)
   const [dragging, setDragging] = useState(false)
   const [address, setAddress] = useState<string | null>(null)
+  const [active, setActive] = useState(false)
   const [menu, setMenu] = useState<LinkMenu | null>(null)
   const [choice, setChoice] = useState(0)
-  // La barre d'outils suit le curseur : chaque transaction la redessine.
+  // Les outils suivent le curseur : chaque transaction les redessine.
   const [, refresh] = useReducer((count: number) => count + 1, 0)
 
   const write = (text: string) => {
@@ -102,7 +107,14 @@ export function MarkdownEditor({ label, initial, onChange, linkable, uploadUrl, 
 
   // Flèches, Entrée ou Tab pour choisir, Échap pour garder `[[` tel quel.
   const dismissed = useRef<number | null>(null)
-  const menuKey = (event: KeyboardEvent) => {
+  const keys = (event: KeyboardEvent) => {
+    if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k' && editor && (!editor.state.selection.empty || editor.isActive('link'))) {
+      event.preventDefault()
+      // Ailleurs, Ctrl+K ouvre la palette.
+      event.stopPropagation()
+      setAddress((editor.getAttributes('link').href as string | undefined) ?? '')
+      return true
+    }
     if (!menu) return false
     if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
       setChoice((choice + (event.key === 'ArrowDown' ? 1 : menu.items.length - 1)) % menu.items.length)
@@ -139,8 +151,8 @@ export function MarkdownEditor({ label, initial, onChange, linkable, uploadUrl, 
 
   // L'éditeur est monté une fois ; ses rappels lisent toujours les gestes du
   // dernier rendu.
-  const live = useRef({ write, takeImages, insertImage, menuKey, lookForLink })
-  live.current = { write, takeImages, insertImage, menuKey, lookForLink }
+  const live = useRef({ write, takeImages, insertImage, keys, lookForLink })
+  live.current = { write, takeImages, insertImage, keys, lookForLink }
 
   useEffect(() => {
     const created = new Editor({
@@ -152,11 +164,13 @@ export function MarkdownEditor({ label, initial, onChange, linkable, uploadUrl, 
           underline: false,
           link: { openOnClick: false, autolink: true, defaultProtocol: 'https' },
         }),
-        Placeholder.configure({ placeholder: uploadUrl ? 'Écris ici… Un titre, une liste, une image glissée depuis ton ordinateur.' : 'Écris ici…' }),
+        Placeholder.configure({ placeholder: 'Écris ici…' }),
         Image.configure({ inline: false, allowBase64: false }),
         TableKit.configure({ table: { resizable: false } }),
         TaskList,
         TaskItem.configure({ nested: true }),
+        // La sélection reste visible pendant qu'on tape l'adresse d'un lien.
+        Selection,
         ...(linkable ? [GuideLink] : []),
         Markdown,
       ],
@@ -164,7 +178,7 @@ export function MarkdownEditor({ label, initial, onChange, linkable, uploadUrl, 
       contentType: 'markdown',
       editorProps: {
         attributes: { class: 'prose prose-stone max-w-none focus:outline-none prose-a:text-emerald-700', role: 'textbox', 'aria-multiline': 'true', 'aria-label': label },
-        handleKeyDown: (_view, event) => live.current.menuKey(event),
+        handleKeyDown: (_view, event) => live.current.keys(event),
         handlePaste: (_view, event) => live.current.takeImages(event.clipboardData?.files),
         handleDrop: (view, event, _slice, moved) => {
           if (moved) return false
@@ -194,18 +208,22 @@ export function MarkdownEditor({ label, initial, onChange, linkable, uploadUrl, 
     setRaw(!raw)
   }
 
-  const saveLink = () => {
-    const chain = editor?.chain().focus().extendMarkRange('link')
-    if (address?.trim()) chain?.setLink({ href: address.trim() }).run()
-    else chain?.unsetLink().run()
-    setAddress(null)
-  }
-
   return (
     <div className="ui-field">
-      <span className="ui-label">{label}</span>
       <div
-        className={`guide-editor ui-ed${dragging ? ' is-dragging' : ''}`}
+        ref={frame}
+        className={`guide-editor ui-wr${dragging ? ' is-dragging' : ''}`}
+        onFocus={() => setActive(true)}
+        onBlur={(event) => {
+          if (event.currentTarget.contains(event.relatedTarget)) return
+          setActive(false)
+          setAddress(null)
+        }}
+        onKeyDown={(event) => {
+          if (!(event.metaKey || event.ctrlKey) || event.key.toLowerCase() !== 's') return
+          event.preventDefault()
+          event.currentTarget.closest('form')?.requestSubmit()
+        }}
         onDragOver={(event) => {
           if (!event.dataTransfer.types.includes('Files')) return
           event.preventDefault()
@@ -218,19 +236,21 @@ export function MarkdownEditor({ label, initial, onChange, linkable, uploadUrl, 
           if (raw && takeImages(event.dataTransfer.files)) event.preventDefault()
         }}
       >
-        {editor && (
-          <EditorToolbar
+        <div className="ui-wr-text" ref={host} hidden={raw} />
+        {raw && (
+          <textarea ref={source} className="ui-wr-raw" aria-label={`${label}, en Markdown`} rows={24} autoFocus value={markdown} onChange={(event) => write(event.target.value)} />
+        )}
+        {editor && !raw && (
+          <WritingTools
             editor={editor}
-            raw={raw}
-            onToggleRaw={toggleRaw}
-            onLink={() => setAddress((editor.getAttributes('link').href as string | undefined) ?? '')}
+            frame={frame}
+            active={active}
+            levels={[levels[0], levels[1] ?? levels[0]]}
+            address={address}
+            onAddress={setAddress}
             onImage={uploadUrl ? () => file.current?.click() : undefined}
             onGuideLink={linkable ? () => editor.chain().focus().insertContent('[[').run() : undefined}
           />
-        )}
-        <div className="ui-ed-b" ref={host} hidden={raw} />
-        {raw && (
-          <textarea ref={source} className="ui-ed-raw" aria-label={`${label}, en Markdown`} rows={24} autoFocus value={markdown} onChange={(event) => write(event.target.value)} />
         )}
         <input
           ref={file}
@@ -244,11 +264,13 @@ export function MarkdownEditor({ label, initial, onChange, linkable, uploadUrl, 
             event.target.value = ''
           }}
         />
-        <div className="ui-ed-f">
+        <div className="ui-wr-foot">
           <span role="status" className={status?.failed ? 'ui-error' : undefined}>
-            {status?.text ?? (uploadUrl ? 'Glisse ou colle une image directement dans le texte.' : '')}
+            {status?.text ?? hint({ raw, images: uploadUrl !== undefined, links: linkable !== undefined })}
           </span>
-          {linkable && <span>Tape [[ pour lier un autre chapitre du Guide.</span>}
+          <button type="button" title="Voir et modifier le Markdown" aria-label="Voir et modifier le Markdown" aria-pressed={raw} onClick={toggleRaw}>
+            {raw ? 'Revenir au texte' : 'Markdown'}
+          </button>
         </div>
       </div>
       {menu && (
@@ -261,41 +283,13 @@ export function MarkdownEditor({ label, initial, onChange, linkable, uploadUrl, 
           ))}
         </div>
       )}
-      <Dialog
-        open={address !== null}
-        onClose={() => setAddress(null)}
-        title="Lien"
-        dirty={false}
-        footer={
-          <>
-            <Button small variant="primary" onClick={saveLink}>
-              {!address?.trim() && editor?.isActive('link') ? 'Retirer le lien' : 'Poser le lien'}
-            </Button>
-            <Button small onClick={() => setAddress(null)}>
-              Annuler
-            </Button>
-          </>
-        }
-      >
-        <TextField
-          label="Adresse"
-          type="url"
-          placeholder="https://"
-          hint={editor?.isActive('link') ? 'Vide : le lien est retiré.' : undefined}
-          data-autofocus
-          autoComplete="off"
-          value={address ?? ''}
-          onChange={(event) => setAddress(event.target.value)}
-          // La fenêtre vit dans le formulaire du chapitre : Entrée ne doit pas l'envoyer.
-          onKeyDown={(event) => {
-            if (event.key !== 'Enter') return
-            event.preventDefault()
-            saveLink()
-          }}
-        />
-      </Dialog>
     </div>
   )
+}
+
+function hint({ raw, images, links }: { raw: boolean; images: boolean; links: boolean }) {
+  if (raw) return 'Le texte tel qu’il est enregistré.'
+  return ['Sélectionne du texte pour le mettre en forme, ou clique sur le + d’une ligne vide.', images && 'Glisse ou colle une image.', links && 'Tape [[ pour lier un chapitre.'].filter(Boolean).join(' ')
 }
 
 const SUGGESTIONS = 8

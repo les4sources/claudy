@@ -77,7 +77,7 @@ export default function Show(props: Props) {
           </>
         }
       />
-      <div className="ui-docs-viewer">
+      <div className={`ui-docs-viewer${editing ? ' is-writing' : ''}`}>
         {editing ? (
           <DocumentEditor document={markdown} onDone={() => setWriting(null)} />
         ) : (
@@ -85,7 +85,7 @@ export default function Show(props: Props) {
             <Preview {...props} />
           </div>
         )}
-        <Details file={file} facts={props.facts} markdown={markdown} />
+        {!editing && <Details file={file} facts={props.facts} markdown={markdown} />}
       </div>
     </Desk>
   )

@@ -23,10 +23,10 @@ export function DocumentEditor({ document, onDone }: { document: MarkdownDocumen
   }
 
   return (
-    <form className="ui-form ui-docs-write" onSubmit={submit} noValidate>
+    <form className="ui-form ui-docs-write ui-wr-form" onSubmit={submit} noValidate>
       <UnsavedGuard dirty={form.isDirty && !form.processing} />
       <FormErrors errors={form.errors} labels={{ text: 'Le document' }} />
-      <Suspense fallback={<div className="ui-ed ui-ed-wait" aria-busy="true" aria-label="L’éditeur arrive…" />}>
+      <Suspense fallback={<div className="ui-wr ui-wr-wait" aria-busy="true" aria-label="L’éditeur arrive…" />}>
         <MarkdownEditor label="Contenu" initial={start.body} levels={[1, 2, 3, 4, 5, 6]} onChange={(text) => form.setData('text', text)} />
       </Suspense>
       <FormActions>
