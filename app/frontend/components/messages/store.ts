@@ -21,7 +21,7 @@ export type Toasted = { key: string; message: Message; count: number }
 type Room = { ids: number[]; more: boolean; loaded: boolean; failed: boolean }
 // Où placer la vue : au bas, à la ligne « Nouveau », ou sur un message précis.
 export type Jump = { to: 'end' | 'new' | number; n: number }
-type Memory = { size?: Nav['size']; shut?: Record<string, boolean>; drafts?: Record<string, string>; toasted?: number }
+type Memory = { size?: Nav['size']; shut?: Record<string, boolean>; drafts?: Record<string, string>; toasted?: number; me?: number }
 
 const MEMORY = 'claudy.messagerie'
 export const isPending = (id: number) => id < 0
@@ -120,6 +120,12 @@ export class Store {
         (data) => {
           if (closed) return
           this.me = data.me
+          // Le brouillon d'une autre personne sur le même ordinateur ne reste pas.
+          if ((this.recall().me ?? data.me) !== data.me) {
+            this.drafts = {}
+            this.remember({ drafts: {}, toasted: 0 })
+          }
+          this.remember({ me: data.me })
           this.roles = data.roles
           this.setPeople(data.people)
           this.take(data)

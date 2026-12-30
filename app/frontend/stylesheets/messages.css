@@ -69,6 +69,7 @@
 .mg-fld { display: block; width: 100%; min-height: 42px; padding: 8px 13px; border: 1.5px solid var(--ui-control); border-radius: 12px; background: #fff; }
 .mg-fld:focus { outline: 2px solid var(--ui-teal); outline-offset: 0; box-shadow: none; }
 .mg-fld.mg-fld:focus-visible { outline-offset: 0; }
+.mg-fld.mg-fld:focus { border-color: var(--ui-teal); }
 .mg-find .mg-fld { padding-left: 38px; border-color: var(--ui-line); }
 .mg-phone .mg-fld { font-size: 16px; min-height: 46px; }
 .mg-scroll { flex: 1; overflow-y: auto; overscroll-behavior: contain; padding: 0 8px 24px; scrollbar-width: thin; }
@@ -89,6 +90,7 @@
 .mg-phone .mg-sec button:first-child { min-height: 44px; font-size: 14px; }
 .mg-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--ui-yellow); box-shadow: 0 0 0 1px #a88a00; flex: none; }
 .mg-it small { font-size: 13px; color: var(--ui-ink3); font-weight: 400; }
+.mg-it[aria-current] small { color: #c1cacb; }
 .mg-res { align-items: flex-start; padding: 9px 10px; }
 .mg-res .mg-cut { flex: 1; }
 .mg-res small { display: block; }

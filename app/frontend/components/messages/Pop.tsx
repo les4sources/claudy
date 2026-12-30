@@ -59,7 +59,7 @@ export function EmojiPicker({ onPick }: { onPick: (emoji: string) => void }) {
     </div>
   )
   return (
-    <div className="mg-emo" role="dialog" aria-label="Choisir un emoji">
+    <div className="mg-emo" role="group" aria-label="Choisir un emoji">
       <input
         ref={field}
         className="mg-fld"

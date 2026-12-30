@@ -134,6 +134,12 @@ function useTouch() {
       swipe.current = (event.target as HTMLElement).closest('.mg-cp') ? null : { x, y }
     },
     onTouchEnd: (event: TouchEvent) => {
+      // Le doigt se lève au-dessus de la feuille qui vient de s'ouvrir : sans
+      // ceci, il en choisirait un geste.
+      if (press.current.held) {
+        press.current.held = false
+        event.preventDefault()
+      }
       const from = swipe.current
       swipe.current = null
       if (!from || !store.phone || store.modal) return
