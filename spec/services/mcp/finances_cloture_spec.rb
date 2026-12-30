@@ -43,6 +43,44 @@ RSpec.describe Mcp::Server, "finances : clôture et états annuels" do
     expect(sortie).to include("Comptes annuels 2025", "BILAN — ACTIF", "COMPTE DE RÉSULTATS", "550000 Banque")
   end
 
+  describe "les comptes approuvés d'un exercice" do
+    let(:donnees) do
+      { "entite" => "Fondation", "annee" => 2025, "source" => "Winbooks", "motif" => "Années reprises",
+        "lignes" => [{ "compte" => "700000", "credit" => "3500" }, { "compte" => "630100", "debit" => "100,50" }] }
+    end
+
+    before { Accounting::CloseFiscalYear.new(fiscal_year: year_2025, opening: "none").run! }
+
+    it "montre l'écart dans l'aperçu, n'enregistre qu'après l'accord, puis se retire" do
+      apercu = texte(outil("comptes_approuves", donnees))
+      expect(apercu).to include("2 comptes · résultat 3399,50 €", "grand livre 3000,00 € · écart 399,50 €", "630100", "Aucune écriture n'est passée")
+      expect(ApprovedStatement.count).to eq(0)
+
+      expect { confirme("comptes_approuves", donnees) }.not_to change(JournalEntry, :count)
+      lecture = texte(outil("comptes_annuels", { "annee" => 2025 }))
+      expect(lecture).to include("Comptes annuels 2025 (comptes approuvés)", "ÉCART AVEC LE GRAND LIVRE", "Total de l'actif · non enregistré")
+      expect(texte(outil("comptes_annuels", { "annee" => 2025, "grand_livre" => true }))).not_to include("comptes approuvés")
+
+      # Un second enregistrement remplace le premier, et l'aperçu le dit.
+      expect(texte(outil("comptes_approuves", donnees))).to include("Remplace ceux enregistrés")
+      confirme("comptes_approuves", donnees)
+      expect(ApprovedStatement.count).to eq(1)
+
+      confirme("comptes_approuves", { "geste" => "retirer", "entite" => "Fondation", "annee" => 2025, "motif" => "Erreur" })
+      expect(ApprovedStatement.count).to eq(0)
+    end
+
+    it "refuse un code inconnu, un compte donné deux fois, un débit et un crédit ensemble" do
+      { [{ "compte" => "999999", "debit" => 1 }] => "Absents du plan comptable : 999999",
+        [{ "compte" => "700000", "credit" => 1 }, { "compte" => "700000", "credit" => 2 }] => "Donné deux fois : 700000",
+        [{ "compte" => "700000", "credit" => 1, "debit" => 1 }] => "un débit OU un crédit" }.each do |lignes, message|
+        refus = outil("comptes_approuves", donnees.merge("lignes" => lignes))
+        expect(refus[:isError]).to be(true)
+        expect(texte(refus)).to include(message)
+      end
+    end
+  end
+
   it "inscrit un bien, passe sa dotation puis l'annule" do
     confirme("immobilisation", { "nom" => "Poêle", "acquis_le" => "2025-09-15", "valeur" => "1200", "duree" => 5,
                                  "compte" => "240000", "compte_amortissements" => "240001" })

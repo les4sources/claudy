@@ -2,14 +2,15 @@
 // exercice au schéma abrégé de la BNB, en regard du précédent. Rendu par
 // `Finance::AnnualAccountsController#show`.
 import { Head } from '@inertiajs/react'
+import type { ReactNode } from 'react'
 
 import { Amount, parts, type Detail, type DetailSource } from '../../../components/finance/Amount'
 import { FilterForm } from '../../../components/finance/FilterForm'
 import { PageGuide, type GuideProps } from '../../../components/finance/PageGuide'
-import { Button, Card, CheckboxField, Empty, Notice, PageHeader, SearchableSelect, Stat, Stats, Table, type Column, type SelectOption } from '../../../components/ui'
+import { Button, Card, CheckboxField, Empty, Notice, PageHeader, SearchableSelect, Segmented, Stat, Stats, Table, type Column, type SelectOption } from '../../../components/ui'
 import { formatCents } from '../../../utils/money'
 
-type Details = { now: DetailSource; previous: DetailSource | null }
+type Details = { now: DetailSource | null; previous: DetailSource | null }
 type AccountRow = { id: number; code: string; name: string; cents: number | null; previousCents: number | null; url: string; details: Details }
 type StatementRow = {
   code: string
@@ -24,7 +25,25 @@ type StatementRow = {
   accounts: AccountRow[]
   details: Details | null
 }
-type Statement = { rows: StatementRow[]; total: { label: string; cents: number; previousCents: number | null } | null }
+type Statement = { rows: StatementRow[]; total: { label: string; cents: number | null; previousCents: number | null } | null }
+
+// Les comptes approuvés d'un exercice repris, et ce qui les sépare du grand livre.
+type GapRow = { id: number; code: string; name: string; approvedCents: number; ledgerCents: number; gapCents: number; details: { approved: Detail; ledger: DetailSource; gap: Detail } }
+type Approval = {
+  source: string
+  approvedOn: string | null
+  note: string | null
+  // La page montre-t-elle les comptes approuvés (vrai) ou le grand livre ?
+  reading: boolean
+  approvedResultCents: number
+  ledgerResultCents: number
+  resultGapCents: number
+  ledgerResultDetail: DetailSource
+  income: GapRow[]
+  // `null` : le bilan approuvé n'a pas été enregistré.
+  balance: GapRow[] | null
+  urls: { approved: string; ledger: string }
+}
 
 export type Accounts = {
   title: string
@@ -33,10 +52,13 @@ export type Accounts = {
   period: string
   yearLabel: string
   previousLabel: string | null
+  previousApproved: boolean
   warnings: string[]
   balanced: boolean
-  assetsCents: number
-  liabilitiesCents: number
+  approval: Approval | null
+  // `null` : le bilan approuvé n'a pas été enregistré.
+  assetsCents: number | null
+  liabilitiesCents: number | null
   resultCents: number
   showAccounts: boolean
   statements: { assets: Statement; liabilities: Statement; income: Statement; appropriation: Statement }
@@ -83,10 +105,20 @@ export default function Show({ guide, years, yearId, detail, accounts }: Props) 
                 </>
               )}
             </FilterForm>
+            {accounts.approval && (
+              <Segmented
+                label="D’où viennent les chiffres"
+                items={[
+                  { label: 'Comptes approuvés', href: accounts.approval.urls.approved, current: accounts.approval.reading },
+                  { label: 'Grand livre de Claudy', href: accounts.approval.urls.ledger, current: !accounts.approval.reading },
+                ]}
+              />
+            )}
             <p className="ui-hint">
               {accounts.schema} · montants en euros · exercice {accounts.period}
-              {accounts.previousLabel && ` · en gris, l’exercice ${accounts.previousLabel}`}
+              {accounts.previousLabel && ` · en gris, l’exercice ${accounts.previousLabel}${accounts.previousApproved ? ' d’après ses comptes approuvés' : ''}`}
             </p>
+            {accounts.approval && <ApprovalNotice approval={accounts.approval} />}
             {accounts.warnings.length > 0 && (
               <Notice tone="todo" title="À savoir avant de lire ces comptes">
                 {accounts.warnings.map((warning) => (
@@ -96,14 +128,15 @@ export default function Show({ guide, years, yearId, detail, accounts }: Props) 
             )}
             {!accounts.balanced && (
               <Notice tone="no" title="Le bilan n’est pas équilibré">
-                {formatCents(accounts.assetsCents - accounts.liabilitiesCents)} séparent l’actif du passif.
+                {formatCents((accounts.assetsCents ?? 0) - (accounts.liabilitiesCents ?? 0))} séparent l’actif du passif.
               </Notice>
             )}
             <Stats label="En résumé">
-              <Stat label="Total de l’actif" value={<Amount cents={accounts.assetsCents} detail={rubrics('Total de l’actif', accounts.statements.assets.rows, 'cents')} />} />
-              <Stat label="Total du passif" value={<Amount cents={accounts.liabilitiesCents} detail={rubrics('Total du passif', accounts.statements.liabilities.rows, 'cents')} />} />
+              <Stat label="Total de l’actif" value={accounts.assetsCents === null ? '—' : <Amount cents={accounts.assetsCents} detail={rubrics('Total de l’actif', accounts.statements.assets.rows, 'cents')} />} />
+              <Stat label="Total du passif" value={accounts.liabilitiesCents === null ? '—' : <Amount cents={accounts.liabilitiesCents} detail={rubrics('Total du passif', accounts.statements.liabilities.rows, 'cents')} />} />
               <Stat label="Résultat de l’exercice" value={<Amount cents={accounts.resultCents} detail={resultDetail(accounts, 'cents')} />} />
             </Stats>
+            {accounts.approval && <GapCard approval={accounts.approval} />}
             <div className="ui-bk-halves">
               <StatementCard title="Actif" statement={accounts.statements.assets} accounts={accounts} />
               <StatementCard title="Passif" statement={accounts.statements.liabilities} accounts={accounts} />
@@ -119,6 +152,84 @@ export default function Show({ guide, years, yearId, detail, accounts }: Props) 
         )}
       </div>
     </>
+  )
+}
+
+// --- Comptes approuvés et grand livre -------------------------------------
+
+function ApprovalNotice({ approval }: { approval: Approval }) {
+  const { reading, source, approvedOn, note, approvedResultCents, ledgerResultCents, resultGapCents } = approval
+  const results =
+    resultGapCents === 0
+      ? `Le résultat est le même des deux côtés : ${formatCents(approvedResultCents)}.`
+      : `Résultat approuvé : ${formatCents(approvedResultCents)}. Au grand livre : ${formatCents(ledgerResultCents)}.`
+  return (
+    <Notice tone={reading ? 'info' : 'todo'} title={reading ? 'Tu lis les comptes approuvés' : 'Tu lis le grand livre, pas les comptes approuvés'}>
+      <div>
+        Source : {source}
+        {approvedOn && `, approuvés le ${approvedOn}`}. {results}
+      </div>
+      {note && <div>{note}</div>}
+    </Notice>
+  )
+}
+
+function GapCard({ approval }: { approval: Approval }) {
+  const { income, balance, ledgerResultDetail } = approval
+  const gapDetail = parts('Écart de résultat', income.map((row) => [`${row.code} ${row.name}`, row.gapCents, row.details.gap]))
+  const approvedDetail = parts('Résultat approuvé', [
+    ['Au grand livre de Claudy', approval.ledgerResultCents, ledgerResultDetail],
+    ['Écart avec les comptes approuvés', approval.resultGapCents, gapDetail],
+  ])
+  if (income.length === 0 && !balance?.length) return <Notice tone="ok">{balance ? 'Le grand livre redonne les comptes approuvés, compte par compte.' : 'Charges et produits : le grand livre redonne les comptes approuvés.'}</Notice>
+  return (
+    <Card title="Écart avec le grand livre" sub="Seulement les comptes qui diffèrent. Aucune écriture passée n’a été changée.">
+      <div className="ui-stack">
+        {income.length > 0 && (
+          <GapTable
+            title="Compte de résultats"
+            hint="Un produit en positif, une charge en négatif."
+            rows={income}
+            total={{
+              approved: <Amount cents={approval.approvedResultCents} detail={approvedDetail} strong />,
+              ledger: <Amount cents={approval.ledgerResultCents} detail={ledgerResultDetail} strong />,
+              gap: <Amount cents={approval.resultGapCents} detail={gapDetail} signed strong />,
+            }}
+          />
+        )}
+        {balance && balance.length > 0 && <GapTable title="Bilan" hint="L’actif en positif, le passif en négatif." rows={balance} />}
+      </div>
+    </Card>
+  )
+}
+
+function GapTable({ title, hint, rows, total }: { title: string; hint: string; rows: GapRow[]; total?: Record<'approved' | 'ledger' | 'gap', ReactNode> }) {
+  const columns: Column<GapRow>[] = [
+    {
+      key: 'account',
+      label: title,
+      mobile: 'title',
+      render: (row) => (
+        <>
+          <span className="ui-bk-code">{row.code}</span> {row.name}
+        </>
+      ),
+    },
+    { key: 'approved', label: 'Approuvé', align: 'right', render: (row) => <Amount cents={row.approvedCents} detail={row.details.approved} /> },
+    { key: 'ledger', label: 'Grand livre', align: 'right', render: (row) => <Amount cents={row.ledgerCents} detail={row.details.ledger} /> },
+    { key: 'gap', label: 'Écart', align: 'right', mobile: 'aside', render: (row) => <Amount cents={row.gapCents} detail={row.details.gap} signed /> },
+  ]
+  return (
+    <div>
+      <Table
+        caption={`Écarts : ${title.toLowerCase()}`}
+        columns={columns}
+        rows={rows}
+        rowKey={(row) => row.id}
+        totals={total && { label: 'Résultat de l’exercice, tous comptes compris', values: total }}
+      />
+      <p className="ui-hint">{hint}</p>
+    </div>
   )
 }
 
@@ -217,7 +328,7 @@ function StatementCard({ title, statement, accounts }: { title: string; statemen
           rowClass={(line) => (line.kind === 'line' ? undefined : `is-${line.kind}`)}
           totals={
             total
-              ? { label: '', values: { label: total.label, now: <Amount cents={total.cents} detail={rubrics(total.label, rows, 'cents')} strong />,
+              ? { label: '', values: { label: total.label, now: total.cents === null ? '—' : <Amount cents={total.cents} detail={rubrics(total.label, rows, 'cents')} strong />,
                     before: total.previousCents === null ? '—' : <Amount cents={total.previousCents} detail={rubrics(total.label, rows, 'previousCents')} />,
                    } }
               : undefined

@@ -14,6 +14,10 @@ module Accounting
   # financière. C'est la règle du schéma, et c'est ce qui rend un 440000
   # débiteur visible au lieu de le noyer dans les dettes.
   #
+  # Un exercice dont les comptes APPROUVÉS sont enregistrés se lit d'après eux,
+  # dans sa colonne comme dans celle de l'exercice précédent (`ApprovedStatement`,
+  # Michael, 2026-12-30) ; `ledger: true` relit le grand livre malgré tout.
+  #
   # Ce n'est pas le dépôt : pas d'annexe, pas de XBRL. C'est ce que le
   # comptable reprend dans son logiciel, et ce que le conseil lit.
   class AnnualAccounts
@@ -119,8 +123,9 @@ module Accounting
 
     attr_reader :fiscal_year, :previous_year
 
-    def initialize(fiscal_year)
+    def initialize(fiscal_year, ledger: false)
       @fiscal_year = fiscal_year
+      @ledger = ledger
       @entity = fiscal_year.legal_entity
       @previous_year = @entity.fiscal_years.where("ends_on < ?", fiscal_year.starts_on).order(ends_on: :desc).first
     end
@@ -128,6 +133,28 @@ module Accounting
     def company? = @entity.form != "foundation"
     def schema_label = company? ? "Schéma abrégé des sociétés" : "Schéma abrégé des associations et fondations"
     def provisional? = !@fiscal_year.closed?
+
+    # Ces chiffres sont-ils ceux des comptes approuvés ? Et pour l'exercice d'avant ?
+    def approved? = approved_statement.present?
+    def previous_approved? = gap_for(@previous_year).present?
+    def approved_statement = gap_for(@fiscal_year)&.statement
+
+    # L'écart entre comptes approuvés et grand livre d'un des deux exercices,
+    # `nil` quand il se lit au grand livre.
+    def gap_for(year)
+      @gaps ||= {}
+      return @gaps[year] if @gaps.key?(year)
+
+      statement = year&.approved_statement unless @ledger
+      @gaps[year] = (ApprovedGap.new(statement) if statement)
+    end
+
+    # Le bilan approuvé peut manquer : ses montants sont alors `nil`.
+    def balance_sheet? = current.balance_sheet?
+
+    # « 2024 (comptes approuvés) » : ce que disent les colonnes.
+    def year_label = label_of(@fiscal_year, approved?)
+    def previous_label = @previous_year && label_of(@previous_year, previous_approved?)
 
     def assets = @assets ||= rows(BALANCE_ASSETS, :balance)
     def liabilities = @liabilities ||= rows(self.class.balance_liabilities(company?), :balance)
@@ -148,13 +175,14 @@ module Accounting
       [
         Row.new("9905", "Résultat de l'exercice à affecter", 1, :line, current.income(:result), previous&.income(:result), [], nil),
         Row.new("14P", "Résultat reporté de l'exercice précédent", 1, :line, current.retained_before, previous&.retained_before, [], nil),
-        Row.new("14", "Résultat à reporter", 0, :total, current.income(:result) + current.retained_before,
-                previous && (previous.income(:result) + previous.retained_before), [], nil)
+        Row.new("14", "Résultat à reporter", 0, :total, current.to_retain, previous&.to_retain, [], nil)
       ]
     end
 
     # Ce que le lecteur doit savoir avant de croire les chiffres.
     def warnings
+      return approved_warnings if approved?
+
       list = []
       list << "Exercice ouvert : ces comptes sont provisoires tant qu'il n'est pas clôturé." if provisional?
       pending = CashEntry.pending.in_period(@fiscal_year.starts_on, @fiscal_year.ends_on)
@@ -174,8 +202,23 @@ module Accounting
 
     private
 
-    def current = @current ||= Figures.new(@fiscal_year)
-    def previous = @previous ||= (@previous_year && Figures.new(@previous_year))
+    def current = @current ||= figures(@fiscal_year)
+    def previous = @previous ||= (@previous_year && figures(@previous_year))
+
+    def figures(year)
+      gap = gap_for(year)
+      gap ? ApprovedFigures.new(gap.statement) : Figures.new(year)
+    end
+
+    def label_of(year, approved) = approved ? "#{year.label} (comptes approuvés)" : year.label
+
+    def approved_warnings
+      return ["Le bilan approuvé de #{@fiscal_year.label} n'a pas été enregistré : seul le compte de résultats est là."] unless balance_sheet?
+      return [] if balanced?
+
+      ["Les comptes approuvés ne balancent pas eux-mêmes : #{Money.new((total_assets_cents - total_liabilities_cents).abs, 'EUR').format} " \
+       "séparent l'actif du passif, tels qu'ils ont été approuvés."]
+    end
 
     # Un groupe additionne ses enfants directs. Au compte de résultats, une
     # charge s'y soustrait (la marge brute = produits − achats − services), et
@@ -188,12 +231,17 @@ module Accounting
           children = rows(content, statement, level + 1)
           direct = children.select { |child| child.level == level + 1 && !child.section? }
           sign = kind == :charge ? -1 : 1
-          [Row.new(code, label, level, :total, sign * signed_sum(direct, :amount_cents, statement),
-                   previous && sign * signed_sum(direct, :previous_cents, statement), [], nil)] + children
+          [Row.new(code, label, level, :total, group_total(direct, :amount_cents, statement, sign, current),
+                   previous && group_total(direct, :previous_cents, statement, sign, previous), [], nil)] + children
         else
           [leaf(code, label, level, content, kind, statement)]
         end
       end
+    end
+
+    # Sans bilan, un groupe du bilan n'a pas de montant : il ne vaut pas zéro.
+    def group_total(rows, attribute, statement, sign, figures)
+      sign * signed_sum(rows, attribute, statement) if statement == :income || figures.balance_sheet?
     end
 
     def signed_sum(rows, attribute, statement)
@@ -230,6 +278,7 @@ module Accounting
         @entity = fiscal_year.legal_entity
       end
 
+      def balance_sheet? = true
       def balance(key) = balance_accounts(key).values.sum
       def balance_accounts(key) = balance_buckets.fetch(key, {})
 
@@ -260,6 +309,8 @@ module Accounting
                                    .sum("journal_lines.credit_cents - journal_lines.debit_cents").to_i
         balance(:retained) - appropriation
       end
+
+      def to_retain = (income(:result) + retained_before if retained_before)
 
       def suspense
         accounts.filter_map do |id, account|
@@ -421,6 +472,26 @@ module Accounting
         else :other_operating_charges
         end
       end
+    end
+
+    # Les mêmes rubriques, lues dans les comptes approuvés. Leur bilan est celui
+    # d'après l'affectation : le résultat de l'année y est déjà, au 14.
+    class ApprovedFigures < Figures
+      def initialize(statement)
+        super(statement.fiscal_year)
+        @statement = statement
+      end
+
+      def balance_sheet? = @statement.balance_sheet?
+      def balance(key) = (super if balance_sheet?)
+      def balance_total(side) = (super if balance_sheet?)
+      def retained_before = (balance(:retained) - income(:result) if balance_sheet?)
+
+      private
+
+      def sums = @statement.sums
+      def prior_unappropriated_cents = 0
+      def balance_buckets = @approved_buckets ||= super.except(:current_result)
     end
   end
 end

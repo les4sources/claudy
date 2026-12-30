@@ -11,7 +11,9 @@ module Finance
     def show
       load_fiscal_years
       @year = params[:fiscal_year_id].present? ? FiscalYear.find(params[:fiscal_year_id]) : default_year
-      @accounts = @year && Accounting::AnnualAccounts.new(@year)
+      # Un exercice aux comptes approuvés s'ouvre sur eux ; `lecture=grand_livre`
+      # relit les écritures de Claudy.
+      @accounts = @year && Accounting::AnnualAccounts.new(@year, ledger: ledger_reading?)
 
       respond_to do |format|
         format.html do
@@ -22,12 +24,16 @@ module Finance
           raise ActiveRecord::RecordNotFound if @accounts.nil?
 
           send_data Accounting::AccountantExport.statements_csv(@accounts), type: "text/csv; charset=utf-8",
-                                                                             filename: "comptes-annuels-#{@year.label}-#{@year.legal_entity.name.parameterize}.csv"
+                                                                             filename: "comptes-annuels-#{@year.label}#{'-approuves' if @accounts.approved?}-#{@year.legal_entity.name.parameterize}.csv"
         end
       end
     end
 
     private
+
+    # Gardé dans l'adresse d'un exercice à l'autre, le choix ne vaut que là où
+    # l'écran le propose.
+    def ledger_reading? = params[:lecture] == "grand_livre" && @year.approved_statement.present?
 
     # L'exercice en cours de la fondation : celui qu'on regarde le plus.
     def default_year

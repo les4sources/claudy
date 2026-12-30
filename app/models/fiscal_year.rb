@@ -36,6 +36,7 @@ class FiscalYear < ApplicationRecord
 
   belongs_to :legal_entity
   has_many :journal_entries, dependent: :restrict_with_error
+  has_one :approved_statement, dependent: :restrict_with_error
 
   validates :starts_on, :ends_on, presence: true
   validates :status, inclusion: { in: STATUSES }
