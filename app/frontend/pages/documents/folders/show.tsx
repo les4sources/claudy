@@ -59,11 +59,21 @@ function Header({ folder, summary }: Pick<Props, 'folder' | 'summary'>) {
             <Button icon="folder_plus" onClick={() => ask({ what: 'folder' })}>
               Nouveau dossier
             </Button>
+            <WriteButton />
             <SendButton />
           </>
         )
       }
     />
+  )
+}
+
+function WriteButton() {
+  const { ask } = useDesk()
+  return (
+    <Button icon="file_plus" onClick={() => ask({ what: 'document' })}>
+      Nouveau document
+    </Button>
   )
 }
 
@@ -126,9 +136,12 @@ function Contents({ folder, folders, files, query, searching, sort, maxSize }: P
             </>
           ) : canWrite ? (
             <>
-              <p className="ui-docs-empty-t">Glisse des fichiers ici</p>
+              <p className="ui-docs-empty-t">Glisse des fichiers ici, ou écris un document</p>
               <p className="ui-muted">PDF, photos, tableurs : tout passe, jusqu’à {Math.round(maxSize / 1048576)} Mo par fichier.</p>
-              <SendButton small />
+              <div className="ui-docs-empty-a">
+                <SendButton small />
+                <WriteButton />
+              </div>
             </>
           ) : (
             <p className="ui-docs-empty-t">Rien ici pour l’instant</p>

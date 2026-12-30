@@ -128,6 +128,32 @@ RSpec.describe "Documents", type: :request do
       end
     end
 
+    describe "écrire un nouveau document" do
+      it "le crée vide dans le dossier, l'ouvre dans l'éditeur, et ne garde pas ce vide comme version" do
+        post write_documents_files_path, params: { name: "Procédure 1.2", folder_id: contrats.id }
+
+        document = contrats.files.kept.sole
+        expect(document).to have_attributes(name: "Procédure 1.2.md", uploaded_by: sourcier, markdown?: true, text: "")
+        expect(response).to redirect_to(documents_file_path(document, ecrire: 1))
+        follow_redirect!
+        expect(inertia.props).to include(writing: true, viewer: "markdown")
+
+        patch content_documents_file_path(document), params: { text: "# Étape 1", base: document.file.blob.id }
+        expect(document.reload.text).to eq("# Étape 1")
+        expect(document.past_versions.count).to eq(0)
+      end
+
+      it "numérote un nom déjà pris, et n'ajoute pas l'extension deux fois" do
+        2.times { post write_documents_files_path, params: { name: "Notes.md" } }
+        expect(DocumentFile.kept.pluck(:name)).to contain_exactly("Notes.md", "Notes (2).md")
+      end
+
+      it "demande un nom" do
+        expect { post write_documents_files_path, params: { name: "  " } }.not_to change(DocumentFile, :count)
+        expect(flash[:alert]).to eq("Donne un nom au document.")
+      end
+    end
+
     it "renomme un fichier en gardant son extension" do
       file = add_file("scan001.pdf", folder: contrats)
       patch documents_file_path(file), params: { file: { name: "Contrat de bail" } }

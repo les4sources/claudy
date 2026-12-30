@@ -9,7 +9,7 @@ module Documents
   # Un document Markdown se modifie aussi sur place (`content`) ; ses contenus
   # remplacés se téléchargent (`version`). Un document Word en devient un (`convert`).
   class FilesController < BaseController
-    before_action :require_documents_writer!, only: %i[create update content convert]
+    before_action :require_documents_writer!, only: %i[create write update content convert]
     before_action :set_file, only: %i[show update content convert version download export raw thumb]
 
     TEXT_PREVIEW_BYTES = 200.kilobytes
@@ -21,7 +21,7 @@ module Documents
       position = siblings.index(@file.id)
       render inertia: page_props.file(@file, previous_id: (siblings[position - 1] if position&.positive?),
                                              next_id: (siblings[position + 1] if position),
-                                             text: (text_preview if @file.markdown? || @file.kind == :text))
+                                             text: (text_preview if @file.markdown? || @file.kind == :text)).merge(writing: params[:ecrire].present?)
     end
 
     # `stay` : des fichiers lâchés sur un AUTRE dossier que celui qu'on regarde ;
@@ -39,6 +39,16 @@ module Documents
       fresh = result.files.map(&:id).join(",").presence
       here = folder ? documents_folder_path(folder, nouveaux: fresh) : documents_path(nouveaux: fresh)
       redirect_to (params[:stay].present? ? back_location : here), status: :see_other
+    rescue ActiveRecord::RecordNotFound
+      respond_refused("Ce dossier n’existe plus.", location: documents_path)
+    end
+
+    # Un document neuf s'ouvre tout de suite dans l'éditeur.
+    def write
+      file = Documents::Write.new(folder: target_folder(params[:folder_id]), user: current_user).call(params[:name])
+      return redirect_to(documents_file_path(file, ecrire: 1), status: :see_other) if file.persisted?
+
+      respond_refused(params[:name].blank? ? "Donne un nom au document." : file.errors.full_messages.to_sentence, location: back_location)
     rescue ActiveRecord::RecordNotFound
       respond_refused("Ce dossier n’existe plus.", location: documents_path)
     end
