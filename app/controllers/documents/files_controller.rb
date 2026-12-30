@@ -9,8 +9,8 @@ module Documents
   # Un document Markdown se modifie aussi sur place (`content`) ; ses contenus
   # remplacés se téléchargent (`version`). Un document Word en devient un (`convert`).
   class FilesController < BaseController
-    before_action :require_documents_writer!, only: %i[create write update content convert]
-    before_action :set_file, only: %i[show update content convert version download export raw thumb]
+    before_action :require_documents_writer!, only: %i[create write update content add_image convert]
+    before_action :set_file, only: %i[show update content add_image image convert version download export raw thumb]
 
     TEXT_PREVIEW_BYTES = 200.kilobytes
 
@@ -71,6 +71,19 @@ module Documents
       respond_done(changed ? "« #{@file.name} » est enregistré." : "Rien n’a changé.", location: documents_file_path(@file))
     rescue Documents::SaveText::Refused => e
       redirect_to documents_file_path(@file), inertia: { errors: { text: e.message } }, status: :see_other
+    end
+
+    # L'éditeur envoie une image et attend l'adresse à écrire dans le texte.
+    def add_image
+      blob = Documents::Images.add(@file, params[:image])
+      render json: { url: image_documents_file_path(@file.id, image_id: blob.id) }, status: :created
+    rescue Documents::Images::Refused => e
+      render json: { error: e.message }, status: :unprocessable_content
+    end
+
+    def image
+      blob = @file.images.attachments.find_by!(blob_id: params[:image_id]).blob
+      serve_blob(blob, disposition: "inline", filename: blob.filename.to_s)
     end
 
     def convert

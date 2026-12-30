@@ -47,6 +47,22 @@ RSpec.describe Documents::Export do
     expect(blocks[3]).to have_attributes(ordered: true, start: 3)
   end
 
+  it "reprend les images rangées avec un document, et le nom des autres" do
+    document = DocumentFile.create!(name: "Plan.md", file: { io: StringIO.new("# Plan"), filename: "Plan.md", content_type: "text/markdown", identify: false })
+    document.images.attach(io: Rails.root.join("spec/fixtures/files/capture.png").open, filename: "capture.png", content_type: "image/png")
+    text = "Avant ![Le plan](/documents/fichiers/#{document.id}/images/#{document.images.first.blob_id}) après\n\n![Ailleurs](https://exemple.be/a.png)"
+
+    blocks = Documents::Export::Blocks.read(text)
+    expect(blocks.map { |block| block.class.name.demodulize }).to eq(%w[Paragraph Image Paragraph Paragraph])
+    expect(blocks.last.runs.map(&:text)).to eq(["[Image : Ailleurs]"])
+
+    entries = odt(text)
+    expect(entries.keys).to include("Pictures/image1.png")
+    expect(entries["META-INF/manifest.xml"]).to include("Pictures/image1.png")
+    expect(Nokogiri::XML(entries["content.xml"], &:strict).at_xpath("//draw:image/@xlink:href").value).to eq("Pictures/image1.png")
+    expect(Documents::Export::Pdf.new(text, title: "Plan").render).to include("/Subtype /Image")
+  end
+
   it "écrit un ODT lisible, son type en premier" do
     file = Documents::Export::Odt.new(markdown, title: "Accueil").render
     expect(file.byteslice(30, 47)).to eq("mimetypeapplication/vnd.oasis.opendocument.text")

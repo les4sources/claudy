@@ -2,9 +2,8 @@
 // MARKDOWN : la chaîne donnée à `onChange` est ce qui est enregistré, et c'est
 // elle qu'on édite telle quelle en mode « Markdown ».
 //
-// Les images partent tout de suite (envoi direct Active Storage) et s'insèrent
-// par leur adresse permanente ; à l'enregistrement, `Guide::SavePage` les
-// rattache au chapitre. `[[` ouvre la liste des chapitres du Guide.
+// Les images partent tout de suite (`uploadImage`) et s'insèrent par l'adresse
+// reçue. `[[` ouvre la liste des chapitres du Guide.
 //
 // La page est nue : les outils (`WritingTools`) viennent quand on sélectionne du
 // texte ou qu'on s'arrête sur une ligne vide. Ctrl+S enregistre le formulaire.
@@ -12,7 +11,6 @@
 // `onChange` n'est appelé qu'après une vraie modification : ouvrir un chapitre
 // et l'enregistrer sans y toucher ne crée pas de version fantôme, même si
 // l'éditeur aurait normalisé le Markdown autrement.
-import { DirectUpload } from '@rails/activestorage'
 import { Editor } from '@tiptap/core'
 import type { Level } from '@tiptap/extension-heading'
 import Image from '@tiptap/extension-image'
@@ -21,6 +19,7 @@ import Placeholder from '@tiptap/extension-placeholder'
 import { TableKit } from '@tiptap/extension-table'
 import { Selection } from '@tiptap/extensions'
 import { Markdown } from '@tiptap/markdown'
+import { NodeSelection, TextSelection } from '@tiptap/pm/state'
 import StarterKit from '@tiptap/starter-kit'
 import { useEffect, useReducer, useRef, useState } from 'react'
 
@@ -31,21 +30,22 @@ import { WritingTools } from './WritingTools'
 export type Linkable = { title: string; section: string }
 type LinkMenu = { items: Linkable[]; from: number; to: number; left: number; top?: number; bottom?: number }
 
-// `linkable` et `uploadUrl` sont ceux du Guide ; sans eux (un document Markdown,
-// qui est un fichier et ne sort pas de Claudy), ni liens `[[…]]` ni images.
+// `linkable` est propre au Guide : sans lui (un document Markdown), pas de liens
+// `[[…]]`. Sans `uploadImage`, pas d'images.
 // `levels` : les titres que le texte peut porter ; les autres seraient perdus.
 type Props = {
   label: string
   initial: string
   onChange: (markdown: string) => void
   linkable?: Linkable[]
-  uploadUrl?: string
+  // Range l'image et rend l'adresse à écrire dans le texte.
+  uploadImage?: (image: File) => Promise<string>
   levels?: Level[]
   // Le curseur attend déjà dans le texte.
   autoFocus?: boolean
 }
 
-export function MarkdownEditor({ label, initial, onChange, linkable, uploadUrl, levels = [2, 3, 4], autoFocus = false }: Props) {
+export function MarkdownEditor({ label, initial, onChange, linkable, uploadImage, levels = [2, 3, 4], autoFocus = false }: Props) {
   const frame = useRef<HTMLDivElement>(null)
   const host = useRef<HTMLDivElement>(null)
   const source = useRef<HTMLTextAreaElement>(null)
@@ -84,7 +84,7 @@ export function MarkdownEditor({ label, initial, onChange, linkable, uploadUrl, 
   // collage ou du dépôt.
   const takeImages = (files: FileList | null | undefined) => {
     const images = Array.from(files ?? []).filter((item) => item.type.startsWith('image/'))
-    if (images.length > 0 && !uploadUrl) setStatus({ text: 'Les images ne s’ajoutent pas dans ce document.', failed: true })
+    if (images.length > 0 && !uploadImage) setStatus({ text: 'Les images ne s’ajoutent pas dans ce document.', failed: true })
     else images.forEach(upload)
     return images.length > 0
   }
@@ -97,19 +97,31 @@ export function MarkdownEditor({ label, initial, onChange, linkable, uploadUrl, 
   }
 
   const upload = (image: File) => {
-    if (!uploadUrl) return
     setStatus({ text: `Envoi de « ${image.name} »…` })
-    new DirectUpload(image, uploadUrl).create((error, blob) => {
-      if (error) return setStatus({ text: `L’image « ${image.name} » n’a pas pu être envoyée.`, failed: true })
-      const src = `/rails/active_storage/blobs/redirect/${blob.signed_id}/${encodeURIComponent(blob.filename)}`
-      const alt = image.name.replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' ')
-      live.current.insertImage(src, alt)
-      setStatus({ text: `Image « ${image.name} » ajoutée.` })
-    })
+    uploadImage?.(image).then(
+      (src) => {
+        live.current.insertImage(src, image.name.replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' '))
+        setStatus({ text: `Image « ${image.name} » ajoutée.` })
+      },
+      (error: Error) => setStatus({ text: error.message || `L’image « ${image.name} » n’a pas pu être envoyée.`, failed: true }),
+    )
   }
 
   const insertImage = (src: string, alt: string) => {
-    if (!raw) return void editor?.chain().focus().setImage({ src, alt }).run()
+    if (!raw) {
+      if (!editor) return
+      const { selection } = editor.state
+      const { $from, to, empty } = selection
+      // Une image déjà choisie n'est pas remplacée : la suivante vient après.
+      // Au début d'un paragraphe écrit, elle se pose au-dessus sans le couper.
+      const at = selection instanceof NodeSelection ? to : empty && $from.parentOffset === 0 && $from.parent.content.size > 0 ? $from.before() : { from: $from.pos, to }
+      editor.chain().focus().insertContentAt(at, { type: 'image', attrs: { src, alt } }).run()
+      // Le curseur passe à la ligne d'après, prêt pour la suite du texte.
+      const { state, view } = editor
+      const after = state.selection instanceof NodeSelection ? state.selection.to : state.selection.from
+      view.dispatch(state.tr.setSelection(TextSelection.near(state.doc.resolve(after))).scrollIntoView())
+      return
+    }
     const field = source.current
     const at = field?.selectionStart ?? markdown.length
     write(`${markdown.slice(0, at)}\n![${alt}](${src})\n${markdown.slice(at)}`)
@@ -207,7 +219,13 @@ export function MarkdownEditor({ label, initial, onChange, linkable, uploadUrl, 
       onBlur: () => setMenu(null),
     })
     setEditor(created)
-    return () => created.destroy()
+    // Une image qui finit d'arriver pousse la suite : les outils se replacent.
+    const text = host.current!
+    text.addEventListener('load', refresh, true)
+    return () => {
+      text.removeEventListener('load', refresh, true)
+      created.destroy()
+    }
     // Monté une fois : le texte de départ ne doit pas écraser la frappe.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
@@ -260,7 +278,7 @@ export function MarkdownEditor({ label, initial, onChange, linkable, uploadUrl, 
             levels={[levels[0], levels[1] ?? levels[0]]}
             address={address}
             onAddress={setAddress}
-            onImage={uploadUrl ? () => file.current?.click() : undefined}
+            onImage={uploadImage ? () => file.current?.click() : undefined}
             onGuideLink={linkable ? () => editor.chain().focus().insertContent('[[').run() : undefined}
           />
         )}
@@ -278,7 +296,7 @@ export function MarkdownEditor({ label, initial, onChange, linkable, uploadUrl, 
         />
         <div className="ui-wr-foot">
           <span role="status" className={status?.failed ? 'ui-error' : undefined}>
-            {status?.text ?? hint({ raw, images: uploadUrl !== undefined, links: linkable !== undefined })}
+            {status?.text ?? hint({ raw, images: uploadImage !== undefined, links: linkable !== undefined })}
           </span>
           <button type="button" title="Voir et modifier le Markdown" aria-label="Voir et modifier le Markdown" aria-pressed={raw} onClick={toggleRaw}>
             {raw ? 'Revenir au texte' : 'Markdown'}

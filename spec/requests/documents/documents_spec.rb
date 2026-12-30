@@ -317,6 +317,31 @@ RSpec.describe "Documents", type: :request do
         expect(response.headers["Content-Disposition"]).to start_with("attachment")
       end
 
+      it "range ses images avec lui, derrière l'accès à la section" do
+        post images_documents_file_path(document), params: { image: png }
+        expect(response).to have_http_status(:created)
+        address = response.parsed_body["url"]
+        expect(address).to eq("/documents/fichiers/#{document.id}/images/#{document.images.sole.blob_id}")
+
+        patch content_documents_file_path(document), params: { text: "![Capture](#{address})", base: base }
+        get documents_file_path(document)
+        expect(inertia.props[:markdown]["html"]).to include(%(src="#{address}"))
+
+        get address
+        expect(response.media_type).to eq("image/png")
+        sourcier.update!(access_roles: %w[kid])
+        get address
+        expect(response.media_type).not_to eq("image/png")
+      end
+
+      it "refuse ce qui n'est pas une image, même sous un nom d'image" do
+        post images_documents_file_path(document), params: { image: fixture_file_upload(Rails.root.join("spec/fixtures/files/ticket.pdf"), "image/png") }
+
+        expect(response).to have_http_status(:unprocessable_content)
+        expect(response.parsed_body["error"]).to include("ni un JPEG")
+        expect(document.reload.images).to be_empty
+      end
+
       it "garde chaque version après plusieurs enregistrements" do
         perform_enqueued_jobs do
           %w[un deux trois].each { |text| patch content_documents_file_path(document), params: { text: text, base: document.reload.file.blob.id } }
