@@ -143,6 +143,18 @@ RSpec.describe Finance::RecordStripeTransaction do
       expect(allocation.document).to eq(payout)
       expect(ligne).to be_posted
     end
+
+    # Des remboursements ont mis le solde sous zéro : Stripe prélève la banque.
+    it "entre dans le solde Stripe quand c'est un prélèvement sur la banque" do
+      payout.update!(amount_cents: -2_735)
+      transaction = build_transaction(kind: "payout", gross: 2_735, fee: 0, net: 2_735, category: nil, payout: payout)
+      record(transaction)
+
+      ligne = entry_for(transaction, "net")
+      expect(ligne).to have_attributes(amount_cents: 2_735, label: "Prélèvement Stripe po_001")
+      expect(ligne.cash_allocations.sole.general_account).to eq(transfer_account)
+      expect(ligne).to be_posted
+    end
   end
 
   # On ne sait pas : la ligne existe, elle attend, et quelqu'un décidera. Pas de

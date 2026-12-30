@@ -11,6 +11,7 @@ module Finance
   # fiche).
   class CashEntriesController < ::InertiaController
     include AccountingReactScreen
+    open_to_entity_readers :index
     include Finance::UnallocatedQueue
 
     before_action :get_entry,
@@ -26,7 +27,7 @@ module Finance
 
     def index
       journal = Bookkeeping::JournalProps.new(params: params, view: helpers, per_page: JOURNAL_PAR_PAGE)
-      render inertia: { guide: guide_props, **journal.to_h(comment_counts: comment_counts(journal.entries)) }
+      render inertia: { guide: guide_props, **journal.to_h(comment_counts: entity_reader? ? {} : comment_counts(journal.entries)) }
     end
 
     # L'écran de travail : ce qui reste à affecter, et rien d'autre.

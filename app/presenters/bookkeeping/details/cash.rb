@@ -33,7 +33,7 @@ module Bookkeeping
         scope.includes(:cash_account).order(:entry_date, :id).map do |entry|
           row(key: entry.id, date: entry.entry_date, label: entry.counterparty_name.presence || entry.label, cents: entry.amount_cents * sign,
               sub: [(entry.label if entry.counterparty_name.present?), entry.communication, (entry.cash_account.name unless accounts&.one?)].compact_blank.uniq.join(" · "),
-              url: view.finance_cash_entry_path(entry))
+              url: view.entity_open_path(view.finance_cash_entry_path(entry)))
         end
       end
 

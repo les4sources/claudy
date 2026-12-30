@@ -32,7 +32,11 @@ module Finance
     private
 
     def reconcile
-      raise WrongDirection, "Un versement Stripe arrive sur une ligne ENTRANTE." unless @entry.amount_cents.positive?
+      if @entry.amount_cents.positive? == @payout.debit?
+        raise WrongDirection, "Un versement Stripe arrive sur une ligne ENTRANTE." unless @payout.debit?
+
+        raise WrongDirection, "Un prélèvement de Stripe se rapproche d'une ligne SORTANTE."
+      end
 
       # Le côté Stripe d'un versement en grand livre le porte déjà en document :
       # seul un rapprochement côté banque en fait un doublon.
@@ -65,7 +69,7 @@ module Finance
         legal_entity: @entry.cash_account.legal_entity,
         document: @payout,
         amount_cents: @entry.amount_cents,
-        label: "Versement Stripe #{@payout.account_label} du #{I18n.l(@payout.arrival_date, format: :short)}"
+        label: "#{@payout.kind_label} #{@payout.account_label} du #{I18n.l(@payout.arrival_date, format: :short)}"
       )
     end
 

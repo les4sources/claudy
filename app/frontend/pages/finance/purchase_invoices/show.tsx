@@ -32,19 +32,20 @@ import { formatCents } from '../../../utils/money'
 
 export type Props = InvoiceSheet & {
   guide: GuideProps
-  thread: ThreadProps
+  // `null` pour qui ne lit que la comptabilité d’une structure.
+  thread: ThreadProps | null
   // La facture qui a déjà la pièce qu'on vient de déposer.
   existing: { label: string; url: string } | null
 }
 
 export default function Show({ guide, thread, existing, ...sheet }: Props) {
-  const { invoice, alerts, journalEntry, member, versions, editor, urls } = sheet
+  const { invoice, alerts, journalEntry, member, versions, editor, reader, urls } = sheet
   return (
     <>
       <Head title={invoice.title} />
       <PageHeader
         dense
-        crumbs={[...(editor ? [{ label: 'Achats', href: urls.index }] : []), { label: invoice.title }]}
+        crumbs={[...(editor || reader ? [{ label: 'Achats', href: urls.index }] : []), { label: invoice.title }]}
         title={invoice.title}
         tags={
           <>
@@ -84,32 +85,34 @@ export default function Show({ guide, thread, existing, ...sheet }: Props) {
             {journalEntry && (
               <Card title="Écriture comptable">
                 <p className="ui-body">
-                  {editor ? <a href={journalEntry.url}>{journalEntry.reference}</a> : journalEntry.reference}, au journal des achats, du {journalEntry.date}.
+                  {editor || reader ? <a href={journalEntry.url}>{journalEntry.reference}</a> : journalEntry.reference}, au journal des achats, du {journalEntry.date}.
                 </p>
                 <p className="ui-hint">Passée le {journalEntry.postedOn}. Pour la défaire, on contre-passe : on ne réécrit pas.</p>
               </Card>
             )}
           </div>
           <div className="ui-stack">
-            <NextSteps sheet={sheet} />
+            {!reader && <NextSteps sheet={sheet} />}
             <Document sheet={sheet} />
             {editor && member && <PaidByMember member={member} url={urls.paidByMember} />}
-            <Card title="Historique">
-              <ul className="ui-bk-allocs">
-                {versions.map((version) => (
-                  <li key={version.id}>
-                    <span>
-                      {version.label} le {version.at}
-                      {version.status && ` · ${version.status}`}
-                    </span>
-                    <span className="ui-xp-sub">{version.author}</span>
-                  </li>
-                ))}
-              </ul>
-            </Card>
+            {versions.length > 0 && (
+              <Card title="Historique">
+                <ul className="ui-bk-allocs">
+                  {versions.map((version) => (
+                    <li key={version.id}>
+                      <span>
+                        {version.label} le {version.at}
+                        {version.status && ` · ${version.status}`}
+                      </span>
+                      <span className="ui-xp-sub">{version.author}</span>
+                    </li>
+                  ))}
+                </ul>
+              </Card>
+            )}
           </div>
         </div>
-        <CommentThread thread={thread} />
+        {thread && <CommentThread thread={thread} />}
       </div>
     </>
   )

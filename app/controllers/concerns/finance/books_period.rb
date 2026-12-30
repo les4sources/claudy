@@ -10,7 +10,7 @@ module Finance
 
     def load_books_period
       @entities = LegalEntity.ordered
-      @entity = LegalEntity.find_by(id: params[:legal_entity_id])
+      @entity = LegalEntity.find_by(id: params[:legal_entity_id]) || only_entity
       @from = parsed_date(params[:from]) || Date.current.beginning_of_year
       @to = parsed_date(params[:to]) || Date.current.end_of_year
     end

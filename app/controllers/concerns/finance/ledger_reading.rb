@@ -22,7 +22,7 @@ module Finance
 
     def refusal_props
       line = JournalLine.find_by(id: params[:ligne])
-      return if line.nil?
+      return if line.nil? || entity_reader?
 
       reason = Accounting::ChangeLineAccount.new(line: line).refusal
       { reason: reason, origin: (Accounting::EntryOrigin.new(line.journal_entry).path if reason) }
@@ -31,7 +31,7 @@ module Finance
     # La fiche de l'écriture ; pour une opération diverse, la sienne (motif,
     # pièce, extourne).
     def entry_url(entry)
-      entry.source_type == "ManualEntry" ? finance_manual_entry_path(entry.source_id) : finance_journal_entry_path(entry)
+      entry.source_type == "ManualEntry" && !entity_reader? ? finance_manual_entry_path(entry.source_id) : finance_journal_entry_path(entry)
     end
   end
 end

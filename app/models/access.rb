@@ -21,10 +21,17 @@ module Access
     # Un compte « Restreint à ses activités » l'est d'office dans le Guide
     # (`User#guide_roles`) ; le cocher ouvre les mêmes chapitres à un compte
     # qui n'est pas restreint.
-    "porteur" => { label: "Porteur·euse", description: "Les chapitres du Guide ouverts aux porteurs d'activité" }
+    "porteur" => { label: "Porteur·euse", description: "Les chapitres du Guide ouverts aux porteurs d'activité" },
+    # La personne externe qui suit les comptes de la SSI (Michael, 2026-12-30).
+    "compta_ssi" => { label: "Compta SSI", description: "Pour une personne externe : la comptabilité de la SSI seule, en lecture. Rien des autres structures, ni du reste de Claudy" }
   }.freeze
 
   ROLE_NAMES = ROLES.keys.freeze
+
+  # Un rôle EXTERNE n'est pas de la maison : ni tableau de bord, ni
+  # notifications, ni messagerie, ni Guide. Il n'ouvre que sa section.
+  EXTERNAL_ROLES = %w[compta_ssi].freeze
+  TEAM_ROLES = (ROLE_NAMES - EXTERNAL_ROLES).freeze
 
   # Les sections qu'un rôle autre que Sourcier peut ouvrir. `:full` (tout le
   # reste) n'en fait pas partie : il n'appartient qu'aux Sourciers.
@@ -34,6 +41,10 @@ module Access
     events: "Événements et activités",
     accounts: "Comptes",
     accounting: "Comptabilité",
+    # La comptabilité d'UNE structure, en lecture (`ENTITY_FORMS`) : seulement
+    # les écrans déclarés par `open_to_entity_readers`, et seulement les données
+    # de cette structure (`Accounting::EntityScope`).
+    entity_accounting: "Comptabilité d'une structure",
     # Ce que les administrateurs lisent pour décider (Michael, 2026-11-12) :
     # comment va chaque structure, ce qui l'attend, ce qu'il faut trancher.
     situation: "Situation financière",
@@ -53,8 +64,12 @@ module Access
     "kid" => { calendar: :read, map: :read, guide: :read },
     "administratif" => { calendar: :read, accounts: :write, accounting: :write, documents: :write, guide: :read },
     "anier" => { guide: :read },
-    "porteur" => { guide: :read }
+    "porteur" => { guide: :read },
+    "compta_ssi" => { entity_accounting: :read }
   }.freeze
+
+  # La structure que lit chaque rôle de `:entity_accounting`, par sa forme.
+  ENTITY_FORMS = { "compta_ssi" => "simple_company" }.freeze
 
   LEVELS = { read: 1, write: 2 }.freeze
 
@@ -65,7 +80,8 @@ module Access
   # rôles.
   EXCLUSIVE = {
     accounting: %w[administratif],
-    situation: %w[sourcier]
+    situation: %w[sourcier],
+    entity_accounting: ENTITY_FORMS.keys
   }.freeze
 
   # Le niveau d'accès que des rôles donnent sur une section : `:write`, `:read`
@@ -76,15 +92,20 @@ module Access
     roles = Array(roles).map(&:to_s) & ROLE_NAMES
     return nil if roles.empty?
     if (allowed = EXCLUSIVE[section.to_sym])
-      return (roles & allowed).any? ? :write : nil
+      return nil if (roles & allowed).empty?
+
+      return section.to_sym == :entity_accounting ? :read : :write
     end
     return :write if roles.include?("sourcier")
 
-    grants = roles.map { |role| GRANTS.fetch(role, {}) }
+    grants = (roles - EXTERNAL_ROLES).map { |role| GRANTS.fetch(role, {}) }
     return (grants.any?(&:present?) ? :write : nil) if section.to_sym == :everyone
 
     grants.filter_map { |grant| grant[section.to_sym] }.max_by { |level| LEVELS[level] }
   end
+
+  # Les formes des structures dont ces rôles lisent la comptabilité.
+  def self.entity_forms(roles) = ENTITY_FORMS.values_at(*Array(roles).map(&:to_s)).compact
 
   def self.label(role) = ROLES.dig(role.to_s, :label) || role.to_s
 end

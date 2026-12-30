@@ -99,6 +99,8 @@ module SubnavHelper
   # Les files en entrées directes, le reste dans des menus ; le guide et les
   # réglages au bout, en pictogrammes. La composition vit dans `AccountingNavHelper`.
   def accounting_subnav
+    return entity_accounting_subnav if entity_reading?
+
     guide_label, guide_path, = accounting_nav_guide
     guide = accounting_entry(guide_label, guide_path).merge(label: "Guide de la compta", icon: :guide, aside: true)
     menus = accounting_nav_groups.map do |label, id, entries|
@@ -108,6 +110,13 @@ module SubnavHelper
     settings = menus.pop.merge(label: "Réglages de la comptabilité", icon: :settings)
 
     accounting_nav_direct.map { |name, path, _| accounting_entry(name, path) } + menus + [guide, settings]
+  end
+
+  # Qui ne lit qu'une structure : ses seuls écrans, à plat, sans compteurs.
+  def entity_accounting_subnav
+    (accounting_nav_direct + accounting_nav_groups.flat_map(&:last)).filter_map do |label, path, _|
+      subnav_link(label, path, label == accounting_nav_current_label, hint: accounting_nav_hint(label)) if entity_open_path(path)
+    end
   end
 
   def accounting_entry(label, path)

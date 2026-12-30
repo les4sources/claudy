@@ -30,14 +30,22 @@ module AccountingReactScreen
   # structures actives et celle choisie, nil = toutes.
   def load_entity_filter(param = :legal_entity_id)
     @entities = LegalEntity.actives.ordered.to_a
-    @entity = @entities.find { |entity| entity.id == params[param].to_i }
+    @entity = @entities.find { |entity| entity.id == params[param].to_i } || only_entity
   end
+
+  # Qui ne lit qu'une structure n'a pas à la choisir : elle est toujours posée.
+  def only_entity = (@entities.first if entity_reader?)
+
+  # Ses modes d'emploi décrivent des gestes qu'une lecture seule n'a pas.
+  def guide_props = entity_reader? ? nil : super
 
   # Ses pastilles (`Segmented`) : « Toutes », puis une par structure. Des liens
   # qui gardent les autres filtres de l'adresse.
   # - `all` : false quand l'écran exige une structure ;
   # - `drop` : ce qu'on oublie en changeant de structure (l'exercice…).
   def entity_segments(param: :legal_entity_id, all: true, drop: [])
+    return [] if entity_reader?
+
     kept = request.query_parameters.except(param.to_s, "page", *drop.map(&:to_s))
     href = ->(id) { [request.path, (id ? kept.merge(param.to_s => id) : kept).to_query.presence].compact.join("?") }
     segments = @entities.map { |entity| { label: entity.name, href: href.call(entity.id), current: entity == @entity } }

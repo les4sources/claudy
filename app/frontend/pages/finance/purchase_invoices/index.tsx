@@ -54,7 +54,7 @@ export type Props = {
   awaitingRefund: { count: number; cents: number; url: string } | null
   filters: { thirdPartyId: string; teamId: string; from: string; to: string }
   choices: { suppliers: SelectOption[]; teams: SelectOption[] }
-  urls: { index: string; newInvoice: string; newCreditNote: string; archive: string | null }
+  urls: { index: string; newInvoice: string | null; newCreditNote: string | null; archive: string | null }
 }
 
 // La date se lit de la plus récente à la plus ancienne, l'échéance de la plus
@@ -82,14 +82,18 @@ export default function Index({ guide, entities, invoices, totals, sort, overdue
                 Factures d’avant Claudy
               </Link>
             )}
-            <Link className="ui-btn" href={urls.newCreditNote}>
-              <Icon name="plus" size={18} />
-              Note de crédit
-            </Link>
-            <Link className="ui-btn ui-btn-p" href={urls.newInvoice}>
-              <Icon name="plus" size={18} />
-              Nouvelle facture
-            </Link>
+            {urls.newCreditNote && (
+              <Link className="ui-btn" href={urls.newCreditNote}>
+                <Icon name="plus" size={18} />
+                Note de crédit
+              </Link>
+            )}
+            {urls.newInvoice && (
+              <Link className="ui-btn ui-btn-p" href={urls.newInvoice}>
+                <Icon name="plus" size={18} />
+                Nouvelle facture
+              </Link>
+            )}
           </>
         }
       />
@@ -140,7 +144,9 @@ export default function Index({ guide, entities, invoices, totals, sort, overdue
             sort={{ key: sort, direction: sort === 'due_on' ? 'asc' : 'desc', hrefFor: sortedBy }}
             empty={
               <Empty title="Aucune facture ne correspond" action={<Link className="ui-btn" href={urls.index}>Effacer les filtres</Link>}>
-                Élargis les filtres, ou encode la première : le PDF, le fournisseur, le montant et la ventilation.
+                {urls.newInvoice
+                  ? 'Élargis les filtres, ou encode la première : le PDF, le fournisseur, le montant et la ventilation.'
+                  : 'Élargis les filtres pour en voir plus.'}
               </Empty>
             }
           />

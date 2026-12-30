@@ -62,6 +62,6 @@ class ChatConversation < ApplicationRecord
 
   def roles_are_known
     errors.add(:access_roles, "manquent : choisis au moins un rôle") if access_roles.blank?
-    errors.add(:access_roles, "inconnus") if (access_roles - Access::ROLE_NAMES).any?
+    errors.add(:access_roles, "inconnus") if (access_roles - Access::TEAM_ROLES).any?
   end
 end

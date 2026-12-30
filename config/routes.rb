@@ -468,6 +468,9 @@ Rails.application.routes.draw do
     # Rapprochement bancaire (Michael, 2026-12-22) : la banque contre le grand
     # livre, par structure et à une date. Lecture seule.
     get "rapprochement-bancaire", to: "bank_reconciliations#show", as: :bank_reconciliation
+    # Virements internes sans retour (demande de Gaëlle, 2026-12-29) : ce qui
+    # reste ouvert au 580000. Pointer ensemble passe par `letterings`.
+    get "virements-internes", to: "internal_transfers#index", as: :internal_transfers
     # Lettrage des comptes de tiers 40 / 44 (Michael, 2026-12-22).
     resources :letterings, path: "lettrage", only: %i[index create destroy] do
       collection do

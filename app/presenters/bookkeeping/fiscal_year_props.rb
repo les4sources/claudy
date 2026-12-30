@@ -39,11 +39,16 @@ module Bookkeeping
         opening_debit_cents: preview.opening_debit_cents,
         opening_credit_cents: preview.opening_credit_cents,
         urls: { index: view.finance_fiscal_years_path, close: (view.close_finance_fiscal_year_path(year) if preview.closable?),
-                annual_accounts: view.finance_annual_accounts_path(fiscal_year_id: year.id) }
+                annual_accounts: view.finance_annual_accounts_path(fiscal_year_id: year.id),
+                internal_transfers: (view.finance_internal_transfers_path(legal_entity_id: year.legal_entity_id, date: year.ends_on) if open_transfers?(preview)) }
       }
     end
 
     private
+
+    def open_transfers?(preview)
+      preview.opening_lines.any? { |line| line.account.code.start_with?(Accounting::InternalTransfers::PREFIX) }
+    end
 
     # Le seul exercice que chaque structure peut rouvrir : son dernier clôturé.
     def reopenable_ids

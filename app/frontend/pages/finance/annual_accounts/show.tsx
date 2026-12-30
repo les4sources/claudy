@@ -62,7 +62,7 @@ export type Accounts = {
   resultCents: number
   showAccounts: boolean
   statements: { assets: Statement; liabilities: Statement; income: Statement; appropriation: Statement }
-  urls: { csv: string; export: string; minutes: string; closing: string | null }
+  urls: { csv: string; export: string; minutes: string | null; closing: string | null }
 }
 
 export type Props = { guide: GuideProps; years: SelectOption[]; yearId: string; detail: boolean; accounts: Accounts | null }
@@ -82,9 +82,11 @@ export default function Show({ guide, years, yearId, detail, accounts }: Props) 
                 Exporter en CSV
               </Button>
               <Button href={accounts.urls.export}>Export pour le comptable</Button>
-              <Button href={accounts.urls.minutes} variant="primary" icon="file">
-                Préparer le PV
-              </Button>
+              {accounts.urls.minutes && (
+                <Button href={accounts.urls.minutes} variant="primary" icon="file">
+                  Préparer le PV
+                </Button>
+              )}
             </>
           )
         }

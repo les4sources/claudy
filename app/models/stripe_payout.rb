@@ -50,6 +50,11 @@ class StripePayout < ApplicationRecord
 
   def account_label = StripeService.label_for(account_key)
 
+  # Un versement négatif : le solde Stripe était sous zéro (des remboursements),
+  # et Stripe a prélevé la banque pour le renflouer.
+  def debit? = amount_cents.negative?
+  def kind_label = debit? ? "Prélèvement Stripe" : "Versement Stripe"
+
   # Un compte en mode `ledger` n'a PAS de composantes : Stripe refuse de dire
   # quelles ventes un versement manuel couvre. Tous les contrôles qui reposent
   # sur « la somme des transactions referme le net » n'ont donc rien à vérifier

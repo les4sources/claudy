@@ -10,7 +10,8 @@ export type Shell = {
   tabKeys: string[]
   subnavs: SubnavBar[]
   account: Account
-  searchUrl: string
+  // `null` : un compte externe n’a pas la recherche.
+  searchUrl: string | null
   // La messagerie est ouverte à ce compte.
   messenger: boolean
 }

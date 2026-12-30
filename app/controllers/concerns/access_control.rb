@@ -20,8 +20,10 @@ module AccessControl
 
   included do
     class_attribute :access_sections, instance_writer: false, default: {}
+    class_attribute :entity_reader_actions, instance_writer: false, default: []
     before_action :authorize_access!
-    helper_method :access_home_path
+    around_action :within_reader_entity
+    helper_method :access_home_path, :entity_reader?
   end
 
   class_methods do
@@ -29,6 +31,15 @@ module AccessControl
       keys = only ? Array(only).map(&:to_s) : ["*"]
       value = section.is_a?(Array) ? section.map(&:to_sym) : section.to_sym
       self.access_sections = access_sections.merge(keys.index_with { value })
+    end
+
+    # Les actions ouvertes, en lecture, à qui ne lit que la comptabilité d'une
+    # structure (rôle « Compta SSI », Michael 2026-12-30). Tout écran non déclaré
+    # lui reste fermé. Avant d'en déclarer un : ses données doivent toutes passer
+    # par un modèle que borne `Accounting::EntityScope`, et ses liens par
+    # `entity_open_path`. Preuve exigée dans spec/requests/entity_reader_spec.rb.
+    def open_to_entity_readers(*actions)
+      self.entity_reader_actions = actions.map(&:to_s).freeze
     end
   end
 
@@ -52,8 +63,24 @@ module AccessControl
     level = levels.include?(:write) ? :write : levels.compact.first
     return if level == :write
     return if level == :read && (request.get? || request.head?)
+    return @entity_reader = true if entity_reading_allowed?
 
     deny_access!(level == :read ? READ_ONLY : NO_ACCESS)
+  end
+
+  # Cette page n'est ouverte QUE par la lecture d'une structure : un compte qui
+  # tient aussi toute la Comptabilité (Administratif) n'est pas borné.
+  def entity_reader? = @entity_reader == true
+
+  def entity_reading_allowed?
+    (request.get? || request.head?) && entity_reader_actions.include?(action_name) && section_readable?(:entity_accounting)
+  end
+
+  # Les actions, leurs `before_action` et le rendu ne voient que sa structure.
+  def within_reader_entity(&)
+    return yield unless entity_reader?
+
+    Accounting::EntityScope.new(forms: Access.entity_forms(current_user.access_roles)).within(&)
   end
 
   # La première page que le compte a le droit d'ouvrir : là où on le renvoie
@@ -67,6 +94,7 @@ module AccessControl
     return map_path if section_readable?(:map)
     return guide_root_path if section_readable?(:guide)
     return dashboard_path if section_readable?(:everyone)
+    return finance_journals_path if section_readable?(:entity_accounting)
 
     nil
   end

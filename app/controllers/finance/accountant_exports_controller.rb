@@ -4,6 +4,7 @@ module Finance
   # Écran React (`app/frontend/pages/finance/accountant_exports/show.tsx`).
   class AccountantExportsController < ::InertiaController
     include AccountingReactScreen
+    open_to_entity_readers :show, :download
     include FiscalYearChoices
 
     def show

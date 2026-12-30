@@ -20,7 +20,7 @@ module Shell
         tab_keys: InterfaceHelper::TAB_KEYS,
         subnavs: view.interface_subnavs,
         account: account,
-        search_url: view.command_search_path,
+        search_url: (view.command_search_path if view.section_readable?(:everyone)),
         # La messagerie (bulle en bas à droite, `components/messages`).
         messenger: Chat::Directory.member?(user)
       }
@@ -42,7 +42,7 @@ module Shell
       {
         person: AvatarProps.for(user.linked_human, name: user.display_name),
         roles: user.access_roles.map { |role| Access.label(role) }.join(" · ").presence || "Compte",
-        dashboard_url: view.dashboard_path,
+        dashboard_url: member ? view.dashboard_path : view.today_or_home_path,
         links: [
           ({ label: "Mon tableau de bord", icon: :grid, url: view.dashboard_path } if member),
           ({ label: "Mes notes de frais", icon: :receipt, url: view.my_expense_reports_path } if member && user.human_id.present?)
