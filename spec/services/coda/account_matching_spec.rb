@@ -78,4 +78,41 @@ RSpec.describe Coda::Import, "rapprochement du compte" do
     expect { importe("523080601116 EUR") }
       .to raise_error(described_class::Rejected, /Aucun compte de trésorerie/)
   end
+
+  # La structure belge (position 2 = « 0 ») colle derrière le numéro la devise,
+  # un code de qualification et le pays : « 539007547034 EUR0BE ». Ce zéro ne
+  # fait pas partie du numéro de compte.
+  describe "une zone de compte complète, telle que la spécification la découpe" do
+    let!(:compte) do
+      CashAccount.create!(name: "SSI — Banque", kind: "bank", legal_entity: entity,
+                          general_account: bank_account, iban: "BE68 5390 0754 7034")
+    end
+
+    def coda_structure(structure, zone)
+      Rails.root.join("spec/fixtures/coda/nominal.cod").read.split("\n").map do |ligne|
+        next ligne unless ligne.start_with?("1")
+
+        ligne.dup.tap do |l|
+          l[1] = structure
+          l[5, 37] = zone.ljust(37)
+        end
+      end.join("\n")
+    end
+
+    {
+      "belge, avec code de qualification et pays" => ["0", "539007547034 EUR0BE"],
+      "belge, avec une zone d'extension" => ["0", "539007547034 EUR0BE   123456789012345"],
+      "IBAN belge, avec une zone d'extension" => ["2", "#{'BE68539007547034'.ljust(31)}001EUR"]
+    }.each do |cas, (structure, zone)|
+      it "reconnaît le compte : #{cas}" do
+        contenu = coda_structure(structure, zone)
+        releve = Coda::Parser.call(contenu).statements.first
+
+        expect(releve.account_number).to end_with("539007547034")
+        expect(releve.currency).to eq("EUR")
+        expect(described_class.new(content: contenu, filename: "test.cod").run!.status).to eq("imported")
+        expect(CashEntry.distinct.pluck(:cash_account_id)).to eq([compte.id])
+      end
+    end
+  end
 end
