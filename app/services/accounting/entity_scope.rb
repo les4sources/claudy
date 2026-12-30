@@ -40,7 +40,7 @@ module Accounting
     def relations
       OWNED.map { |name| only(name.constantize, :legal_entity_id, entities) } +
         [CashEntry, CodaStatement].map { |model| only(model, :cash_account_id, cash_accounts.select(:id).to_sql) } +
-        [only(LegalEntity, :id, entities), only(JournalLine, :journal_entry_id, entries.select(:id).to_sql), accounts, third_parties, teams]
+        [only(LegalEntity, :id, entities), approved_statements, only(JournalLine, :journal_entry_id, entries.select(:id).to_sql), accounts, third_parties, teams]
     end
 
     # Les identifiants des structures lues, en SQL ; « NULL » n'en ouvre aucune.
@@ -48,6 +48,8 @@ module Accounting
 
     def entries = only(JournalEntry, :legal_entity_id, entities)
     def cash_accounts = only(CashAccount, :legal_entity_id, entities)
+    def approved_statements = only(ApprovedStatement, :fiscal_year_id, only(FiscalYear, :legal_entity_id, entities).select(:id).to_sql)
+    def approved_balances = ApprovedBalance.where(approved_statement_id: approved_statements.select(:id))
     def invoices = only(PurchaseInvoice, :legal_entity_id, entities)
     def lines = JournalLine.where(journal_entry_id: entries.select(:id))
     def invoice_lines = PurchaseInvoiceLine.where(purchase_invoice_id: invoices.select(:id))
@@ -57,7 +59,7 @@ module Accounting
     # d'un fournisseur dit déjà quelque chose des autres. Un compte retiré du
     # plan reste lisible sur les écritures qui le portent.
     def accounts
-      GeneralAccount.with_deleted { only(GeneralAccount, :id, *[lines, invoice_lines, cash_accounts].map { |owned| owned.select(:general_account_id).to_sql }) }
+      GeneralAccount.with_deleted { only(GeneralAccount, :id, *[lines, invoice_lines, cash_accounts, approved_balances].map { |owned| owned.select(:general_account_id).to_sql }) }
     end
 
     def third_parties = only(ThirdParty, :id, *[lines, invoices].map { |owned| owned.select(:third_party_id).to_sql })

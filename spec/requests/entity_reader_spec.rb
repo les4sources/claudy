@@ -59,6 +59,18 @@ RSpec.describe "Compte limité à la comptabilité de la SSI", type: :request do
     invoice.reload
   end
 
+  # Un exercice clôturé dont les comptes approuvés portent un compte que le grand
+  # livre ne connaît pas, dans la SSI et dans une autre structure.
+  def approve_accounts
+    reserve = build_general_account(code: "130900", name: "Réserve approuvée de la SSI", klass: 1, nature: "liability")
+    loan = build_general_account(code: "174900", name: "Prêt Boulangerie", klass: 1, nature: "liability")
+    @approved_year = build_fiscal_year(ssi, year: 2025, status: "closed")
+    { @approved_year => reserve, year_2025 => loan }.each do |year, account|
+      statement = ApprovedStatement.create!(fiscal_year: year, source: account == loan ? "Fondation" : "Bilan signé")
+      statement.approved_balances.create!(general_account: account, balance_cents: -77_700)
+    end
+  end
+
   # Le texte d'une réponse, contenu d'un ZIP ou d'un classeur compris.
   def readable_body
     return CGI.unescapeHTML(response.body.dup.force_encoding("UTF-8")) unless response.body.byteslice(0, 2) == "PK"
@@ -170,6 +182,19 @@ RSpec.describe "Compte limité à la comptabilité de la SSI", type: :request do
 
       get finance_purchase_invoice_path(roof)
       expect(inertia.props.deep_stringify_keys["invoice"]).to include("supplier" => "Couvreur wallon")
+    end
+
+    it "lit les comptes approuvés de la SSI en entier, et aucun autre" do
+      approve_accounts
+
+      crawl([finance_annual_accounts_path(fiscal_year_id: @approved_year.id), finance_annual_accounts_path(fiscal_year_id: @approved_year.id, detail: "1")]) do |path|
+        # Un journal sans écriture en 2025 ramène à la liste des journaux.
+        empty_journal = response.redirect? && response.location.include?(finance_journals_path)
+        expect(response.status == 200 || empty_journal).to be(true), "#{path} : #{response.status}"
+        expect_nothing_foreign(path)
+      end
+      get finance_annual_accounts_path(fiscal_year_id: @approved_year.id, detail: "1")
+      expect(readable_body).to include("Réserve approuvée de la SSI", "77700", "Bilan signé")
     end
 
     it "répond 404 à l'identifiant d'une pièce d'une autre structure" do
