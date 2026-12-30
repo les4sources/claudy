@@ -80,7 +80,8 @@ module InterfaceHelper
         ]
       when :situation
         [
-          ["Situation financière", finance_situation_path, :chart, section_readable?(:situation), @situation_view.present?],
+          ["Situation financière", finance_situation_path, :chart, section_readable?(:situation), @situation_view == :overview],
+          ["Coût de la TVA", finance_situation_vat_cost_path, :receipt, section_readable?(:situation), @situation_view == :vat_cost],
           ["Facturation", invoicing_path, :receipt, section_readable?(:full), controller_name == "invoicing"],
           ["Paiements", payments_path, :wallet, section_readable?(:full), controller_name == "payments"]
         ]

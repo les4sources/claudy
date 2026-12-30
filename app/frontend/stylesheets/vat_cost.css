@@ -1,0 +1,26 @@
+/* Situation financière › Coût de la TVA (React, 2026-12-30). Quatre parts, dans
+   cet ordre : couleurs vérifiées entre voisines pour les daltoniens. */
+.vc-costs { background: #b8860b; }
+.vc-fee { background: #4a5fc1; }
+.vc-vat { background: #e0452b; }
+.vc-house { background: #0f9d8a; }
+
+.vc-why { max-width: 70ch; margin: 0 0 20px; font-size: var(--ui-t-read); color: var(--ui-ink2); }
+.vc-tools { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px 24px; }
+.vc-legend { display: flex; flex-wrap: wrap; gap: 6px 20px; margin: 0; padding: 0; list-style: none; font-size: var(--ui-t-body); color: var(--ui-ink); }
+.vc-legend li { display: inline-flex; align-items: center; gap: 8px; }
+
+.vc-bars { display: flex; flex-direction: column; gap: 18px; margin: 20px 0 24px; }
+.vc-bar { display: grid; grid-template-columns: 220px minmax(0, 1fr); align-items: start; gap: 8px 20px; }
+.vc-bar-l b, .vc-bar-l small { display: block; }
+.vc-bar-l small, .vc-bar-n, .vc-note { font-size: var(--ui-t-small); color: var(--ui-ink3); }
+.vc-bar-n { margin: 6px 0 0; }
+.vc-note { display: block; max-width: 60ch; margin-top: 2px; }
+.vc-flow { display: flex; height: 40px; }
+.vc-flow i { display: flex; align-items: center; justify-content: center; min-width: 0; overflow: hidden; border-right: 2px solid #fff; font-style: normal; transition: width .6s ease; }
+.vc-flow i[style*='width: 0%'] { border-right-width: 0; }
+.vc-flow i:last-child { border-right: 0; border-radius: 0 4px 4px 0; }
+.vc-flow span { padding: 2px 7px; border-radius: 999px; background: #fff; color: var(--ui-ink); font-size: var(--ui-t-small); font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.vc-how { margin: 0; padding-left: 18px; list-style: disc; font-size: var(--ui-t-body); line-height: 1.6; }
+@media (max-width: 760px) { .vc-bar { grid-template-columns: minmax(0, 1fr); } }
+@media (prefers-reduced-motion: reduce) { .vc-flow i { transition: none; } }
