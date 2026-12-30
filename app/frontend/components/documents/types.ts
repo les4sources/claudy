@@ -10,6 +10,8 @@ export type FileRow = {
   name: string
   url: string
   downloadUrl: string
+  // Un document Markdown se télécharge aussi en PDF et en ODT.
+  exports?: { pdf: string; odt: string } | null
   icon: { kind: string; badge: string; thumb: string | null }
   kindLabel: string
   size: string

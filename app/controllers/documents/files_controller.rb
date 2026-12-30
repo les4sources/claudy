@@ -1,15 +1,16 @@
 module Documents
   # Un fichier : son aperçu (`show`), l'envoi (`create`), renommer (`update`)
-  # et ses trois sorties, toutes derrière la section d'accès — jamais une
+  # et ses sorties, toutes derrière la section d'accès — jamais une
   # adresse publique d'Active Storage :
   # - `download` : le fichier, sous son nom dans Claudy ;
+  # - `export` : un document Markdown, écrit en PDF ou en ODT ;
   # - `raw` : affiché dans la page (PDF, photo, vidéo, son) ;
   # - `thumb` : la vignette d'une photo.
   # Un document Markdown se modifie aussi sur place (`content`) ; ses contenus
   # remplacés se téléchargent (`version`). Un document Word en devient un (`convert`).
   class FilesController < BaseController
     before_action :require_documents_writer!, only: %i[create update content convert]
-    before_action :set_file, only: %i[show update content convert version download raw thumb]
+    before_action :set_file, only: %i[show update content convert version download export raw thumb]
 
     TEXT_PREVIEW_BYTES = 200.kilobytes
 
@@ -78,6 +79,19 @@ module Documents
 
     def download
       serve(disposition: "attachment")
+    end
+
+    EXPORTS = {
+      "pdf" => [Documents::Export::Pdf, "application/pdf"],
+      "odt" => [Documents::Export::Odt, Documents::Export::Odt::MIME]
+    }.freeze
+
+    def export
+      return head(:not_found) unless @file.markdown?
+
+      writer, type = EXPORTS.fetch(params[:as])
+      name = File.basename(@file.name, ".*")
+      send_data writer.new(@file.text, title: name).render, type: type, disposition: "attachment", filename: "#{name}.#{params[:as]}"
     end
 
     def raw

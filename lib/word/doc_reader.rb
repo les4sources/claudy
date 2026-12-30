@@ -272,7 +272,7 @@ module Word
 
     def clean(text)
       @images += text.count("\x01")
-      text.tr("\v\t\x1E", "\n -").gsub("\x02") { " (note #{@note = @note.to_i + 1})" }.gsub(/[\x00-\x08\x0E-\x1F]/, "")
+      Word.signs(text).tr("\v\t\x1E", "\n -").gsub("\x02") { " (note #{@note = @note.to_i + 1})" }.gsub(/[\x00-\x08\x0E-\x1F]/, "")
     end
 
     # Une cellule se ferme par `\a`, une ligne par un `\a` marqué « fin de ligne ».

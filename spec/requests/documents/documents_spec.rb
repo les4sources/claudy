@@ -314,6 +314,26 @@ RSpec.describe "Documents", type: :request do
         expect(document.reload.past_versions.count).to eq(0)
       end
 
+      it "se télécharge en Markdown, en PDF ou en ODT" do
+        get documents_file_path(document)
+        expect(inertia.props[:file]["downloadUrl"]).to eq(download_documents_file_path(document))
+        exports = inertia.props[:file]["exports"]
+
+        get exports["pdf"]
+        expect(response.media_type).to eq("application/pdf")
+        expect(response.headers["Content-Disposition"]).to start_with("attachment").and include("Soins.pdf")
+        expect(response.body).to start_with("%PDF")
+
+        get exports["odt"]
+        expect(response.media_type).to eq("application/vnd.oasis.opendocument.text")
+        expect(response.headers["Content-Disposition"]).to include("Soins.odt")
+      end
+
+      it "n'écrit en PDF qu'un document Markdown" do
+        get export_documents_file_path(add_file("Statuts.pdf"), as: "odt")
+        expect(response).to have_http_status(:not_found)
+      end
+
       it "ne modifie qu'un document Markdown" do
         file = add_file("Statuts.pdf")
         patch content_documents_file_path(file), params: { text: "x", base: file.file.blob.id }

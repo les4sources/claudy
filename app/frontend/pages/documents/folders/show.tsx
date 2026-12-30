@@ -5,7 +5,7 @@
 import { Head, Link } from '@inertiajs/react'
 import { useRef } from 'react'
 
-import { Desk, useDesk, useItemMenu, keyOf } from '../../../components/documents/Desk'
+import { Desk, downloadChoices, useDesk, useItemMenu, keyOf } from '../../../components/documents/Desk'
 import { FolderTree } from '../../../components/documents/FolderTree'
 import { Highlight } from '../../../components/documents/Highlight'
 import { FileIcon, FolderIcon } from '../../../components/documents/icons'
@@ -210,7 +210,11 @@ function Line({ file, query }: { file: Props['files'][number]; query: string }) 
       </Link>
       <span className="ui-docs-row-size">{file.size}</span>
       {canWrite ? (
-        <Menu label={`Actions sur ${file.name}`} items={menu(item, file.downloadUrl)} />
+        <Menu label={`Actions sur ${file.name}`} items={menu(item, file)} />
+      ) : file.exports ? (
+        <Menu label={`Télécharger ${file.name}`} items={downloadChoices(file)}>
+          <Icon name="download" />
+        </Menu>
       ) : (
         <IconButton icon="download" label={`Télécharger ${file.name}`} onClick={() => window.location.assign(file.downloadUrl)} />
       )}

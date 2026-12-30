@@ -64,5 +64,13 @@ RSpec.describe Word do
     it "fait des cases à cocher" do
       expect(write(paragraph("☐ Clés"), paragraph("☒ Draps"))).to eq("- [ ] Clés\n- [x] Draps\n")
     end
+
+    it "sépare les cases d'un même paragraphe" do
+      expect(write(paragraph("☐ Clés\n☐ Draps\npropres"))).to eq("- [ ] Clés\n- [ ] Draps  \n  propres\n")
+    end
+
+    it "traduit les signes de Wingdings" do
+      expect(Word.signs("\u{F0A8}\u{F020}Clés \u{F0E0} Draps\u{F041}")).to eq("☐ Clés → Draps")
+    end
   end
 end

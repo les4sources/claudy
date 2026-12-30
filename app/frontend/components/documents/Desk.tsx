@@ -16,7 +16,7 @@ import { createContext, useContext, useEffect, useRef, useState, type DragEvent,
 import { sendVisit } from '../../utils/visits'
 import { Button, Dialog, Icon, SearchableSelect, SelectionBar, TextField, Toast, UnsavedGuard, type MenuItem } from '../ui'
 import { choices } from './tree'
-import type { DeskProps, Item } from './types'
+import type { DeskProps, FileRow, Item } from './types'
 
 export const keyOf = (item: Pick<Item, 'kind' | 'id'>) => `${item.kind}:${item.id}`
 
@@ -261,11 +261,21 @@ const UPLOADING = {
   stay: 'Attendre la fin',
 }
 
+// Un document Markdown se télécharge dans le format qu'on veut (Michael, 2026-12-30).
+export function downloadChoices({ downloadUrl, exports }: FileRow, before = ''): MenuItem[] {
+  if (!exports) return []
+  return [
+    { label: `${before}Markdown (.md)`, icon: 'download', href: downloadUrl },
+    { label: `${before}PDF (.pdf)`, icon: 'download', href: exports.pdf },
+    { label: `${before}OpenOffice (.odt)`, icon: 'download', href: exports.odt },
+  ]
+}
+
 // Le menu ⋯ d'un fichier ou d'un dossier.
 export function useItemMenu() {
   const { ask, throwAway } = useDesk()
-  return (item: Item, downloadUrl?: string): MenuItem[] => [
-    ...(downloadUrl ? [{ label: 'Télécharger', icon: 'download' as const, href: downloadUrl }] : []),
+  return (item: Item, file?: FileRow): MenuItem[] => [
+    ...(file ? (file.exports ? downloadChoices(file, 'Télécharger en ') : [{ label: 'Télécharger', icon: 'download' as const, href: file.downloadUrl }]) : []),
     { label: 'Renommer', icon: 'pencil', onSelect: () => ask({ what: 'rename', item }) },
     { label: 'Déplacer vers…', icon: 'folder_move', onSelect: () => ask({ what: 'move', items: [item] }) },
     { label: 'Mettre à la corbeille', icon: 'trash', danger: true, onSelect: () => throwAway([item]) },
