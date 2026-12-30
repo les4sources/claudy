@@ -1,6 +1,7 @@
 import { Head, usePage } from '@inertiajs/react'
 import { useEffect, useLayoutEffect, useState, type ReactNode } from 'react'
 
+import { Messenger } from '../messages/Messenger'
 import { Avatar, Flash, IconButton } from '../ui'
 import { OfflineBanner } from './OfflineBanner'
 import { Palette } from './Palette'
@@ -56,6 +57,7 @@ function Frame({ shell, children }: { shell: ShellProps; children: ReactNode }) 
       </div>
       <TabBar shell={shell} />
       {searching && <Palette url={shell.searchUrl} onClose={() => setSearching(false)} />}
+      {shell.messenger && <Messenger />}
     </div>
   )
 }

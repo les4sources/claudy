@@ -10,7 +10,7 @@ module Chat
     def show
       render json: state.merge(
         me: current_user.id,
-        roles: Access::ROLES.map { |key, role| { key: key, label: role[:label] } },
+        roles: Access::ROLES.map { |key, role| { key: key, label: role[:label], group: Chat::Directory::GROUPS.fetch(key, role[:label]) } },
         people: payload.people,
         # Ce qui est arrivé pendant mon absence : l'écran en fait des toasts, une
         # seule fois (il retient le dernier message annoncé).

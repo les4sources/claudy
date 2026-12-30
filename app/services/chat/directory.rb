@@ -4,6 +4,9 @@ module Chat
   # doivent pouvoir contacter chaque autre utilisateur »). Un compte désactivé
   # garde son nom sur ce qu'il a écrit, mais on ne lui écrit plus.
   class Directory
+    # Un canal est ouvert à un groupe : « Sourciers », pas « Sourcier ».
+    GROUPS = { "sourcier" => "Sourciers", "kid" => "Kids", "anier" => "Âniers", "porteur" => "Porteurs" }.freeze
+
     def self.member?(user) = user.present? && !user.member_deactivated? && (user.restricted_to_experiences? || user.can_read?(:everyone))
 
     def self.names = new.names
