@@ -35,6 +35,7 @@ module Finance
       date = parsed_date(params[:date]) || Date.current
       regularisations = entity && regularisation_lines(entity, date)
       prefill = params[:prefill] == "regularisations" && regularisations.present?
+      carried = (carried_line(entity, date) if entity && params[:prefill] == "reporte")
 
       render inertia: {
         guide: guide_props,
@@ -43,9 +44,9 @@ module Finance
         defaults: {
           legal_entity_id: entity&.id&.to_s,
           entry_date: (prefill ? regularisations.first[:date] : date).iso8601,
-          label: (prefill ? "Extourne des régularisations de l'exercice précédent" : ""),
+          label: (prefill ? "Extourne des régularisations de l'exercice précédent" : carried.to_h[:label].to_s),
           reason: "",
-          lines: prefill ? regularisations.map { |line| line.except(:date) } + [blank_line] : [blank_line, blank_line]
+          lines: prefill ? regularisations.map { |line| line.except(:date) } + [blank_line] : [carried || blank_line, blank_line]
         },
         prefilled: prefill,
         regularisations_url: (if regularisations.present? && !prefill
@@ -152,6 +153,18 @@ module Finance
         { date: regularisations.date, account_id: line.account_id.to_s, third_party_id: line.third_party_id.to_s, team_id: "",
           debit_cents: line.debit_cents.nonzero?, credit_cents: line.credit_cents.nonzero?, label: "Extourne de l'à-nouveau" }
       end
+    end
+
+    # Un montant reporté encore ouvert, en miroir (écran « Montants reportés ») :
+    # reste à donner le compte de charge ou de produit.
+    def carried_line(entity, date)
+      year = entity.fiscal_year_for(date)
+      account = year && Accounting::CarriedItems.new(fiscal_year: year).account(params[:compte])
+      item = account&.open_items&.find { |i| i.line.id == params[:ligne].to_i }
+      return if item.nil?
+
+      { account_id: account.general_account.id.to_s, third_party_id: item.line.third_party_id.to_s, team_id: "",
+        debit_cents: [-item.open_cents, 0].max.nonzero?, credit_cents: [item.open_cents, 0].max.nonzero?, label: "Solde du montant reporté de #{year.starts_on.year - 1}" }
     end
 
     def lines_param(attrs)

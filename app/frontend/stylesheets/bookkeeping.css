@@ -283,3 +283,8 @@ td > .ui-bk-gestures.is-line:not(.ui-bk-start) { margin: 0; }
 @media (min-width: 768px) {
   .ui-bk-rev-h { position: sticky; top: 0; z-index: 2; }
 }
+
+/* Montants reportés : un montant encore ouvert et ce qui le solderait. */
+.ui-carried { display: grid; gap: 10px; padding-top: 16px; border-top: 1px solid var(--ui-line); }
+.ui-carried-h { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; }
+.ui-carried-n { text-align: right; white-space: nowrap; }

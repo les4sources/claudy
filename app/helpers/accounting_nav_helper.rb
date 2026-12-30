@@ -55,6 +55,7 @@ module AccountingNavHelper
       ["Clôture", "cloture", [
         ["Arrêté du mois", finance_monthly_close_path, %w[finance/monthly_close]],
         ["Échéancier", finance_compliance_deadlines_path, %w[finance/compliance_deadlines finance/compliance_obligations]],
+        ["Montants reportés", finance_carried_items_path, %w[finance/carried_items]],
         ["Exercices", finance_fiscal_years_path, %w[finance/fiscal_years]],
         ["TVA", finance_vat_returns_path, %w[finance/vat_returns finance/vat_listings]],
         ["Comptes annuels", finance_annual_accounts_path, %w[finance/annual_accounts finance/annual_minutes]],
@@ -149,6 +150,7 @@ module AccountingNavHelper
     "Relevés CODA" => "Déposer les relevés de la banque",
     "Rapprochement bancaire" => "Le solde des relevés contre le grand livre, et de quoi l'écart est fait",
     "Solde et prévisions" => "Ce qu'il y a en banque, ce qui va rentrer et sortir",
+    "Montants reportés" => "Ce que l'année d'avant a laissé, et ce qui le solde",
     "Exercices" => "Ouvrir, clôturer, l'à-nouveau",
     "Plan comptable" => "Les comptes dans lesquels on range chaque montant",
     "Motifs de caisse" => "Les raisons d'une entrée ou d'une sortie d'espèces",
