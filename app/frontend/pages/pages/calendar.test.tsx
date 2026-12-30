@@ -70,8 +70,7 @@ const props = (over: Partial<AgendaProps> = {}): AgendaProps => ({
   ...over,
 })
 
-const drawer = () => screen.getByRole('complementary', { name: 'Le jour choisi' })
-const isOpen = () => drawer().classList.contains('is-open')
+const isOpen = () => screen.queryByRole('complementary', { name: 'Le jour choisi' }) !== null
 
 it('pose la bande sur ses demi-journées, ouvre la fiche et se laisse choisir en mode fusion', () => {
   render(<Calendar {...props()} />)
@@ -107,12 +106,11 @@ it('ouvre le tiroir quand on choisit un jour, sans redemander la grille, et le f
   expect(isOpen()).toBe(false)
 })
 
-it('ouvre et replie le tiroir par sa barre, une seule fois par clic', () => {
-  render(<Calendar {...props()} />)
-
-  fireEvent.click(screen.getByRole('button', { name: 'Montrer le détail du jour' }))
+it('montre le tiroir d’office quand l’adresse nomme un jour, et le ferme par sa croix', () => {
+  render(<Calendar {...props({ opened: true })} />)
   expect(isOpen()).toBe(true)
-  fireEvent.click(within(drawer()).getByRole('heading', { name: 'Mercredi 21 octobre' }))
+
+  fireEvent.click(screen.getByRole('button', { name: 'Fermer le détail du jour' }))
   expect(isOpen()).toBe(false)
 })
 
@@ -155,6 +153,7 @@ it('en lecture seule, montre les notes sans rien proposer', () => {
   const { container } = render(
     <Calendar
       {...base}
+      opened
       noteTypes={[]}
       urls={{ newNote: null }}
       merge={null}

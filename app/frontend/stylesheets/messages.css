@@ -393,7 +393,7 @@ body:has(.mg-bubble) :is(.pj-add, .ui-bk-save) { padding-right: 88px; }
 @media (min-width: 761px) {
   body:has(.mg-bubble) .ui-docs-up { right: 100px; }
   body:has(.mg-bubble) .ui-map-corner { right: 100px; }
-  body:has(.mg-bubble) .ui-ag-drawer-h { padding-right: 96px; }
+  body:has(.mg-bubble) .ui-ag-drawer .ui-ag-panel-act { padding-right: 76px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

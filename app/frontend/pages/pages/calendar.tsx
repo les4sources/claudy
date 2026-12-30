@@ -1,6 +1,6 @@
 // L'AGENDA du Pôle Accueil, en rubans (Michael 2026-10-24) : le mois en
 // semaines, chaque séjour en une bande qui court de l'après-midi de son arrivée
-// au matin de son départ ; en bas, dans un tiroir, le jour choisi. Sur téléphone,
+// au matin de son départ ; en bas, dans un tiroir, le jour qu'on choisit. Sur téléphone,
 // la semaine en pastilles puis les sept jours qui viennent. Rendu par
 // `PagesController#calendar`, données de `Agenda::PageProps`. L'agenda des
 // Sourciers a sa page (`sourciers_agenda/show`).
@@ -65,14 +65,9 @@ function Month({ title, jump, weeks, pastWeeks, airbnb, selected, opened, day, s
           ))}
         </div>
         {merge && <StayMergeToggle />}
-        <DayDrawer
-          day={day}
-          open={open}
-          onToggle={() => setOpen(!open)}
-          onClose={close}
-          onNote={setNote}
-          onNewNote={urls.newNote ? () => writeNote(day.date, day.title) : null}
-        />
+        {open && (
+          <DayDrawer day={day} onClose={close} onNote={setNote} onNewNote={urls.newNote ? () => writeNote(day.date, day.title) : null} />
+        )}
       </div>
       <PhoneAgenda strip={strip} list={list} selected={selected} />
       {note && urls.newNote && (

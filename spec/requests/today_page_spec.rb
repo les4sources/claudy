@@ -97,12 +97,11 @@ RSpec.describe "Nouvelle interface et écran Aujourd'hui", type: :request do
       expect(props[:forMe]).to be_nil
     end
 
-    it "condense le tableau de bord dans « Pour toi » : cuisine à trancher, notifications, prochains rôles" do
+    it "condense le tableau de bord dans « Pour toi » : cuisine à trancher, notifications" do
       chorale = stay_with_room(name: "Chorale du Bocq", arrival: today + 4, departure: today + 5)
       order = MealOrder.create!(stay: chorale, kind: "gouter", moment: "gouter", date: today + 4, people: 18,
                                 status: "requested", responsible_human: human, skip_notifications: true)
       Notification.create!(recipient: user, kind: "comment", title: "Olivier a commenté le séjour", url: "/stays")
-      HumanRole.create!(human: human, role: Role.create!(name: "Veille de nuit"), date: today + 1, status: "selected")
       olivier = Human.create!(name: "Olivier", email: "olivier@les4sources.be")
       cycle = Cycle.create!(name: "Cycle d'automne", start_date: today - 7, end_date: today + 30)
       CycleAction.create!(human: olivier, cycle: cycle, label: "Relire le contrat", category: :deleguee, delegate_to_human: human)
@@ -112,9 +111,29 @@ RSpec.describe "Nouvelle interface et écran Aujourd'hui", type: :request do
       expect(props[:forMe]["kitchen"].first).to include("acceptUrl" => accept_kitchen_order_path(order))
       expect(props[:forMe]["kitchen"].first["detail"]).to include("la cuisine attend ta réponse")
       expect(props[:forMe]["items"].map { |item| item["title"] }).to include("Olivier a commenté le séjour")
-      expect(props[:myRoles].first["title"]).to eq("Toi, demain")
       expect(props[:cycle]["week"]).to eq("current" => 2, "total" => 6)
       expect(props[:cycle]["delegated"].first["detail"]).to eq("confiée par Olivier")
+    end
+
+    it "dit qui veille aujourd'hui, qui est en renfort, et qui veillait hier ou veillera demain" do
+      watch = Role.create!(name: "Veilleur·euse")
+      members = %w[Béné Gaëlle Olivier Steph].to_h { |name| [name, Human.create!(name: name, email: "#{name.parameterize}@les4sources.be", phone: "0470 12 34 56")] }
+      add = ->(name, date, status, **more) { HumanRole.create!(human: members.fetch(name), role: watch, date: date, status: status, **more) }
+      add.call("Gaëlle", today, "backup")
+      add.call("Béné", today, "selected", phone_holder: true)
+      add.call("Steph", today + 1, "selected", phone_holder: true)
+      add.call("Olivier", today - 1, "selected")
+      add.call("Olivier", today + 1, "backup")
+      HumanRole.create!(human: human, role: watch, date: today + 3, status: "selected")
+
+      get "/aujourdhui"
+
+      lines = props[:roles].to_h.transform_values { |roles| roles.map { |role| [role["person"]["name"], role["detail"], role["phone"].present?] } }
+      expect(lines).to eq(
+        "today" => [["Béné", "Veilleur·euse · a le téléphone", true], ["Gaëlle", "Veilleur·euse · en renfort", false]],
+        "yesterday" => [["Olivier", "Veilleur·euse", false]],
+        "tomorrow" => [["Steph", "Veilleur·euse", false]]
+      )
     end
 
     it "revient sur Aujourd'hui après avoir dit oui à la cuisine" do
@@ -137,7 +156,7 @@ RSpec.describe "Nouvelle interface et écran Aujourd'hui", type: :request do
 
       expect(response).to have_http_status(:ok)
       expect(props[:todos]).to be_nil
-      expect(props[:urls]).to include("newStay" => nil, "newExpenseReport" => nil, "kitchen" => nil)
+      expect(props[:urls]).to include("newExpenseReport" => nil, "newMissionReport" => nil, "kitchen" => nil)
     end
   end
 end

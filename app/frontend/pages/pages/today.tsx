@@ -27,6 +27,7 @@ import {
 
 type StatusProps = { kind: StatusKind; label: string } | null
 type Figure = { value: number; sub: string }
+type Role = { person: AvatarPerson; detail: string; phone: string | null }
 type Line = { id: number; title: string; detail: string | null }
 
 export type Props = {
@@ -40,12 +41,11 @@ export type Props = {
     items: { icon: IconName; title: string; detail: string | null; href: string | null }[]
   } | null
   todos: { title: string; detail: string | null; href: string }[] | null
-  roles: { person: AvatarPerson; detail: string; phone: string | null }[]
-  myRoles: { person: AvatarPerson; title: string; detail: string }[]
+  roles: Record<'today' | 'yesterday' | 'tomorrow', Role[]>
   cycle: { week: { current: number; total: number } | null; actions: Line[]; delegated: Line[] } | null
   urls: {
-    newStay: string | null
     newExpenseReport: string | null
+    newMissionReport: string | null
     agenda: string
     kitchen: string | null
     dashboard: string
@@ -63,17 +63,16 @@ export default function Today(props: Props) {
         over={props.dateLabel}
         title="Aujourd’hui"
         phrase={props.phrase}
-        waiting={todos?.map((todo) => todo.title)}
         actions={
           <>
-            {urls.newStay && (
-              <Button variant="primary" icon="plus" href={urls.newStay}>
-                Nouveau séjour
+            {urls.newExpenseReport && (
+              <Button icon="receipt" href={urls.newExpenseReport}>
+                Note de frais
               </Button>
             )}
-            {urls.newExpenseReport && (
-              <Button icon="receipt" href={urls.newExpenseReport} className="ui-hide-m">
-                Note de frais
+            {urls.newMissionReport && (
+              <Button icon="map" href={urls.newMissionReport}>
+                Note de mission
               </Button>
             )}
           </>
@@ -109,7 +108,7 @@ export default function Today(props: Props) {
               )}
             </Card>
           )}
-          <Roles roles={props.roles} mine={props.myRoles} url={urls.planning} />
+          <Roles roles={props.roles} url={urls.planning} />
           {cycle && <MyCycle cycle={cycle} url={urls.cycle} />}
         </div>
       </div>
@@ -206,34 +205,48 @@ function ForMe({ forMe, dashboardUrl }: { forMe: NonNullable<Props['forMe']>; da
   )
 }
 
-function Roles({ roles, mine, url }: { roles: Props['roles']; mine: Props['myRoles']; url: string | null }) {
+// Au poste aujourd'hui, puis en renfort ; dessous, qui veillait hier et qui
+// veillera demain (Michael 2026-12-30).
+function Roles({ roles, url }: { roles: Props['roles']; url: string | null }) {
   return (
     <Card title="Rôles du jour">
-      {roles.length === 0 && <Empty>Personne n’est inscrit aujourd’hui.</Empty>}
-      {roles.length + mine.length > 0 && (
-        <Rows>
-          {roles.map((role, index) => (
-            <Row
-              key={`${role.person.name}-${index}`}
-              lead={<Avatar person={role.person} />}
-              title={role.person.name}
-              sub={[role.detail]}
-              aside={
-                role.phone && (
-                  <a className="ui-ibtn ui-ibtn-o" href={`tel:${role.phone}`} aria-label={`Appeler ${role.person.name}`} title={`Appeler ${role.person.name}`}>
-                    <Icon name="phone" size={16} />
-                  </a>
-                )
-              }
-            />
-          ))}
-          {mine.map((role, index) => (
-            <Row key={`moi-${index}`} lead={<Avatar person={role.person} />} title={role.title} sub={[role.detail]} />
-          ))}
-        </Rows>
+      {roles.today.length === 0 ? <Empty>Personne n’est inscrit aujourd’hui.</Empty> : <RoleRows roles={roles.today} />}
+      {roles.yesterday.length > 0 && (
+        <div className="ui-rows-sub">
+          <h3 className="ui-over">Hier</h3>
+          <RoleRows roles={roles.yesterday} />
+        </div>
+      )}
+      {roles.tomorrow.length > 0 && (
+        <div className="ui-rows-sub">
+          <h3 className="ui-over">Demain</h3>
+          <RoleRows roles={roles.tomorrow} />
+        </div>
       )}
       <FootLink href={url}>Ouvrir le planning</FootLink>
     </Card>
+  )
+}
+
+function RoleRows({ roles }: { roles: Role[] }) {
+  return (
+    <Rows>
+      {roles.map((role, index) => (
+        <Row
+          key={`${role.person.name}-${index}`}
+          lead={<Avatar person={role.person} />}
+          title={role.person.name}
+          sub={[role.detail]}
+          aside={
+            role.phone && (
+              <a className="ui-ibtn ui-ibtn-o" href={`tel:${role.phone}`} aria-label={`Appeler ${role.person.name}`} title={`Appeler ${role.person.name}`}>
+                <Icon name="phone" size={16} />
+              </a>
+            )
+          }
+        />
+      ))}
+    </Rows>
   )
 }
 

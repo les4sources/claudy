@@ -31,8 +31,11 @@ module Today
         for_me: (for_me if board.human && !board.for_me_empty?),
         # nil = ce compte ne traite pas les demandes (pas de carte « À traiter »).
         todos: (board.todos.map { |todo| todo_props(todo) } if board.full_access?),
-        roles: board.roles_today.map { |human_role| role_props(human_role) },
-        my_roles: board.my_upcoming_roles.map { |human_role| my_role_props(human_role) },
+        roles: {
+          today: (board.roles_today + board.backups_today).map { |human_role| role_props(human_role, reachable: human_role.selected?) },
+          yesterday: board.roles_yesterday.map { |human_role| role_props(human_role) },
+          tomorrow: board.roles_tomorrow.map { |human_role| role_props(human_role) }
+        },
         cycle: (cycle if board.human && board.cycle),
         urls: urls
       }
@@ -157,21 +160,14 @@ module Today
       { title: todo[:title], detail: todo[:detail], href: view.public_send("#{route}_path", params) }
     end
 
-    def role_props(human_role)
+    # `reachable` : on ne dit le téléphone que de qui est au poste aujourd'hui.
+    def role_props(human_role, reachable: false)
       human = human_role.human
+      phone = reachable && human_role.phone_holder?
       {
         person: AvatarProps.for(human),
-        detail: joined(human_role.role&.name, ("a le téléphone" if human_role.phone_holder?)),
-        phone: (human.phone.presence if human && human_role.phone_holder?)
-      }
-    end
-
-    def my_role_props(human_role)
-      tomorrow = human_role.date == board.date + 1
-      {
-        person: AvatarProps.for(board.human, tone: "y"),
-        title: tomorrow ? "Toi, demain" : "Toi, #{l(human_role.date, '%A %-d')}",
-        detail: joined(human_role.role&.name, l(human_role.date, "%A %-d %B"))
+        detail: joined(human_role.role&.name, ("en renfort" if human_role.backup?), ("a le téléphone" if phone)),
+        phone: (human.phone.presence if human && phone)
       }
     end
 
@@ -197,14 +193,18 @@ module Today
     def urls
       full = view.section_readable?(:full)
       {
-        new_stay: (view.new_stay_path if view.section_writable?(:full)),
-        new_expense_report: (view.new_finance_expense_report_path(kind: "expenses", human_id: board.human&.id) if view.section_writable?(:accounts)),
+        new_expense_report: new_report("expenses"),
+        new_mission_report: new_report("mileage"),
         agenda: view.root_path,
         kitchen: (view.kitchen_orders_path if full),
         dashboard: view.dashboard_path,
         planning: (view.day_details_path(date: Date.current.iso8601) if full),
         cycle: (view.organisation_path if full)
       }
+    end
+
+    def new_report(kind)
+      view.new_finance_expense_report_path(kind: kind, human_id: board.human&.id) if view.section_writable?(:accounts)
     end
 
     # --- Mots ------------------------------------------------------------------
