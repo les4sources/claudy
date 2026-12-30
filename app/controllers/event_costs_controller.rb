@@ -4,7 +4,7 @@
 # Quatre gestes (ajouter, modifier, retirer, reprendre une réservation
 # d'espace), depuis l'onglet Comptabilité de l'événement où chacun revient.
 class EventCostsController < InertiaController
-  include SettingsReactScreen
+  include EventsReactScreen
 
   access_section :events
   before_action :set_event
