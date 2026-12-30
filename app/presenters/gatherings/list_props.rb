@@ -69,9 +69,18 @@ module Gatherings
         category: (category_name(category) if category),
         teams: gathering.teams.map(&:name),
         moment: moment.label,
+        month: month(gathering),
         status: moment.status,
         location: gathering.location.presence
       }
+    end
+
+    # L'intertitre de la liste à venir. Commencé le mois passé et toujours en
+    # cours : il se range dans le mois actuel.
+    def month(gathering)
+      date = gathering.starts_at.to_date
+      date = Date.current if gathering.ends_at.to_date >= Date.current && date < Date.current
+      I18n.l(date, format: "%B %Y").capitalize
     end
 
     # Le type d'un rassemblement reste proposé, même supprimé depuis.

@@ -39,6 +39,18 @@ RSpec.describe "Liste et formulaire des rassemblements", type: :request do
     expect(titles).to eq(["En novembre"])
   end
 
+  it "range ce qui vient par mois, et ce qui est en cours dans le mois actuel" do
+    gathering("2026-11-28 09:00", "2026-12-12 17:00", name: "À cheval")
+    gathering("2026-12-18 09:00", "2026-12-18 12:00", name: "En décembre")
+    gathering("2027-01-14 09:00", "2027-01-14 12:00", name: "En janvier")
+
+    get gatherings_path
+
+    expect(inertia.props[:gatherings].map { |row| row.values_at("title", "month") }).to eq(
+      [["À cheval", "Décembre 2026"], ["En décembre", "Décembre 2026"], ["En janvier", "Janvier 2027"]]
+    )
+  end
+
   it "laisse les absences et les congés à l'agenda" do
     vacances = GatheringCategory.create!(name: "Vacances", color: "red", kind: "absence")
     gathering("2026-12-20 09:00", "2026-12-24 12:00", category: vacances)

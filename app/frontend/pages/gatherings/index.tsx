@@ -11,6 +11,7 @@ type Gathering = {
   category: { name: string; color: string } | null
   teams: string[]
   moment: string
+  month: string
   status: { kind: StatusKind; label: string }
   location: string | null
 }
@@ -56,6 +57,7 @@ export default function Index({ gatherings, views, teams, past, page, pages, tot
             caption={past ? 'Les rassemblements passés' : 'Les rassemblements à venir'}
             rows={gatherings}
             rowKey={(gathering) => gathering.id}
+            group={past ? undefined : (gathering) => gathering.month}
             empty={
               past ? (
                 <Empty>Aucun rassemblement passé ici.</Empty>

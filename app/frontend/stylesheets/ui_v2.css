@@ -943,11 +943,15 @@ button.ui-rib.is-dim:is(:hover, :focus-visible) { opacity: 1; }
 .ui-qm-h { padding: 13px 14px 12px; border-bottom: 1.5px solid var(--ui-line-soft); }
 .ui-qm-h h2 { font-family: var(--ui-f-d); font-weight: 700; font-size: 21px; line-height: 1.1; color: var(--ui-ink); }
 .ui-qm-days { padding-bottom: 6px; }
-.ui-qd { position: relative; display: grid; grid-template-columns: 54px auto minmax(0, 1fr); min-height: 29px; scroll-margin-top: 90px; }
+.ui-qd { position: relative; display: grid; grid-template-columns: 60px auto minmax(0, 1fr); min-height: 29px; scroll-margin-top: 90px; }
 .ui-qd.is-monday { border-top: 1.5px solid var(--ui-line-soft); }
 .ui-qd.is-monday:first-child { border-top: 0; }
 .ui-qd.is-we { background: var(--ui-paper-2); }
+/* Le jour actuel, comme sur l'agenda de l'accueil (Michael 2026-12-30) : la date
+   en jaune plein, « Aujourd'hui » en toutes lettres, la ligne encadrée. */
 .ui-qd.is-today { background: #fffbe8; }
+.ui-qd.is-today::after { content: ""; position: absolute; z-index: 2; inset: -1px 0; border: 2px solid var(--ui-yellow); pointer-events: none; }
+.ui-qd-now { flex: none; padding: 2px 8px; border-radius: 7px; background: var(--ui-yellow); color: var(--ui-ink); font-size: 13px; font-weight: 700; line-height: 1.25; }
 /* Le cycle en cours : un trait continu au bord du mois. */
 /* La zone sensible (14 px) déborde le trait (4 px), sinon la souris le rate. */
 .ui-qd-cycle { position: absolute; z-index: 1; left: 0; top: -1.5px; bottom: 0; width: 14px; font-style: normal; }
@@ -962,7 +966,8 @@ button.ui-rib.is-dim:is(:hover, :focus-visible) { opacity: 1; }
 .ui-qd-d span { width: 17px; font-size: 12px; font-weight: 600; color: var(--ui-ink3); }
 .ui-qd-d b { font-size: 13.5px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--ui-ink); }
 .ui-qd.is-off .ui-qd-d { background: var(--ui-blue-tint); }
-.ui-qd.is-today .ui-qd-d b { background: linear-gradient(transparent 55%, var(--ui-yellow) 55%, var(--ui-yellow) 92%, transparent 92%); }
+.ui-qd.is-today .ui-qd-d { background: var(--ui-yellow); }
+.ui-qd.is-today .ui-qd-d span { color: var(--ui-ink); }
 .ui-qd.is-past :is(.ui-qd-d, .ui-qd-bars, .ui-ql) { opacity: .55; }
 .ui-qd-bars { display: flex; gap: 3px; padding-left: 6px; }
 .ui-qd-bars:empty { padding: 0; }
