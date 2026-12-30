@@ -38,8 +38,8 @@ module Bookkeeping
         match.report.payable_label
       elsif (match = @consignment_reports[entry.id]&.first)
         match.report.payable_label
-      elsif @stripe_payouts[entry.id]&.first
-        "Versement Stripe"
+      elsif (match = @stripe_payouts[entry.id]&.first)
+        match.payout.kind_label
       end
     end
 
@@ -164,8 +164,8 @@ module Bookkeeping
       payout = match.payout
       why = reason(match)
       why += " · mode grand livre : virement interne seul" if payout.ledger?
-      lead("stripe-#{payout.id}", "Versement Stripe #{payout.account_label}",
-           text: "#{euros(payout.amount_cents)} arrivés le #{long_date(payout.arrival_date)}", reason: why,
+      lead("stripe-#{payout.id}", "#{payout.kind_label} #{payout.account_label}",
+           text: "#{euros(payout.amount_cents.abs)} #{payout.debit? ? 'prélevés' : 'arrivés'} le #{long_date(payout.arrival_date)}", reason: why,
            action: (["Rapprocher ce versement", view.reconcile_payout_finance_cash_entry_path(entry, stripe_payout_id: payout.id)] if payout.ledger?),
            note: ("Compte en mode « par versement » : à affecter à la main." unless payout.ledger?))
     end

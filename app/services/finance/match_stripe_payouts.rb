@@ -14,6 +14,9 @@ module Finance
   # Deux indices qui doivent tomber ENSEMBLE : le montant exact, et une date
   # d'arrivée à trois jours près. Le montant seul ne suffit pas — deux versements
   # de deux comptes Stripe peuvent coïncider ; la date seule encore moins.
+  #
+  # Le montant se compare avec son signe : un versement négatif est un
+  # prélèvement de Stripe sur la banque, il répond à une ligne SORTANTE.
   class MatchStripePayouts
     Match = Struct.new(:payout, :reason, :confidence, keyword_init: true)
 
@@ -25,13 +28,12 @@ module Finance
     end
 
     def for_entry(entry)
-      return [] unless entry.amount_cents.positive?
       return [] if entry.cash_allocations.any?
       return [] unless entry.cash_account&.kind == "bank"
 
       candidats(entry).map do |payout|
         Match.new(payout: payout,
-                  reason: "Versement #{payout.account_label} du #{I18n.l(payout.arrival_date, format: :short)}, " \
+                  reason: "#{payout.debit? ? 'Prélèvement' : 'Versement'} #{payout.account_label} du #{I18n.l(payout.arrival_date, format: :short)}, " \
                           "pour exactement ce montant",
                   confidence: CONFIDENCE)
       end

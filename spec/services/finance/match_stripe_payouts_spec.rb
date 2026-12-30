@@ -57,6 +57,13 @@ RSpec.describe Finance::MatchStripePayouts do
     expect(described_class.new.for_entry(ligne(amount_cents: -126_900))).to be_empty
   end
 
+  it "propose un prélèvement de Stripe sur une ligne sortante" do
+    po = versement(amount_cents: -2_735)
+    entry = build_cash_entry(CashAccount.find_by!(kind: "bank"), amount_cents: -2_735, entry_date: Date.new(2026, 6, 15), label: "STRIPE")
+
+    expect(described_class.new.for_entry(entry).sole).to have_attributes(payout: po, reason: start_with("Prélèvement"))
+  end
+
   # Le versement se rapproche d'une ligne BANCAIRE, pas d'une ligne du compte
   # Stripe lui-même — sinon on rapprocherait le virement avec lui-même.
   it "ne propose rien sur une ligne du compte Stripe" do
