@@ -1742,6 +1742,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_30_210000) do
     t.datetime "created_at", null: false
     t.datetime "deleted_at"
     t.string "form", null: false
+    t.jsonb "minutes_defaults", default: {}, null: false
     t.string "name", null: false
     t.datetime "updated_at", null: false
     t.string "vat_number"

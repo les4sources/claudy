@@ -57,7 +57,7 @@ module AccountingNavHelper
         ["Échéancier", finance_compliance_deadlines_path, %w[finance/compliance_deadlines finance/compliance_obligations]],
         ["Exercices", finance_fiscal_years_path, %w[finance/fiscal_years]],
         ["TVA", finance_vat_returns_path, %w[finance/vat_returns finance/vat_listings]],
-        ["Comptes annuels", finance_annual_accounts_path, %w[finance/annual_accounts]],
+        ["Comptes annuels", finance_annual_accounts_path, %w[finance/annual_accounts finance/annual_minutes]],
         ["Export comptable", finance_accountant_export_path, %w[finance/accountant_exports]],
         ["Contrôle croisé", finance_cross_check_path, %w[finance/cross_check]]
       ]],

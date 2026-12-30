@@ -6,13 +6,17 @@ module Finance
   class GeneralAccountsController < ::InertiaController
     include AccountingReactScreen
 
-    before_action :get_account, only: [:edit, :update, :destroy]
+    before_action :get_account, only: [:edit, :update, :activation, :destroy]
 
+    # Avec le nombre d'écritures de l'année choisie, pour repérer les comptes
+    # qui ne servent plus (Gaëlle, 2026-12-29).
     def index
-      klass = params[:klass].presence
-      accounts = GeneralAccount.ordered
-      accounts = accounts.in_class(klass) if klass
-      render inertia: page_props.index(accounts, klass: klass&.to_i).merge(guide: guide_props)
+      usage = Accounting::ChartUsage.new(year: chosen_year)
+      klass = (1..7).find { |n| n == params[:klass].to_i }
+      accounts = klass ? GeneralAccount.ordered.in_class(klass) : GeneralAccount.ordered
+      render inertia: page_props.index(accounts.to_a, usage: usage, klass: klass, filter: allowed(:usage, Accounting::ChartUsage::FILTERS),
+                                                      sort: allowed(:tri, Accounting::ChartUsage::SORTS) || "code", descending: params[:sens] == "desc")
+                                .merge(guide: guide_props)
     end
 
     def new
@@ -42,6 +46,14 @@ module Finance
       end
     end
 
+    # Écarter un ancien compte, ou le reprendre, depuis la liste : on y revient
+    # avec ses filtres. Il quitte les listes de choix, ses écritures restent.
+    def activation
+      @account.update!(active: params[:active].to_s == "true")
+      redirect_back_or_to finance_general_accounts_path,
+                          notice: @account.active? ? "Compte #{@account.code} réactivé." : "Compte #{@account.code} désactivé."
+    end
+
     # Un compte déjà mouvementé ne se supprime pas — `restrict_with_error` le
     # refuse, et c'est voulu : il se désactive.
     def destroy
@@ -56,6 +68,12 @@ module Finance
     private
 
     def page_props = Bookkeeping::GeneralAccountProps.new(view: helpers)
+
+    def allowed(name, values) = values.find { |value| value == params[name] }
+
+    def chosen_year
+      Accounting::ChartUsage.years.find { |year| year == params[:annee].to_i } || Accounting::ChartUsage.default_year
+    end
 
     def get_account = @account = GeneralAccount.find(params[:id])
 
