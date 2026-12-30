@@ -5,6 +5,7 @@ module Finance
   # Écran React (`app/frontend/pages/finance/annual_accounts/show.tsx`).
   class AnnualAccountsController < ::InertiaController
     include AccountingReactScreen
+    open_to_entity_readers :show
     include FiscalYearChoices
 
     def show

@@ -26,7 +26,7 @@ export default function Show({ guide, years, yearId, downloadUrl }: Props) {
       <div className="ui-stack">
         <PageGuide guide={guide} />
         {years.length === 0 ? (
-          <Empty title="Aucun exercice">Crée-le d’abord dans Exercices.</Empty>
+          <Empty title="Aucun exercice">{guide ? 'Crée-le d’abord dans Exercices.' : 'Aucun exercice n’est encore ouvert dans Claudy pour cette structure.'}</Empty>
         ) : (
           <div className="ui-bk-filters is-compact">
             <SearchableSelect label="Exercice" options={years} value={year} onChange={setYear} />

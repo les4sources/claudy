@@ -23,6 +23,7 @@ export function Shell({ children }: { children: ReactNode }) {
 
 function Frame({ shell, children }: { shell: ShellProps; children: ReactNode }) {
   const [searching, setSearching] = useState(false)
+  const { searchUrl } = shell
   useSearchShortcut(() => setSearching((open) => !open))
 
   // La carte tient dans la hauteur de l'écran, rien ne défile autour d'elle.
@@ -34,11 +35,11 @@ function Frame({ shell, children }: { shell: ShellProps; children: ReactNode }) 
     <div className="ui-app">
       {/* Le titre de l'onglet du navigateur, quand l'écran n'a pas le sien. */}
       <Head title={shell.title} />
-      <Sidebar shell={shell} onSearch={() => setSearching(true)} />
+      <Sidebar shell={shell} onSearch={searchUrl ? () => setSearching(true) : undefined} />
       <div className="ui-main">
         <header className="ui-mtop">
           <span className="ui-mtop-t">{shell.title}</span>
-          <IconButton icon="search" label="Chercher" onClick={() => setSearching(true)} />
+          {searchUrl && <IconButton icon="search" label="Chercher" onClick={() => setSearching(true)} />}
           <ShellLink className="ui-mtop-me" href={shell.account.dashboardUrl} aria-label="Mon tableau de bord">
             <Avatar person={shell.account.person} small />
           </ShellLink>
@@ -56,7 +57,7 @@ function Frame({ shell, children }: { shell: ShellProps; children: ReactNode }) 
         </main>
       </div>
       <TabBar shell={shell} />
-      {searching && <Palette url={shell.searchUrl} onClose={() => setSearching(false)} />}
+      {searching && searchUrl && <Palette url={searchUrl} onClose={() => setSearching(false)} />}
       {shell.messenger && <Messenger />}
     </div>
   )

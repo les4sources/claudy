@@ -6,7 +6,6 @@ module Bookkeeping
 
     def sheet(entry)
       journal = Accounting::JournalBook.new(entry.fiscal_year).journal_of(entry)
-      origin = Accounting::EntryOrigin.new(entry)
 
       {
         id: entry.id,
@@ -20,9 +19,9 @@ module Bookkeeping
         fiscal_year: entry.fiscal_year.label,
         locked: entry.locked?,
         posted_label: I18n.l(entry.posted_at, format: "%-d %B %Y à %Hh%M"),
-        author: entry.whodunnit,
+        author: (entry.whodunnit unless view.entity_reading?),
         total_cents: entry.debit_cents,
-        origin: { label: origin.label, url: origin.path },
+        origin: origin_props(entry),
         reversal: link(entry.reversal),
         reversal_of: link(entry.reversal_of),
         lines: entry.journal_lines.sort_by(&:id).map { |line| line_props(line, entry) }
@@ -30,6 +29,14 @@ module Bookkeeping
     end
 
     private
+
+    # Une pièce dont l'écran est fermé au lecteur se dit par sa seule nature :
+    # son libellé peut nommer un compte ou une personne d'une autre structure.
+    def origin_props(entry)
+      origin = Accounting::EntryOrigin.new(entry)
+      url = view.entity_open_path(origin.path)
+      { label: url || !view.entity_reading? ? origin.label : origin.kind_label, url: url }
+    end
 
     def line_props(line, entry)
       year = entry.fiscal_year

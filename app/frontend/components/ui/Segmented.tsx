@@ -13,6 +13,7 @@ export type Segment = { label: string; href: string; current?: boolean; count?: 
 // `dense` : plus basse, pour une longue rangée dans un en-tête (le saut de mois).
 export function Segmented({ label, items, dense = false }: { label: string; items: Segment[]; dense?: boolean }) {
   const row = useCurrentInView(items.find((item) => item.current)?.href)
+  if (items.length === 0) return null
   return (
     <nav className={dense ? 'ui-seg ui-ag-jump' : 'ui-seg'} aria-label={label} ref={row}>
       {items.map((item) =>

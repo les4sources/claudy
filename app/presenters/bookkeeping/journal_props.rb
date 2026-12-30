@@ -36,7 +36,8 @@ module Bookkeeping
         days: CashEntryProps.days(entries) { |entry| rows.row(entry) },
         page: { number: entries.current_page, count: entries.total_pages, total: entries.total_entries, per_page: @per_page,
                 base_url: "#{view.finance_cash_entries_path(**kept_params)}&page=" },
-        urls: { index: view.finance_cash_entries_path, unallocated: view.finance_unallocated_cash_entries_path, new: view.new_finance_cash_entry_path,
+        urls: { index: view.finance_cash_entries_path, unallocated: view.entity_open_path(view.finance_unallocated_cash_entries_path),
+                new: view.entity_open_path(view.new_finance_cash_entry_path),
                 clear_search: view.finance_cash_entries_path(**kept_params.except(:q, :amount)) }
       }
     end

@@ -13,7 +13,8 @@ export type EntryRow = {
   started: boolean
   status: { kind: StatusKind; label: string }
   comments: { count: number; url: string } | null
-  url: string
+  // `null` : sa fiche est fermée à qui lit.
+  url: string | null
 }
 
 export type Allocation = { id: number; account: string; team: string | null; entity: string; amountCents: number }

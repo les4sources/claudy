@@ -49,7 +49,8 @@ module InterfaceHelper
       ]],
       ["Argent", [
         section_entry(:situation, "Situation", :chart),
-        nav_entry(:accounting, "Comptabilité", :book, finance_accounting_path, section_readable?(:accounting))
+        nav_entry(:accounting, "Comptabilité", :book, finance_accounting_path, section_readable?(:accounting)),
+        (nav_entry(:accounting, "Comptabilité", :book, finance_journals_path, section_readable?(:entity_accounting)) unless section_readable?(:accounting))
       ]]
     ].map { |label, entries| [label, entries.compact] }.reject { |_, entries| entries.empty? }
   end

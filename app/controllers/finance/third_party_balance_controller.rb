@@ -5,6 +5,7 @@ module Finance
   # Écran React (`app/frontend/pages/finance/third_party_balance/index.tsx`).
   class ThirdPartyBalanceController < ::InertiaController
     include AccountingReactScreen
+    open_to_entity_readers :index
 
     def index
       load_entity_filter

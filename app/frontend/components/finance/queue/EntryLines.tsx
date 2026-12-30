@@ -48,10 +48,12 @@ export function EntryLine({ row, hint, lead, note, aside, onOpen }: { row: Entry
           <button type="button" className={className} title="Voir le détail de la ligne" onClick={onOpen}>
             {title}
           </button>
-        ) : (
+        ) : row.url ? (
           <a className={className} href={row.url}>
             {title}
           </a>
+        ) : (
+          <span className={className}>{title}</span>
         )}
         <span className="ui-bk-entry-p">{row.party}</span>
         {note}
@@ -101,9 +103,11 @@ export function EntryDetailDialog({ row, onClose }: { row: DetailedRow; onClose:
       title={detail.heading}
       over={`${row.longDate} · ${detail.account}`}
       footer={
-        <Button small href={row.url}>
-          Ouvrir la page de la ligne
-        </Button>
+        row.url && (
+          <Button small href={row.url}>
+            Ouvrir la page de la ligne
+          </Button>
+        )
       }
     >
       <div className="ui-stack">

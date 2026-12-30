@@ -36,7 +36,7 @@ module Bookkeeping
         urls: {
           csv: view.finance_annual_accounts_path(fiscal_year_id: @year.id, format: :csv),
           export: view.finance_accountant_export_path(fiscal_year_id: @year.id),
-          closing: (view.closing_finance_fiscal_year_path(@year) unless @year.closed?)
+          closing: (view.entity_open_path(view.closing_finance_fiscal_year_path(@year)) unless @year.closed?)
         }
       }
     end

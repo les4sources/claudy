@@ -72,8 +72,19 @@ RSpec.describe Access do
       expect(described_class.level(%w[anier kid], :map)).to eq(:read)
     end
 
-    it "ouvre le Guide en lecture à tous les rôles, en écriture aux Sourciers" do
-      (Access::ROLE_NAMES - %w[sourcier]).each do |role|
+    # Une personne externe (Michael, 2026-12-30) : la compta de la SSI, en
+    # lecture, sans l'espace personnel, le Guide ni la messagerie.
+    it "n'ouvre que la comptabilité de la SSI, en lecture, au rôle Compta SSI" do
+      expect(described_class.level(%w[compta_ssi], :entity_accounting)).to eq(:read)
+      (Access::SECTIONS.keys + %i[everyone full] - %i[entity_accounting]).each do |section|
+        expect(described_class.level(%w[compta_ssi], section)).to be_nil, section.to_s
+      end
+      expect(described_class.level(%w[sourcier administratif], :entity_accounting)).to be_nil
+      expect(described_class.entity_forms(%w[kid compta_ssi])).to eq(%w[simple_company])
+    end
+
+    it "ouvre le Guide en lecture à tous les rôles de la maison, en écriture aux Sourciers" do
+      (Access::TEAM_ROLES - %w[sourcier]).each do |role|
         expect(described_class.level([role], :guide)).to eq(:read)
       end
       expect(described_class.level(%w[sourcier], :guide)).to eq(:write)

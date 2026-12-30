@@ -31,7 +31,7 @@
 # écrivent le Guide l'ouvrent, depuis la page « Brouillons ».
 class GuideChapter < ApplicationRecord
   # Les rôles qu'on coche (le Sourcier lit tout d'office).
-  READER_ROLES = (Access::ROLE_NAMES - %w[sourcier]).freeze
+  READER_ROLES = (Access::TEAM_ROLES - %w[sourcier]).freeze
   # Un nouveau chapitre s'ouvre à tous, sauf aux porteurs d'activité : ils
   # viennent souvent d'en dehors du collectif, on leur ouvre un chapitre exprès.
   DEFAULT_READER_ROLES = (READER_ROLES - %w[porteur]).freeze
