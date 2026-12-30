@@ -26,7 +26,7 @@ export type Props = {
   openingCount: number
   openingDebitCents: number
   openingCreditCents: number
-  urls: { index: string; close: string | null; annualAccounts: string }
+  urls: { index: string; close: string | null; annualAccounts: string; internalTransfers?: string | null }
 }
 
 export default function Closing({ guide, year, resultCents, resultDetail, nextYear, blockers, warnings, opening, modes, appropriation, openingLines, openingCount, openingDebitCents, openingCreditCents, urls }: Props) {
@@ -69,6 +69,7 @@ export default function Closing({ guide, year, resultCents, resultDetail, nextYe
         {warnings.length > 0 && (
           <Notice tone="todo" title="À regarder avant de clôturer">
             <Lines items={warnings} />
+            {urls.internalTransfers && <a href={urls.internalTransfers}>Voir les virements internes sans retour</a>}
           </Notice>
         )}
         <Stats label="En résumé">

@@ -179,7 +179,10 @@ module Finance
                "Toute la comptabilité part de là."),
       Term.new("ventiler", "Ventiler",
                "Répartir un même montant entre plusieurs comptes ou pôles. Par exemple, le paiement d'un séjour réparti " \
-               "entre hébergement, repas et activités.")
+               "entre hébergement, repas et activités."),
+      Term.new("virement-interne", "Virement interne",
+               "De l'argent qui change de compte sans sortir de la maison : la caisse portée à la banque, un versement " \
+               "Stripe. Il passe par le compte 580000, qui revient à zéro quand l'argent est arrivé.")
     ].index_by(&:key).freeze
 
     # L'aide de chaque écran, par `controller_path`, ou `controller_path#action`
@@ -484,6 +487,14 @@ module Finance
          "Un écart d'ouverture veut dire que l'à-nouveau ne suit pas la banque : vois-le avec le comptable.",
          "Rapproché = zéro écart. C'est ce que le comptable demande à la clôture."],
         %w[rapprochement-bancaire coda a-nouveau grand-livre]
+      ),
+      "finance/internal_transfers" => Page.new(
+        "Les virements internes : l'argent parti d'un compte (la caisse, la banque, Stripe) et pas encore arrivé sur l'autre.",
+        ["Commence par la caisse : qui a pris des espèces et ne les a pas encore rendues.",
+         "Suis la piste quand il y en a une : l'autre moitié est souvent déjà dans Claudy, à affecter en 580000.",
+         "Deux lignes vont ensemble et Claudy ne l'a pas vu ? Coche-les et pointe-les. Si le total ne fait pas zéro, le reste demeure ouvert.",
+         "À la clôture, le solde devrait être à zéro : ce qui reste passe tel quel dans l'à-nouveau."],
+        %w[virement-interne a-nouveau grand-livre]
       ),
       "finance/journals" => Page.new(
         "Les journaux : toutes les écritures d'un exercice, rangées par nature et dans l'ordre où elles sont datées.",
