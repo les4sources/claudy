@@ -144,6 +144,42 @@ RSpec.describe "Finances > Batch cooking", type: :request do
       expect(AccountEntry.count).to eq(0)
     end
 
+    # Timéo, 2026-12-30 : sa fiche existait, mais rien ne la reliait au ménage.
+    it "propose la fiche au nom du membre, puis le relie et le paie" do
+      lou = Human.create!(name: "Lou")
+      get new_finance_batch_cooking_session_path
+      expect(inertia.props[:members].find { |member| member["id"] == membre_lou.id })
+        .to include("linkTo" => "Lou", "createUrl" => nil, "householdUrl" => nil)
+
+      post finance_batch_cooking_sessions_path,
+           params: payload(servings: { compte_cheveche.id => "3" },
+                           cooks: { membre_lou.id => { selected: "1", portions: "3" } })
+
+      expect(response).to redirect_to(finance_batch_cooking_sessions_path)
+      expect(membre_lou.reload.human).to eq(lou)
+      expect(MemberAccount.find_by(human_id: lou.id).balance_cents).to eq(-1_050)
+    end
+
+    it "ne propose pas une fiche déjà reliée à quelqu'un d'autre" do
+      lou = Human.create!(name: "Lou")
+      HouseholdMember.create!(household: merle, name: "Lou B.", human: lou, started_on: Date.new(2024, 1, 1))
+
+      get new_finance_batch_cooking_session_path
+
+      expect(inertia.props[:members].find { |member| member["id"] == membre_lou.id })
+        .to include("linkTo" => nil, "createUrl" => new_human_path(name: "Lou"), "householdUrl" => edit_finance_household_path(cheveche))
+    end
+
+    it "ne relie personne quand la session est refusée" do
+      Human.create!(name: "Lou")
+      compte_merle.update!(active: false)
+
+      post finance_batch_cooking_sessions_path,
+           params: payload(servings: { compte_merle.id => "2" }, cooks: { membre_lou.id => { selected: "1", portions: "2" } })
+
+      expect(membre_lou.reload.human_id).to be_nil
+    end
+
     it "facture une personne sans ménage sur son compte personnel" do
       manon = Human.create!(name: "Manon")
       compte_manon = MemberAccount.create!(kind: "human", human: manon, name: "Manon")

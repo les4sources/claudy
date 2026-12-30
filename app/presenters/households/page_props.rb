@@ -36,9 +36,11 @@ module Households
           name: household.name.to_s, kind: household.kind, moved_in_on: iso(household.moved_in_on), moved_out_on: iso(household.moved_out_on),
           notes: household.notes.to_s,
           members: household.household_members.select(&:persisted?).sort_by { |member| [member.kind, member.name] }.map do |member|
-            { id: member.id, name: member.name, kind: member.kind, started_on: iso(member.started_on), ended_on: iso(member.ended_on) }
+            { id: member.id, name: member.name, kind: member.kind, human_id: member.human_id.to_s,
+              started_on: iso(member.started_on), ended_on: iso(member.ended_on) }
           end
         },
+        humans: humans(household),
         title: household.name_was,
         today: Date.current.iso8601,
         kinds: options(Household::KIND_LABELS),
@@ -56,6 +58,14 @@ module Households
       present = household.household_members.select { |member| member.active_on?(Date.current) }
       { id: household.id, name: household.name, kind: household.kind_label, adults: present.count { |member| member.kind == "adult" },
         children: present.count { |member| member.kind == "child" }, url: view.finance_household_path(household) }
+    end
+
+    # Les fiches de l'équipe à relier, avec celles déjà reliées même inactives.
+    def humans(household)
+      linked = household.household_members.filter_map(&:human_id)
+      Human.including_inactive.where(status: "active").or(Human.including_inactive.where(id: linked)).reorder(:name).map do |human|
+        { value: human.id.to_s, label: human.name }
+      end
     end
 
     def options(labels) = labels.map { |value, label| { value: value, label: label } }

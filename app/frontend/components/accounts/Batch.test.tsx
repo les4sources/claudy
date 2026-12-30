@@ -24,8 +24,9 @@ const batch: BatchCookingFormProps = {
   session: { cookedOn: '2026-12-20', mealsCount: '5', notes: '' },
   accounts: [{ id: 1, name: 'Chevêche', people: '3' }],
   members: [
-    { id: 7, name: 'Camille', child: false, household: 'Chevêche', selected: false, portions: '', createUrl: null },
-    { id: 8, name: 'Lou', child: true, household: 'Chevêche', selected: false, portions: '', createUrl: '/humans/new?name=Lou' },
+    { id: 7, name: 'Camille', child: false, household: 'Chevêche', selected: false, portions: '', linkTo: null, createUrl: null, householdUrl: null },
+    { id: 8, name: 'Lou', child: true, household: 'Chevêche', selected: false, portions: '', linkTo: null, createUrl: '/humans/new?name=Lou', householdUrl: '/households/1/edit' },
+    { id: 9, name: 'Timéo', child: true, household: 'Chevêche', selected: false, portions: '', linkTo: 'Timéo', createUrl: null, householdUrl: null },
   ],
   servingPriceCents: 500,
   cookPriceCents: 350,
@@ -44,6 +45,15 @@ test('la saisie facture les repas, mais paie les personnes', () => {
 
   fireEvent.click(screen.getByRole('button', { name: 'Enregistrer la session' }))
   expect(post.mock.calls[0][1]).toMatchObject({ servings: { 1: '3' }, cooks: { 7: { selected: '1', portions: '3' } } })
+})
+
+test('un membre qui a déjà sa fiche se coche, et l’écran dit à laquelle il sera relié', () => {
+  render(<BatchCookingForm {...batch} />)
+
+  expect(screen.queryByText(/Sera relié/)).toBeNull()
+  fireEvent.click(screen.getByRole('checkbox', { name: /Timéo/ }))
+  expect(screen.getByText('Sera relié à la fiche « Timéo » de l’équipe')).toBeTruthy()
+  expect((screen.getByLabelText('Part de Timéo') as HTMLInputElement).value).toBe('3')
 })
 
 test('une charge récurrente n’envoie que ce qui est choisi : un montant ou un tarif, un compte ou un groupe', () => {

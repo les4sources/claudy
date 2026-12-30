@@ -8,7 +8,19 @@ import { readNumber, shares, type CookState } from './batch'
 export type BatchCookingFormProps = {
   session: { cookedOn: string; mealsCount: string; notes: string }
   accounts: { id: number; name: string; people: string }[]
-  members: { id: number; name: string; child: boolean; household: string | null; selected: boolean; portions: string; createUrl: string | null }[]
+  members: {
+    id: number
+    name: string
+    child: boolean
+    household: string | null
+    selected: boolean
+    portions: string
+    // La fiche de l'équipe à laquelle l'enregistrement le reliera.
+    linkTo: string | null
+    // Sans fiche connue : la créer, ou la choisir dans son ménage.
+    createUrl: string | null
+    householdUrl: string | null
+  }[]
   servingPriceCents: number | null
   cookPriceCents: number | null
   urls: { index: string; update: string | null }
@@ -133,12 +145,20 @@ export function BatchCookingForm({ session, accounts, members, servingPriceCents
                       <span>
                         <b>{member.name}</b>
                         <small>{[member.child && 'Enfant', member.household].filter(Boolean).join(' · ')}</small>
+                        {cook.selected && member.linkTo && <small>Sera relié à la fiche « {member.linkTo} » de l’équipe</small>}
                       </span>
                     </label>
                     {member.createUrl ? (
-                      <a className="ui-card-link" href={member.createUrl}>
-                        Créer sa fiche pour pouvoir payer {member.name}
-                      </a>
+                      <span className="ui-bc-links">
+                        <a className="ui-card-link" href={member.createUrl}>
+                          Créer sa fiche pour pouvoir payer {member.name}
+                        </a>
+                        {member.householdUrl && (
+                          <a className="ui-card-link" href={member.householdUrl}>
+                            Choisir une fiche existante
+                          </a>
+                        )}
+                      </span>
                     ) : (
                       cook.selected && (
                         <>

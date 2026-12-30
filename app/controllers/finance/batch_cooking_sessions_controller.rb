@@ -11,9 +11,10 @@ module Finance
   #
   # Les cuisiniers sont choisis parmi les MEMBRES DE MÉNAGE (adultes et
   # enfants), pas parmi les `Human` : c'est la liste que Stéphanie a en tête. Un
-  # membre sans `human_id` ne peut pas être payé — il n'a pas d'identité à qui
-  # ouvrir un compte — donc l'écran refuse et propose de créer la personne,
-  # nom pré-rempli.
+  # membre sans `human_id` ne peut pas être payé : il n'a pas d'identité à qui
+  # ouvrir un compte. Si une fiche porte son nom, l'écran l'annonce et
+  # l'enregistrement les relie (Timéo, 2026-12-30) ; sinon il refuse et propose
+  # de créer la personne, nom pré-rempli.
   #
   # Écrans React ; les données viennent de `BatchCooking::PageProps`.
   class BatchCookingSessionsController < ::InertiaController
@@ -71,10 +72,10 @@ module Finance
     # session enregistrée dont les écritures ont échoué serait invisible et
     # fausse à la fois.
     def save_and_record
-      cuisiniers = resolve_cooks
       rapport = nil
 
       ApplicationRecord.transaction do
+        cuisiniers = resolve_cooks
         yield
         sync_servings
         sync_cooks(cuisiniers)
@@ -133,8 +134,8 @@ module Finance
       end.to_h
     end
 
-    # Traduit les membres de ménage cochés en cuisiniers payables. Un membre
-    # sans `human_id` arrête la saisie avec un message qui dit quoi faire —
+    # Traduit les membres de ménage cochés en cuisiniers payables, en reliant à
+    # sa fiche celui qui n'avait que son nom. Un membre sans fiche arrête la saisie avec un message qui dit quoi faire —
     # jamais un formulaire qui « ne dit rien ».
     def resolve_cooks
       soumis = raw_hash(params[:cooks])
@@ -142,6 +143,10 @@ module Finance
       return [] if selectionnes.empty?
 
       membres = HouseholdMember.where(id: selectionnes.keys.map(&:to_i)).index_by(&:id)
+      membres.each_value do |membre|
+        fiche = fiches.match(membre)
+        membre.update!(human: fiche) if fiche
+      end
       manquants = membres.values.select { |membre| membre.human_id.blank? }
 
       if manquants.any?
@@ -159,6 +164,8 @@ module Finance
       end
     end
 
+    def fiches = @fiches ||= Households::LinkMembersToHumans.new
+
     def portions_of(raw)
       value = raw.to_s.strip.tr(",", ".")
       return 0 unless value.match?(/\A\d+(\.\d+)?\z/)
@@ -172,11 +179,12 @@ module Finance
     def render_form
       date = @session.cooked_on || Date.current
       servings = existing_servings
+      members = HouseholdMember.active_on(date).includes(:household).ordered
 
       render inertia: page_props.form(
         @session,
         accounts: servable_accounts(date, servings.keys), servings: servings,
-        members: HouseholdMember.active_on(date).includes(:household).ordered, cooks: existing_cooks,
+        members: members, cooks: existing_cooks, matches: members.to_h { |member| [member.id, fiches.match(member)] }.compact,
         prices: { serving: Pricing::Rates.cents(Finance::RecordBatchCooking::SERVING_RATE_KEY, on: date),
                   cook: Pricing::Rates.cents(Finance::RecordBatchCooking::COOK_RATE_KEY, on: date) }
       )
