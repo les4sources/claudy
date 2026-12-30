@@ -1,8 +1,6 @@
 require "rails_helper"
 
-# Écrire des événements par l'API agent : reprendre l'agenda de l'ancien site,
-# publier une nouvelle date d'une série, marquer une date complète — sans
-# passer par le formulaire.
+# Écrire des événements par l'API agent, sans passer par le formulaire.
 RSpec.describe "API v1 — événements", type: :request do
   let(:token) { "jeton-de-test" }
   let(:headers) { { "Authorization" => "Bearer #{token}", "CONTENT_TYPE" => "application/json" } }
@@ -40,7 +38,7 @@ RSpec.describe "API v1 — événements", type: :request do
       registration_url: "https://www.billetweb.fr/atelier-ecriture",
       location: "Les 4 Sources, Yvoir",
       slug: "weekend-cratif",
-      published: true
+      web_page_url: "https://www.les4sources.be/evenements/weekend-cratif"
     }
   end
 
@@ -54,7 +52,7 @@ RSpec.describe "API v1 — événements", type: :request do
   end
 
   describe "POST /api/v1/events" do
-    it "crée et publie un événement, sous le slug demandé" do
+    it "crée un événement, sous le slug demandé" do
       expect { poste(atelier) }.to change(Event, :count).by(1)
 
       expect(response).to have_http_status(:created)
@@ -63,13 +61,12 @@ RSpec.describe "API v1 — événements", type: :request do
       expect(event.name).to eq("Atelier d’écriture")
       expect(event.event_category).to eq(ateliers)
       expect(event.slug).to eq("weekend-cratif")
-      expect(event).to be_published
       expect(event.url).to eq("https://www.billetweb.fr/atelier-ecriture")
       expect(event.starts_at).to eq(Time.zone.parse("2026-10-03 09:30"))
       expect(event.public_description.body.to_html).to include("<strong>ensemble</strong>")
-      expect(body["data"]).to include("slug" => "weekend-cratif", "published" => true,
+      expect(body["data"]).to include("slug" => "weekend-cratif",
                                       "registration_url" => "https://www.billetweb.fr/atelier-ecriture",
-                                      "public_url" => "https://www.les4sources.be/evenements/weekend-cratif")
+                                      "web_page_url" => "https://www.les4sources.be/evenements/weekend-cratif")
     end
 
     it "est un upsert sur le slug : rejouer l'appel met à jour sans dupliquer" do
@@ -89,13 +86,6 @@ RSpec.describe "API v1 — événements", type: :request do
       expect(response).to have_http_status(:created)
       expect(Event.last).to be_all_day
       expect(body["data"]["all_day"]).to be(true)
-    end
-
-    it "sans `published`, l'événement reste un brouillon" do
-      poste(atelier.except(:published))
-
-      expect(Event.last).to be_draft
-      expect(body["data"]["published"]).to be(false)
     end
 
     it "refuse une catégorie inconnue sans rien créer" do
@@ -160,57 +150,34 @@ RSpec.describe "API v1 — événements", type: :request do
   end
 
   describe "GET /api/v1/events" do
-    it "liste brouillons et publiés, filtrables" do
-      draft = event!
-      published = event!(name: "Pizza Party", event_category: parties, slug: "pizza-party-octobre-2026",
-                         published_at: Time.current, starts_at: Time.zone.parse("2026-10-09 18:30"),
+    it "liste les événements, filtrables" do
+      atelier_event = event!
+      party = event!(name: "Pizza Party", event_category: parties, slug: "pizza-party-octobre-2026",
+                         starts_at: Time.zone.parse("2026-10-09 18:30"),
                          ends_at: Time.zone.parse("2026-10-09 22:30"))
 
       get "/api/v1/events", headers: headers
-      expect(body["data"].map { |e| e["id"] }).to eq([draft.id, published.id])
-
-      get "/api/v1/events", params: { published: "false" }, headers: headers
-      expect(body["data"].map { |e| e["id"] }).to eq([draft.id])
+      expect(body["data"].map { |e| e["id"] }).to eq([atelier_event.id, party.id])
 
       get "/api/v1/events", params: { category: "parties" }, headers: headers
-      expect(body["data"].map { |e| e["id"] }).to eq([published.id])
+      expect(body["data"].map { |e| e["id"] }).to eq([party.id])
 
       get "/api/v1/events", params: { from: "2026-10-05" }, headers: headers
-      expect(body["data"].map { |e| e["id"] }).to eq([published.id])
+      expect(body["data"].map { |e| e["id"] }).to eq([party.id])
 
       get "/api/v1/events", params: { q: "écriture" }, headers: headers
-      expect(body["data"].map { |e| e["id"] }).to eq([draft.id])
+      expect(body["data"].map { |e| e["id"] }).to eq([atelier_event.id])
     end
   end
 
   describe "PATCH /api/v1/events/:id" do
-    it "publie un brouillon existant sous un slug choisi" do
-      draft = event!
+    it "pose la page web d'un événement existant" do
+      existing = event!
 
-      patch "/api/v1/events/#{draft.id}", params: { event: { published: true, slug: "weekend-cratif" } }.to_json,
-                                          headers: headers
+      patch "/api/v1/events/#{existing.id}", params: { event: { web_page_url: "/evenements/weekend-cratif" } }.to_json, headers: headers
 
       expect(response).to have_http_status(:ok)
-      expect(draft.reload).to be_published
-      expect(draft.slug).to eq("weekend-cratif")
-    end
-
-    it "ne change pas le slug d'une fiche publiée" do
-      published = event!(slug: "weekend-cratif", published_at: Time.current)
-
-      patch "/api/v1/events/#{published.id}", params: { event: { slug: "autre-chose" } }.to_json, headers: headers
-
-      expect(response).to have_http_status(:unprocessable_entity)
-      expect(published.reload.slug).to eq("weekend-cratif")
-    end
-
-    it "dépublie" do
-      published = event!(slug: "weekend-cratif", published_at: Time.current)
-
-      patch "/api/v1/events/#{published.id}", params: { event: { published: false } }.to_json, headers: headers
-
-      expect(published.reload).to be_draft
-      expect(published.slug).to eq("weekend-cratif")
+      expect(existing.reload.web_page_url).to eq("https://www.les4sources.be/evenements/weekend-cratif")
     end
   end
 

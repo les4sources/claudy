@@ -19,6 +19,7 @@
 #  summary                 :string
 #  url                     :string
 #  video_url               :string
+#  web_page_url            :string
 #  created_at              :datetime         not null
 #  updated_at              :datetime         not null
 #  event_category_id       :bigint           not null
@@ -40,13 +41,15 @@ class Event < ApplicationRecord
   include PublicActivity::Model
   tracked owner: Proc.new{ |controller, model| controller.current_user rescue nil }
 
-  # Publication sur le site les4sources.be : `published_at`, `slug`, rebuild.
-  include Publishable
   # Commentable (epic #242, phase 4) : un événement se prépare à plusieurs, et
   # ce qui s'échange à son sujet n'a aujourd'hui nulle part où vivre.
   include Commentable
 
   SUMMARY_MAX_LENGTH = 200
+
+  # Le site où vit la page de l'événement, écrite là-bas (Michael, 2026-12-30).
+  SITE_URL = Publishable::SITE_URL
+  SITE_HOSTS = %w[www.les4sources.be les4sources.be].freeze
 
   # Les adresses YouTube reconnues pour la vidéo publique : page de la vidéo,
   # lien court, Shorts, intégration. L'identifiant fait 11 caractères.
@@ -69,6 +72,12 @@ class Event < ApplicationRecord
   # Les réservations d'espace rattachées : elles se proposent en frais fixes
   # avec leur prix persisté, sans jamais le recalculer.
   has_many :space_bookings, dependent: :nullify
+
+  scope :with_web_page, -> { where.not(web_page_url: nil) }
+  scope :without_web_page, -> { where(web_page_url: nil) }
+  # Les fiches publiées depuis Claudy avant le 2026-12-30 : l'API publique les
+  # sert encore au site, on n'en publie plus.
+  scope :published, -> { where.not(published_at: nil) }
 
   has_paper_trail
   has_soft_deletion default_scope: true
@@ -109,15 +118,36 @@ class Event < ApplicationRecord
   validates :video_url,
             format: { with: YOUTUBE_ID_PATTERN, message: "doit être un lien YouTube (youtube.com/watch?v=… ou youtu.be/…)" },
             allow_blank: true
+  validates :web_page_url,
+            format: { with: %r{\A#{Regexp.escape(SITE_URL)}/\S+\z}, message: "doit être une page de www.les4sources.be" },
+            allow_blank: true
+  # La clé de l'upsert de l'API agent.
+  validates :slug, uniqueness: { case_sensitive: false }, allow_blank: true
   validate :image_must_be_an_image
 
   attr_accessor :starts_at_date, :starts_at_time, :ends_at_date, :ends_at_time
-  # Événement source d'une duplication (voir `Events::DuplicateService`) :
-  # l'image est reprise à la création.
+  # Événement source d'une duplication (voir `Events::DuplicateService`).
   attr_accessor :duplicate_of_id
 
   before_validation :rehydrate_form_dates
   normalizes :video_url, with: ->(value) { value.strip.presence }
+  normalizes :slug, with: ->(value) { value.to_s.parameterize.presence }
+  normalizes :web_page_url, with: ->(value) { canonical_web_page(value) }
+
+  # Une adresse collée du navigateur, ou le seul chemin (« /evenements/… »),
+  # ramenée à celle que mesurent les statistiques : sans paramètres, ancre ni
+  # barre finale. Une adresse d'ailleurs revient telle quelle, et se refuse.
+  def self.canonical_web_page(value)
+    value = value.to_s.strip
+    return if value.empty?
+
+    value = "#{SITE_URL}#{value}" if value.start_with?("/")
+    value = "https://#{value}" unless value.match?(%r{\Ahttps?://}i)
+    uri = URI.parse(value)
+    SITE_HOSTS.include?(uri.host&.downcase) ? "#{SITE_URL}#{uri.path.sub(%r{/+\z}, '')}" : value
+  rescue URI::InvalidURIError
+    value
+  end
 
   # --- Recettes réelles (epic #245, phase 2) ---
 
@@ -187,25 +217,12 @@ class Event < ApplicationRecord
     starts_at == starts_at.beginning_of_day && ends_at == ends_at.beginning_of_day
   end
 
-  # Base du slug public : titre + mois/année en français, sans doubler un mois
-  # ou une année déjà présents dans le titre (« pizza-party-septembre-2026 »).
-  def slug_base
-    title = name.to_s.parameterize
-    return title if starts_at.blank?
-
-    parts = title.split("-")
-    month = I18n.l(starts_at.to_date, format: "%B", locale: :fr).parameterize
-    year = starts_at.year.to_s
-    [title, (month unless parts.include?(month)), (year unless parts.include?(year))].compact.join("-")
-  end
+  # Le chemin de la page, tel que les statistiques du site le connaissent.
+  def web_page_path = web_page_url&.delete_prefix(SITE_URL)
 
   # L'identifiant YouTube de la vidéo publique, ou nil.
   def youtube_video_id
     video_url.to_s[YOUTUBE_ID_PATTERN, 1]
-  end
-
-  def public_path_prefix
-    "/evenements"
   end
 
   private

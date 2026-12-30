@@ -7,24 +7,9 @@ RSpec.describe "Pages admin de la publication", type: :request do
 
   let(:user) { User.create!(email: "editrice@les4sources.be", password: "password123") }
   let!(:category) { EventCategory.create!(name: "Parties", color: "amber", pole: "convivialite") }
-  let!(:event) do
-    Event.create!(name: "Pizza party", event_category: category,
-                  starts_at: Time.zone.parse("2026-09-18 18:30"), ends_at: Time.zone.parse("2026-09-18 22:00"))
-  end
   let!(:experience) { Experience.create!(name: "Bain d'ânes", summary: "Un moment apaisant", published_at: Time.current) }
 
   before { sign_in user }
-
-  it "rend le formulaire d'événement avec les champs publics et le slug proposé" do
-    get edit_event_path(event)
-    expect_inertia.to render_component("events/edit")
-    expect(inertia.props[:event]).to include("slug" => "pizza-party-septembre-2026", "startsAtDate" => "2026-09-18", "startsAtTime" => "18:30")
-    expect(inertia.props[:publishedPath]).to be_nil
-
-    get new_event_path
-    expect_inertia.to render_component("events/new")
-    expect(inertia.props[:source]).to be_nil
-  end
 
   it "rend la fiche et le formulaire d'une activité publiée avec son adresse figée" do
     get experience_path(experience)

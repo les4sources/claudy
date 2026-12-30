@@ -19,6 +19,7 @@ RSpec.describe "Api::Public::V1::Events", type: :request do
   let!(:published) do
     Event.create!(
       name: "Pizza party de septembre",
+      slug: "pizza-party-de-septembre",
       event_category: category,
       starts_at: next_week,
       ends_at: next_week + 3.hours + 30.minutes,
@@ -38,11 +39,11 @@ RSpec.describe "Api::Public::V1::Events", type: :request do
   end
   let!(:ancient) do
     Event.create!(name: "Vieil événement", event_category: category,
-                  starts_at: 2.years.ago, ends_at: 2.years.ago + 2.hours, published_at: 2.years.ago)
+                  starts_at: 2.years.ago, ends_at: 2.years.ago + 2.hours, published_at: 2.years.ago, slug: "vieil-evenement")
   end
   let!(:deleted) do
     Event.create!(name: "Événement supprimé", event_category: category,
-                  starts_at: next_week, ends_at: next_week + 1.hour, published_at: 1.day.ago)
+                  starts_at: next_week, ends_at: next_week + 1.hour, published_at: 1.day.ago, slug: "supprime")
          .tap { |event| event.soft_delete!(validate: false) }
   end
 

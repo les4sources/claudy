@@ -163,11 +163,19 @@ module SiteStats
     # — Événements et activités —
 
     # Les fiches événement (/evenements/…) ou activité (/catalogue/…) vues sur
-    # la période, avec le nom et le lien de leur fiche Claudy quand le slug y
-    # correspond (les fiches migrées de l'ancien site n'en ont pas).
-    def event_pages = content_pages("/evenements/", Event)
+    # la période, avec le nom et le lien de leur fiche Claudy : l'événement dont
+    # c'est la page web, l'activité qui porte ce slug.
+    def event_pages
+      content_pages("/evenements/") do |paths|
+        Event.where(web_page_url: paths.map { |path| "#{Event::SITE_URL}#{path}" }).index_by(&:web_page_path)
+      end
+    end
 
-    def experience_pages = content_pages("/catalogue/", Experience)
+    def experience_pages
+      content_pages("/catalogue/") do |paths|
+        Experience.where(slug: paths.map { |path| path.delete_prefix("/catalogue/") }).index_by(&:public_path)
+      end
+    end
 
     # — Entonnoir de réservation —
 
@@ -238,7 +246,8 @@ module SiteStats
            %i[label count])
     end
 
-    def content_pages(prefix, model)
+    # Le bloc rend les fiches Claudy par chemin de page.
+    def content_pages(prefix)
       scope = SiteHit.between(from, to).where("site_hits.path LIKE ?", "#{SiteHit.sanitize_sql_like(prefix)}%")
       views = scope.pageviews.group(:path).count
       return [] if views.empty?
@@ -246,11 +255,10 @@ module SiteStats
       visits = scope.pageviews.group(:path).distinct.count(:visitor_hash)
       clicks = scope.events(CLICK_EVENTS).group(:path).count
       submissions = scope.events("tally_submit").group(:path).count
-      slugs = views.keys.map { |path| path.delete_prefix(prefix) }
-      records = model.where(slug: slugs).index_by(&:slug)
+      records = yield(views.keys)
 
       views.keys.map do |path|
-        record = records[path.delete_prefix(prefix)]
+        record = records[path]
         { path: path, record: record, label: record&.name || path.delete_prefix(prefix).tr("-", " ").capitalize,
           visits: visits[path].to_i, pageviews: views[path].to_i,
           clicks: clicks[path].to_i, submissions: submissions[path].to_i }

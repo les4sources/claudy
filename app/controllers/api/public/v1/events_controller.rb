@@ -5,6 +5,8 @@ module Api
         DEFAULT_LOOKBACK = 365
 
         # GET /api/public/v1/events?from=YYYY-MM-DD&to=YYYY-MM-DD
+        # Les fiches publiées depuis Claudy avant le 2026-12-30 : les pages des
+        # événements s'écrivent depuis sur le site, cette liste ne grandit plus.
         # Événements publiés (non supprimés) qui se terminent après `from`
         # (défaut : il y a un an, pour garder les fiches passées) et commencent
         # avant `to`.

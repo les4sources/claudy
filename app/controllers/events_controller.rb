@@ -1,5 +1,5 @@
 # La section Événements : la liste, la fiche (informations et comptabilité),
-# le formulaire, et la publication sur les4sources.be.
+# le formulaire. Sa page web s'écrit sur les4sources.be ; on en garde l'adresse.
 class EventsController < InertiaController
   include EventsReactScreen
 
@@ -7,9 +7,9 @@ class EventsController < InertiaController
 
   before_action :set_event, except: %i[index new create]
 
-  # `state` : `published` ou `draft`, selon ce que montre le site.
+  # `state` : `page` ou `sans-page`, selon que la page web est renseignée.
   def index
-    render inertia: page_props.index(state: params[:state].presence_in(%w[published draft]))
+    render inertia: page_props.index(state: params[:state].presence_in(%w[page sans-page]))
   end
 
   def show
@@ -48,22 +48,6 @@ class EventsController < InertiaController
     else
       refuse(@event, edit_event_path(@event), service.error_message)
     end
-  end
-
-  # Le slug (optionnel) n'est pris en compte qu'à la première publication ;
-  # ensuite il est figé.
-  def publish
-    Events::PublishService.new(event: @event).publish!(slug: params[:slug])
-    redirect_to event_path(@event), notice: "L'événement est publié sur le site : #{@event.public_path}"
-  rescue ActiveRecord::RecordInvalid => e
-    redirect_to event_path(@event), alert: "Publication impossible : #{e.record.errors.full_messages.join(', ')}"
-  end
-
-  def unpublish
-    Events::PublishService.new(event: @event).unpublish!
-    redirect_to event_path(@event), status: :see_other, notice: "L'événement n'est plus publié sur le site."
-  rescue ActiveRecord::RecordInvalid => e
-    redirect_to event_path(@event), status: :see_other, alert: "Dépublication impossible : #{e.record.errors.full_messages.join(', ')}"
   end
 
   def destroy

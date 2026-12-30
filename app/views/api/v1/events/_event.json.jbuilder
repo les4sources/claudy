@@ -24,9 +24,7 @@ if event.event_category
   end
 end
 json.team_id event.team_id
-json.published event.published?
-json.published_at event.published_at&.iso8601
-json.public_url event.public_url
+json.web_page_url event.web_page_url
 json.image_url(event.image.attached? ? rails_blob_url(event.image) : nil)
 json.created_at event.created_at
 json.updated_at event.updated_at

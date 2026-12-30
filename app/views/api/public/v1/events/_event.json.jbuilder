@@ -27,4 +27,4 @@ if event.image.attached?
 end
 json.published_at event.published_at&.iso8601
 json.updated_at event.updated_at.iso8601
-json.path event.public_path
+json.path "/evenements/#{event.slug}"

@@ -694,11 +694,10 @@ paths:
   /events:
     get:
       tags: [Événements]
-      summary: Lister les événements (brouillons compris)
+      summary: Lister les événements
       parameters:
         - { name: from, in: query, schema: { type: string, format: date }, description: "Événements qui se terminent à cette date ou après." }
         - { name: to, in: query, schema: { type: string, format: date }, description: "Événements qui commencent à cette date ou avant." }
-        - { name: published, in: query, schema: { type: boolean }, description: "true = publiés sur le site, false = brouillons." }
         - { name: category, in: query, schema: { type: string }, description: "Slug de catégorie." }
         - { name: slug, in: query, schema: { type: string } }
         - { name: q, in: query, schema: { type: string }, description: "Recherche insensible à la casse dans le nom." }
@@ -722,11 +721,10 @@ paths:
       description: >
         Quand un événement vivant porte déjà le `slug` fourni, il est MIS À JOUR
         au lieu qu'un second soit créé, et `meta.created` dit lequel des deux
-        s'est produit. Le slug est l'adresse de la fiche sur le site
-        (/evenements/<slug>) : il est figé tant que l'événement est publié.
-        Pour publier un brouillon créé dans l'admin, le retrouver (GET avec
-        from/to/q) puis PATCH `published: true` — plutôt qu'un POST qui en
-        créerait un second.
+        s'est produit. La page web de l'événement s'écrit sur le site
+        les4sources.be ; `web_page_url` en garde l'adresse. Pour la poser sur un
+        événement créé dans l'admin, le retrouver (GET avec from/to/q) puis
+        PATCH, plutôt qu'un POST qui en créerait un second.
       requestBody:
         required: true
         content:
@@ -774,8 +772,8 @@ paths:
         "404": { $ref: "#/components/responses/NotFound" }
     patch:
       tags: [Événements]
-      summary: Éditer, publier ou dépublier un événement
-      description: "Mêmes champs que la création. `published: false` retire la fiche du site mais garde le slug."
+      summary: Éditer un événement
+      description: "Mêmes champs que la création."
       parameters: [{ $ref: "#/components/parameters/Id" }]
       requestBody:
         required: true
@@ -3237,13 +3235,13 @@ components:
     Event:
       type: object
       description: >
-        Événement de l'agenda. Publié, il a sa fiche sur le site à `public_url`
-        (l'API publique /api/public/v1/events le donne au site au build).
+        Événement de l'agenda. Sa page sur les4sources.be, quand il en a une,
+        est à `web_page_url`.
       properties:
         id: { type: integer }
         type: { type: string, example: "event" }
         name: { type: string }
-        slug: { type: string, nullable: true, description: "Adresse de la fiche : /evenements/<slug>. Figé tant que publié." }
+        slug: { type: string, nullable: true, description: "Clé de l'upsert." }
         summary: { type: string, nullable: true, description: "Accroche, 200 caractères au plus." }
         starts_at: { type: string, format: date-time }
         ends_at: { type: string, format: date-time }
@@ -3251,7 +3249,7 @@ components:
         location: { type: string, nullable: true }
         price_text: { type: string, nullable: true }
         registration_url: { type: string, nullable: true, description: "Lien d'inscription (billetterie, formulaire)." }
-        video_url: { type: string, nullable: true, description: "Vidéo publique (lien YouTube), affichée sur la fiche du site." }
+        video_url: { type: string, nullable: true, description: "Lien YouTube." }
         status: { type: string, nullable: true }
         public_description: { type: string, nullable: true, description: "Description publique (HTML ActionText)." }
         event_category_id: { type: integer }
@@ -3262,9 +3260,7 @@ components:
             name: { type: string }
             pole: { type: string, nullable: true }
         team_id: { type: integer, nullable: true }
-        published: { type: boolean }
-        published_at: { type: string, format: date-time, nullable: true }
-        public_url: { type: string, nullable: true }
+        web_page_url: { type: string, nullable: true }
         image_url: { type: string, nullable: true }
         created_at: { type: string, format: date-time }
         updated_at: { type: string, format: date-time }
@@ -3291,7 +3287,7 @@ components:
         event_category_id: { type: integer }
         team_id: { type: integer }
         slug: { type: string }
-        published: { type: boolean }
+        web_page_url: { type: string, description: "Page de www.les4sources.be ; le chemin seul suffit (/evenements/…)." }
         image_url: { type: string }
         remove_image: { type: boolean }
     EventCategory:
