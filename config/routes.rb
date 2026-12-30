@@ -177,6 +177,8 @@ Rails.application.routes.draw do
         get :thumb
         # Un document Markdown modifié sur place, et ses contenus remplacés.
         patch "contenu", action: :content, as: :content
+        # Un document Word qui devient un document Markdown.
+        post "markdown", action: :convert, as: :convert
         get "versions/:version_id", action: :version, as: :version
       end
     end

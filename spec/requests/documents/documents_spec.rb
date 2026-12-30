@@ -321,6 +321,47 @@ RSpec.describe "Documents", type: :request do
       end
     end
 
+    describe "transformer un document Word en Markdown" do
+      %w[docx doc].each do |extension|
+        it "lit un .#{extension}, garde l'original et l'adresse du document" do
+          upload = fixture_file_upload(Rails.root.join("spec/fixtures/files/accueil.#{extension}"), "application/octet-stream")
+          file = add_file("Accueil.#{extension.upcase}", folder: contrats, upload: upload)
+          original = file.file.blob.checksum
+          get documents_file_path(file)
+          post inertia.props[:convertUrl]
+
+          expect(response).to redirect_to(documents_file_path(file.reload))
+          expect(flash[:notice]).to include("Accueil.md").and include("1 image n’a pas été reprise")
+          expect(file).to have_attributes(name: "Accueil.md", markdown?: true)
+          get documents_file_path(file)
+          expect(inertia.props[:markdown]["html"]).to include("<strong>la cuisine</strong>")
+          expect(inertia.props[:convertUrl]).to be_nil
+          version = inertia.props[:markdown]["versions"].sole
+          expect(version["label"]).to end_with("fichier #{extension.upcase}")
+          get version["url"]
+          expect(Digest::MD5.base64digest(response.body)).to eq(original)
+          expect(response.headers["Content-Disposition"]).to include(".#{extension}")
+        end
+      end
+
+      it "numérote le nom quand un .md du même nom existe déjà" do
+        add_file("Accueil.md", folder: contrats)
+        file = add_file("Accueil.docx", folder: contrats, upload: fixture_file_upload(Rails.root.join("spec/fixtures/files/accueil.docx")))
+        post convert_documents_file_path(file)
+        expect(file.reload.name).to eq("Accueil (2).md")
+      end
+
+      it "refuse un fichier illisible ou d'un autre type, sans y toucher" do
+        fake = add_file("Faux.docx")
+        post convert_documents_file_path(fake)
+        expect(flash[:alert]).to include("n’a pas pu être transformé")
+        expect(fake.reload.name).to eq("Faux.docx")
+
+        post convert_documents_file_path(add_file("Statuts.pdf"))
+        expect(flash[:alert]).to include("n’est pas un document Word")
+      end
+    end
+
     it "cherche par nom dans tous les dossiers, sans casse ni accents" do
       add_file("Procès-verbal AG 2026.pdf", folder: contrats)
       add_file("Facture.pdf")
