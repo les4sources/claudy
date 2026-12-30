@@ -28,3 +28,14 @@ export type DeskProps = {
 
 // Un élément qu'on coche, qu'on glisse, qu'on renomme.
 export type Item = { kind: 'folder' | 'file'; id: number; name: string; url: string }
+
+// Un document Markdown : `html` pour le lire, `body` et `base` pour l'écrire.
+export type MarkdownDocument = {
+  html: string
+  body: string
+  base: number
+  submitUrl: string
+  // Vide tant que personne ne l'a modifié dans Claudy.
+  modified: string | null
+  versions: { label: string; url: string }[]
+}

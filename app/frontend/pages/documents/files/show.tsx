@@ -1,31 +1,39 @@
 // L'aperçu d'un fichier : le PDF dans la visionneuse du navigateur, la photo,
 // la vidéo, le son ou le texte dans la page ; tout autre type se télécharge.
+// Un document Markdown se lit mis en forme et se modifie sur place.
 // À droite, ses détails et ses gestes. ← → passent au fichier voisin du dossier.
 // Rendu par `Documents::FilesController#show` (`Documents::PageProps`).
 import { Head, Link, router } from '@inertiajs/react'
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 
 import { Desk, useDesk } from '../../../components/documents/Desk'
+import { DocumentEditor } from '../../../components/documents/DocumentEditor'
 import { FileIcon } from '../../../components/documents/icons'
 import { PathCrumbs } from '../../../components/documents/PathCrumbs'
-import type { DeskProps, FileRow, Item } from '../../../components/documents/types'
+import type { DeskProps, FileRow, Item, MarkdownDocument } from '../../../components/documents/types'
+import { GuideText } from '../../../components/guide/GuideText'
 import { Button, Card, Facts, IconButton, PageHeader } from '../../../components/ui'
 
 export type Props = DeskProps & {
   file: FileRow
   // Vide : pas d'aperçu pour ce type.
-  viewer: 'pdf' | 'image' | 'video' | 'audio' | 'text' | null
+  viewer: 'pdf' | 'image' | 'video' | 'audio' | 'text' | 'markdown' | null
   rawUrl: string | null
   text: string | null
+  markdown: MarkdownDocument | null
   facts: { type: string; folder: { label: string; url: string }; by: string; at: string; originalName: string | null }
   previous: string | null
   following: string | null
 }
 
 export default function Show(props: Props) {
-  const { file, rawUrl, previous, following } = props
+  const { file, rawUrl, markdown, canWrite, previous, following } = props
+  // L'éditeur ouvert, pour ce fichier-là : passer au voisin le referme.
+  const [writing, setWriting] = useState<number | null>(null)
+  const editing = markdown !== null && canWrite && writing === file.id
 
   useEffect(() => {
+    if (editing) return
     const arrows = (event: KeyboardEvent) => {
       if (event.defaultPrevented || event.altKey || event.metaKey || event.ctrlKey || document.querySelector('dialog[open]')) return
       if ((event.target as HTMLElement).closest('input, textarea, [contenteditable], video, audio, [role="menu"]')) return
@@ -34,7 +42,7 @@ export default function Show(props: Props) {
     }
     window.addEventListener('keydown', arrows)
     return () => window.removeEventListener('keydown', arrows)
-  }, [previous, following])
+  }, [previous, following, editing])
 
   return (
     <Desk {...props}>
@@ -49,7 +57,12 @@ export default function Show(props: Props) {
         }
         actions={
           <>
-            <Button variant="primary" icon="download" href={file.downloadUrl}>
+            {markdown && canWrite && !editing && (
+              <Button variant="primary" icon="pencil" onClick={() => setWriting(file.id)}>
+                Modifier
+              </Button>
+            )}
+            <Button variant={markdown && canWrite ? undefined : 'primary'} icon="download" href={file.downloadUrl}>
               Télécharger
             </Button>
             {rawUrl && (
@@ -65,16 +78,21 @@ export default function Show(props: Props) {
         }
       />
       <div className="ui-docs-viewer">
-        <div className={`ui-docs-stage${props.viewer ? ` ui-docs-stage-${props.viewer}` : ''}`}>
-          <Preview {...props} />
-        </div>
-        <Details file={file} facts={props.facts} />
+        {editing ? (
+          <DocumentEditor document={markdown} onDone={() => setWriting(null)} />
+        ) : (
+          <div className={`ui-docs-stage${props.viewer ? ` ui-docs-stage-${props.viewer}` : ''}`}>
+            <Preview {...props} />
+          </div>
+        )}
+        <Details file={file} facts={props.facts} markdown={markdown} />
       </div>
     </Desk>
   )
 }
 
-function Preview({ file, viewer, rawUrl, text }: Props) {
+function Preview({ file, viewer, rawUrl, text, markdown }: Props) {
+  if (markdown) return <GuideText html={markdown.html} />
   if (viewer === 'text') return <pre className="ui-docs-text">{text}</pre>
   if (viewer === 'pdf') return <iframe className="ui-docs-pdf" src={`${rawUrl}#view=FitH&navpanes=0`} title={`Aperçu de ${file.name}`} />
   if (viewer === 'image') return <img className="ui-docs-img" src={rawUrl ?? undefined} alt={file.name} />
@@ -96,7 +114,7 @@ function Preview({ file, viewer, rawUrl, text }: Props) {
   )
 }
 
-function Details({ file, facts }: Pick<Props, 'file' | 'facts'>) {
+function Details({ file, facts, markdown }: Pick<Props, 'file' | 'facts' | 'markdown'>) {
   const { canWrite, ask, throwAway } = useDesk()
   const item: Item = { kind: 'file', id: file.id, name: file.name, url: file.url }
   return (
@@ -109,6 +127,7 @@ function Details({ file, facts }: Pick<Props, 'file' | 'facts'>) {
             { label: 'Dossier', value: <Link href={facts.folder.url}>{facts.folder.label}</Link> },
             { label: 'Ajouté par', value: facts.by },
             { label: 'Le', value: facts.at },
+            ...(markdown?.modified ? [{ label: 'Modifié le', value: markdown.modified }] : []),
             ...(facts.originalName ? [{ label: 'Nom d’origine', value: facts.originalName }] : []),
           ]}
         />
@@ -126,6 +145,17 @@ function Details({ file, facts }: Pick<Props, 'file' | 'facts'>) {
           </div>
         )}
       </Card>
+      {markdown && markdown.versions.length > 0 && (
+        <Card title="Versions précédentes">
+          <ul className="ui-docs-versions">
+            {markdown.versions.map((version) => (
+              <li key={version.url}>
+                <a href={version.url}>{version.label}</a>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
     </aside>
   )
 }

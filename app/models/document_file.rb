@@ -33,6 +33,9 @@ class DocumentFile < ApplicationRecord
 
   MAX_SIZE = 200.megabytes
 
+  # Au-delà, un document Markdown se lit en texte brut et ne se modifie pas ici.
+  MARKDOWN_MAX = 1.megabyte
+
   # Ce qui s'affiche dans la page même ; tout le reste se télécharge. Le SVG et
   # le HTML n'y sont pas exprès : servis tels quels, ils exécuteraient du code.
   INLINE_TYPES = %w[application/pdf image/png image/jpeg image/gif image/webp image/avif].freeze
@@ -60,6 +63,8 @@ class DocumentFile < ApplicationRecord
   belongs_to :uploaded_by, class_name: "User", optional: true
 
   has_one_attached :file
+  # Les contenus remplacés d'un document Markdown (`Documents::SaveText`).
+  has_many_attached :past_versions
 
   validates :file, presence: { message: "manque" }
   validate :file_not_too_big
@@ -85,7 +90,19 @@ class DocumentFile < ApplicationRecord
     end
   end
 
-  def kind_label = KIND_LABELS.fetch(kind)
+  def kind_label = markdown? ? "Markdown" : KIND_LABELS.fetch(kind)
+
+  # Un document qui se lit mis en forme, et se modifie, dans Claudy.
+  def markdown? = %w[md markdown].include?(extension) && file.attached? && byte_size <= MARKDOWN_MAX
+
+  # Le début du fichier, en UTF-8 quel que soit son encodage d'origine.
+  def text(limit = MARKDOWN_MAX)
+    service = file.blob.service
+    data = service.respond_to?(:path_for) ? File.binread(service.path_for(file.blob.key), limit) : file.download.byteslice(0, limit)
+    text = data.to_s.dup.force_encoding("UTF-8")
+    text = text.encode("UTF-8", "Windows-1252", invalid: :replace, undef: :replace) unless text.valid_encoding?
+    text.scrub.delete_prefix("\uFEFF")
+  end
 
   def pdf? = kind == :pdf
 

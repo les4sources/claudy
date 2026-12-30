@@ -28,17 +28,18 @@ module Documents
     end
 
     def file(file, previous_id:, next_id:, text:)
-      raw = @view.raw_documents_file_path(file, filename: file.name) if viewer(file, text) != :text && viewer(file, text)
+      raw = @view.raw_documents_file_path(file, filename: file.name) if viewer(file, text) && %i[text markdown].exclude?(viewer(file, text))
       {
         file: file_row(file),
         viewer: viewer(file, text),
         raw_url: raw,
-        text: text,
+        text: (text unless viewer(file, text) == :markdown),
+        markdown: (markdown(file, text) if viewer(file, text) == :markdown),
         facts: {
           type: [file.kind_label, file.extension&.upcase].compact.uniq.join(" · "),
           folder: file.folder ? { label: @tree.path(file.document_folder_id).presence || file.folder.name, url: @view.documents_folder_path(file.folder) } : { label: "Documents (racine)", url: @view.documents_path },
           by: uploader(file) || "Quelqu’un",
-          at: "#{I18n.l(file.created_at, format: '%-d %B %Y')} à #{ShortHour.call(file.created_at.strftime('%H:%M'))}",
+          at: moment(file.created_at),
           original_name: (file.file.filename.to_s if file.file.filename.to_s != file.name)
         },
         previous: (@view.documents_file_path(previous_id) if previous_id),
@@ -100,8 +101,32 @@ module Documents
       extension.present? && extension.length <= 4 ? extension : file.kind_label.first(4).upcase
     end
 
+    # Un document Markdown : le texte mis en forme, et de quoi l'écrire. Les
+    # `[[liens]]` sont ceux du Guide : ici, ils restent du texte.
+    def markdown(file, text)
+      past = file.past_versions.includes(:blob).sort_by { |version| version.blob.created_at }.reverse
+      {
+        html: Guide::Markdown.new(text, resolve_links: false).to_html,
+        body: text,
+        base: file.file.blob.id,
+        submit_url: @view.content_documents_file_path(file),
+        modified: (written(file.file.blob, file) if past.any?),
+        versions: past.map { |version| { label: written(version.blob, file), url: @view.version_documents_file_path(file, version_id: version.id) } }
+      }
+    end
+
+    # « 30 décembre 2026 à 19h40, par Michael »
+    def written(blob, file)
+      author = blob.metadata["saved_by"] ? person(User.find_by(id: blob.metadata["saved_by"])) : uploader(file)
+      [moment(blob.created_at), ("par #{author}" if author)].compact.join(", ")
+    end
+
+    def moment(time) = "#{I18n.l(time, format: '%-d %B %Y')} à #{ShortHour.call(time.strftime('%H:%M'))}"
+
     # Ce que la page sait montrer ; le reste se télécharge.
     def viewer(file, text)
+      return :markdown if file.markdown? && text
+
       case file.kind
       when :pdf, :image then file.kind if file.inline?
       when :video, :audio then file.kind
@@ -109,9 +134,9 @@ module Documents
       end
     end
 
-    def uploader(file)
-      file.uploaded_by&.linked_human&.name.presence || file.uploaded_by&.email.to_s.split("@").first
-    end
+    def uploader(file) = person(file.uploaded_by)
+
+    def person(user) = user&.linked_human&.name.presence || user&.email.to_s.split("@").first
 
     def summary(folder, listing)
       if listing.searching?

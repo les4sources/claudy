@@ -11,6 +11,7 @@
 // l'éditeur aurait normalisé le Markdown autrement.
 import { DirectUpload } from '@rails/activestorage'
 import { Editor } from '@tiptap/core'
+import type { Level } from '@tiptap/extension-heading'
 import Image from '@tiptap/extension-image'
 import { TaskItem, TaskList } from '@tiptap/extension-list'
 import Placeholder from '@tiptap/extension-placeholder'
@@ -26,9 +27,19 @@ import { EditorToolbar } from './EditorToolbar'
 export type Linkable = { title: string; section: string }
 type LinkMenu = { items: Linkable[]; from: number; to: number; left: number; top?: number; bottom?: number }
 
-type Props = { label: string; initial: string; onChange: (markdown: string) => void; linkable: Linkable[]; uploadUrl: string }
+// `linkable` et `uploadUrl` sont ceux du Guide ; sans eux (un document Markdown,
+// qui est un fichier et ne sort pas de Claudy), ni liens `[[…]]` ni images.
+// `levels` : les titres que le texte peut porter ; les autres seraient perdus.
+type Props = {
+  label: string
+  initial: string
+  onChange: (markdown: string) => void
+  linkable?: Linkable[]
+  uploadUrl?: string
+  levels?: Level[]
+}
 
-export function MarkdownEditor({ label, initial, onChange, linkable, uploadUrl }: Props) {
+export function MarkdownEditor({ label, initial, onChange, linkable, uploadUrl, levels = [2, 3, 4] }: Props) {
   const host = useRef<HTMLDivElement>(null)
   const source = useRef<HTMLTextAreaElement>(null)
   const file = useRef<HTMLInputElement>(null)
@@ -65,11 +76,13 @@ export function MarkdownEditor({ label, initial, onChange, linkable, uploadUrl }
   // collage ou du dépôt.
   const takeImages = (files: FileList | null | undefined) => {
     const images = Array.from(files ?? []).filter((item) => item.type.startsWith('image/'))
-    images.forEach(upload)
+    if (images.length > 0 && !uploadUrl) setStatus({ text: 'Les images ne s’ajoutent pas dans ce document.', failed: true })
+    else images.forEach(upload)
     return images.length > 0
   }
 
   const upload = (image: File) => {
+    if (!uploadUrl) return
     setStatus({ text: `Envoi de « ${image.name} »…` })
     new DirectUpload(image, uploadUrl).create((error, blob) => {
       if (error) return setStatus({ text: `L’image « ${image.name} » n’a pas pu être envoyée.`, failed: true })
@@ -110,6 +123,7 @@ export function MarkdownEditor({ label, initial, onChange, linkable, uploadUrl }
   // La liste des chapitres, sous le curseur, tant que le texte qui le précède
   // est un `[[` pas encore refermé.
   const lookForLink = (current: Editor) => {
+    if (!linkable) return
     const { $from, empty } = current.state.selection
     const before = empty ? $from.parent.textBetween(Math.max(0, $from.parentOffset - 80), $from.parentOffset, null, '\ufffc') : ''
     const typed = /\[\[([^[\]|\n\ufffc]{0,60})$/.exec(before)
@@ -133,17 +147,17 @@ export function MarkdownEditor({ label, initial, onChange, linkable, uploadUrl }
       element: host.current!,
       extensions: [
         StarterKit.configure({
-          heading: { levels: [2, 3, 4] },
+          heading: { levels },
           // Le soulignement n'existe pas en Markdown : il serait perdu.
           underline: false,
           link: { openOnClick: false, autolink: true, defaultProtocol: 'https' },
         }),
-        Placeholder.configure({ placeholder: 'Écris ici… Un titre, une liste, une image glissée depuis ton ordinateur.' }),
+        Placeholder.configure({ placeholder: uploadUrl ? 'Écris ici… Un titre, une liste, une image glissée depuis ton ordinateur.' : 'Écris ici…' }),
         Image.configure({ inline: false, allowBase64: false }),
         TableKit.configure({ table: { resizable: false } }),
         TaskList,
         TaskItem.configure({ nested: true }),
-        GuideLink,
+        ...(linkable ? [GuideLink] : []),
         Markdown,
       ],
       content: initial,
@@ -210,7 +224,8 @@ export function MarkdownEditor({ label, initial, onChange, linkable, uploadUrl }
             raw={raw}
             onToggleRaw={toggleRaw}
             onLink={() => setAddress((editor.getAttributes('link').href as string | undefined) ?? '')}
-            onImage={() => file.current?.click()}
+            onImage={uploadUrl ? () => file.current?.click() : undefined}
+            onGuideLink={linkable ? () => editor.chain().focus().insertContent('[[').run() : undefined}
           />
         )}
         <div className="ui-ed-b" ref={host} hidden={raw} />
@@ -231,9 +246,9 @@ export function MarkdownEditor({ label, initial, onChange, linkable, uploadUrl }
         />
         <div className="ui-ed-f">
           <span role="status" className={status?.failed ? 'ui-error' : undefined}>
-            {status?.text ?? 'Glisse ou colle une image directement dans le texte.'}
+            {status?.text ?? (uploadUrl ? 'Glisse ou colle une image directement dans le texte.' : '')}
           </span>
-          <span>Tape [[ pour lier un autre chapitre du Guide.</span>
+          {linkable && <span>Tape [[ pour lier un autre chapitre du Guide.</span>}
         </div>
       </div>
       {menu && (

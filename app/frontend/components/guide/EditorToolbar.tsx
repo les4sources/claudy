@@ -1,4 +1,4 @@
-// La barre d'outils de l'éditeur du Guide.
+// La barre d'outils de l'éditeur du Guide et des documents Markdown.
 import type { ChainedCommands, Editor } from '@tiptap/core'
 import type { ReactNode } from 'react'
 
@@ -42,7 +42,7 @@ const TABLE: Tool[] = [
   { title: 'Supprimer le tableau', face: 'Supprimer le tableau', run: (chain) => chain.deleteTable() },
 ]
 
-export function EditorToolbar({ editor, raw, onToggleRaw, onLink, onImage }: { editor: Editor; raw: boolean; onToggleRaw: () => void; onLink: () => void; onImage: () => void }) {
+export function EditorToolbar({ editor, raw, onToggleRaw, onLink, onImage, onGuideLink }: { editor: Editor; raw: boolean; onToggleRaw: () => void; onLink: () => void; onImage?: () => void; onGuideLink?: () => void }) {
   const group = (label: string, tools: Tool[]) => (
     <div className="ui-ed-g" role="group" aria-label={label}>
       {tools.map((tool) => (
@@ -64,12 +64,16 @@ export function EditorToolbar({ editor, raw, onToggleRaw, onLink, onImage }: { e
             <ToolButton title="Lien vers une adresse" pressed={editor.isActive('link')} onClick={onLink}>
               {glyph('M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7')}
             </ToolButton>
-            <ToolButton title="Lien vers un chapitre du Guide (ou tape [[)" onClick={() => editor.chain().focus().insertContent('[[').run()}>
-              {glyph('M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2ZM22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7Z')}
-            </ToolButton>
-            <ToolButton title="Image (ou glisse-la, ou colle-la)" onClick={onImage}>
-              {glyph('M3 3h18v18H3zM9 7a2 2 0 1 0 0 4 2 2 0 0 0 0-4M21 15l-3.1-3.1a2 2 0 0 0-2.8 0L6 21')}
-            </ToolButton>
+            {onGuideLink && (
+              <ToolButton title="Lien vers un chapitre du Guide (ou tape [[)" onClick={onGuideLink}>
+                {glyph('M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2ZM22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7Z')}
+              </ToolButton>
+            )}
+            {onImage && (
+              <ToolButton title="Image (ou glisse-la, ou colle-la)" onClick={onImage}>
+                {glyph('M3 3h18v18H3zM9 7a2 2 0 1 0 0 4 2 2 0 0 0 0-4M21 15l-3.1-3.1a2 2 0 0 0-2.8 0L6 21')}
+              </ToolButton>
+            )}
           </div>
           {group('Blocs', INSERTS)}
           {group('Historique', HISTORY)}

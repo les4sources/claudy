@@ -175,6 +175,9 @@ Rails.application.routes.draw do
         # navigateur le montre comme titre, et l'enregistre sous ce nom.
         get "voir(/:filename)", action: :raw, as: :raw, format: false, constraints: { filename: %r{[^/]+} }
         get :thumb
+        # Un document Markdown modifié sur place, et ses contenus remplacés.
+        patch "contenu", action: :content, as: :content
+        get "versions/:version_id", action: :version, as: :version
       end
     end
     # Les gestes sur une sélection (un élément ou plusieurs, glissés ou cochés).
