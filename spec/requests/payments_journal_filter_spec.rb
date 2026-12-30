@@ -5,7 +5,7 @@ require "rails_helper"
 # La page servait de journal d'encaissements mais listait TOUT, y compris les
 # écritures provisoires des séjours encore en attente et les paiements jamais
 # encaissés de séjours annulés. Deux règles, et une seule exception :
-#   * séjour « en attente » → aucune de ses lignes ;
+#   * séjour « en attente » ou « pré-confirmé » → aucune de ses lignes ;
 #   * séjour « annulé » → seulement ce qui a été réellement encaissé ;
 #   * paiement sans séjour (coworking, canal booking historique) → jamais masqué.
 RSpec.describe "Paiements — filtre du journal", type: :request do
@@ -37,6 +37,14 @@ RSpec.describe "Paiements — filtre du journal", type: :request do
     expect(response).to have_http_status(:ok)
     expect(journal.join).not_to include("Attente Encaissee")
     expect(journal.join).not_to include("Attente Pendante")
+  end
+
+  it "masque l'acompte demandé d'un séjour pré-confirmé" do
+    stay_with_payment(nom: "Pre Confirme", stay_status: "pre_confirmed", payment_status: "pending")
+
+    get payments_path
+
+    expect(journal.join).not_to include("Pre Confirme")
   end
 
   it "masque le paiement non encaissé d'un séjour annulé" do

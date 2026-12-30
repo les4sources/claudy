@@ -102,6 +102,17 @@ RSpec.describe Payment, type: :model do
       expect(Payment.journalable).not_to include(encaisse, pendant)
     end
 
+    it "écarte l'acompte demandé d'un séjour pré-confirmé, et le rend à la confirmation" do
+      pre_confirme = stay_with("pre_confirmed")
+      encaisse = payment_for(pre_confirme, "paid")
+      acompte = payment_for(pre_confirme, "pending")
+
+      expect(Payment.journalable).not_to include(encaisse, acompte)
+
+      pre_confirme.update!(status: "confirmed")
+      expect(Payment.journalable).to include(encaisse, acompte)
+    end
+
     it "ne garde d'un séjour annulé que ce qui a été encaissé" do
       annule = stay_with("canceled")
       encaisse = payment_for(annule, "paid")
@@ -125,7 +136,7 @@ RSpec.describe Payment, type: :model do
       expect(Payment.journalable).to include(pendant)
     end
 
-    it "garde un séjour au statut vide ou nul — la règle ne vise que pending et annulé" do
+    it "garde un séjour au statut vide ou nul — la règle ne vise que les séjours non confirmés et annulés" do
       vide = payment_for(stay_with(""), "pending")
       nul = payment_for(stay_with(nil), "pending")
 
