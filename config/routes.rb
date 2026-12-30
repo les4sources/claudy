@@ -181,6 +181,9 @@ Rails.application.routes.draw do
         get :thumb
         # Un document Markdown modifié sur place, et ses contenus remplacés.
         patch "contenu", action: :content, as: :content
+        # Les images citées par un document Markdown.
+        post "images", action: :add_image, as: :images
+        get "images/:image_id", action: :image, as: :image
         # Un document Word qui devient un document Markdown.
         post "markdown", action: :convert, as: :convert
         get "versions/:version_id", action: :version, as: :version
@@ -470,6 +473,10 @@ Rails.application.routes.draw do
         post :assign, path: "attribuer-tiers"
       end
     end
+    # Les montants reportés de l'année d'avant (490 à 493, 404) et le mouvement
+    # qui les solde (demande de Gaëlle, 2026-12-30).
+    get "montants-reportes", to: "carried_items#index", as: :carried_items
+    post "montants-reportes/solder", to: "carried_items#settle", as: :settle_carried_items
     # Les opérations diverses tapées à la main (Michael, 2026-12-22) :
     # régularisations, extournes, reclassements. Une OD passée ne se modifie
     # pas : elle s'extourne au 1er jour de l'exercice suivant ou se contre-passe.
