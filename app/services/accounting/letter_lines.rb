@@ -3,6 +3,9 @@ module Accounting
   # tiers dont le total fait zéro — une facture et ce qui la paie. Même
   # structure, même compte, même tiers, aucune déjà lettrée.
   #
+  # Les virements internes (58) suivent leur propre règle : pas de tiers, et le
+  # total peut ne pas faire zéro (un emprunt à la caisse rendu à moitié).
+  #
   # Le lettrage ne change ni écriture ni solde : la colonne se pose en
   # `update_all`, y compris sur une écriture verrouillée par une clôture (on
   # lettre encore l'à-nouveau d'un exercice clos).
@@ -35,6 +38,8 @@ module Accounting
       raise Refused, "Une de ces lignes est déjà lettrée : délettre-la d'abord." if @lines.any?(&:lettering_id)
       raise Refused, "Les lignes doivent être de la même structure." if @lines.map { |l| l.journal_entry.legal_entity_id }.uniq.size > 1
       raise Refused, "Les lignes doivent être sur le même compte." if @lines.map(&:general_account_id).uniq.size > 1
+      return check_transfers! if transfers?
+
       raise Refused, "Les lignes doivent être d'un même tiers : attribue d'abord un tiers aux lignes qui n'en ont pas." \
         if @lines.any? { |l| l.third_party_id.nil? } || @lines.map(&:third_party_id).uniq.size > 1
       unless @lines.first.general_account.code.start_with?("40", "44")
@@ -45,6 +50,14 @@ module Accounting
       return if total.zero?
 
       raise Refused, "Les lignes ne font pas zéro : il reste #{euros(total.abs)} au #{total.positive? ? 'débit' : 'crédit'}."
+    end
+
+    def transfers? = @lines.first.general_account.code.start_with?(InternalTransfers::PREFIX)
+
+    def check_transfers!
+      return if @lines.map(&:side).uniq.size > 1
+
+      raise Refused, "Choisis au moins un départ et une arrivée : ces lignes vont toutes dans le même sens."
     end
 
     def euros(cents) = ActiveSupport::NumberHelper.number_to_currency(cents / 100.0, unit: "€", format: "%n %u", separator: ",", delimiter: " ")
