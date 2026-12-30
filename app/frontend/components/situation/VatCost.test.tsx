@@ -27,6 +27,7 @@ const props: Props = {
   totals: amounts,
   rules: [],
   sources: { rows: [{ key: 'events', label: 'Agenda', note: null, vatCents: 1_470, invoicedCents: 470, upcomingCents: 1_000 }], vatCents: 1_470, invoicedCents: 470, upcomingCents: 1_000 },
+  leads: [{ key: 'unit', label: 'Unité TVA', text: 'Une seule structure.', check: 'Les liens.', gainCents: 5_000 }],
   invoices: { totalVatCents: 5_000, lastDate: null, groups: { bakery: group, activities: group, others: group } },
 }
 
@@ -44,4 +45,11 @@ test('une sorte d’activité ouvre ses prestations', async () => {
   expect(screen.getByRole('img').getAttribute('aria-label')).not.toMatch(/TVA/)
   fireEvent.click(screen.getByRole('button', { name: 'Activités de l’agenda' }))
   expect(within(screen.getByRole('dialog')).getByText('Initiation')).toBeTruthy()
+})
+
+test('les pistes disent leur gain au plus et ce qu’il faut vérifier', () => {
+  renderPage(VatCost, props)
+  const table = screen.getByRole('table', { name: 'Pistes à étudier' })
+  expect(within(table).getByText('Les liens.')).toBeTruthy()
+  expect(table.textContent).toMatch(/50,00/)
 })

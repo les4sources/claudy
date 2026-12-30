@@ -27,6 +27,7 @@ type Item = {
 type Kind = Amounts & { key: string; label: string; text: string; count: number; unit: string; note: string | null; items: Item[] }
 type Rule = Amounts & { key: string; label: string; basis: string; note: string | null }
 type Source = { key: string; label: string; note: string | null; vatCents: number; invoicedCents: number; upcomingCents: number }
+type Lead = { key: string; label: string; text: string; check: string; gainCents: number }
 type Invoice = { id: number; date: string; label: string; netCents: number; vatCents: number }
 type InvoiceGroup = { netCents: number; vatCents: number; linkedVatCents: number; openVatCents: number; rows: Invoice[] }
 
@@ -36,10 +37,11 @@ export type Props = YearProps & {
   totals: Amounts
   rules: Rule[]
   sources: { rows: Source[]; vatCents: number; invoicedCents: number; upcomingCents: number }
+  leads: Lead[]
   invoices: { totalVatCents: number; lastDate: string | null; groups: { bakery: InvoiceGroup; activities: InvoiceGroup; others: InvoiceGroup } }
 }
 
-export default function VatCost({ year, previousYear, nextYear, rate, kinds, totals, rules, sources, invoices }: Props) {
+export default function VatCost({ year, previousYear, nextYear, rate, kinds, totals, rules, sources, leads, invoices }: Props) {
   const [view, setView] = useState('with')
   const [opened, setOpened] = useState<Kind | null>(null)
   const withVat = view === 'with'
@@ -256,6 +258,35 @@ export default function VatCost({ year, previousYear, nextYear, rate, kinds, tot
             />
           </Disclosure>
         </Card>
+
+        {leads.length > 0 && (
+          <Card title="Pistes à étudier" sub="Des idées à vérifier avec la comptable avant toute décision, pas des conseils.">
+            <Table
+              caption="Pistes à étudier"
+              rows={leads}
+              rowKey={(lead) => lead.key}
+              columns={[
+                {
+                  key: 'label',
+                  label: 'Piste',
+                  mobile: 'title',
+                  render: (lead) => (
+                    <>
+                      <b>{lead.label}</b>
+                      <small className="vc-note">{lead.text}</small>
+                    </>
+                  ),
+                },
+                { key: 'check', label: 'À vérifier d’abord', render: (lead) => <span className="vc-check">{lead.check}</span> },
+                { key: 'gain', label: `Gain au plus, sur ${year}`, align: 'right', render: (lead) => <Money cents={lead.gainCents} strong /> },
+              ]}
+            />
+            <p className="vc-aside">
+              <b>Gain au plus</b> : la TVA de {year} que la piste ferait disparaître, avant ses propres coûts. Les pistes se recoupent : leurs gains ne
+              s’additionnent pas.
+            </p>
+          </Card>
+        )}
 
         <Disclosure summary="Comment c’est calculé">
           <ul className="vc-how">

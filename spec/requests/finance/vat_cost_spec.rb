@@ -146,6 +146,12 @@ RSpec.describe "Situation financière — le coût de la TVA", type: :request do
       expect(groups["activities"]["linkedVatCents"]).to eq(840)
       expect(page["invoices"]["totalVatCents"]).to eq(27_300)
       expect(page["sources"]).to include("vatCents" => 5_460, "invoicedCents" => 5_460, "upcomingCents" => 0)
+      # Tout, le fonctionnement seul, tout sauf le pain et le fonctionnement.
+      expect(page["leads"].to_h { |lead| lead.values_at("key", "gainCents") }).to eq("unit" => 26_460, "running" => 21_000, "exempt" => 1_260)
+    end
+
+    it "ne propose aucune piste sans TVA" do
+      expect(props["leads"]).to eq([])
     end
   end
 
