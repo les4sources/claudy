@@ -14,6 +14,15 @@ module Bookkeeping
     def long_date(date) = date && I18n.l(date, format: "%-d %B %Y")
     def month_name(date) = I18n.l(date, format: "%B %Y")
 
+    # Le dossier des factures d'avant Claudy (`:purchases`, `:sales`), pour qui
+    # ouvre Documents.
+    def archive_url(kind)
+      return unless view.section_readable?(:documents)
+
+      folder = Documents::InvoiceArchive.folder(kind)
+      folder && view.documents_folder_path(folder)
+    end
+
     # Ce qu'on ouvre derrière un montant : voir `Details`.
     def detail(kind, **params) = Details.path(view, kind, **params)
     def parts(...) = Details.parts(...)

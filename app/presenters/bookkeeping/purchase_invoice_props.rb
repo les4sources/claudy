@@ -27,7 +27,7 @@ module Bookkeeping
         filters: FILTERS.index_with { |name| params[name].to_s },
         choices: { suppliers: records(ThirdParty.actives.suppliers.ordered), teams: records(Team.ordered) },
         urls: { index: view.finance_purchase_invoices_path, new_invoice: view.new_finance_purchase_invoice_path,
-                new_credit_note: view.new_finance_purchase_invoice_path(kind: "credit_note") }
+                new_credit_note: view.new_finance_purchase_invoice_path(kind: "credit_note"), archive: archive_url(:purchases) }
       }
     end
 

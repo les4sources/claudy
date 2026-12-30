@@ -25,7 +25,7 @@ const props: Props = {
   },
   convertUrl: null,
   writing: false,
-  facts: { type: 'Markdown · MD', folder: { label: 'Animaux', url: '/documents/dossiers/2' }, by: 'Michael', at: '12 novembre 2026 à 10h', originalName: null },
+  facts: { type: 'Markdown · MD', folder: { label: 'Animaux', url: '/documents/dossiers/2' }, by: 'Michael', at: '12 novembre 2026 à 10h', entry: null, originalName: null },
   previous: null,
   following: null,
   path: [],

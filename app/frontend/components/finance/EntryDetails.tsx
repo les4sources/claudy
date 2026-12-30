@@ -3,6 +3,7 @@
 import { Link } from '@inertiajs/react'
 import type { ReactNode } from 'react'
 
+import { DocumentViewer } from './DocumentViewer'
 import { Card, Code, Facts, Money, Notice, Table, type Column } from '../ui'
 
 export type EntryLine = {
@@ -21,6 +22,9 @@ export type EntryLine = {
 
 export type EntryLink = { id: number; reference: string; dateLabel: string; url: string }
 
+// La facture d'avant Claudy, rangée dans Documents. `viewer` vide : elle se télécharge.
+export type EntryDocument = { id: number; name: string; url: string; viewer: 'pdf' | 'image' | null; rawUrl: string | null }
+
 export type Entry = {
   id: number
   url: string
@@ -36,6 +40,7 @@ export type Entry = {
   author: string | null
   totalCents: number
   origin: { label: string; url: string | null }
+  documents: EntryDocument[]
   reversal: EntryLink | null
   reversalOf: EntryLink | null
   lines: EntryLine[]
@@ -64,6 +69,15 @@ export function EntryDetails({ entry, highlight, onOpen }: { entry: Entry; highl
           totals={{ label: 'Total', values: { debit: <Money cents={entry.totalCents} />, credit: <Money cents={entry.totalCents} /> } }}
         />
       </Card>
+      {entry.documents.map((document) => (
+        <Card key={document.id} title="La facture" sub={<Link href={document.url}>{document.name}</Link>}>
+          {document.viewer ? (
+            <DocumentViewer url={document.rawUrl} viewer={document.viewer} name={document.name} short />
+          ) : (
+            <p className="ui-muted">Pas d’aperçu pour ce type de fichier : ouvre-le pour le télécharger.</p>
+          )}
+        </Card>
+      ))}
       <Card title="D’où elle vient">
         <Facts
           items={[

@@ -46,7 +46,7 @@ export type Props = {
   totals: { count: number; invoicedCents: number; unpaidCents: number }
   filters: { status: string; type: string; thirdPartyId: string; from: string; to: string; q: string }
   choices: Record<'statuses' | 'kinds' | 'thirdParties', SelectOption[]>
-  urls: Record<'index' | 'newInvoice' | 'newCreditNote' | 'attachable' | 'invoicing', string>
+  urls: Record<'index' | 'newInvoice' | 'newCreditNote' | 'attachable' | 'invoicing', string> & { archive: string | null }
 }
 
 export default function Index({ guide, entities, invoices, totals, filters, choices, urls }: Props) {
@@ -61,6 +61,11 @@ export default function Index({ guide, entities, invoices, totals, filters, choi
         phrase="Les factures émises dans OkiOki, et ce qu’il en reste à encaisser."
         actions={
           <>
+            {urls.archive && (
+              <Link className="ui-btn" href={urls.archive}>
+                Factures d’avant Claudy
+              </Link>
+            )}
             <Link className="ui-btn" href={urls.newCreditNote}>
               <Icon name="plus" size={18} />
               Note de crédit

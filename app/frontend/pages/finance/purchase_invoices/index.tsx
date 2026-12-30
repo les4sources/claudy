@@ -54,7 +54,7 @@ export type Props = {
   awaitingRefund: { count: number; cents: number; url: string } | null
   filters: { thirdPartyId: string; teamId: string; from: string; to: string }
   choices: { suppliers: SelectOption[]; teams: SelectOption[] }
-  urls: { index: string; newInvoice: string; newCreditNote: string }
+  urls: { index: string; newInvoice: string; newCreditNote: string; archive: string | null }
 }
 
 // La date se lit de la plus récente à la plus ancienne, l'échéance de la plus
@@ -77,6 +77,11 @@ export default function Index({ guide, entities, invoices, totals, sort, overdue
         phrase="Les factures reçues des fournisseurs, et où chacune en est."
         actions={
           <>
+            {urls.archive && (
+              <Link className="ui-btn" href={urls.archive}>
+                Factures d’avant Claudy
+              </Link>
+            )}
             <Link className="ui-btn" href={urls.newCreditNote}>
               <Icon name="plus" size={18} />
               Note de crédit

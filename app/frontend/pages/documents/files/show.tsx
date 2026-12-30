@@ -26,7 +26,7 @@ export type Props = DeskProps & {
   writing: boolean
   // Un document Word, que cette adresse transforme en Markdown.
   convertUrl: string | null
-  facts: { type: string; folder: { label: string; url: string }; by: string; at: string; originalName: string | null }
+  facts: { type: string; folder: { label: string; url: string }; by: string; at: string; entry: { label: string; url: string } | null; originalName: string | null }
   previous: string | null
   following: string | null
 }
@@ -152,6 +152,7 @@ function Details({ file, facts, markdown }: Pick<Props, 'file' | 'facts' | 'mark
             { label: 'Type', value: facts.type },
             { label: 'Taille', value: file.size },
             { label: 'Dossier', value: <Link href={facts.folder.url}>{facts.folder.label}</Link> },
+            ...(facts.entry ? [{ label: 'Écriture', value: <Link href={facts.entry.url}>{facts.entry.label}</Link> }] : []),
             { label: 'Ajouté par', value: facts.by },
             { label: 'Le', value: facts.at },
             ...(markdown?.modified ? [{ label: 'Modifié le', value: markdown.modified }] : []),
