@@ -1,3 +1,5 @@
+require "prawn"
+
 module Documents
   module Export
     # Un document Markdown lu en blocs simples, que le PDF et l'ODT dessinent
@@ -20,6 +22,8 @@ module Documents
       Quote = Struct.new(:blocks)
       Code = Struct.new(:text)
       Rule = Class.new
+      # Une image rangée avec un document, en pixels.
+      Image = Struct.new(:data, :type, :width, :height, :alt)
 
       # Un morceau de texte d'une même mise en forme ; « \n » est un retour à la ligne.
       Run = Struct.new(:text, :bold, :italic, :strike, :code, :href, keyword_init: true)
@@ -34,10 +38,7 @@ module Documents
       # Une ligne de liste mêle texte nu et blocs : le texte nu fait un paragraphe.
       def blocks(nodes)
         nodes.chunk_while { |before, after| !block?(before) && !block?(after) }.flat_map do |group|
-          next block(group.first) if block?(group.first)
-
-          runs = trim(group.flat_map { |node| runs(node) })
-          runs.empty? ? [] : [Paragraph.new(runs)]
+          block?(group.first) ? block(group.first) : flow(group)
         end
       end
 
@@ -47,7 +48,7 @@ module Documents
 
       def block(node)
         case node.name
-        when "p" then [Paragraph.new(inline(node))]
+        when "p" then flow(node.children)
         when /\Ah([1-6])\z/ then [Heading.new(Regexp.last_match(1).to_i, inline(node))]
         when "ul", "ol" then [list(node)]
         when "table" then [table(node)]
@@ -56,6 +57,31 @@ module Documents
         when "hr" then [Rule.new]
         else blocks(node.children)
         end
+      end
+
+      # Du texte, coupé là où une image prend sa propre ligne.
+      def flow(nodes)
+        nodes.map { |node| (image(node) if node.name == "img") || node }.chunk_while { |*pair| pair.none?(Image) }.flat_map do |group|
+          next group if group.first.is_a?(Image)
+
+          runs = trim(group.flat_map { |node| runs(node) })
+          runs.empty? ? [] : [Paragraph.new(runs)]
+        end
+      end
+
+      READERS = { "image/png" => Prawn::Images::PNG, "image/jpeg" => Prawn::Images::JPG }.freeze
+      private_constant :READERS
+
+      # `nil` pour une image d'ailleurs, ou que le PDF ne sait pas dessiner : son nom la remplace.
+      def image(node)
+        blob = Images.find(node["src"])
+        return unless blob && READERS.key?(blob.content_type)
+
+        data = blob.download
+        size = READERS[blob.content_type].new(data)
+        Image.new(data, blob.content_type, size.width, size.height, node["alt"].to_s)
+      rescue ActiveStorage::FileNotFoundError, Prawn::Errors::UnsupportedImageType
+        nil
       end
 
       def list(node)

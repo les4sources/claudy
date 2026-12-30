@@ -6,6 +6,7 @@ import { useForm } from '@inertiajs/react'
 import { lazy, Suspense, useState, type FormEvent } from 'react'
 
 import { Button, Dialog, FormActions, FormErrors, UnsavedGuard } from '../ui'
+import { addImage } from './images'
 import type { MarkdownDocument } from './types'
 
 // Tiptap pèse lourd : il n'arrive qu'à la première modification.
@@ -27,7 +28,7 @@ export function DocumentEditor({ document, onDone }: { document: MarkdownDocumen
       <UnsavedGuard dirty={form.isDirty && !form.processing} />
       <FormErrors errors={form.errors} labels={{ text: 'Le document' }} />
       <Suspense fallback={<div className="ui-wr ui-wr-wait" aria-busy="true" aria-label="L’éditeur arrive…" />}>
-        <MarkdownEditor label="Contenu" initial={start.body} autoFocus={start.body === ''} levels={[1, 2, 3, 4, 5, 6]} onChange={(text) => form.setData('text', text)} />
+        <MarkdownEditor label="Contenu" initial={start.body} autoFocus={start.body === ''} levels={[1, 2, 3, 4, 5, 6]} uploadImage={(image) => addImage(image, start.imagesUrl)} onChange={(text) => form.setData('text', text)} />
       </Suspense>
       <FormActions>
         <Button type="submit" variant="primary" loading={form.processing}>

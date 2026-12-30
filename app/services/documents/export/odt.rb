@@ -10,7 +10,7 @@ module Documents
         office: "urn:oasis:names:tc:opendocument:xmlns:office:1.0", style: "urn:oasis:names:tc:opendocument:xmlns:style:1.0",
         text: "urn:oasis:names:tc:opendocument:xmlns:text:1.0", table: "urn:oasis:names:tc:opendocument:xmlns:table:1.0",
         fo: "urn:oasis:names:tc:opendocument:xmlns:xsl-fo-compatible:1.0", svg: "urn:oasis:names:tc:opendocument:xmlns:svg-compatible:1.0",
-        xlink: "http://www.w3.org/1999/xlink", dc: "http://purl.org/dc/elements/1.1/", meta: "urn:oasis:names:tc:opendocument:xmlns:meta:1.0"
+        draw: "urn:oasis:names:tc:opendocument:xmlns:drawing:1.0", xlink: "http://www.w3.org/1999/xlink", dc: "http://purl.org/dc/elements/1.1/", meta: "urn:oasis:names:tc:opendocument:xmlns:meta:1.0"
       }.map { |name, uri| %(xmlns:#{name}="#{uri}") }.join(" ").freeze
       LEVELS = 8
       STEP = 0.6
@@ -36,6 +36,10 @@ module Documents
             zip.put_next_entry(name)
             zip.write %(<?xml version="1.0" encoding="UTF-8"?>\n#{xml})
           end
+          @pictures.each do |path, image|
+            zip.put_next_entry(path)
+            zip.write image.data
+          end
         end.string
       end
 
@@ -44,6 +48,7 @@ module Documents
       def content
         @spans = {}
         @tables = 0
+        @pictures = {}
         @table_styles = +""
         body = draw(@blocks)
         <<~XML
@@ -63,12 +68,23 @@ module Documents
           when Blocks::Table then table(block)
           when Blocks::Quote then draw(block.blocks, style: "Citation", level: level)
           when Blocks::Code then block.text.lines(chomp: true).map { |line| %(<text:p text:style-name="Code">#{escape(line)}</text:p>) }.join
+          when Blocks::Image then image(block)
           when Blocks::Rule then %(<text:p text:style-name="Filet"/>)
           end
         end.join
       end
 
       def paragraph(runs, style, before: "") = %(<text:p text:style-name="#{style}">#{before}#{inline(runs)}</text:p>)
+
+      # À sa taille d'écran, sans dépasser la largeur de la page.
+      def image(block)
+        path = "Pictures/image#{@pictures.size + 1}.#{block.type == 'image/png' ? 'png' : 'jpg'}"
+        @pictures[path] = block
+        scale = [2.54 / 96, 16.5 / block.width, 17.0 / block.height].min
+        size = %(svg:width="#{(block.width * scale).round(2)}cm" svg:height="#{(block.height * scale).round(2)}cm")
+        %(<text:p text:style-name="Image"><draw:frame draw:name="Image #{@pictures.size}" text:anchor-type="as-char" #{size}>) +
+          %(<draw:image xlink:href="#{path}" xlink:type="simple" xlink:show="embed" xlink:actuate="onLoad"/><svg:desc>#{ERB::Util.h(block.alt)}</svg:desc></draw:frame></text:p>)
+      end
 
       # Une liste de cases n'a pas de puce : la case est un signe, qu'on peut
       # remplacer par une case cochée.
@@ -164,6 +180,7 @@ module Documents
           style("Liste", para: 'fo:margin-bottom="0.1cm" fo:line-height="130%"'),
           style("Citation", para: 'fo:margin-left="0.6cm" fo:margin-bottom="0.25cm" fo:padding-left="0.3cm" fo:border-left="2pt solid #e4dccb"', text: 'fo:color="#5f6b67"'),
           style("Code", para: 'fo:background-color="#f7f2e9"', text: 'style:font-name="Code" fo:font-size="9pt"'),
+          style("Image", para: 'fo:margin-bottom="0.25cm"'),
           style("Filet", para: 'fo:margin-bottom="0.35cm" fo:border-bottom="0.75pt solid #e4dccb"'),
           *{ "" => "start", "Centre" => "center", "Droite" => "end" }.flat_map do |suffix, align|
             [style("Cellule#{suffix}", para: %(fo:text-align="#{align}"), text: 'fo:font-size="10pt"'),
@@ -208,7 +225,7 @@ module Documents
       end
 
       def manifest
-        files = { "/" => MIME, "content.xml" => "text/xml", "styles.xml" => "text/xml", "meta.xml" => "text/xml" }
+        files = { "/" => MIME, "content.xml" => "text/xml", "styles.xml" => "text/xml", "meta.xml" => "text/xml", **@pictures.transform_values(&:type) }
         entries = files.map { |path, type| %(<manifest:file-entry manifest:full-path="#{path}" manifest:media-type="#{type}"/>) }
         %(<manifest:manifest xmlns:manifest="urn:oasis:names:tc:opendocument:xmlns:manifest:1.0" manifest:version="1.3">#{entries.join}</manifest:manifest>)
       end

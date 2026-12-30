@@ -37,6 +37,7 @@ export type MarkdownDocument = {
   body: string
   base: number
   submitUrl: string
+  imagesUrl: string
   // Vide tant que personne ne l'a modifié dans Claudy.
   modified: string | null
   versions: { label: string; url: string }[]
