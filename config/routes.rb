@@ -737,7 +737,9 @@ Rails.application.routes.draw do
       end
     end
 
-    resources :general_accounts, path: "chart_of_accounts", except: [:show]
+    resources :general_accounts, path: "chart_of_accounts", except: [:show] do
+      patch :activation, on: :member
+    end
     # Les comptes de trésorerie à l'écran (Michael, 2026-10-19) : l'IBAN seul s'y
     # corrige. La création, l'entité et le compte général restent à l'API et au
     # connecteur (`compte_tresorerie`), qui gardent leurs garde-fous.

@@ -216,6 +216,9 @@ module Finance
       "finance/general_accounts" => Page.new(
         "Le plan comptable : la liste numérotée des comptes dans lesquels on range chaque montant.",
         ["Cherche un compte par son numéro ou son nom avant d'en créer un : il existe presque toujours.",
+         "« Écritures » compte celles de l'année choisie, toutes structures confondues ; l'à-nouveau en est une.",
+         "Pour écarter les anciens : ouvre « Sans écriture », regarde la dernière écriture, puis désactive. " \
+         "Le compte quitte les listes de choix, ses écritures restent.",
          "Ne modifie un compte qu'avec l'accord du comptable : c'est son plan."],
         %w[compte]
       ),
