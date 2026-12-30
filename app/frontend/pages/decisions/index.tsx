@@ -52,6 +52,7 @@ export default function Index({ query, decisions, page, pages, total, perPage, u
                     {decision.recordedBy && ` · consignée par ${decision.recordedBy.name}`}
                   </span>
                   {decision.gathering && <a href={decision.gathering.url}>{decision.gathering.name}</a>}
+                  {decision.project && <a href={decision.project.url}>{decision.project.name}</a>}
                 </p>
               </li>
             ))}

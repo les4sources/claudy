@@ -165,15 +165,15 @@ export function TabsDemo() {
   const tabs = [
     { label: 'Général', href: '#general' },
     { label: 'Horaires', href: '#horaires' },
-    { label: 'Emails', href: '#emails', count: 3 },
+    { label: 'Emails', href: '#emails', count: 3, fresh: true },
     { label: 'Accès', href: '#acces' },
   ]
   return (
     <>
       <Specimen
         title="Onglets de page"
-        note="Les grandes parties d’un écran (Réglages de la Cuisine, onglets d’une fiche). Chaque onglet est une adresse."
-        code={'<Tabs label="Réglages" items={[{ label, href, current, count }]} />'}
+        note="Les grandes parties d’un écran (Réglages de la Cuisine, onglets d’une fiche). Chaque onglet est une adresse. Le point jaune dit qu’il y a du nouveau derrière."
+        code={'<Tabs label="Réglages" items={[{ label, href, current, count, fresh }]} />'}
         plain
       >
         <div

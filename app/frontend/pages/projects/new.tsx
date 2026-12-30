@@ -1,4 +1,4 @@
-// Rendu par `ProjectsController#new` (`Projects::PageProps`).
+// Rendu par `ProjectsController#new` (`Projects::FormProps`).
 import { ProjectForm, type ProjectFormProps } from '../../components/projects/ProjectForm'
 
 export default function New(props: ProjectFormProps) {

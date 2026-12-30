@@ -232,7 +232,25 @@ Rails.application.routes.draw do
     patch "monthly_checks/:month/:channel",    to: "monthly_checks#update",    as: :monthly_check_notebook,
                                                constraints: { month: /\d{4}-\d{2}/, channel: /grocery|bread/ }
   end
-  resources :projects
+  # Un projet et tout ce qu'on y met (Michael, 2026-12-30). Lire se fait sur la
+  # page du projet (`?vue=`) ; ces adresses-ci ne font qu'écrire.
+  resources :projects do
+    scope module: :projects do
+      resource :carrier, only: %i[create destroy]
+      resources :points, only: %i[create]
+      resources :documents, only: %i[create]
+      resources :topics, only: %i[create update destroy] do
+        member do
+          post :task
+          post :decision
+          post :agenda
+        end
+      end
+      resources :notes, only: %i[create update destroy] do
+        post :restore, on: :member
+      end
+    end
+  end
   # Cuisine (epic #219) — URLs admin en anglais, interface en français.
   namespace :kitchen do
     root to: "orders#index"
@@ -305,7 +323,13 @@ Rails.application.routes.draw do
   resources :services
   resources :spaces
   # Une action se lit et s'ajoute sur la page de son projet.
-  resources :tasks, except: %i[index new]
+  resources :tasks, except: %i[index new] do
+    # « Je m'en occupe » / « Je ne peux plus m'en occuper ».
+    member do
+      post :take
+      delete :take, action: :leave
+    end
+  end
   get "tasks", to: redirect("/projects")
   # Pôles (epic #239). Les adhésions vivent SOUS le pôle : elles n'existent pas
   # sans lui, et l'écran d'édition est leur seul point d'entrée.
@@ -369,6 +393,7 @@ Rails.application.routes.draw do
     # administrateurs, sortie de la Comptabilité. Mêmes chiffres que l'ancienne
     # vue d'ensemble, réservés aux Sourciers.
     get "situation", to: "situation#show", as: :situation
+    get "situation/tva", to: "situation#vat_cost", as: :situation_vat_cost
     # Le guide de la personne qui démarre (2026-10-17) : circuit, routine,
     # lexique. L'aide posée sous le titre de chaque écran y renvoie.
     get "guide", to: "guide#show", as: :guide

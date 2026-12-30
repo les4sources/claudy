@@ -13,7 +13,7 @@ export function DueDate({ due }: { due: Due }) {
   )
 }
 
-// Des actions à ouvrir, chacune avec son échéance dessous.
+// Des tâches à ouvrir, chacune avec son échéance dessous.
 export function TaskRows({ tasks }: { tasks: (TaskRow & { project?: string | null })[] }) {
   return (
     <Rows>

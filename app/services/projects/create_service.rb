@@ -1,42 +1,37 @@
 module Projects
+  # Lancer un projet : qui le porte, son premier groupe de tâches, et une note
+  # « Pourquoi ce projet » si on a déjà dit pourquoi.
   class CreateService < ServiceBase
+    include Writing
+
     attr_reader :project
 
-    def initialize
+    def initialize(author: nil)
       @project = Project.new
+      @author = author
       @report_errors = true
     end
 
     def run(params = {})
-      context = {
-        params: params,
-      }
-
-      catch_error(context: context) do
-        run!(params)
-      end
+      catch_error(context: { params: params }) { run!(params) }
     end
 
     def run!(params = {})
-      project.attributes = project_params(params)
-      project.bundles.build(name: "Actions du projet", position: 0)
-      project.save!
+      Project.transaction do
+        assign(project_params(params))
+        project.bundles.build(name: Bundle::DEFAULT_NAME, position: 0)
+        project.save!
+        write_purpose(params.dig(:project, :purpose))
+      end
       true
     end
 
     private
 
-    def project_params(params)
-      params
-        .require(:project)
-        .permit(
-          :name,
-          :description,
-          :due_date,
-          :human_id,
-          :team_id,
-          :status
-        )
+    def write_purpose(html)
+      return if ActionText::Content.new(html.to_s).to_plain_text.blank?
+
+      project.notes.create!(title: ProjectNote::PURPOSE_TITLE, body: html, author: @author, editor: @author)
     end
   end
 end

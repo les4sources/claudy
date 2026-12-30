@@ -24,12 +24,12 @@
 #  fk_rails_...  (project_id => projects.id)
 #
 class Task < ApplicationRecord
-  include Commentable
-
   belongs_to :bundle
   belongs_to :project, optional: true
   belongs_to :team, optional: true
   has_and_belongs_to_many :humans
+  # On discute d'une tâche dans les discussions du projet.
+  has_one :topic, -> { order(:id) }, class_name: "ProjectTopic"
 
   has_paper_trail
   has_soft_deletion default_scope: true
@@ -45,12 +45,7 @@ class Task < ApplicationRecord
   # revenir d'un projet à l'autre.
   validates :name,
             presence: true,
-            uniqueness: { scope: :bundle_id, message: "Ce groupe a déjà une action à ce nom." }
-
-  # Un commentaire sur une action prévient les personnes à qui elle est
-  # confiée, et qui porte le projet.
-  def comment_recipients = (humans.to_a + [project&.human]).compact.uniq.filter_map(&:user)
-  def comment_label = "l’action « #{name} »"
+            uniqueness: { scope: :bundle_id, conditions: -> { where(deleted_at: nil) }, message: "Ce groupe a déjà une tâche à ce nom." }
 
   def closed?
     self.status == STATUS_CLOSED

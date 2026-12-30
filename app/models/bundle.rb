@@ -22,6 +22,8 @@
 #  fk_rails_...  (team_id => teams.id)
 #
 class Bundle < ApplicationRecord
+  DEFAULT_NAME = "À faire".freeze
+
   belongs_to :project, optional: true
   belongs_to :team, optional: true
   has_many :tasks

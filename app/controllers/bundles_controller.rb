@@ -1,4 +1,4 @@
-# Les groupes d'actions d'un projet, créés et renommés sur la page du projet.
+# Les groupes de tâches d'un projet, créés et renommés sur la page du projet.
 class BundlesController < InertiaController
   before_action :get_bundle, only: %i[update destroy]
 
@@ -26,7 +26,7 @@ class BundlesController < InertiaController
   end
 
   def path_for(bundle)
-    return project_path(bundle.project) if bundle.project
+    return project_path(bundle.project, vue: "taches") if bundle.project
 
     bundle.team ? team_path(bundle.team) : projects_path
   end
