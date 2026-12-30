@@ -802,6 +802,8 @@ button.ui-ag-dnote { font-size: 12.5px; line-height: 1.35; }
   border-radius: 50%; background: #fff; box-shadow: 0 0 0 1px rgba(24, 47, 50, .12);
 }
 .ui-rib-ota svg { width: 15px; height: 15px; margin: 0; fill: currentColor; }
+.ui-act-ota { display: inline-block; margin-left: 5px; vertical-align: -3px; color: var(--ui-ink2); }
+.ui-act-ota svg { display: block; }
 .ui-rib-ota.is-airbnb { color: #ff385c; }
 .ui-rib-ota.is-bookingdotcom { color: #003b95; }
 .ui-rib.is-tiny .ui-rib-ota { display: none; }

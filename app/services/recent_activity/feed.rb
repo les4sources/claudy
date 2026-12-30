@@ -50,7 +50,7 @@ module RecentActivity
 
       told[:href] = nil if action == "destroy"
       { id: activity.id, icon: ICONS[type], at: hour(activity.created_at), before: told[:before], label: told[:label].to_s,
-        href: told[:href], after: told[:after], detail: Array(told[:detail]).compact_blank.join(" · ").presence }
+        href: told[:href], platform: told[:platform], after: told[:after], detail: Array(told[:detail]).compact_blank.join(" · ").presence }
     end
 
     # Une requête par type d'objet, pas une par ligne du fil.
@@ -66,7 +66,8 @@ module RecentActivity
     # --- Une phrase par type : `before`, l'objet (`label`), `after` ----------
 
     def tell_booking(record, action)
-      told = { label: customer(record), href: view.booking_path(record), detail: [dates(record.from_date, record.to_date), booking_place(record)] }
+      told = { label: customer(record), href: view.booking_path(record), platform: ota_platform(record),
+               detail: [dates(record.from_date, record.to_date), booking_place(record)] }
       if action == "create"
         return told.merge(before: nil, after: "a envoyé une demande de réservation depuis le formulaire en ligne") if record.from_web?
 
@@ -126,7 +127,12 @@ module RecentActivity
 
     def changed(action, updated, destroyed) = "a été #{action == 'destroy' ? destroyed : updated}"
 
-    def customer(booking) = booking.group_name.presence || booking.decorate.name
+    # `Booking#name`, pas celui du décorateur : lui rend du HTML (l'icône de la
+    # plateforme), qui s'écrirait en toutes lettres à l'écran.
+    def customer(booking) = booking.group_name.presence || booking.name
+
+    # Airbnb ou Booking.com : l'écran montre leur logo à côté du nom.
+    def ota_platform(booking) = booking.platform.presence_in(Stay::OTA_PLATFORMS)
 
     # « 10 janvier 2027 », « du 8 au 10 janvier 2027 », « du 30 janvier au 2 février 2027 ».
     def dates(from, to)

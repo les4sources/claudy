@@ -42,6 +42,12 @@ RSpec.describe "Activité récente (/recent-activity)", type: :request do
     expect(told(booking(platform: "web"), "create")["after"]).to include("formulaire en ligne")
   end
 
+  it "donne le nom en texte seul et la plateforme à part (Airbnb, Booking.com)" do
+    expect(told(booking(name: "Monica", platform: "airbnb"), "create")).to include("label" => "Monica", "platform" => "airbnb")
+    expect(told(booking(name: "Léa", platform: "bookingdotcom"), "update")).to include("label" => "Léa", "platform" => "bookingdotcom")
+    expect(told(booking(name: "Tom", platform: "web"), "update")).to include("label" => "Tom", "platform" => nil)
+  end
+
   it "groupe par jour, du plus récent au plus ancien, et oublie après 14 jours" do
     record = booking
     PublicActivity::Activity.delete_all
