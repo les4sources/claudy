@@ -358,6 +358,18 @@ RSpec.describe "Finances > Batch cooking", type: :request do
       expect(inertia.props[:payables].sole).to include("dueCents" => 1_050, "iban" => nil)
     end
 
+    it "montre qui a cuisiné, la plus grande part d'abord, même quelqu'un qui est parti" do
+      session = BatchCookingSession.create!(cooked_on: "2026-09-12")
+      session.cooks.create!(human: stephanie, portions: 2)
+      session.cooks.create!(human: Human.create!(name: "Timéo"), portions: 5)
+      stephanie.update!(status: "inactive")
+
+      get finance_batch_cooking_sessions_path
+
+      expect(inertia.props[:sessions].sole["cooks"].map { |cook| cook.slice("name", "initials", "photoUrl") })
+        .to eq([{ "name" => "Timéo", "initials" => "T", "photoUrl" => nil }, { "name" => "Stéphanie", "initials" => "S", "photoUrl" => nil }])
+    end
+
     it "montre le nombre de repas de chaque session" do
       post finance_batch_cooking_sessions_path,
            params: payload(meals_count: "5", servings: { compte_cheveche.id => "3" })

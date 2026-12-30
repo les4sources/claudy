@@ -3,7 +3,7 @@
 import { Head, Link } from '@inertiajs/react'
 import { Suspense, lazy, useEffect, useState } from 'react'
 
-import { ActionButton, Button, Code, Empty, Money, PageHeader, Status, Table, type AvatarPerson } from '../../../components/ui'
+import { ActionButton, Avatar, Button, Code, Empty, Money, PageHeader, Status, Table, type AvatarPerson } from '../../../components/ui'
 import { alreadySeen, markSeen } from '../../../components/accounts/banquet/seen'
 
 const Banquet = lazy(() => import('../../../components/accounts/banquet/Banquet'))
@@ -15,7 +15,8 @@ type Session = {
   meals: number
   portions: number
   households: number
-  cooks: number
+  // La plus grande part d'abord.
+  cooks: AvatarPerson[]
   billedCents: number
   dueCents: number
   editUrl: string
@@ -123,10 +124,10 @@ export default function Index({ sessions, payables, payablesCents, thanks, urls 
                   </>
                 ),
               },
+              { key: 'cooks', label: 'Cuisiniers', mobile: 'bare', render: (session) => <Cooks people={session.cooks} /> },
               { key: 'meals', label: 'Repas', align: 'right', render: (session) => session.meals },
               { key: 'portions', label: 'Portions', align: 'right', render: (session) => session.portions },
               { key: 'households', label: 'Familles', align: 'right', render: (session) => session.households },
-              { key: 'cooks', label: 'Cuisiniers', align: 'right', render: (session) => session.cooks },
               { key: 'billed', label: 'Facturé', align: 'right', mobile: 'aside', render: (session) => <Money cents={session.billedCents} /> },
               { key: 'due', label: 'Dû aux cuisiniers', align: 'right', render: (session) => <Money cents={session.dueCents} /> },
               {
@@ -152,6 +153,21 @@ export default function Index({ sessions, payables, payablesCents, thanks, urls 
         </section>
       </div>
     </>
+  )
+}
+
+// Les cuisiniers en avant (Michael, 2026-12-30) : leur photo et leur nom.
+function Cooks({ people }: { people: AvatarPerson[] }) {
+  if (people.length === 0) return null
+  return (
+    <span className="ui-who-list">
+      {people.map((person) => (
+        <span key={person.name} className="ui-who">
+          <Avatar person={person} />
+          {person.name}
+        </span>
+      ))}
+    </span>
   )
 }
 

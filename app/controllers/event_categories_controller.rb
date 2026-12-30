@@ -1,6 +1,6 @@
 # Les types d'événements : leur couleur, et leur pôle sur le site.
 class EventCategoriesController < InertiaController
-  include SettingsReactScreen
+  include EventsReactScreen
   access_section :events
 
   before_action :set_event_category, only: %i[show edit update destroy]

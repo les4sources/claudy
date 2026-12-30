@@ -1,7 +1,7 @@
 require "rails_helper"
 
 # Statistiques du site (2026-10-03) — visites des fiches événement et activité :
-# classement dans Reporting › Site web et encart « Site web » de chaque fiche.
+# classement dans Reporting › Site web et encart « Sur le site » d'une activité.
 RSpec.describe "Statistiques du site — événements et activités", type: :request do
   include Devise::Test::IntegrationHelpers
 
@@ -10,7 +10,7 @@ RSpec.describe "Statistiques du site — événements et activités", type: :req
   let!(:event) do
     Event.create!(name: "Pizza party d'octobre", event_category: category,
                   starts_at: 1.week.from_now, ends_at: 1.week.from_now + 3.hours,
-                  published_at: 1.day.ago, slug: "pizza-party-octobre-2026")
+                  web_page_url: "/evenements/pizza-party-octobre-2026")
   end
   let!(:experience) { Experience.create!(name: "Grimpe dans les arbres", published_at: 1.day.ago, slug: "grimpe-dans-les-arbres") }
 
@@ -48,10 +48,7 @@ RSpec.describe "Statistiques du site — événements et activités", type: :req
     expect(inertia.props[:experiencePages].sole).to include("label" => "Grimpe dans les arbres")
   end
 
-  it "montre les visites de la fiche sur la page de l'événement et de l'activité" do
-    get event_path(event)
-    expect(inertia.props[:info]["site"]["visits"]).to include("recent" => 2, "days" => 30, "clicks" => 1, "submissions" => 1)
-
+  it "montre les visites de la fiche sur la page de l'activité" do
     get experience_path(experience)
     expect(inertia.props[:site]["visits"]).to include("recent" => 1, "days" => 30)
   end

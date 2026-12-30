@@ -1,4 +1,4 @@
-// La place d'une fiche (une activité, un événement) sur les4sources.be : son
+// La place d'une fiche (une activité) sur les4sources.be : son
 // adresse, ses visites, publier ou dépublier (`PublicationProps`).
 import type { ReactNode } from 'react'
 

@@ -38,13 +38,13 @@ module Public
 
     private
 
-    # Les événements publiés sur le site qui tombent pendant le séjour, de
-    # l'arrivée au départ inclus (epic #348, phase 5). Un brouillon n'a pas
-    # d'adresse publique : il ne sort jamais.
+    # Les événements qui tombent pendant le séjour, de l'arrivée au départ
+    # inclus (epic #348, phase 5) : seulement ceux qui ont leur page web, les
+    # autres ne sont pas annoncés au public.
     def events_during(stay)
       return Event.none if stay.arrival_date.blank? || stay.departure_date.blank?
 
-      Event.published
+      Event.with_web_page
            .where(starts_at: stay.arrival_date.beginning_of_day..stay.departure_date.end_of_day)
            .order(:starts_at)
     end

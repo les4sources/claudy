@@ -59,14 +59,13 @@ module SubnavHelper
     ]
   end
 
-  # Le rôle Communication n'ouvre que les activités et les événements ; les
+  # Le rôle Communication n'ouvre ici que les activités ; les
   # entités juridiques vont avec la Comptabilité (Michael 2026-10-30).
   def settings_subnav
     [
       ["Expériences", experiences_path, controller_name == "experiences", true],
       ["Cuisine", kitchen_settings_path, controller_path.start_with?("kitchen/"), section_readable?(:full)],
       ["Tarifs", rates_path, controller_name == "rates", section_readable?(:full)],
-      ["Événements", events_path, %w[events event_categories].include?(controller_name), true],
       ["Services", services_path, controller_name == "services", section_readable?(:full)],
       ["Hébergements", lodgings_path, controller_name == "lodgings", section_readable?(:full)],
       ["Espaces", spaces_path, controller_name == "spaces", section_readable?(:full)],

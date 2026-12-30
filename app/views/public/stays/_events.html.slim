@@ -1,6 +1,6 @@
-/ « Pendant votre séjour » (epic #348, phase 5) : les événements publiés sur le
-  site qui tombent entre l'arrivée et le départ, du plus proche au plus loin.
-  Le lien mène à la fiche publique de l'événement sur les4sources.be.
+/ « Pendant votre séjour » (epic #348, phase 5) : les événements qui ont leur
+  page sur le site et tombent entre l'arrivée et le départ, du plus proche au plus loin.
+  Le lien mène à la page de l'événement sur les4sources.be.
 section.funnel-card.mt-6.p-5.md:p-6(data-stay-events="true")
   h2.funnel-section-title.mb-1 = t("public.stays.events.heading")
   p.text-sm.mb-2(class="text-moss") = t("public.stays.events.intro")
@@ -15,6 +15,5 @@ section.funnel-card.mt-6.p-5.md:p-6(data-stay-events="true")
             = l(event.starts_at, format: t("public.stays.events.datetime")).upcase_first
             - if event.location.present?
               = " · #{event.location}"
-          - if event.public_url
-            = link_to t("public.stays.events.more"), event.public_url, target: "_blank", rel: "noopener",
-                      class: "mt-1 inline-flex items-center gap-1 text-sm font-semibold text-forest hover:underline"
+          = link_to t("public.stays.events.more"), event.web_page_url, target: "_blank", rel: "noopener",
+                    class: "mt-1 inline-flex items-center gap-1 text-sm font-semibold text-forest hover:underline"

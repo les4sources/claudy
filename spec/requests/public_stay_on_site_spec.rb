@@ -18,9 +18,9 @@ RSpec.describe "Public /sejour/:token — pendant votre séjour (epic #348, phas
   end
   let(:category) { EventCategory.create!(name: "Fêtes", color: "amber") }
 
-  def event(name, starts_at, published: true, **attrs)
+  def event(name, starts_at, web_page: true, **attrs)
     Event.create!({ name: name, event_category: category, starts_at: starts_at, ends_at: starts_at + 3.hours,
-                    published_at: (Time.current if published) }.merge(attrs))
+                    web_page_url: ("/evenements/#{name.parameterize}" if web_page) }.merge(attrs))
   end
 
   def page_body(locale: nil)
@@ -32,7 +32,7 @@ RSpec.describe "Public /sejour/:token — pendant votre séjour (epic #348, phas
   def position(body, marker) = body.index(%(#{marker}="true")) || raise("#{marker} absent")
 
   describe "« Pendant ton séjour »" do
-    it "liste les événements publiés entre l'arrivée et le départ, par date, avec le lien vers le site" do
+    it "liste les événements annoncés sur le site entre l'arrivée et le départ, par date, avec le lien vers le site" do
       later = event("Concert au four", departure.in_time_zone.change(hour: 11), location: "La grange")
       sooner = event("Balade des plantes sauvages", arrival.in_time_zone.change(hour: 18, min: 30), location: "Le verger")
 
@@ -40,11 +40,11 @@ RSpec.describe "Public /sejour/:token — pendant votre séjour (epic #348, phas
       section = Nokogiri::HTML(body).at_css("[data-stay-events]")
       expect(section.css("[data-stay-event]").map { |li| li["data-stay-event"].to_i }).to eq([sooner.id, later.id])
       expect(section.text).to include("Pendant ton séjour", "Balade des plantes sauvages", "Le verger", "18:30")
-      expect(section.at_css("a[href='https://www.les4sources.be/evenements/#{sooner.slug}']")).to be_present
+      expect(section.at_css("a[href='https://www.les4sources.be/evenements/balade-des-plantes-sauvages']")).to be_present
     end
 
-    it "ignore les brouillons et ce qui tombe hors du séjour" do
-      event("Brouillon", arrival.in_time_zone.change(hour: 18), published: false)
+    it "ignore les événements sans page web et ce qui tombe hors du séjour" do
+      event("Brouillon", arrival.in_time_zone.change(hour: 18), web_page: false)
       event("La veille", (arrival - 1).in_time_zone.change(hour: 20))
       event("Le lendemain", (departure + 1).in_time_zone.change(hour: 10))
 

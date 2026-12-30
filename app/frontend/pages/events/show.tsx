@@ -1,12 +1,12 @@
-// La fiche d'un événement : ses informations, sa place sur le site et sa
+// La fiche d'un événement : ses informations, les visites de sa page web et sa
 // discussion ; à côté, sa comptabilité. Rendu par `EventsController#show`
 // (`Settings::EventProps`).
 import { Head } from '@inertiajs/react'
 
 import { CommentThread, type ThreadProps } from '../../components/comments/CommentThread'
 import { EventAccounts, type EventAccountsProps } from '../../components/events/EventAccounts'
-import { PublicationCard, type Publication } from '../../components/site/PublicationCard'
-import { ActionButton, Button, Card, Dot, Empty, Facts, Money, PageHeader, RichTextView, Status, Tabs, type StatusKind } from '../../components/ui'
+import { WebPageCard, type WebPage, type WebPageVisits } from '../../components/events/WebPageCard'
+import { ActionButton, Button, Card, Dot, Facts, Money, PageHeader, RichTextView, Status, Tabs, type StatusKind } from '../../components/ui'
 import type { EventCategory } from './index'
 
 type Info = {
@@ -15,10 +15,9 @@ type Info = {
   signupUrl: string | null
   attendees: number | null
   salesCents: number | null
-  imageUrl: string | null
+  location: string | null
   notesHtml: string | null
-  public: { location: string | null; price: string | null; summary: string | null; descriptionHtml: string | null; videoUrl: string | null }
-  site: Publication
+  webPage: WebPage | null
   thread: ThreadProps
 }
 
@@ -27,10 +26,12 @@ export type Props = {
   // L'un ou l'autre, selon l'onglet.
   info: Info | null
   accounts: EventAccountsProps | null
+  // Vient après la page, quand l'événement a sa page web.
+  visits?: WebPageVisits
   urls: { index: string; information: string; accounts: string; edit: string; duplicate: string; destroy: string; agenda: string }
 }
 
-export default function Show({ event, info, accounts, urls }: Props) {
+export default function Show({ event, info, accounts, visits, urls }: Props) {
   return (
     <>
       <Head title={event.name} />
@@ -65,7 +66,7 @@ export default function Show({ event, info, accounts, urls }: Props) {
               icon="trash"
               href={urls.destroy}
               method="delete"
-              confirm={{ title: `Supprimer « ${event.name} » ?`, text: info?.site.url ? 'Il disparaît aussi du site.' : undefined, confirmLabel: 'Supprimer l’événement', danger: true }}
+              confirm={{ title: `Supprimer « ${event.name} » ?`, confirmLabel: 'Supprimer l’événement', danger: true }}
             >
               Supprimer
             </ActionButton>
@@ -80,13 +81,12 @@ export default function Show({ event, info, accounts, urls }: Props) {
         ]}
       />
       {accounts && <EventAccounts accounts={accounts} />}
-      {info && <Information info={info} />}
+      {info && <Information info={info} visits={visits} editUrl={urls.edit} />}
     </>
   )
 }
 
-function Information({ info }: { info: Info }) {
-  const { location, price, summary, descriptionHtml, videoUrl } = info.public
+function Information({ info, visits, editUrl }: { info: Info; visits?: WebPageVisits; editUrl: string }) {
   return (
     <div className="ui-set-split">
       <div className="ui-stack">
@@ -95,6 +95,7 @@ function Information({ info }: { info: Info }) {
             items={[
               { label: 'Début', value: info.startsOn },
               { label: 'Fin', value: info.endsOn },
+              { label: 'Lieu', value: info.location },
               { label: 'Inscription', value: info.signupUrl && <Outside url={info.signupUrl} /> },
               { label: 'Participants', value: info.attendees },
               { label: 'Ventes', value: info.salesCents !== null && info.salesCents !== undefined ? <Money cents={info.salesCents} /> : null },
@@ -106,34 +107,10 @@ function Information({ info }: { info: Info }) {
             <RichTextView html={info.notesHtml} />
           </Card>
         )}
-        <Card title="Ce que lit le public">
-          {summary || descriptionHtml || location || price || videoUrl ? (
-            <>
-              <Facts
-                items={[
-                  { label: 'Résumé', value: summary },
-                  { label: 'Lieu', value: location },
-                  { label: 'Prix', value: price },
-                  { label: 'Vidéo', value: videoUrl && <Outside url={videoUrl} /> },
-                ]}
-              />
-              {descriptionHtml && (
-                <div className="ui-set-after">
-                  <RichTextView html={descriptionHtml} />
-                </div>
-              )}
-            </>
-          ) : (
-            <Empty>Rien d’écrit pour le site.</Empty>
-          )}
-        </Card>
         <CommentThread thread={info.thread} title="Discussion sur l’événement" />
       </div>
       <div className="ui-stack">
-        <PublicationCard publication={info.site} words={{ online: 'Publié', hidden: 'Cet événement n’est pas visible sur le site.', remove: 'Retirer cet événement du site ?' }}>
-          {!info.site.url && (!summary || !descriptionHtml) && <p className="ui-warn-t">Écris le résumé et la description avant de publier.</p>}
-        </PublicationCard>
-        {info.imageUrl && <img className="ui-set-photo" src={info.imageUrl} alt="" />}
+        <WebPageCard page={info.webPage} visits={visits} editUrl={editUrl} />
       </div>
     </div>
   )

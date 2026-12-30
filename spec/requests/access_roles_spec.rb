@@ -20,6 +20,11 @@ RSpec.describe "Rôles d'accès", type: :request do
       expect(response.body).not_to include(%(href="#{stays_path}))
     end
 
+    it "ne voit pas les événements dans la barre latérale" do
+      get root_path
+      expect(sidebar.pluck("label")).not_to include("Événements")
+    end
+
     it "lit la carte" do
       get map_path
       expect(response).to have_http_status(:ok)
@@ -46,6 +51,20 @@ RSpec.describe "Rôles d'accès", type: :request do
       expect(response).to have_http_status(:ok)
       get experiences_path
       expect(response).to have_http_status(:ok)
+    end
+
+    it "trouve les événements dans la barre latérale, plus dans Paramètres" do
+      event = Event.create!(name: "Fête", event_category: EventCategory.create!(name: "Fêtes", color: "#ff0000"), starts_at: Time.current, ends_at: 1.hour.from_now)
+      [events_path, new_event_path, event_path(event), event_path(event, tab: "comptabilite"), event_categories_path].each do |path|
+        get path
+        expect(response).to have_http_status(:ok)
+        expect(current_sidebar_label).to eq("Événements")
+        expect(subnav(:settings)).to be_nil
+      end
+
+      get experiences_path
+      expect(current_sidebar_label).to eq("Paramètres")
+      expect(subnav_labels(:settings)).to eq(["Expériences"])
     end
 
     it "n'ouvre pas la comptabilité" do

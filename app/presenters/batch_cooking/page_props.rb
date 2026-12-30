@@ -9,8 +9,9 @@ module BatchCooking
     # `entries` : les écritures de chaque session, `{ id => [AccountEntry] }`.
     # `thanked` : la session qui vient d'être créée.
     def index(sessions, entries:, payables:, thanked: nil)
+      humans = cooks_by_id(sessions)
       {
-        sessions: sessions.map { |session| session_props(session, entries.fetch(session.id, [])) },
+        sessions: sessions.map { |session| session_props(session, entries.fetch(session.id, []), humans) },
         payables: payables.rows.map { |row| payable_props(row) },
         payables_cents: payables.total_cents,
         thanks: (Thanks.new(thanked).to_h if thanked),
@@ -37,13 +38,25 @@ module BatchCooking
 
     attr_reader :view
 
-    def session_props(session, entries)
+    def session_props(session, entries, humans)
       billed, due = entries.map(&:amount_cents).partition(&:positive?).map(&:sum)
       {
         id: session.id, date: long_date(session.cooked_on), notes: session.notes.presence, meals: session.meals_count, portions: session.total_portions,
-        households: session.servings.size, cooks: session.cooks.size, billed_cents: billed, due_cents: -due,
+        households: session.servings.size, cooks: cook_props(session, humans), billed_cents: billed, due_cents: -due,
         edit_url: view.edit_finance_batch_cooking_session_path(session), url: view.finance_batch_cooking_session_path(session)
       }
+    end
+
+    # Sans les scopes de `Human` : une personne partie a quand même cuisiné ce
+    # jour-là.
+    def cooks_by_id(sessions)
+      Human.unscoped.where(id: sessions.flat_map { |session| session.cooks.map(&:human_id) }).index_by(&:id)
+    end
+
+    # La plus grande part d'abord, puis par nom.
+    def cook_props(session, humans)
+      session.cooks.sort_by { |cook| [-cook.portions, humans.fetch(cook.human_id).name] }
+             .map { |cook| AvatarProps.for(humans.fetch(cook.human_id)) }
     end
 
     def payable_props(row)

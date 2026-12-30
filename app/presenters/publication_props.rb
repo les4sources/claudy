@@ -1,4 +1,4 @@
-# La place d'une fiche (`Publishable` : une activité, un événement) sur le site
+# La place d'une fiche (`Publishable` : une activité) sur le site
 # les4sources.be, pour `components/site/PublicationCard`. `publish_url` et
 # `unpublish_url` ne s'offrent qu'à qui peut publier, `stats` à qui voit les
 # statistiques du site.
