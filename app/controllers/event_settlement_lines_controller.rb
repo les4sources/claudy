@@ -1,7 +1,7 @@
 # La facture de la société qui paie un organisateur : lier sa part à cette
 # facture, ou l'en détacher. Comme le règlement, réservé aux Sourciers.
 class EventSettlementLinesController < InertiaController
-  include SettingsReactScreen
+  include EventsReactScreen
 
   before_action :set_line
 

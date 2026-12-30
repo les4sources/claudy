@@ -1,7 +1,7 @@
-# Paramètres › Événements : la liste, la fiche (informations et comptabilité),
+# La section Événements : la liste, la fiche (informations et comptabilité),
 # le formulaire, et la publication sur les4sources.be.
 class EventsController < InertiaController
-  include SettingsReactScreen
+  include EventsReactScreen
 
   access_section :events
 

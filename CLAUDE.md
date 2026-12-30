@@ -27,6 +27,7 @@ Stack: Rails 8.1 · Ruby 3.4.13 · PostgreSQL · Node 24.22.3 · Vite (via `vite
 - **ViewComponent + Lookbook** for reusable UI — `app/components/` with previews browsable at `/lookbook`.
 - **Services** — `app/services/<resource>/` holds resource-specific service objects (e.g. `bookings/`, `booking_prices/`, `cycle_actions/`).
 - **Slim** is the template engine for what stays outside React: public funnel, partner portal, Devise, print sheets, emails — `.html.slim`, not `.erb`.
+- **Section Événements** (Michael, 2026-12-30) : entrée « Événements » de la barre latérale, sous Documents, et non plus un onglet de Paramètres ; section d'accès `:events` (Sourciers et Communication), concern `EventsReactScreen`. Régler un événement et lier une facture à une part restent réservés aux Sourciers.
 - **Listes déroulantes = toujours cherchables** (Michael, 2026-09-30) : `SearchableSelect` dans les écrans React ; dans les pages publiques en Slim, le contrôleur Stimulus `searchable-select` (`app/frontend/controllers/searchable_select_controller.js`) posé sur le `<select>`, avec le champ de recherche `shared/_searchable_select_search` (`data-searchable-select-clearable-value="true"` pour un choix facultatif). Jamais de `<select>` nu.
 - **Public namespace** (`namespace :public`) is the guest-facing (token-based) booking/payment flow; everything outside it requires Devise auth.
 - **Stripe webhooks** land at `webhooks/stripe_hooks#create`; `StripeEvent` model persists them.

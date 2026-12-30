@@ -42,7 +42,9 @@ module InterfaceHelper
         # seule interface, la carte interne n'a plus d'autre porte d'entrée.
         nav_entry(:map, "Carte", :map, map_path, section_readable?(:map)),
         nav_entry(:guide, "Guide", :guide, guide_root_path, guide_readable?),
-        nav_entry(:documents, "Documents", :files, documents_path, section_readable?(:documents))
+        nav_entry(:documents, "Documents", :files, documents_path, section_readable?(:documents)),
+        # Sortis de Paramètres (Michael 2026-12-30), pour les Sourciers et la Communication.
+        nav_entry(:events, "Événements", :ticket, events_path, section_readable?(:events))
       ]],
       ["Argent", [
         section_entry(:situation, "Situation", :chart),
@@ -145,6 +147,7 @@ module InterfaceHelper
       elsif @map_view || @map_pages_view then :map
       elsif controller_path.start_with?("guide/") then :guide
       elsif controller_path.start_with?("documents/") then :documents
+      elsif @events_view then :events
       elsif @accounting_view then :accounting
       elsif @finance_view then :accounts
       elsif @organisation_view then :cycles
