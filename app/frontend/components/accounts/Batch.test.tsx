@@ -47,6 +47,12 @@ test('la saisie facture les repas, mais paie les personnes', () => {
   expect(post.mock.calls[0][1]).toMatchObject({ servings: { 1: '3' }, cooks: { 7: { selected: '1', portions: '3' } } })
 })
 
+test('un cuisinier enregistré à zéro reste à zéro quand on rouvre la session', () => {
+  render(<BatchCookingForm {...batch} members={[{ ...batch.members[0], selected: true, portions: '0' }]} />)
+
+  expect((screen.getByLabelText('Part de Camille') as HTMLInputElement).value).toBe('0')
+})
+
 test('un membre qui a déjà sa fiche se coche, et l’écran dit à laquelle il sera relié', () => {
   render(<BatchCookingForm {...batch} />)
 
