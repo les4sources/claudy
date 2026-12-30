@@ -54,7 +54,24 @@ module Households
       result
     end
 
+    # La fiche qui porte le nom de ce membre, ou nil : le batch cooking la propose
+    # quand on coche un cuisinier pas encore rattaché. Une fiche déjà rattachée à
+    # un membre présent, ou un nom porté par deux membres, ne propose rien.
+    def match(member)
+      return if member.human_id.present?
+
+      key = lookup_key(member.name)
+      candidates = humans_by_name[key] || []
+      return unless candidates.one? && taken_human_ids.exclude?(candidates.first.id)
+
+      candidates.first if unlinked_names.count(key) <= 1
+    end
+
     private
+
+    def taken_human_ids = @taken_human_ids ||= members.where.not(human_id: nil).pluck(:human_id)
+
+    def unlinked_names = @unlinked_names ||= members.where(human_id: nil).pluck(:name).map { |name| lookup_key(name) }
 
     # Les membres encore présents. Un départ n'a plus à être rattaché, et le
     # `default_scope` de soft-deletion écarte déjà les lignes supprimées.

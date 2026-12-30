@@ -109,7 +109,9 @@ a.ui-ma-cell:hover { border-color: currentColor; }
 
 /* Un ménage. */
 .ui-ma-notes { white-space: pre-line; }
-.ui-ma-member { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) auto; gap: 12px; align-items: end; padding: 14px; border-radius: 14px; background: var(--ui-surface); }
+.ui-ma-member { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1fr) auto; gap: 12px; align-items: end; padding: 14px; border-radius: 14px; background: var(--ui-surface); }
+
+.ui-bc-links { display: flex; flex-wrap: wrap; gap: 4px 16px; }
 
 /* Le catalogue. */
 .ui-cat-margin { font-weight: 600; white-space: nowrap; font-variant-numeric: tabular-nums; }
