@@ -13,7 +13,7 @@ RSpec.describe "Barre latérale de la nouvelle interface", type: :request do
     get stays_path
 
     expect(sidebar.pluck("label")).to eq(
-      ["Aujourd’hui", "Accueil", "Agenda", "Cycles", "Rassemblements", "Projets", "Comptes", "Carte", "Guide", "Documents", "Événements",
+      ["Aujourd’hui", "Accueil", "Agenda", "Cycles", "Rassemblements", "Projets", "Comptes", "Guide", "Carte", "Documents", "Événements",
        "Situation", "Comptabilité", "Activité récente", "Paramètres"]
     )
     expect(shell["groups"].pluck("label").compact).to eq(%w[Sourciers Argent])

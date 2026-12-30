@@ -7,7 +7,7 @@ import type { Account } from '../../../components/accounts/types'
 import { AvatarStack, Button, Empty, PageHeader, Segmented, Status, Table, type AvatarPerson, type Segment } from '../../../components/ui'
 
 export type Props = {
-  accounts: (Account & { people: AvatarPerson[]; lastEntryOn: string | null })[]
+  accounts: (Account & { people: AvatarPerson[] })[]
   filters: Segment[]
   urls: { new: string; households: string }
 }
@@ -58,7 +58,6 @@ export default function Index({ accounts, filters, urls }: Props) {
                   </span>
                 ),
               },
-              { key: 'last', label: 'Dernière écriture', render: (account) => account.lastEntryOn ?? 'Aucune' },
               { key: 'balance', label: 'Solde', align: 'right', mobile: 'aside', render: (account) => <Balance cents={account.balanceCents} /> },
             ]}
           />

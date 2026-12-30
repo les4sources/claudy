@@ -11,11 +11,11 @@ module MemberAccounts
       @view = view
     end
 
-    # `accounts` : passés par `Summary`, solde et dernière écriture préchargés.
+    # `accounts` : passés par `Summary`, solde préchargé.
     def index(accounts, filter:)
       {
         accounts: accounts.map do |account|
-          identity(account).merge(people: people(account), last_entry_on: long_date(account.last_entry_on))
+          identity(account).merge(people: people(account))
         end,
         filters: FILTERS.map { |value, label| { label: label, href: view.finance_accounts_path(filter: value), current: value == filter } },
         urls: { new: view.new_finance_account_path, households: view.finance_households_path }
