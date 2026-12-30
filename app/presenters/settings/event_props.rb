@@ -89,10 +89,12 @@ module Settings
       event.all_day? ? I18n.l(time, format: "%A %-d %B %Y") : "#{I18n.l(time, format: '%A %-d %B %Y')} à #{ShortHour.call(time.strftime('%H:%M'))}"
     end
 
-    # Une heure vide dit « toute la journée ».
+    # Une heure vide dit « toute la journée ». Une copie a des heures sans date :
+    # elles sont dans les champs du formulaire (`Events::DuplicateService`).
     def dates(event)
       { starts_at_date: event.starts_at, ends_at_date: event.ends_at }.transform_values { |time| field(time&.to_date) }
         .merge({ starts_at_time: event.starts_at, ends_at_time: event.ends_at }.transform_values { |time| event.all_day? ? "" : time&.strftime("%H:%M").to_s })
+        .merge({ starts_at_time: event.starts_at_time, ends_at_time: event.ends_at_time }.compact_blank)
     end
 
     def category(category) = category && { name: category.name, color: category.color, url: view.edit_event_category_path(category) }

@@ -121,7 +121,7 @@ export function EventForm({ event, organizers, people, categories, teams, genera
         const chooseOrganizers = (ids: number[]) => set({ organizers: ids.map((id) => data.organizers.find((organizer) => organizer.id === id) ?? { id, weight: 1 }) })
         return (
           <>
-            {source && <Notice>Le contenu public, le type et l’image viennent de « {source.name} ». Choisis les nouvelles dates : la copie reste un brouillon jusqu’à sa publication.</Notice>}
+            {source && <Notice>Tout vient de « {source.name} », sauf les dates, les participants et les ventes. Choisis les nouvelles dates : la copie reste un brouillon jusqu’à sa publication.</Notice>}
             <FormSection title="L’événement">
               <TextField label={LABELS.name} autoComplete="off" {...bind('name')} />
               <ChoiceField label={LABELS.eventCategoryId} options={categories} value={data.eventCategoryId} error={errors.eventCategoryId ?? errors.eventCategory} onChange={(eventCategoryId) => set({ eventCategoryId })} />
