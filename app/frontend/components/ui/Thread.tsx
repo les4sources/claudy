@@ -1,4 +1,4 @@
-import { useId, useState } from 'react'
+import { useId, useState, type ReactNode } from 'react'
 
 import { textToHtml } from '../../utils/text_to_html'
 import { Avatar, type AvatarPerson } from './Avatar'
@@ -25,6 +25,8 @@ export type EditorUrls = { directUploadUrl: string; blobUrlTemplate: string }
 // que le bouton reste désactivé pendant l'envoi. `onEdit` et `onDelete` posent
 // « Modifier » et « Supprimer » sous les messages `editable` ; `editor` dit à
 // l'éditeur où envoyer ses images.
+// `title={null}` quand la page porte déjà le titre du fil. `messageActions` pose
+// des gestes sous chaque message, `sendActions` à côté du bouton d'envoi.
 // Remplace `Comments::ThreadComponent` (`ui-thread`).
 export function Thread({
   comments,
@@ -34,14 +36,25 @@ export function Thread({
   editor,
   title = 'Discussion',
   placeholder = 'Écris un message…',
+  sendLabel = 'Envoyer',
+  autoFocus = false,
+  messageActions,
+  sendActions,
+  children,
 }: {
   comments: Comment[]
   onSend?: (html: string) => Promise<unknown> | void
   onEdit?: (comment: Comment, html: string) => Promise<unknown>
   onDelete?: (comment: Comment) => Promise<unknown>
   editor?: EditorUrls
-  title?: string
+  title?: string | null
   placeholder?: string
+  sendLabel?: string
+  autoFocus?: boolean
+  messageActions?: (comment: Comment) => ReactNode
+  sendActions?: ReactNode
+  // Entre les messages et la zone pour écrire (ce qu'on a décidé).
+  children?: ReactNode
 }) {
   const id = useId()
   const [body, setBody] = useState('')
@@ -64,20 +77,23 @@ export function Thread({
   }
 
   return (
-    <section className="ui-thr" aria-labelledby={id}>
-      <h2 className="ui-h3" id={id}>
-        {title}
-        <span className="ui-tab-n">{comments.length}</span>
-      </h2>
+    <section className="ui-thr" aria-labelledby={title === null ? undefined : id} aria-label={title === null ? 'Les messages' : undefined}>
+      {title !== null && (
+        <h2 className="ui-h3" id={id}>
+          {title}
+          <span className="ui-tab-n">{comments.length}</span>
+        </h2>
+      )}
       {comments.length === 0 ? (
         <p className="ui-empty">Personne n’a encore écrit ici.</p>
       ) : (
         <ol className="ui-thr-l">
           {comments.map((comment) => (
-            <Message key={comment.id} comment={comment} onEdit={onEdit} onDelete={onDelete} editor={editor} />
+            <Message key={comment.id} comment={comment} onEdit={onEdit} onDelete={onDelete} editor={editor} actions={messageActions?.(comment)} />
           ))}
         </ol>
       )}
+      {children}
       {onSend && (
         <form
           className="ui-thr-f"
@@ -94,6 +110,7 @@ export function Thread({
             className="ui-input ui-textarea"
             rows={3}
             placeholder={placeholder}
+            autoFocus={autoFocus}
             value={body}
             aria-invalid={failed || undefined}
             aria-describedby={failed ? `${id}-failed` : undefined}
@@ -108,9 +125,9 @@ export function Thread({
             </p>
           )}
           <div className="ui-thr-act">
-            <span className="ui-hint">⌘ + Entrée pour envoyer</span>
+            {sendActions ? <span className="ui-thr-more">{sendActions}</span> : <span className="ui-hint">⌘ + Entrée pour envoyer</span>}
             <Button type="submit" small variant="primary" loading={busy} disabled={!busy && !body.trim()}>
-              Envoyer
+              {sendLabel}
             </Button>
           </div>
         </form>
@@ -124,11 +141,13 @@ function Message({
   onEdit,
   onDelete,
   editor = { directUploadUrl: '', blobUrlTemplate: '' },
+  actions,
 }: {
   comment: Comment
   onEdit?: (comment: Comment, html: string) => Promise<unknown>
   onDelete?: (comment: Comment) => Promise<unknown>
   editor?: EditorUrls
+  actions?: ReactNode
 }) {
   const [draft, setDraft] = useState<string | null>(null)
   const [asking, setAsking] = useState(false)
@@ -160,16 +179,17 @@ function Message({
         ) : (
           <RichTextEditor initialHtml={comment.html} onChange={setDraft} label="Corriger ton message" rows="5rem" autofocus {...editor} />
         )}
-        {comment.editable && (onEdit || onDelete) && (
+        {(actions || (comment.editable && (onEdit || onDelete))) && (
           <div className="ui-thr-e">
             {draft === null ? (
               <>
-                {onEdit && (
+                {actions}
+                {comment.editable && onEdit && (
                   <button type="button" className="ui-card-link" onClick={() => setDraft(comment.html)}>
                     Modifier
                   </button>
                 )}
-                {onDelete && (
+                {comment.editable && onDelete && (
                   <button type="button" className="ui-card-link" onClick={() => setAsking(true)}>
                     Supprimer
                   </button>

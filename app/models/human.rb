@@ -29,7 +29,8 @@
 #  fk_rails_...  (carrier_payee_id => third_parties.id)
 #
 class Human < ApplicationRecord
-  has_many :projects
+  has_many :project_carriers, dependent: :destroy
+  has_many :projects, through: :project_carriers
   has_many :experiences
   has_many :services
   has_many :cycle_actions, dependent: :destroy

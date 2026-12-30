@@ -39,7 +39,7 @@ export type Accounts = {
 }
 
 type ProjectCounts = Linked & { id: number; doneCount: number; totalCount: number }
-export type OngoingProject = ProjectCounts & { paused: boolean; overdueCount: number; carrier: AvatarPerson | null; team: string | null; due: Due }
+export type OngoingProject = ProjectCounts & { paused: boolean; overdueCount: number; carriers: AvatarPerson[]; team: string | null; due: Due }
 export type Projects = {
   summary: string
   // Le pôle en regroupe d'autres : leurs projets sont là aussi.

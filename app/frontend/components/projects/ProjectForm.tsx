@@ -7,7 +7,7 @@ import { Button, ChoiceField, DateField, FormActions, FormErrors, PageHeader, Pe
 import type { Person } from './types'
 
 export type ProjectFormProps = {
-  project: { name: string; teamId: string; humanId: string; status: string; dueDate: string; descriptionHtml: string }
+  project: { name: string; teamId: string; carrierIds: number[]; status: string; dueDate: string }
   teams: SelectOption[]
   people: Person[]
   statuses: SelectOption[]
@@ -16,15 +16,15 @@ export type ProjectFormProps = {
   urls: { index: string; show: string | null; submit: string }
 }
 
-const LABELS = { name: 'Nom', team: 'Pôle', human: 'Porteur·euse', status: 'Où il en est', dueDate: 'Échéance', base: 'Le projet' }
+const LABELS = { name: 'Nom', team: 'Pôle', carriers: 'Qui le porte', status: 'Où il en est', dueDate: 'Échéance', base: 'Le projet' }
 
 export function ProjectForm({ project, teams, people, statuses, editor, urls }: ProjectFormProps) {
-  const { descriptionHtml, teamId, humanId, ...fields } = project
-  const form = useForm({ ...fields, team: teamId, human: humanId, description: descriptionHtml })
+  const { teamId, carrierIds, ...fields } = project
+  const form = useForm({ ...fields, team: teamId, carriers: carrierIds, purpose: '' })
   const errors = form.errors as Record<string, string | undefined>
   const heading = urls.show ? 'Modifier le projet' : 'Nouveau projet'
 
-  const set = (field: 'name' | 'team' | 'human' | 'status' | 'dueDate', value: string) => {
+  const set = (field: 'name' | 'team' | 'carriers' | 'status' | 'dueDate', value: string | number[]) => {
     form.setData((data) => ({ ...data, [field]: value }))
     form.clearErrors(field)
   }
@@ -35,11 +35,11 @@ export function ProjectForm({ project, teams, people, statuses, editor, urls }: 
     const missing: Record<string, string> = {}
     if (!data.name.trim()) missing.name = 'Donne un nom au projet.'
     if (!data.team) missing.team = 'Choisis son pôle.'
-    if (!data.human) missing.human = 'Choisis qui le porte.'
+    if (data.carriers.length === 0) missing.carriers = 'Choisis au moins une personne.'
     form.clearErrors()
     if (Object.keys(missing).length > 0) return form.setError(missing as never)
     form.transform((all) => ({
-      project: { name: all.name, team_id: all.team, human_id: all.human, status: all.status, due_date: all.dueDate, description: all.description },
+      project: { name: all.name, team_id: all.team, carrier_ids: all.carriers, status: all.status, due_date: all.dueDate, purpose: all.purpose },
     }))
     form.submit(urls.show ? 'patch' : 'post', urls.submit, { preserveScroll: true })
   }
@@ -54,19 +54,22 @@ export function ProjectForm({ project, teams, people, statuses, editor, urls }: 
         <TextField label={LABELS.name} autoComplete="off" value={form.data.name} error={errors.name} onChange={(event) => set('name', event.target.value)} />
         <SearchableSelect label={LABELS.team} placeholder="Chercher un pôle…" options={teams} value={form.data.team} error={errors.team} onChange={(value) => set('team', value)} />
         <div>
-          <PeoplePicker label={LABELS.human} people={people} selected={form.data.human ? [Number(form.data.human)] : []} onChange={([id]) => set('human', id ? String(id) : '')} />
-          {errors.human && (
+          <PeoplePicker label={LABELS.carriers} multiple people={people} selected={form.data.carriers} onChange={(ids) => set('carriers', ids)} />
+          {errors.carriers && (
             <p className="ui-error" role="alert">
-              {errors.human}
+              {errors.carriers}
             </p>
           )}
         </div>
         <ChoiceField label={LABELS.status} options={statuses} value={form.data.status} error={errors.status} onChange={(value) => set('status', value)} />
         <DateField label={LABELS.dueDate} hint="Facultatif." value={form.data.dueDate} error={errors.dueDate} onChange={(event) => set('dueDate', event.target.value)} />
-        <div className="ui-field">
-          <span className="ui-label">De quoi il s’agit</span>
-          <RichTextEditor label="De quoi il s’agit" initialHtml={descriptionHtml} onChange={(html) => form.setData('description', html)} {...editor} />
-        </div>
+        {!urls.show && (
+          <div className="ui-field">
+            <span className="ui-label">Pourquoi ce projet</span>
+            <p className="ui-hint">Facultatif. Ce qu’on veut mettre en place, et pour qui : ce sera la première note du projet.</p>
+            <RichTextEditor label="Pourquoi ce projet" initialHtml="" onChange={(html) => form.setData('purpose', html)} {...editor} />
+          </div>
+        )}
         <FormActions>
           <Button type="submit" variant="primary" loading={form.processing}>
             {urls.show ? 'Enregistrer' : 'Lancer le projet'}

@@ -9,5 +9,6 @@ export type Decision = {
   takenAt: string
   recordedBy: AvatarPerson | null
   gathering: { name: string; url: string } | null
+  project: { name: string; url: string } | null
   excerpt: string | null
 }

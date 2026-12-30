@@ -1,6 +1,8 @@
 // Le fil de commentaires d'une fiche, branché sur `CommentsController` : la page
 // lui passe tel quel ce que rend `Comments::ThreadProps` (Rails). Remplace
 // `Comments::ThreadComponent` au fil des portages.
+import type { ReactNode } from 'react'
+
 import { sendVisit } from '../../utils/visits'
 import { Thread, type Comment, type EditorUrls } from '../ui'
 
@@ -14,13 +16,21 @@ export type ThreadProps = {
   editor: EditorUrls
 }
 
-export function CommentThread({ thread, title, placeholder }: { thread: ThreadProps; title?: string; placeholder?: string }) {
+type Look = {
+  title?: string | null
+  placeholder?: string
+  sendLabel?: string
+  messageActions?: (comment: Comment) => ReactNode
+  sendActions?: ReactNode
+  children?: ReactNode
+}
+
+export function CommentThread({ thread, ...look }: { thread: ThreadProps } & Look) {
   const urlOf = (comment: Comment) => thread.comments.find(({ id }) => id === comment.id)!.url
   return (
     <div id={thread.domId}>
       <Thread
-        title={title}
-        placeholder={placeholder}
+        {...look}
         comments={thread.comments}
         editor={thread.editor}
         onSend={(body) =>

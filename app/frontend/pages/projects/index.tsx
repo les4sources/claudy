@@ -1,124 +1,81 @@
-// Les projets en cartes, rangés par pôle, et à côté les actions de la personne.
-// Rendu par `ProjectsController#index` (`Projects::PageProps`).
-import { Head } from '@inertiajs/react'
+// Tous les projets : ceux que tu portes, ceux des autres, ceux en pause.
+// Rendu par `ProjectsController#index` (`Projects::ListProps`).
+import { Head, Link } from '@inertiajs/react'
 
-import { DueDate, TaskRows } from '../../components/projects/DueDate'
-import type { Due, TaskRow } from '../../components/projects/types'
-import { AvatarStack, Button, Card, Empty, PageHeader, ProgressBar, Segmented, Status, type AvatarPerson, type StatusKind } from '../../components/ui'
+import type { Due, Person } from '../../components/projects/types'
+import { countOf } from '../../components/projects/words'
+import { AvatarStack, Button, Disclosure, Empty, PageHeader } from '../../components/ui'
 
-type ProjectCard = {
+type ProjectRow = {
   id: number
-  url: string
   name: string
-  // Rien quand le projet suit son cours.
-  status: { kind: StatusKind; label: string } | null
-  paused: boolean
-  excerpt: string | null
-  doneCount: number
-  totalCount: number
-  overdueCount: number
-  people: AvatarPerson[]
+  url: string
+  team: string | null
+  // Où on en est, le dernier point.
+  point: string | null
+  news: string
+  stale: boolean
+  freeCount: number
   due: Due
+  carriers: Person[]
 }
 
-export type Props = {
-  phrase: string
-  doneView: boolean
-  ongoingCount: number
-  doneCount: number
-  groups: { id: number | null; name: string | null; url: string | null; projects: ProjectCard[] }[]
-  myTasks: (TaskRow & { project: string | null })[]
-  urls: { index: string; done: string; new: string }
-}
+export type Props = { mine: ProjectRow[]; others: ProjectRow[]; paused: ProjectRow[]; done: ProjectRow[]; newUrl: string }
 
-export default function Index({ phrase, doneView, ongoingCount, doneCount, groups, myTasks, urls }: Props) {
+export default function Index({ mine, others, paused, done, newUrl }: Props) {
+  const create = (
+    <Button variant="primary" icon="plus" href={newUrl}>
+      Nouveau projet
+    </Button>
+  )
+  const nothing = mine.length + others.length + paused.length === 0
   return (
-    <>
+    <div className="pj">
       <Head title="Projets" />
-      <PageHeader
-        title="Projets"
-        phrase={phrase}
-        actions={
-          <Button variant="primary" icon="plus" href={urls.new}>
-            Nouveau projet
-          </Button>
-        }
-      />
-      <Segmented
-        label="Quels projets"
-        items={[
-          { label: 'En cours', count: ongoingCount, href: urls.index, current: !doneView },
-          { label: 'Terminés', count: doneCount, href: urls.done, current: doneView },
-        ]}
-      />
-      <div className="ui-split ui-split-mine">
-        <div className="ui-stack">
-          {groups.length === 0 && (
-            <Empty title={doneView ? 'Aucun projet terminé' : 'Aucun projet en cours'}>
-              {doneView ? 'Un projet arrive ici quand on le marque « Terminé ».' : 'Un projet appartient à un pôle et rassemble ses actions.'}
-            </Empty>
-          )}
-          {groups.map(({ id, name, url, projects }) => (
-            <section key={id ?? 'none'} className="ui-pgroup" aria-labelledby={`pole-${id ?? 'sans'}`}>
-              <header className="ui-pgroup-h">
-                <h2 className="ui-h2" id={`pole-${id ?? 'sans'}`}>
-                  {url ? <a href={url}>{name}</a> : 'Sans pôle'}
-                </h2>
-                <span className="ui-muted ui-small">
-                  {projects.length} projet{projects.length > 1 && 's'}
-                </span>
-              </header>
-              {!url && <p className="ui-muted ui-small">Ouvre chaque projet et choisis son pôle : c’est depuis sa page qu’on le suit.</p>}
-              <div className="ui-pgrid">
-                {projects.map((project) => (
-                  <ProjectTile key={project.id} project={project} />
-                ))}
-              </div>
-            </section>
-          ))}
+      <PageHeader title="Projets" phrase="Ce qu’on veut mettre en place aux 4 Sources." actions={create} />
+      {nothing && <Empty title="Aucun projet en cours">Un projet rassemble ses tâches, ses discussions, ses notes et ses documents.</Empty>}
+      <Section title="Tu les portes" rows={mine} />
+      <Section title={mine.length > 0 ? 'Portés par d’autres' : 'En cours'} rows={others} />
+      <Section title="En pause" rows={paused} />
+      {done.length > 0 && (
+        <div className="pj-sec">
+          <Disclosure summary="Terminés" count={done.length}>
+            <List rows={done} />
+          </Disclosure>
         </div>
-        <aside className="ui-stack" aria-label="Tes actions">
-          <Card title="Tes actions" badge={myTasks.length || undefined}>
-            {myTasks.length === 0 ? <Empty>Rien ne t’est confié dans les projets pour l’instant.</Empty> : <TaskRows tasks={myTasks} />}
-          </Card>
-        </aside>
-      </div>
-    </>
+      )}
+    </div>
   )
 }
 
-// Toute la carte mène au projet (lien étiré sur le titre).
-function ProjectTile({ project }: { project: ProjectCard }) {
-  const { name, url, status, paused, excerpt, doneCount, totalCount, overdueCount, people, due } = project
+function Section({ title, rows }: { title: string; rows: ProjectRow[] }) {
+  if (rows.length === 0) return null
   return (
-    <article className={`ui-pcard${paused ? ' is-paused' : ''}`}>
-      <h3 className="ui-pcard-t">
-        <a className="ui-pcard-a" href={url}>
-          {name}
-        </a>
-      </h3>
-      {excerpt && <p className="ui-pcard-d">{excerpt}</p>}
-      {status && (
-        <div className="ui-pcard-st">
-          <Status {...status} />
-        </div>
-      )}
-      {totalCount === 0 ? (
-        <p className="ui-pcard-prog ui-muted ui-small">Pas encore d’action</p>
-      ) : (
-        <div className="ui-pcard-prog">
-          <ProgressBar
-            label="Avancement"
-            value={doneCount}
-            max={totalCount}
-            text={`${doneCount} / ${totalCount} ${totalCount > 1 ? 'actions faites' : 'action faite'}${overdueCount > 0 ? `, ${overdueCount} en retard` : ''}`}
-          />
-        </div>
-      )}
-      <footer className="ui-pcard-f">
-        <AvatarStack people={people} small />
-        <DueDate due={due} />
-      </footer>
-    </article>
+    <section className="pj-sec">
+      <h2 className="pj-h2">{title}</h2>
+      <List rows={rows} />
+    </section>
   )
 }
+
+const List = ({ rows }: { rows: ProjectRow[] }) => (
+  <ul className="pj-list">
+    {rows.map(({ id, name, url, team, point, news, stale, freeCount, due, carriers }) => (
+      <li key={id}>
+        <Link className="pj-row pj-pr" href={url}>
+          <span className="pj-row-m">
+            <strong className="pj-pr-n">{name}</strong>
+            <span>{point ?? 'Pas encore de point sur ce projet.'}</span>
+            <span className="pj-pr-s">
+              {stale ? <span className="pj-late">{news}</span> : <span>{news}</span>}
+              {due && (due.late ? <span className="pj-late">Prévu pour le {due.label}</span> : <span>Pour le {due.label}</span>)}
+              {freeCount > 0 && <span>{countOf(freeCount, 'tâche libre', 'tâches libres')}</span>}
+              {team && <span>{team}</span>}
+            </span>
+          </span>
+          <AvatarStack people={carriers} small />
+        </Link>
+      </li>
+    ))}
+  </ul>
+)

@@ -10,7 +10,7 @@ RSpec.describe Teams::ProjectBoard do
   subject(:board) { described_class.new(team: team, today: today) }
 
   def project(name, team: self.team, **attrs)
-    Project.create!(name: name, team: team, human: porteuse, **attrs).tap do |p|
+    Project.create!(name: name, team: team, carriers: [porteuse], **attrs).tap do |p|
       p.bundles.create!(name: "Actions du projet", position: 0)
     end
   end
