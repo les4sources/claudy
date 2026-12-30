@@ -24,12 +24,14 @@ export type Refusal = { reason: string | null; origin: string | null }
 export type MovedLine = { line: LedgerLine; account: { id: string; label: string } }
 export type LedgerRow = { line: LedgerLine; moved: MovedLine['account'] | null }
 
+type Placed = { id: number; entryId: number; date: string }
+
 // Les lignes du compte, avec celles qu'on vient d'en sortir à leur place
 // d'origine : le regard ne perd pas la ligne qu'il corrige. Une ligne revenue
 // au compte reprend sa place normale.
-export function withMoved(lines: LedgerLine[], moved: MovedLine[]): LedgerRow[] {
+export function withMoved<L extends Placed>(lines: L[], moved: { line: L; account: MovedLine['account'] }[]): { line: L; moved: MovedLine['account'] | null }[] {
   const here = new Set(lines.map((line) => line.id))
   const gone = moved.filter(({ line }) => !here.has(line.id))
-  const rows: LedgerRow[] = [...lines.map((line) => ({ line, moved: null })), ...gone.map(({ line, account }) => ({ line, moved: account }))]
+  const rows = [...lines.map((line) => ({ line, moved: null as MovedLine['account'] | null })), ...gone.map(({ line, account }) => ({ line, moved: account }))]
   return gone.length === 0 ? rows : rows.sort((a, b) => a.line.date.localeCompare(b.line.date) || a.line.entryId - b.line.entryId || a.line.id - b.line.id)
 }
