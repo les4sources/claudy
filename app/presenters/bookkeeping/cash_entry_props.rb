@@ -26,7 +26,7 @@ module Bookkeeping
         started: allocated(entry) != 0,
         status: { kind: STATUS_KINDS.fetch(entry.status), label: entry.status_label },
         comments: ({ count: count, url: view.finance_cash_entry_path(entry, anchor: Comment.thread_dom_id(entry)) } if count.positive?),
-        url: view.finance_cash_entry_path(entry)
+        url: view.entity_open_path(view.finance_cash_entry_path(entry))
       }
     end
 

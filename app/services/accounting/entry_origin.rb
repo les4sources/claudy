@@ -29,8 +29,14 @@ module Accounting
     def label
       return without_source if @entry.source_type.blank?
 
-      kind = KIND_LABELS.fetch(@entry.source_type, @entry.source_type)
-      source ? [kind, detail].compact_blank.join(" · ") : "#{kind} (supprimée depuis)"
+      source ? [kind_label, detail].compact_blank.join(" · ") : "#{kind_label} (supprimée depuis)"
+    end
+
+    # La nature de la pièce, sans rien en citer.
+    def kind_label
+      return without_source if @entry.source_type.blank?
+
+      KIND_LABELS.fetch(@entry.source_type, @entry.source_type)
     end
 
     def path

@@ -55,6 +55,8 @@ export type InvoiceSheet = {
   versions: { id: number; label: string; at: string; author: string | null; status: string | null }[]
   // La personne écrit en Comptabilité ; un membre du pôle ne fait que trancher.
   editor: boolean
+  // Elle ne lit que la comptabilité d’une structure : ni gestes, ni échanges.
+  reader?: boolean
   urls: Record<
     | 'index'
     | 'edit'

@@ -18,7 +18,7 @@ export type Props = {
   pending: { count: number; cents: number }
   days: Day<EntryRow>[]
   page: PageOf
-  urls: { index: string; unallocated: string; new: string; clearSearch: string }
+  urls: { index: string; unallocated: string | null; new: string | null; clearSearch: string }
 }
 
 export default function Index({ guide, filter, unreadableAmount, searched, pending, days, page, urls }: Props) {
@@ -35,8 +35,8 @@ export default function Index({ guide, filter, unreadableAmount, searched, pendi
         }
         actions={
           <>
-            <Button href={urls.new}>Nouvelle ligne</Button>
-            {pending.count > 0 && (
+            {urls.new && <Button href={urls.new}>Nouvelle ligne</Button>}
+            {pending.count > 0 && urls.unallocated && (
               <Button variant="primary" href={urls.unallocated}>
                 À affecter
               </Button>
@@ -58,7 +58,7 @@ export default function Index({ guide, filter, unreadableAmount, searched, pendi
               Élargis les dates, ou cherche un autre mot de la communication.
             </Empty>
           ) : (
-            <Empty title="Aucune ligne de trésorerie sur cette période">Importe un relevé bancaire, ou élargis les dates.</Empty>
+            <Empty title="Aucune ligne de trésorerie sur cette période">{urls.new ? 'Importe un relevé bancaire, ou élargis les dates.' : 'Élargis les dates pour en voir plus.'}</Empty>
           )
         ) : (
           <>

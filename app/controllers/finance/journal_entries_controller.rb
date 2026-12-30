@@ -5,6 +5,7 @@ module Finance
   # ouvre la même fiche en fenêtre (`Bookkeeping::JournalEntryProps`).
   class JournalEntriesController < InertiaController
     include AccountingReactScreen
+    open_to_entity_readers :show
 
     def show
       entry = JournalEntry.includes(*Bookkeeping::JournalEntryProps::INCLUDES).find(params[:id])

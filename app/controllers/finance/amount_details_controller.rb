@@ -4,8 +4,15 @@ module Finance
   # Les sortes de détail et leurs filtres : `Bookkeeping::Details`.
   class AmountDetailsController < ::InertiaController
     include AccountingReactScreen
+    open_to_entity_readers :show, :entry
+
+    # Les sortes de détail que borne `Accounting::EntityScope` ; les autres
+    # (séjours, paiements, Stripe, TVA) lisent des modèles sans structure.
+    ENTITY_READER_KINDS = %w[ecritures tresorerie].freeze
 
     def show
+      raise ActiveRecord::RecordNotFound if entity_reader? && ENTITY_READER_KINDS.exclude?(params[:kind])
+
       detail = Bookkeeping::Details.build(params[:kind], request.query_parameters, view: helpers)
       render json: camelized(detail: detail.to_h)
     end

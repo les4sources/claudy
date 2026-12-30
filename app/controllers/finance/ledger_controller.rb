@@ -5,6 +5,7 @@ module Finance
   # Écran React (`app/frontend/pages/finance/ledger/index.tsx`).
   class LedgerController < ::InertiaController
     include AccountingReactScreen
+    open_to_entity_readers :index, :export
     include Finance::BooksPeriod
     include Finance::LedgerReading
 
@@ -16,7 +17,7 @@ module Finance
         **books_props([(["Exporter ce compte", finance_export_ledger_path(books_params)] if @account),
                        ["Exporter tout le grand livre", finance_export_ledger_path(books_params(general_account_id: nil, third_party_id: nil))]].compact),
         filter: { account_id: @account&.id.to_s, third_party_id: @without_third_party ? "none" : @third_party&.id.to_s },
-        targets: select_options(Accounting::ChangeLineAccount.target_accounts),
+        targets: entity_reader? ? [] : select_options(Accounting::ChangeLineAccount.target_accounts),
         accounts: GeneralAccount.ordered.map { |account| { value: account.id.to_s, label: account.to_s } },
         third_parties: [{ value: "none", label: "(sans tiers)" }] + ThirdParty.ordered.map { |party| { value: party.id.to_s, label: party.name } },
         account: (section_props if @account),
@@ -47,7 +48,7 @@ module Finance
       ).section(@account)
 
       # Un compte de banque ou de caisse suit ses relevés : rien à y changer.
-      changeable = Accounting::PostManualEntry.treasury_account_ids.exclude?(@account.id)
+      changeable = !entity_reader? && Accounting::PostManualEntry.treasury_account_ids.exclude?(@account.id)
 
       { id: @account.id, code: @account.code, label: @account.to_s, opening_cents: section.opening_cents, closing_cents: section.closing_cents, detail: account_detail,
         lines: section.running.map { |line, running| line_props(line, running, changeable) } }

@@ -20,6 +20,22 @@ module AccessHelper
   # ici on évite seulement de la proposer.
   def map_editable? = section_writable?(:map)
 
+  # Un lien, pour qui ne lit que la comptabilité d'une structure : `nil` quand
+  # son écran lui est fermé (`open_to_entity_readers`). Tout autre compte garde
+  # le lien tel quel.
+  def entity_open_path(path)
+    return path if path.nil? || !entity_reading?
+
+    route = Rails.application.routes.recognize_path(path)
+    screen = "#{route[:controller]}_controller".camelize.constantize
+    path if screen.entity_reader_actions.include?(route[:action])
+  rescue ActionController::RoutingError
+    nil
+  end
+
+  # `entity_reader?` vient du contrôleur ; hors contrôleur, personne ne l'est.
+  def entity_reading? = respond_to?(:entity_reader?) && entity_reader?
+
   private
 
   # Hors requête authentifiable (previews Lookbook, rendus hors contrôleur), pas

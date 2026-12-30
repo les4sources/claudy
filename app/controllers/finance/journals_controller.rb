@@ -6,6 +6,7 @@ module Finance
   # (`app/frontend/pages/finance/journals/`).
   class JournalsController < InertiaController
     include AccountingReactScreen
+    open_to_entity_readers :index, :show
 
     PER_PAGE = 50
 
@@ -78,7 +79,7 @@ module Finance
     def scope_props
       years = @entity ? FiscalYear.where(legal_entity_id: @entity.id).ordered.to_a.reverse : []
       {
-        entities: @entities.map { |e| { label: e.name, href: finance_journals_path(legal_entity_id: e.id), current: e == @entity } },
+        entities: entity_reader? ? [] : @entities.map { |e| { label: e.name, href: finance_journals_path(legal_entity_id: e.id), current: e == @entity } },
         years: years.map { |y| { label: y.label, href: yield(y), current: y == @year } },
         entity_name: @entity&.name,
         year_label: @year&.label

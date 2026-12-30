@@ -9,6 +9,7 @@ module Finance
   # Écran React (`app/frontend/pages/finance/trial_balance/index.tsx`).
   class TrialBalanceController < ::InertiaController
     include AccountingReactScreen
+    open_to_entity_readers :index, :export
     include Finance::BooksPeriod
 
     def index

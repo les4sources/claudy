@@ -14,6 +14,8 @@ module Bookkeeping
     end
 
     def to_h
+      return reading if view.entity_reading?
+
       {
         invoice: summary, alerts: alerts, balance: balance, lines: lines, journal_entry: journal_entry,
         document: PurchaseInvoiceProps.new(view: view).document(invoice),
@@ -25,6 +27,17 @@ module Bookkeeping
     private
 
     attr_reader :invoice, :user
+
+    # Pour qui ne lit que la comptabilité d'une structure : la facture, sa pièce
+    # et son écriture. Ni les notes de l'équipe, ni les membres, ni les lignes de
+    # banque à rapprocher, ni les gestes.
+    def reading
+      {
+        invoice: summary.merge(notes: nil), alerts: alerts, balance: balance, lines: lines, journal_entry: journal_entry,
+        document: PurchaseInvoiceProps.new(view: view).document(invoice), bank: nil, orphan_payments: [], transfer: nil, member: nil,
+        settling_reports: [], unpost: nil, versions: [], editor: false, reader: true, urls: { index: view.finance_purchase_invoices_path }
+      }
+    end
 
     def editor? = user.can_write?(:accounting)
 

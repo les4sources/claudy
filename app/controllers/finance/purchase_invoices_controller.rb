@@ -10,6 +10,7 @@ module Finance
   # `Bookkeeping::PurchaseInvoiceSheetProps` (fiche).
   class PurchaseInvoicesController < ::InertiaController
     include AccountingReactScreen
+    open_to_entity_readers :index, :show
 
     # La validation par le pôle reste l'affaire des membres du pôle (Michael,
     # 2026-11-12) : la Comptabilité est aux Administratifs, mais un Sourcier
@@ -30,7 +31,8 @@ module Finance
 
     def show
       render inertia: Bookkeeping::PurchaseInvoiceSheetProps.new(view: helpers, invoice: @invoice, user: current_user).to_h.merge(
-        thread: Comments::ThreadProps.new(commentable: @invoice, current_user: current_user, view: helpers).to_h,
+        # Les échanges de l'équipe ne sont pas des pièces comptables.
+        thread: (Comments::ThreadProps.new(commentable: @invoice, current_user: current_user, view: helpers).to_h unless entity_reader?),
         existing: existing_invoice, guide: guide_props
       )
     end
