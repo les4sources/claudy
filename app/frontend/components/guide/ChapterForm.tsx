@@ -60,7 +60,7 @@ export function ChapterForm({ chapter, sections, linkable, persisted, urls }: Ch
         }
       />
       <UnsavedGuard dirty={form.isDirty && !form.processing} />
-      <form className="ui-form" onSubmit={submit} noValidate>
+      <form className="ui-form ui-wr-form" onSubmit={submit} noValidate>
         <FormErrors errors={errors} labels={LABELS} />
         <div className="ui-gd-form-top">
           <TextField
@@ -81,7 +81,7 @@ export function ChapterForm({ chapter, sections, linkable, persisted, urls }: Ch
             onChange={(guideChapterId) => form.setData('guideChapterId', guideChapterId)}
           />
         </div>
-        <Suspense fallback={<div className="ui-ed ui-ed-wait" aria-busy="true" aria-label="L’éditeur arrive…" />}>
+        <Suspense fallback={<div className="ui-wr ui-wr-wait" aria-busy="true" aria-label="L’éditeur arrive…" />}>
           <MarkdownEditor label={LABELS.body} initial={chapter.body} onChange={(body) => form.setData('body', body)} linkable={linkable} uploadUrl={urls.upload} />
         </Suspense>
         <TextField

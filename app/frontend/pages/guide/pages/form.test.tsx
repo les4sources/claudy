@@ -1,9 +1,11 @@
 import { router } from '@inertiajs/react'
-import { fireEvent, screen } from '@testing-library/react'
+import type { Editor } from '@tiptap/core'
+import { act, fireEvent, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import type { ChapterFormProps } from '../../../components/guide/ChapterForm'
 import { suggestions } from '../../../components/guide/MarkdownEditor'
+import { completeAddress } from '../../../components/guide/WritingTools'
 import { renderPage } from '../../../test/render_page'
 import Edit from './edit'
 
@@ -54,6 +56,56 @@ describe('Modifier un chapitre du Guide', () => {
 
     expect(patch).not.toHaveBeenCalled()
     expect(screen.getAllByText('Donne un titre au chapitre.').length).toBeGreaterThan(0)
+  })
+})
+
+describe('Les outils de l’éditeur', () => {
+  const open = async (body: string) => {
+    const patch = vi.spyOn(router, 'patch').mockImplementation(() => {})
+    renderPage(Edit, { ...props, chapter: { ...props.chapter, body } })
+    const field = await screen.findByRole('textbox', { name: 'Contenu' })
+    fireEvent.focus(field)
+    return { patch, field, editor: (field as HTMLElement & { editor: Editor }).editor }
+  }
+
+  it('ne viennent que sur du texte sélectionné', async () => {
+    const { patch, editor } = await open('Bonjour')
+    expect(screen.queryByRole('toolbar')).toBeNull()
+
+    act(() => void editor.commands.selectAll())
+    fireEvent.click(screen.getByRole('button', { name: 'Gras (Ctrl+B)' }))
+    save()
+    expect(sent(patch)).toMatchObject({ guide_page: { body: '**Bonjour**' } })
+  })
+
+  it('posent un lien avec Ctrl+K, sans ouvrir la palette', async () => {
+    const { patch, field, editor } = await open('Bonjour')
+    const palette = vi.fn()
+    window.addEventListener('keydown', palette)
+    act(() => void editor.commands.selectAll())
+    fireEvent.keyDown(field, { key: 'k', ctrlKey: true })
+    window.removeEventListener('keydown', palette)
+    expect(palette).not.toHaveBeenCalled()
+
+    const address = screen.getByRole('textbox', { name: 'Adresse du lien' })
+    fireEvent.change(address, { target: { value: 'les4sources.be' } })
+    fireEvent.keyDown(address, { key: 'Enter' })
+    save()
+    expect(sent(patch)).toMatchObject({ guide_page: { body: '[Bonjour](https://les4sources.be)' } })
+  })
+
+  it('proposent d’insérer sur une ligne vide', async () => {
+    const { editor } = await open('')
+    act(() => void editor.commands.focus())
+    fireEvent.click(screen.getByRole('button', { name: 'Insérer' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Tableau' }))
+    expect(editor.isActive('table')).toBe(true)
+  })
+
+  it('complètent une adresse tapée sans https', () => {
+    expect(completeAddress('les4sources.be/pain')).toBe('https://les4sources.be/pain')
+    expect(completeAddress('/guide')).toBe('/guide')
+    expect(completeAddress('info@exemple.be')).toBe('mailto:info@exemple.be')
   })
 })
 
