@@ -509,6 +509,9 @@ body.ui-v2 .ui-seg-i[aria-current="page"]:focus-visible { outline-color: var(--u
 /* Le chevauchement s'arrête avant les initiales. */
 .ui-avs .ui-av + .ui-av { margin-left: -4px; }
 .ui-avs-s .ui-av + .ui-av { margin-left: -3px; }
+/* Un compte courant : les visages du ménage, puis son nom, tous alignés. */
+.ui-acc-name { display: flex; align-items: center; gap: 12px; }
+.ui-acc-who { flex: none; min-width: 64px; }
 .ui-av-more { background: var(--ui-surface); color: var(--ui-ink2); }
 
 /* Barre d'avancement */

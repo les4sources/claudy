@@ -94,10 +94,11 @@ module Finance
     end
 
     def filtered_scope(filter)
+      accounts = MemberAccount.ordered.includes(:human, household: { household_members: :human })
       case filter
-      when "inactive" then MemberAccount.inactives.ordered
-      when "all"      then MemberAccount.ordered
-      else                 MemberAccount.actives.ordered
+      when "inactive" then accounts.inactives
+      when "all"      then accounts
+      else                 accounts.actives
       end
     end
 

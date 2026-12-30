@@ -15,7 +15,7 @@ module MemberAccounts
     def index(accounts, filter:)
       {
         accounts: accounts.map do |account|
-          identity(account).merge(entries_count: account.entries_count, last_entry_on: long_date(account.last_entry_on))
+          identity(account).merge(people: people(account), last_entry_on: long_date(account.last_entry_on))
         end,
         filters: FILTERS.map { |value, label| { label: label, href: view.finance_accounts_path(filter: value), current: value == filter } },
         urls: { new: view.new_finance_account_path, households: view.finance_households_path }
@@ -100,6 +100,18 @@ module MemberAccounts
         anchor: anchor(account),
         balance_cents: account.balance_cents, url: view.finance_account_path(account)
       }
+    end
+
+    # Les visages d'un compte : les adultes du ménage, ou la personne. Une entité
+    # n'en a pas.
+    def people(account)
+      case account.kind
+      when "household"
+        adults = account.household.household_members.select { |member| member.kind == "adult" && member.active_on?(Date.current) }
+        adults.sort_by(&:id).map { |member| AvatarProps.for(member.human, name: member.name) }
+      when "human" then [AvatarProps.for(account.human, name: account.name)]
+      else []
+      end
     end
 
     # « Ménage · Famille Dupont », et « Ménage » seul quand le compte porte le

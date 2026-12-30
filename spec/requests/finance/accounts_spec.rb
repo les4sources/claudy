@@ -32,6 +32,19 @@ RSpec.describe "Finances > Comptes", type: :request do
       expect(props[:accounts].pluck("balanceCents")).to eq([12_000, -500])
     end
 
+    it "montre les adultes du ménage, ou la personne du compte" do
+      { "Lily" => "child", "Michael" => "adult", "Malau" => "adult" }.each { |name, kind| household.household_members.create!(name: name, kind: kind, started_on: 1.year.ago) }
+      household.household_members.create!(name: "Partie", kind: "adult", started_on: 2.years.ago, ended_on: 1.month.ago)
+      create_account(kind: "household", name: "Michael & Malau", household: household)
+      create_account(kind: "human", name: "Émilie", human: Human.create!(name: "Émilie", status: "active"))
+      create_account(name: "Semisto")
+
+      get finance_accounts_path
+
+      people = props[:accounts].to_h { |account| [account["name"], account["people"].pluck("name")] }
+      expect(people).to eq("Michael & Malau" => %w[Michael Malau], "Émilie" => ["Émilie"], "Semisto" => [])
+    end
+
     it "affiche l'entrée primaire Comptes et sa sous-navigation" do
       get finance_accounts_path
 
