@@ -35,6 +35,7 @@ module Finance
     # rapprochement ne portent aucun paramètre qui l'annonce.
     def depuis_la_file? = referer_uri&.path == finance_unallocated_cash_entries_path
     def depuis_la_revue? = referer_uri&.path == finance_unallocated_propositions_path
+    def depuis_la_revue_de_l_annee? = referer_uri&.path == finance_year_review_path
 
     def referer_uri
       request.referer.present? ? URI.parse(request.referer) : nil
@@ -46,7 +47,13 @@ module Finance
     # page, si le geste en vient ; sinon vers `ailleurs`. Le refus d'une ligne
     # encore en attente s'écrit DANS la ligne : un message en haut de page est
     # hors de vue quand on travaille en bas.
+    #
+    # De la revue de l'année, le compte se choisit sur la ligne : un refus s'écrit
+    # sous le champ.
     def apres_affectation(entry, ailleurs, notice: nil, alert: nil)
+      if depuis_la_revue_de_l_annee?
+        return redirect_to(retour_a_la_page, notice: notice, inertia: { errors: alert ? { general_account_id: alert } : {} })
+      end
       return redirect_to(ailleurs, notice: notice, alert: alert) unless depuis_la_file?
 
       dans_la_ligne = alert.present? && entry.reload.status == "pending"

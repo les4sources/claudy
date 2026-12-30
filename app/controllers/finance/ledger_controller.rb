@@ -7,6 +7,7 @@ module Finance
     include AccountingReactScreen
     open_to_entity_readers :index, :export
     include Finance::BooksPeriod
+    include Finance::LedgerReading
 
     def index
       load_books_period
@@ -20,10 +21,7 @@ module Finance
         accounts: GeneralAccount.ordered.map { |account| { value: account.id.to_s, label: account.to_s } },
         third_parties: [{ value: "none", label: "(sans tiers)" }] + ThirdParty.ordered.map { |party| { value: party.id.to_s, label: party.name } },
         account: (section_props if @account),
-        # Au clic seulement : l'écriture lue en fenêtre (`?ecriture=`), et ce qui
-        # empêche de changer le compte d'une ligne (`?ligne=`).
-        entry: InertiaRails.optional { entry_props },
-        refusal: InertiaRails.optional { refusal_props }
+        **on_demand_props
       }
     end
 
@@ -68,27 +66,6 @@ module Finance
         label: line.label.presence || entry.label, third_party: line.third_party&.name, team: line.team&.name,
         debit_cents: line.debit_cents, credit_cents: line.credit_cents, balance_cents: running,
         change_url: (finance_journal_line_path(line) if changeable && !entry.locked?) }
-    end
-
-    def entry_props
-      entry = JournalEntry.includes(*Bookkeeping::JournalEntryProps::INCLUDES).find_by(id: params[:ecriture])
-      return if entry.nil?
-
-      Bookkeeping::JournalEntryProps.new(view: helpers).sheet(entry).merge(url: entry_url(entry))
-    end
-
-    def refusal_props
-      line = JournalLine.find_by(id: params[:ligne])
-      return if line.nil? || entity_reader?
-
-      reason = Accounting::ChangeLineAccount.new(line: line).refusal
-      { reason: reason, origin: (Accounting::EntryOrigin.new(line.journal_entry).path if reason) }
-    end
-
-    # La fiche de l'écriture ; pour une opération diverse, la sienne (motif,
-    # pièce, extourne).
-    def entry_url(entry)
-      entry.source_type == "ManualEntry" && !entity_reader? ? finance_manual_entry_path(entry.source_id) : finance_journal_entry_path(entry)
     end
 
     def load_account_filters

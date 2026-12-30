@@ -40,6 +40,7 @@ module AccountingNavHelper
         ["Solde et prévisions", finance_treasury_path, %w[finance/treasury]]
       ]],
       ["Livres", "livres", [
+        ["Revue de l'année", finance_year_review_path, %w[finance/year_reviews]],
         ["Grand livre", finance_ledger_path, %w[finance/ledger]],
         ["Journaux", finance_journals_path, %w[finance/journals finance/journal_entries]],
         ["Opérations diverses", finance_manual_entries_path, %w[finance/manual_entries]],
@@ -54,6 +55,7 @@ module AccountingNavHelper
       ["Clôture", "cloture", [
         ["Arrêté du mois", finance_monthly_close_path, %w[finance/monthly_close]],
         ["Échéancier", finance_compliance_deadlines_path, %w[finance/compliance_deadlines finance/compliance_obligations]],
+        ["Montants reportés", finance_carried_items_path, %w[finance/carried_items]],
         ["Exercices", finance_fiscal_years_path, %w[finance/fiscal_years]],
         ["TVA", finance_vat_returns_path, %w[finance/vat_returns finance/vat_listings]],
         ["Comptes annuels", finance_annual_accounts_path, %w[finance/annual_accounts finance/annual_minutes]],
@@ -131,6 +133,7 @@ module AccountingNavHelper
     "Porteurs" => "Rémunérer les porteurs d'activité",
     "Dépôt-vente" => "Régler les artisans",
     "Partages de revenus" => "Reverser la part d'un hébergement",
+    "Revue de l'année" => "Relire chaque compte de l'année et corriger sur place",
     "Grand livre" => "Toutes les écritures d'un compte",
     "Balance" => "Le total de chaque compte",
     "Lettrage" => "Pointer chaque facture avec ce qui la paie, tiers par tiers",
@@ -147,6 +150,7 @@ module AccountingNavHelper
     "Relevés CODA" => "Déposer les relevés de la banque",
     "Rapprochement bancaire" => "Le solde des relevés contre le grand livre, et de quoi l'écart est fait",
     "Solde et prévisions" => "Ce qu'il y a en banque, ce qui va rentrer et sortir",
+    "Montants reportés" => "Ce que l'année d'avant a laissé, et ce qui le solde",
     "Exercices" => "Ouvrir, clôturer, l'à-nouveau",
     "Plan comptable" => "Les comptes dans lesquels on range chaque montant",
     "Motifs de caisse" => "Les raisons d'une entrée ou d'une sortie d'espèces",

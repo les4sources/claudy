@@ -13,7 +13,7 @@ export function EntryDialog({
   onChange,
   onClose,
 }: {
-  line: LedgerLine
+  line: Pick<LedgerLine, 'id' | 'entryId' | 'reference' | 'label' | 'dateLabel' | 'url'>
   entryId: number
   entry?: Entry | null
   onOpen: (entryId: number) => void

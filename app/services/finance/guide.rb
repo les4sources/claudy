@@ -444,6 +444,14 @@ module Finance
         ["Relis le brouillon avant de l'émettre : un relevé émis ne se modifie plus."],
         %w[releve contre-passer]
       ),
+      "finance/year_reviews" => Page.new(
+        "La revue de l'année : tout ce qui a été affecté, compte par compte, et ce qui ne l'est pas encore.",
+        ["Ouvre un compte et lis ses lignes : ce qui n'a rien à y faire se voit vite.",
+         "Un mauvais compte ? Clique dessus, tape le bon, valide : la ligne et sa pièce changent ensemble.",
+         "Le compte est juste ? « Tout est bon » le ferme et ouvre le suivant.",
+         "Si une ligne arrive ensuite sur un compte déjà relu, il revient dans « À relire »."],
+        %w[compte affecter ecriture contre-passer]
+      ),
       "finance/ledger" => Page.new(
         "Le grand livre : toutes les écritures d'un compte, avec le solde qui court.",
         ["Choisis un compte et une période pour retrouver d'où vient un chiffre.",
@@ -459,6 +467,14 @@ module Finance
          "Une régularisation du 31 décembre s'extourne au 1er janvier : bouton « Extourner » sur sa fiche.",
          "Une opération fausse ne se modifie pas : elle se contre-passe."],
         %w[operation-diverse regularisation extourne contre-passer]
+      ),
+      "finance/carried_items" => Page.new(
+        "Les montants reportés : ce que l'année d'avant attendait ou devait encore (comptes 404 et 490 à 493), et ce qui l'a soldé depuis.",
+        ["Choisis la structure et l'exercice que tu prépares à clôturer.",
+         "Sous chaque montant ouvert, Claudy montre les mouvements du même montant dans l'année. Vérifie le nom et la communication, puis « Solder avec ce mouvement ».",
+         "Une charge ou un produit à reporter (490, 493) a déjà été payé : il s'extourne par une opération diverse.",
+         "Ce qui reste ouvert le 31 décembre, c'est ce qu'on attend ou ce qu'on doit vraiment encore."],
+        %w[regularisation extourne a-nouveau operation-diverse]
       ),
       "finance/bank_reconciliations" => Page.new(
         "Le rapprochement bancaire : à une date, le solde de chaque banque et de la caisse selon le relevé, contre le grand livre.",
