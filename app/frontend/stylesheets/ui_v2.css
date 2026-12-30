@@ -1811,7 +1811,7 @@ body.ui-v2 .ui-file::file-selector-button:hover { background: var(--ui-surface);
 .ui-select-none { padding: 9px 12px; color: var(--ui-ink3); }
 
 /* Fenêtres : panneau à droite (`drawer`) ou fenêtre centrée (`modal`). */
-dialog.ui-dlg { padding: 0; border: 0; color: var(--ui-ink); background: #fff; font-family: var(--ui-f-ui); overscroll-behavior: contain; }
+dialog.ui-dlg { white-space: normal; text-align: left; padding: 0; border: 0; color: var(--ui-ink); background: #fff; font-family: var(--ui-f-ui); overscroll-behavior: contain; }
 dialog.ui-dlg::backdrop { background: rgba(24, 47, 50, .38); }
 dialog.ui-dlg-modal.is-wide { width: min(860px, calc(100vw - 32px)); }
 dialog.ui-dlg-modal { width: min(560px, calc(100vw - 32px)); max-height: calc(100dvh - 48px); border-radius: 20px; box-shadow: 0 24px 60px -24px rgba(24, 47, 50, .5); }
