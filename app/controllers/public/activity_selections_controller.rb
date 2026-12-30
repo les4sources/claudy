@@ -51,6 +51,8 @@ module Public
       ExperienceAvailability
         .includes(:experience, :experience_bookings)
         .for_date_range(@stay.arrival_date, @stay.departure_date)
+        # Un créneau posé par l'équipe pour un groupe ne regarde que lui.
+        .merge(ExperienceAvailability.opened.or(ExperienceAvailability.where(id: @stay.experience_bookings.active.select(:experience_availability_id))))
         .joins(:experience)
         .where(experiences: { deleted_at: nil })
         .where.not(experiences: { name: "Pizza Party" })

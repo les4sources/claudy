@@ -30,14 +30,11 @@ module Stays
   # nuit, la grille espaces, le camping, les hamacs et les activités n'ont aucune
   # colonne, et les repas partent sans date. Malau n'y retrouvait que le client.
   # Avec `arrival_date:`, tout le séjour glisse du même écart : arrivée, départ
-  # (même durée), espaces, repas, terrasses, et chaque activité retrouve le
-  # créneau de la même activité au même décalage. Les grilles par nuit sont
-  # indexées depuis l'arrivée, elles suivent d'elles-mêmes. Une activité sans
-  # créneau à la nouvelle date n'est pas reprise : `unmatched_experiences` la
-  # nomme pour que l'écran le dise.
+  # (même durée), espaces, repas, terrasses et activités. Les grilles par nuit
+  # sont indexées depuis l'arrivée, elles suivent d'elles-mêmes. Une activité
+  # reprise est toujours « à confirmer » : le porteur n'a rien promis pour ces
+  # nouvelles dates.
   class DuplicateService
-    attr_reader :unmatched_experiences
-
     def self.call(stay:, arrival_date: nil)
       new(stay: stay, arrival_date: arrival_date).call
     end
@@ -45,7 +42,6 @@ module Stays
     def initialize(stay:, arrival_date: nil)
       @stay = stay
       @arrival_date = arrival_date
-      @unmatched_experiences = []
     end
 
     def call
@@ -75,6 +71,7 @@ module Stays
       draft.departure_date = nil
       draft.halls = strip_dates(draft.halls)
       draft.meals = strip_dates(draft.meals)
+      draft.experiences = copied_experiences(draft.experiences) { nil }
     end
 
     # Les dates partent, et l'`id` avec (#219) : les lignes du séjour source ne
@@ -93,7 +90,7 @@ module Stays
       draft.halls     = shift_rows(draft.halls, days)
       draft.meals     = shift_rows(draft.meals, days)
       draft.terrasses = shift_rows(draft.terrasses, days)
-      draft.experiences = shift_experiences(draft.experiences, days)
+      draft.experiences = copied_experiences(draft.experiences) { |date| (date + days).iso8601 }
     end
 
     def shift_rows(rows, days)
@@ -104,29 +101,13 @@ module Stays
       end
     end
 
-    # Même activité, même décalage : le créneau à la même heure d'abord, sinon
-    # le premier de la journée. Aucun créneau → l'activité n'est pas reprise.
-    def shift_experiences(rows, days)
-      sources = ExperienceAvailability.includes(:experience)
-                                      .where(id: Array(rows).map { |row| row[:availability_id] })
-                                      .index_by(&:id)
-      Array(rows).filter_map do |row|
-        source = sources[row[:availability_id].to_i]
-        next if source.nil? || source.available_on.nil?
-
-        target = matching_availability(source, source.available_on + days)
-        if target.nil?
-          @unmatched_experiences << { name: source.experience&.name, date: source.available_on + days }
-          next
-        end
-        row.merge(availability_id: target.id)
+    # Même activité, même heure ; le créneau du séjour source, lui, ne suit pas.
+    # Une activité retirée du catalogue n'est pas reprise.
+    def copied_experiences(rows)
+      Array(rows).select { |row| row[:id] }.map do |row|
+        date = SpaceGridPrefill.parse_date(row[:date])
+        row.merge(availability_id: nil, date: date && yield(date), status: "pending")
       end
-    end
-
-    def matching_availability(source, date)
-      candidates = ExperienceAvailability.where(experience_id: source.experience_id, available_on: date)
-                                         .order(:starts_at).to_a
-      candidates.find { |a| a.starts_at == source.starts_at } || candidates.first
     end
   end
 end

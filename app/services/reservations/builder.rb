@@ -83,7 +83,7 @@ module Reservations
     def run
       run!
       true
-    rescue DraftInvalid => e
+    rescue DraftInvalid, ServiceError => e
       set_error_message(e.message)
       false
     rescue => e
@@ -589,19 +589,22 @@ module Reservations
     # porte `availability_id` = `ExperienceAvailability` (créneau daté, NOT NULL)
     # et `participants`. Les entrées sans créneau (ancienne forme
     # `experiences: [{id, participants}]`, rétrocompat / pricing) sont ignorées :
-    # un ExperienceBooking exige un créneau. Retourne la somme des montants TVAC
+    # un ExperienceBooking exige un créneau. Seule l'équipe (`admin`) peut poser
+    # une activité au jour et à l'heure convenus (`Activities::GroupSlot`), et
+    # la donner déjà confirmée. Retourne la somme des montants TVAC
     # des activités créées, pour réintégration au total prévu du Stay.
     def create_experience_bookings!(stay)
       Array(draft.experiences).sum(0) do |entry|
-        avail_id     = entry[:availability_id].presence
         participants = entry[:participants].to_i
+        avail_id     = entry[:availability_id].presence || (group_slot_id!(entry) if @admin && participants.positive?)
         next 0 if avail_id.blank? || participants < 1
 
         booking = ExperienceBooking.new(
           stay_id: stay.id,
           experience_availability_id: avail_id,
           participants: participants,
-          status: "pending"
+          status: @admin && entry[:status] == "confirmed" ? "confirmed" : "pending",
+          capacity_override: @admin
         )
 
         # Le créneau a pu se remplir entre l'étape « Activités » et le paiement.
@@ -619,6 +622,14 @@ module Reservations
 
         booking.price_cents
       end
+    end
+
+    def group_slot_id!(entry)
+      experience = Experience.find_by(id: entry[:id])
+      return if experience.nil? || entry[:date].nil?
+
+      Activities::GroupSlot.find_or_create!(experience: experience, date: entry[:date], starts_at: entry[:starts_at],
+                                            participants: entry[:participants]).id
     end
 
     def build_booking!(quote)

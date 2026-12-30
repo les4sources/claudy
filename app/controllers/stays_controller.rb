@@ -120,7 +120,7 @@ class StaysController < InertiaController
     # « Nouveau séjour pour Claire Dubois » depuis la palette ⌘K : le client
     # arrive présélectionné, comme pour une duplication.
     render inertia: form_props.new(customer_id: @duplicate_source ? @duplicate_source.customer_id : params[:customer_id],
-                                   copy_of: @duplicate_source, duplicate: @duplicate_service)
+                                   copy_of: @duplicate_source)
   end
 
   def create
@@ -216,7 +216,12 @@ class StaysController < InertiaController
       # (note interne texte brut + note publique ActionText), pas de concaténation.
       apply_admin_notes(@stay, merge_auto: false)
       apply_invoice_status(@stay)
-      notify_confirmation(@stay) unless was_confirmed
+      if was_confirmed
+        # Séjour déjà confirmé : le client apprend ici l'activité qui s'y ajoute.
+        updater.confirmed_activities.select(&:tell_customer?).each { |booking| ActivitySelectionMailer.booking_added_by_team(booking).deliver_later }
+      else
+        notify_confirmation(@stay)
+      end
       flash[:notice] = "Séjour mis à jour."
       flash[:alert]  = combined_warning(updater)
       flash[:info]   = kitchen_warnings(@stay)
@@ -227,11 +232,11 @@ class StaysController < InertiaController
     end
   end
 
-  # Le formulaire redemande ici, à chaque changement, les nuits libres, les
-  # créneaux d'activité et le devis (`Stays::FormLive`). Rien n'est enregistré.
+  # Le formulaire redemande ici, à chaque changement, les nuits libres et
+  # le devis (`Stays::FormLive`). Rien n'est enregistré.
   # `exclude_stay_id` : le séjour modifié, dont les propres nuits sont libres.
   def quote
-    live = Stays::FormLive.new(draft: build_draft, user: current_user, stay: Stay.find_by(id: params[:exclude_stay_id]))
+    live = Stays::FormLive.new(draft: build_draft, stay: Stay.find_by(id: params[:exclude_stay_id]))
     render json: camelize_props(live.to_h)
   end
 
@@ -500,8 +505,7 @@ class StaysController < InertiaController
       # service). Sans elle, le formulaire s'ouvre sans dates et rappelle cette
       # page dès qu'une arrivée est choisie.
       @duplicate_source  = source
-      @duplicate_service = Stays::DuplicateService.new(stay: source, arrival_date: parse_form_date(params[:arrival_date]))
-      return @duplicate_service.call
+      return Stays::DuplicateService.call(stay: source, arrival_date: parse_form_date(params[:arrival_date]))
     end
 
     date = parse_form_date(params[:date])
@@ -830,21 +834,27 @@ class StaysController < InertiaController
     end
   end
 
-  # Entrées d'activités : chaque ligne porte un créneau (`availability_id`) et un
-  # nombre de participants. On borne au périmètre de l'utilisateur et on résout
-  # l'`experience_id` (nécessaire au devis B2C via `PricingModel`).
+  # Entrées d'activités : une ligne déjà enregistrée porte son créneau
+  # (`availability_id`), une nouvelle l'activité, le jour et l'heure convenus
+  # (Michael, 2026-12-30). On borne au périmètre de l'utilisateur. Un jour ou une
+  # heure qui manque n'écarte pas la ligne : l'enregistrement le dit.
   def activity_entries(p)
     rows = p[:experiences]
     rows = rows.respond_to?(:values) ? rows.values : Array(rows)
-    allowed = ExperienceAvailability.for_user(current_user).index_by(&:id)
+    slots = ExperienceAvailability.for_user(current_user).where(id: rows.pluck(:availability_id)).index_by(&:id)
+    experiences = Experience.for_user(current_user).where(id: rows.pluck(:experience_id)).ids
 
     rows.filter_map do |row|
-      availability_id = row[:availability_id].to_i
-      participants    = row[:participants].to_i
-      next if availability_id < 1 || participants < 1
-      avail = allowed[availability_id]
-      next unless avail
-      { id: avail.experience_id, availability_id: availability_id, participants: participants }
+      participants = row[:participants].to_i
+      next if participants < 1
+
+      entry = { participants: participants, status: row[:status].presence_in(ExperienceBooking::ADMIN_CREATABLE_STATUSES) }
+      if row[:availability_id].present?
+        slot = slots[row[:availability_id].to_i]
+        entry.merge(id: slot.experience_id, availability_id: slot.id) if slot
+      elsif experiences.include?(row[:experience_id].to_i)
+        entry.merge(id: row[:experience_id].to_i, date: row[:date].to_s, starts_at: row[:starts_at].to_s)
+      end
     end
   end
 

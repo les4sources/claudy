@@ -1,7 +1,7 @@
 // Créer ou modifier un séjour (`StaysController#new` et `#edit`,
 // `Stays::FormProps`). Toute la saisie vit ici, en un seul état : un refus de
-// Rails n'en perd rien. À chaque changement, Rails renvoie les nuits libres, les
-// créneaux d'activité et le devis (`Stays::FormLive`).
+// Rails n'en perd rien. À chaque changement, Rails renvoie les nuits libres et
+// le devis (`Stays::FormLive`).
 import { router } from '@inertiajs/react'
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 
@@ -28,6 +28,10 @@ const LABELS = {
   lodgingId: 'Gîte',
   priceOverride: 'Montant demandé',
   initialAmount: 'Montant du paiement',
+  experience: 'Activité',
+  activityDate: 'Jour de l’activité',
+  startsAt: 'Heure de l’activité',
+  participants: 'Participants',
   kind: 'Type de repas',
   people: 'Nombre de personnes',
   date: 'Date',
@@ -96,7 +100,7 @@ export function StayForm({ initial, live: firstLive, options, rates, editor, url
             <SpacesSection {...part} />
             <OutdoorSection {...part} rates={rates} />
             <LinenSection {...part} rates={rates} />
-            <ActivitiesSection {...part} live={live} />
+            <ActivitiesSection {...part} />
             <MealsSection {...part} />
             <TerraceSection {...part} rate={rates.terrace} />
           </div>

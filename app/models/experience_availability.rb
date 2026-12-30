@@ -5,6 +5,7 @@
 #  id               :bigint           not null, primary key
 #  available_on     :date
 #  duration_minutes :integer
+#  for_group        :boolean          default(FALSE), not null
 #  max_participants :integer
 #  notes            :string
 #  starts_at        :string
@@ -33,11 +34,14 @@ class ExperienceAvailability < ApplicationRecord
   validates :max_participants, numericality: { greater_than: 0 }, allow_nil: true
 
   # Phase 4 de l'epic #25 : les blocs vivent entre 8h et 22h et ne se
-  # chevauchent jamais pour une même activité.
+  # chevauchent jamais pour une même activité. Sauf celui que l'équipe pose pour
+  # un groupe : l'heure est convenue avec le porteur (`Activities::GroupSlot`).
   validate :within_opening_hours
-  validate :no_overlap_with_siblings
+  validate :no_overlap_with_siblings, unless: :for_group?
 
   scope :upcoming, -> { where("available_on >= ?", Date.today).order(:available_on, :starts_at) }
+  # Ceux que les porteurs ont ouverts : les seuls à proposer au public.
+  scope :opened, -> { where(for_group: false) }
   scope :for_date_range, ->(from, to) { where(available_on: from..to) }
 
   # Créneaux sur lesquels un utilisateur a le droit d'agir (créer une activité
@@ -60,20 +64,13 @@ class ExperienceAvailability < ApplicationRecord
     scope.where(experience_id: Experience.carried_by(user.human_id))
   end
 
-  # Créneaux proposables à l'ajout d'une activité SUR un séjour (epic #55,
-  # Phase 6) : ceux du périmètre de l'utilisateur, encore à venir, dans la
-  # fenêtre du séjour. Vit ici plutôt que dans un contrôleur pour que la fiche
-  # séjour ET le rafraîchissement turbo du CRUD activités proposent exactement
-  # la même liste. Un séjour sans dates ne borne pas la fenêtre.
-  def self.assignable_for(user, stay)
-    assignable_between(user, stay.arrival_date, stay.departure_date)
-  end
-
+  # Les créneaux ouverts pendant une période, dans le périmètre de l'utilisateur
+  # (outil MCP `disponibilites`). Les écrans du séjour n'en demandent plus.
   # La fenêtre du séjour suffit à borner la liste : l'équipe qui rattrape un
   # séjour PASSÉ doit retrouver ses créneaux passés. Seuls un séjour sans dates
   # (fenêtre ouverte) et un porteur restreint restent limités à l'à-venir.
   def self.assignable_between(user, from, to)
-    scope = for_user(user).includes(:experience)
+    scope = for_user(user).opened.includes(:experience)
     return scope.upcoming if from.blank? || to.blank?
 
     scope = scope.upcoming if user&.restricted_to_own_activities?
@@ -173,6 +170,8 @@ class ExperienceAvailability < ApplicationRecord
       sibling_start = sibling.starts_at_minutes
       sibling_end = sibling.ends_at_minutes
       next false if sibling_start.nil? || sibling_end.nil?
+      # Un groupe parti laisse sa place.
+      next false if sibling.for_group? && sibling.booked_participants.zero?
 
       start < sibling_end && sibling_start < finish
     end

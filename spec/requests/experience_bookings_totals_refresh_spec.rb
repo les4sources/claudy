@@ -36,7 +36,7 @@ RSpec.describe "ExperienceBookings — rafraîchissement des montants", type: :r
   # 5 000 + 1 500 × 2 = 8 000 → total 68 000.
   def add_activity(status: "confirmed", participants: 2)
     post stay_experience_bookings_path(stay),
-         params: { experience_booking: { experience_availability_id: availability.id,
+         params: { experience_booking: { experience_id: availability.experience_id, available_on: availability.available_on, starts_at: availability.starts_at,
                                          participants: participants, status: status } },
          as: :json
   end
@@ -77,7 +77,7 @@ RSpec.describe "ExperienceBookings — rafraîchissement des montants", type: :r
 
   it "sert toujours la redirection HTML aux clients sans JavaScript" do
     post stay_experience_bookings_path(stay),
-         params: { experience_booking: { experience_availability_id: availability.id,
+         params: { experience_booking: { experience_id: availability.experience_id, available_on: availability.available_on, starts_at: availability.starts_at,
                                          participants: 2, status: "confirmed" } }
 
     expect(response).to redirect_to(stay_path(stay))

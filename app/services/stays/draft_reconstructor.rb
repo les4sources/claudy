@@ -83,8 +83,10 @@ module Stays
         last_name:      @stay.customer&.last_name,
         email:          @stay.customer&.email,
         phone:          @stay.customer&.phone,
-        experiences:    @stay.experience_bookings.active.map { |eb|
-          { id: eb.experience&.id, availability_id: eb.experience_availability_id, participants: eb.participants }
+        experiences:    @stay.experience_bookings.active.order(:id).map { |eb|
+          slot = eb.experience_availability
+          { id: eb.experience&.id, availability_id: slot.id, date: slot.available_on&.iso8601, starts_at: slot.time_label,
+            participants: eb.participants, status: eb.status }
         },
         halls:          halls_from_stay,
         campings:       campings_from_stay,

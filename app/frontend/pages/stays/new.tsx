@@ -12,13 +12,12 @@ export default function New(props: StayFormProps) {
       <Head title="Nouveau séjour" />
       <PageHeader crumbs={[{ label: 'Séjours', href: urls.index }, { label: 'Nouveau séjour' }]} title="Nouveau séjour" phrase="Un client et des dates suffisent, le reste peut venir plus tard." />
       {copy && (
-        <Notice title={`Copie du séjour #${copy.id}${copy.name ? `, ${copy.name}` : ''}${copy.period ? ` (${copy.period})` : ''}`} tone={copy.missing.length > 0 ? 'todo' : 'info'}>
+        <Notice title={`Copie du séjour #${copy.id}${copy.name ? `, ${copy.name}` : ''}${copy.period ? ` (${copy.period})` : ''}`} tone="info">
           <p>
             {copy.dated
               ? 'Toute la composition est recalée sur cette arrivée. Vérifie, puis crée le séjour.'
               : 'Choisis la date d’arrivée : hébergement, espaces, repas, camping et activités s’y recalent, avec la même durée.'}
           </p>
-          {copy.missing.length > 0 && <p>Pas de créneau à la nouvelle date, à reprogrammer : {copy.missing.join(', ')}.</p>}
         </Notice>
       )}
       {/* Recalé sur une autre arrivée, le formulaire repart des nouvelles valeurs. */}

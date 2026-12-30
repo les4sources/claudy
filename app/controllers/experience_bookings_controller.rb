@@ -5,9 +5,9 @@
 # et n'agit que sur les `ExperienceBooking` de ses propres `Experience` ;
 # l'équipe et l'accueil voient tout (cf. `User#restricted_to_own_activities?`).
 # Toute la règle est centralisée dans `ExperienceBooking.for_user` (édition /
-# suppression / validation) et `ExperienceAvailability.for_user` (création) — on
+# suppression / validation) et `Experience.for_user` (création) — on
 # charge TOUJOURS via ces portées, si bien qu'un porteur restreint qui cible
-# l'ID d'une réservation ou d'un créneau d'un autre porteur obtient un 404 / un
+# l'ID d'une réservation ou d'une activité d'un autre porteur obtient un 404 / un
 # refus (jamais une action réussie hors périmètre).
 class ExperienceBookingsController < InertiaController
   include StaySheetResponse
@@ -82,79 +82,45 @@ class ExperienceBookingsController < InertiaController
                 notice: "#{posés} activité(s) mise(s) à jour."
   end
 
-  # Ajout admin d'une activité SUR un séjour donné (epic #55, Phase 6).
-  # L'admin choisit un créneau (`ExperienceAvailability`), un nombre de
-  # participants et le STATUT INITIAL :
-  #   * `pending`   → à valider par le porteur : entre dans le flux de validation
-  #     normal (Phase 2) — la réservation apparaît dans l'index du porteur et
-  #     n'est PAS encore exigible (Phase 3) ;
-  #   * `confirmed` → déjà validé par l'admin : court-circuite la validation
-  #     porteur (la réservation n'est jamais « à valider ») et devient
-  #     immédiatement exigible au solde (Phase 3).
-  # Le créneau est chargé via `ExperienceAvailability.for_user` : un porteur ne
-  # peut ajouter que sur SES propres activités.
+  # Ajout d'une activité SUR un séjour (epic #55, Phase 6). L'accueil a déjà pris
+  # contact avec le porteur (Michael, 2026-12-30) : il choisit l'activité, le
+  # jour et l'heure convenus, sans qu'un créneau ait été ouvert
+  # (`Activities::GroupSlot`), et le STATUT INITIAL :
+  #   * `pending`   → à confirmer : comptée au total, pas encore exigible, et
+  #     confirmée plus tard d'un clic. Aucun email ;
+  #   * `confirmed` → directement confirmée, exigible aussitôt (Phase 3).
+  # L'activité est cherchée via `Experience.for_user` : un porteur ne peut
+  # ajouter que LES SIENNES.
   def create
     @stay = Stay.find(params[:stay_id])
-    availability = ExperienceAvailability.for_user(current_user)
-                                         .find_by(id: create_params[:experience_availability_id])
+    experience = Experience.for_user(current_user).find_by(id: create_params[:experience_id])
 
-    # Créneau hors périmètre du porteur OU inexistant : même réponse, on ne
-    # divulgue pas l'existence du créneau d'un autre porteur.
-    return deny_out_of_scope unless availability
+    # Hors périmètre du porteur OU inexistante : même réponse.
+    return deny_out_of_scope unless experience
 
-    booking = @stay.experience_bookings.new(
-      experience_availability: availability,
-      participants: create_params[:participants],
-      status: chosen_status
-    )
-    # L'équipe passe outre la capacité en connaissance de cause (décision
-    # Michael 2026-08-21) : les canaux client, eux, restent bornés.
-    booking.capacity_override = true
-
-    if booking.save
-      refresh_stay_totals!(@stay)
-      # Une activité posée « déjà validée » entre AUSSITÔT dans le solde dû : le
-      # client l'apprend par mail, pas en relisant sa page (décision Michael
-      # 2026-08-21). Posée « à valider », elle suivra le flux du porteur, dont la
-      # validation porte déjà sa propre notification.
-      ActivitySelectionMailer.booking_added_by_team(booking).deliver_later if booking.confirmed?
-
-      notice = "Activité « #{availability.experience.name} » ajoutée au séjour."
-      respond_to do |format|
-        format.html { redirect_to stay_path(@stay), notice: notice }
-        format.json { render_sheet(@stay, notice: notice) }
-      end
-    else
-      alert = booking.errors.full_messages.to_sentence.presence || "Ajout impossible."
-      respond_to do |format|
-        format.html { redirect_to stay_path(@stay), alert: alert }
-        format.json { render_sheet(@stay, alert: alert, status: :unprocessable_entity) }
-      end
-    end
+    booking = add_booking!(experience)
+    refresh_stay_totals!(@stay)
+    ActivitySelectionMailer.booking_added_by_team(booking).deliver_later if booking.tell_customer?
+    respond_with_stay(@stay, notice: "Activité « #{experience.name} » ajoutée au séjour#{told(booking)}.")
+  rescue ServiceError, ActiveRecord::RecordInvalid => e
+    respond_with_stay(@stay, alert: refusal(e, "Ajout impossible."))
   end
 
-  # Édition du nombre de participants et de la durée effective d'une activité
-  # (Phase 6 ; durée : Michael 2026-10-23) — et toggle
-  # historique de statut (Phase 1), conservé. Le modèle interdit de passer en
-  # `refused` sans raison. Toute modification recalcule le total du séjour.
+  # Édition : participants, durée effective (Michael 2026-10-23), qui l'anime,
+  # jour et heure (Michael 2026-12-30) — et toggle historique de statut
+  # (Phase 1), conservé. Le modèle interdit de passer en `refused` sans raison.
+  # Toute modification recalcule le total du séjour.
   def update
     @booking.capacity_override = true
-
-    if @booking.update(booking_update_params)
-      refresh_stay_totals!(@booking.stay)
-      respond_to do |format|
-        format.html { redirect_to stay_path(@booking.stay), notice: "Activité mise à jour." }
-        format.json { render_sheet(@booking.stay, notice: update_notice) }
-        format.any  { head :ok }
-      end
-    else
-      alert = @booking.errors.full_messages.to_sentence.presence || "Modification impossible."
-      respond_to do |format|
-        format.html { redirect_to stay_path(@booking.stay), alert: alert }
-        format.json { render_sheet(@booking.stay, alert: alert, status: :unprocessable_entity) }
-        format.any  { head :unprocessable_entity }
-      end
+    moved = false
+    ExperienceBooking.transaction do
+      @booking.update!(booking_update_params)
+      moved = @booking.move_to!(**new_time) if new_time
     end
+    refresh_stay_totals!(@booking.stay)
+    respond_with_stay(@booking.stay, notice: update_notice(moved: moved), any: :ok)
+  rescue ServiceError, ActiveRecord::RecordInvalid => e
+    respond_with_stay(@booking.stay, alert: refusal(e, "Modification impossible."), any: :unprocessable_entity)
   end
 
   # Retrait d'une activité d'un séjour (Phase 6). `ExperienceBooking` n'a pas de
@@ -196,6 +162,7 @@ class ExperienceBookingsController < InertiaController
   # pas le client d'une confirmation qui n'a plus d'objet.
   def confirm
     after_the_fact = !@booking.slot_in_the_future?
+    from_stay = params[:from] == "stay"
     ExperienceBooking.transaction do
       @booking.confirm!
       # Portée à plusieurs sans personne désignée : on valide, et elle attend
@@ -208,13 +175,15 @@ class ExperienceBookingsController < InertiaController
       notice = "Activité « #{@booking.experience.name} » validée. Il reste à dire qui l'a animée, dans « À confirmer »."
     elsif after_the_fact
       notice = "Activité « #{@booking.experience.name} » validée : elle a eu lieu."
+    elsif from_stay && !@booking.tell_customer?
+      notice = "Activité « #{@booking.experience.name} » confirmée#{told(@booking)}."
     else
       ActivitySelectionMailer.booking_confirmed(@booking).deliver_later
       notice = "Activité « #{@booking.experience.name} » confirmée. Le client est prévenu."
     end
 
     # Depuis la fiche séjour : on rafraîchit activités ET montants en place.
-    if params[:from] == "stay"
+    if from_stay
       respond_to do |format|
         format.html { redirect_to stay_path(@booking.stay), notice: notice }
         format.json { render_sheet(@booking.stay, notice: notice) }
@@ -322,7 +291,42 @@ class ExperienceBookingsController < InertiaController
   end
 
   def create_params
-    params.fetch(:experience_booking, {}).permit(:experience_availability_id, :participants, :status)
+    params.fetch(:experience_booking, {}).permit(:experience_id, :available_on, :starts_at, :participants, :status, :performed_by_id)
+  end
+
+  # L'équipe passe outre la capacité en connaissance de cause (décision Michael
+  # 2026-08-21) : les canaux client, eux, restent bornés.
+  def add_booking!(experience)
+    ExperienceBooking.transaction do
+      slot = Activities::GroupSlot.find_or_create!(experience: experience, date: create_params[:available_on],
+                                                   starts_at: create_params[:starts_at], participants: create_params[:participants])
+      booking = @stay.experience_bookings.new(experience_availability: slot, participants: create_params[:participants],
+                                              status: chosen_status, capacity_override: true)
+      booking.performed_by = booking.performer_among_carriers(create_params[:performed_by_id]) if experience.shared?
+      booking.tap(&:save!)
+    end
+  end
+
+  def told(booking)
+    return if booking.pending?
+
+    booking.tell_customer? ? ", le client est prévenu" : ", le client n'est pas prévenu"
+  end
+
+  def refusal(error, default)
+    message = error.respond_to?(:record) ? error.record&.errors&.full_messages&.to_sentence : error.message
+    message.presence || default
+  end
+
+  # La fiche du séjour, sur place ou en page. `any` : le statut nu rendu à un
+  # appel qui ne demande ni l'une ni l'autre.
+  def respond_with_stay(stay, notice: nil, alert: nil, any: nil)
+    message = { notice: notice, alert: alert }.compact
+    respond_to do |format|
+      format.html { redirect_to stay_path(stay), message }
+      format.json { render_sheet(stay, **message, status: alert ? :unprocessable_entity : :ok) }
+      format.any  { head any } if any
+    end
   end
 
   # Statut initial choisi par l'admin, borné aux deux seules valeurs légitimes à
@@ -348,9 +352,17 @@ class ExperienceBookingsController < InertiaController
     attrs
   end
 
+  # Le jour et l'heure, quand la fiche du séjour les renvoie. Geste de l'équipe.
+  def new_time
+    return if current_user&.restricted_to_own_activities?
+
+    asked = params.fetch(:experience_booking, {}).permit(:available_on, :starts_at)
+    { date: asked[:available_on], starts_at: asked[:starts_at] } if asked.key?(:available_on) && asked.key?(:starts_at)
+  end
+
   # Ce qui a été enregistré, durée et rémunération comprises : une durée
   # raccourcie change ce que touche le porteur, autant le voir tout de suite.
-  def update_notice
+  def update_notice(moved: false)
     duree = @booking.effective_duration
     duree = "#{duree} (durée standard #{ExperienceBooking.format_duration(@booking.standard_duration_minutes)})" if @booking.duration_adjusted?
     morceaux = ["#{@booking.participants} participant(s)"]
@@ -359,7 +371,9 @@ class ExperienceBookingsController < InertiaController
     if @booking.carrier_fee_cents
       morceaux << "porteur : #{helpers.humanized_money_with_symbol(Money.new(@booking.carrier_fee_cents, 'EUR'))}"
     end
-    "Activité enregistrée : #{morceaux.join(' · ')}."
+    slot = @booking.experience_availability
+    morceaux.unshift("le #{helpers.l(slot.available_on, format: '%-d %B')} à #{slot.time_label}") if moved
+    "Activité enregistrée : #{morceaux.join(' · ')}.#{' Le client n\'est pas prévenu du changement.' if moved && @booking.confirmed?}"
   end
 
   # Toute mutation d'activité recalcule le TOTAL du séjour (activités actives
@@ -373,8 +387,8 @@ class ExperienceBookingsController < InertiaController
 
   def deny_out_of_scope
     respond_to do |format|
-      format.html { redirect_to stay_path(@stay), alert: "Créneau introuvable." }
-      format.json { render_sheet(@stay, alert: "Créneau introuvable.", status: :not_found) }
+      format.html { redirect_to stay_path(@stay), alert: "Activité introuvable." }
+      format.json { render_sheet(@stay, alert: "Activité introuvable.", status: :not_found) }
       format.any  { head :not_found }
     end
   end

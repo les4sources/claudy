@@ -99,13 +99,13 @@ describe('Ce qui part à Rails', () => {
   })
 })
 
-const live = (overrides: Partial<Live> = {}): Live => ({ arrivalDate: null, departureDate: null, freeNights: {}, roomsFree: null, activities: [], quote: null, ...overrides })
+const live = (overrides: Partial<Live> = {}): Live => ({ arrivalDate: null, departureDate: null, freeNights: {}, roomsFree: null, quote: null, ...overrides })
 const props = (overrides: Partial<StayFormProps> = {}): StayFormProps => ({
   initial: blank, live: live(), returnTo: null, copy: null,
   options: {
     lodgings: [{ value: '5', label: 'La Hulotte', hint: null, rooms: [] }], extra: null,
     spaces: [{ value: 'grande_salle', label: 'Grande salle', hint: '' }, { value: 'petite_salle', label: 'Petite salle', hint: '' }, { value: 'cuisine_pro', label: 'Cuisine pro', hint: '' }],
-    mealKinds: [{ value: 'buffet', label: 'Buffet' }], mealMoments: [], categories: [], statuses: [{ value: 'pending', label: 'En attente' }], invoices: [{ value: 'none', label: 'Non requise' }],
+    experiences: [{ value: '7', label: 'Balade avec les ânes' }], mealKinds: [{ value: 'buffet', label: 'Buffet' }], mealMoments: [], categories: [], statuses: [{ value: 'pending', label: 'En attente' }], invoices: [{ value: 'none', label: 'Non requise' }],
   },
   rates: { tente: 750, van: 1500, hamacSimple: null, hamacDouble: null, linenSingle: 1000, linenDouble: 2000, terrace: 250 },
   editor: { directUploadUrl: '/up', blobUrlTemplate: '/blob/:signed_id/:filename' },
@@ -160,6 +160,25 @@ describe('Le formulaire d’un séjour', () => {
     expect(screen.getByLabelText('Arrivée').textContent).toBe('Lun 5 oct 2026')
     expect(screen.getByLabelText('Départ').textContent).toBe('Mer 4 nov 2026')
     expect(text()).toContain('30 nuits')
+  })
+
+  it('ajoute une activité au jour et à l’heure convenus, confirmée ou non', async () => {
+    vi.stubGlobal('fetch', answer(live(thursday)))
+    const visit = vi.spyOn(router, 'visit').mockImplementation(() => {})
+    const saved = { availabilityId: '12', experienceId: '7', date: thursday.arrivalDate, startsAt: '10h', participants: '4', status: 'confirmed' as const, name: 'Balade avec les ânes', settled: true }
+    renderPage(New, props({ initial: { ...blank, ...thursday, customer: alice, activities: [saved] }, live: live(thursday) }))
+    expect(text()).toContain('jeu 1/10 à 10h')
+    await act(async () => press('Ajouter une activité'))
+    press('Créer le séjour')
+    expect(visit).not.toHaveBeenCalled()
+    expect(text()).toContain('Choisis une activité.')
+    expect(text()).toContain('Écris l’heure : 10h, 10h30.')
+
+    const filled = { ...saved, availabilityId: '', startsAt: '14h30', name: null, settled: false }
+    expect(toParams({ ...start(blank, ''), activities: [saved, filled] }, { deposit: '', creating: true }).experiences).toEqual([
+      { availability_id: '12', participants: '4', status: 'confirmed' },
+      { experience_id: '7', date: thursday.arrivalDate, starts_at: '14h30', participants: '4', status: 'confirmed' },
+    ])
   })
 
   it('redemande le devis à Rails et propose l’acompte', async () => {

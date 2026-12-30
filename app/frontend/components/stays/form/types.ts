@@ -1,4 +1,5 @@
 import type { EditorUrls, StatusKind } from '../../ui'
+import type { ActivityStatus } from '../types'
 
 export type Choice = { value: string; label: string }
 export type Customer = { id: number; name: string; email: string | null; phone: string | null }
@@ -7,8 +8,17 @@ export type NewCustomer = { firstName: string; lastName: string; email: string; 
 export type Hall = { kind: string; date: string; period: string }
 export type Meal = { id: string; kind: string; moment: string; date: string; people: string; notes: string }
 export type Terrace = { date: string; people: string }
-export type Activity = { availabilityId: string; participants: string }
-export type Slot = { id: number; label: string; date: string }
+// `availabilityId` : déjà enregistrée, avec son nom. `settled` : et confirmée.
+export type Activity = {
+  availabilityId: string
+  experienceId: string
+  date: string
+  startsAt: string
+  participants: string
+  status: ActivityStatus
+  name: string | null
+  settled: boolean
+}
 
 // L'ordre de `nights`, une ligne par sorte (`Stays::FormProps::PER_NIGHT`).
 export const PER_NIGHT = ['tente', 'van', 'hamac_simple', 'hamac_double'] as const
@@ -67,7 +77,6 @@ export type Live = {
   departureDate: string | null
   freeNights: Record<string, boolean[]>
   roomsFree: boolean | null
-  activities: Slot[]
   quote: { totalCents: number; depositCents: number; lines: { label: string; amountCents: number }[] } | null
 }
 
@@ -75,6 +84,7 @@ export type Options = {
   lodgings: { value: string; label: string; hint: string | null; rooms: { value: number; label: string }[] }[]
   extra: { id: number; name: string; nightCents: number } | null
   spaces: (Choice & { hint: string })[]
+  experiences: Choice[]
   mealKinds: Choice[]
   mealMoments: Choice[]
   categories: Choice[]
@@ -103,7 +113,7 @@ export type StayFormProps = {
     duplicateUrl: string
   }
   // À la création, en partant d'un autre séjour.
-  copy?: { id: number; name: string | null; period: string | null; dated: boolean; url: string; missing: string[] } | null
+  copy?: { id: number; name: string | null; period: string | null; dated: boolean; url: string } | null
 }
 
 export type Errors = Record<string, string | undefined>

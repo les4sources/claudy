@@ -36,7 +36,7 @@ RSpec.describe "ExperienceBookings — CRUD admin sur un séjour", type: :reques
 
       activities = sheet_of(stay)["activities"]
       expect(activities["bookings"].map { |booking| booking["name"] }).to eq(["Balade ânes"])
-      expect(activities["slots"].map { |slot| slot["value"] }).to include(avail_a.id)
+      expect(activities["catalogue"].pluck("label")).to include("Balade ânes")
     end
 
     it "montre l'avatar de qui tient l'activité, son prénom en bulle" do
@@ -56,7 +56,7 @@ RSpec.describe "ExperienceBookings — CRUD admin sur un séjour", type: :reques
       sign_in admin
       expect {
         post stay_experience_bookings_path(stay), params: {
-          experience_booking: { experience_availability_id: avail_a.id, participants: 2, status: "pending" }
+          experience_booking: { experience_id: avail_a.experience_id, available_on: avail_a.available_on, starts_at: avail_a.starts_at, participants: 2, status: "pending" }
         }
       }.to change(ExperienceBooking, :count).by(1)
 
@@ -74,7 +74,7 @@ RSpec.describe "ExperienceBookings — CRUD admin sur un séjour", type: :reques
     it "ajoute une activité CONFIRMED : elle devient immédiatement exigible" do
       sign_in admin
       post stay_experience_bookings_path(stay), params: {
-        experience_booking: { experience_availability_id: avail_a.id, participants: 2, status: "confirmed" }
+        experience_booking: { experience_id: avail_a.experience_id, available_on: avail_a.available_on, starts_at: avail_a.starts_at, participants: 2, status: "confirmed" }
       }
 
       expect(ExperienceBooking.last).to be_confirmed
@@ -87,7 +87,7 @@ RSpec.describe "ExperienceBookings — CRUD admin sur un séjour", type: :reques
     it "respecte le statut choisi par l'admin (pas de statut imposé d'office)" do
       sign_in admin
       post stay_experience_bookings_path(stay), params: {
-        experience_booking: { experience_availability_id: avail_a.id, participants: 1, status: "confirmed" }
+        experience_booking: { experience_id: avail_a.experience_id, available_on: avail_a.available_on, starts_at: avail_a.starts_at, participants: 1, status: "confirmed" }
       }
       expect(ExperienceBooking.last).to be_confirmed
     end
@@ -96,7 +96,7 @@ RSpec.describe "ExperienceBookings — CRUD admin sur un séjour", type: :reques
       sign_in user_a
       expect {
         post stay_experience_bookings_path(stay), params: {
-          experience_booking: { experience_availability_id: avail_b.id, participants: 1, status: "confirmed" }
+          experience_booking: { experience_id: avail_b.experience_id, available_on: avail_b.available_on, starts_at: avail_b.starts_at, participants: 1, status: "confirmed" }
         }
       }.not_to change(ExperienceBooking, :count)
     end
@@ -108,7 +108,7 @@ RSpec.describe "ExperienceBookings — CRUD admin sur un séjour", type: :reques
       sign_in user_a
       expect {
         post stay_experience_bookings_path(stay), params: {
-          experience_booking: { experience_availability_id: avail_a.id, participants: 3, status: "pending" }
+          experience_booking: { experience_id: avail_a.experience_id, available_on: avail_a.available_on, starts_at: avail_a.starts_at, participants: 3, status: "pending" }
         }
       }.not_to change(ExperienceBooking, :count)
       expect(response).to redirect_to(experiences_path)
@@ -120,7 +120,7 @@ RSpec.describe "ExperienceBookings — CRUD admin sur un séjour", type: :reques
       sign_in membre
       expect {
         post stay_experience_bookings_path(stay), params: {
-          experience_booking: { experience_availability_id: avail_b.id, participants: 3, status: "pending" }
+          experience_booking: { experience_id: avail_b.experience_id, available_on: avail_b.available_on, starts_at: avail_b.starts_at, participants: 3, status: "pending" }
         }
       }.to change(ExperienceBooking, :count).by(1)
     end

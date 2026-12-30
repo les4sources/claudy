@@ -23,7 +23,7 @@ export const sheetOf = (over: Partial<Sheet> = {}): Sheet => ({
     defaultMethod: 'bank_transfer', url: '/stays/12/payments', voucher: null,
   },
   composition: [],
-  activities: { toConfirm: 0, outcomesUrl: '/outcomes', wishes: [], wishNote: '', wishUrl: '/wishes', catalogue: [], bookings: [], removed: [], slots: [], url: '/activities' },
+  activities: { toConfirm: 0, outcomesUrl: '/outcomes', wishes: [], wishNote: '', wishUrl: '/wishes', catalogue: [], defaultDate: null, defaultPeople: null, tellsCustomer: false, bookings: [], removed: [], url: '/activities' },
   timeline: [],
   kitchen: { newUrl: '/kitchen/new', url: '/kitchen', uncovered: [], orders: [] },
   services: { total: null, lines: [], catalogue: [], url: '/services' },

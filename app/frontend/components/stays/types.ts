@@ -54,6 +54,7 @@ export type ActivityBooking = {
   missing: string | null
   status: StatusOf
   participants: number
+  slot: { date: string; startsAt: string } | null
   duration: string | null
   performers: Person[] | null
   performer: string | null
@@ -62,16 +63,25 @@ export type ActivityBooking = {
   url: string
 }
 
+export type ActivityStatus = 'pending' | 'confirmed'
+export const ACTIVITY_STATUSES: { value: ActivityStatus; label: string }[] = [
+  { value: 'pending', label: 'À confirmer' },
+  { value: 'confirmed', label: 'Confirmée' },
+]
+
 export type Activities = {
   toConfirm: number
   outcomesUrl: string
   wishes: Wish[]
   wishNote: string
   wishUrl: string
-  catalogue: SelectOption[]
+  // `performers` : une activité portée à plusieurs, il faut dire qui l'anime.
+  catalogue: { value: string; label: string; performers: Person[] | null }[]
+  defaultDate: string | null
+  defaultPeople: number | null
+  tellsCustomer: boolean
   bookings: ActivityBooking[]
   removed: { id: number; name: string; date: string | null; restoreUrl: string }[]
-  slots: SelectOption[]
   url: string
 }
 

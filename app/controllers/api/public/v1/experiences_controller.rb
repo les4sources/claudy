@@ -12,7 +12,7 @@ module Api
                                    .order(:name, :id)
                                    .to_a
           horizon = Date.today..(Date.today + AVAILABILITY_HORIZON)
-          @availabilities = ExperienceAvailability
+          @availabilities = ExperienceAvailability.opened
                             .where(experience_id: @experiences.map(&:id), available_on: horizon)
                             .includes(:experience_bookings)
                             .order(:available_on, :starts_at)

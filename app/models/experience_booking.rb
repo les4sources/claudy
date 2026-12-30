@@ -237,6 +237,32 @@ class ExperienceBooking < ApplicationRecord
     update!(status: "confirmed")
   end
 
+  # Quand l'équipe confirme une activité depuis un séjour, le client ne l'apprend
+  # par email que si son séjour est lui-même confirmé et l'activité à venir :
+  # avant, elle part avec la confirmation du séjour.
+  def tell_customer?
+    confirmed? && stay.status == "confirmed" && slot_in_the_future? &&
+      stay.customer&.email.present? && !stay.customer.catch_all?
+  end
+
+  # --- Changer le jour ou l'heure (Michael, 2026-12-30) ---
+
+  # Une activité tenue, ou déjà sur un relevé, ne bouge plus.
+  def movable? = !outcome_recorded? && carrier_statement_line.nil?
+
+  # « D'accord, mais à 14h. » Le créneau quitté disparaît s'il n'avait été posé
+  # que pour ce groupe. Rend vrai si quelque chose a changé.
+  def move_to!(date:, starts_at:)
+    slot = Activities::GroupSlot.find_or_create!(experience: experience, date: date, starts_at: starts_at, participants: participants)
+    return false if slot.id == experience_availability_id
+    raise ServiceError, "Cette activité a déjà eu lieu : son jour et son heure ne changent plus." unless movable?
+
+    left = experience_availability
+    update!(experience_availability: slot)
+    left.reload.destroy! if left.for_group? && ExperienceBooking.where(experience_availability_id: left.id).none?
+    true
+  end
+
   # --- Rémunération du porteur (epic #244, phase 1) ---
 
   # Le montant est FIGÉ au moment de la confirmation (décision 2), au tarif en
