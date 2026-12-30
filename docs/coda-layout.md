@@ -45,6 +45,15 @@
 | 91-125 | 35 | Description du compte |
 | 126-128 | 3 | Numéro de séquence de l'extrait codé, ou zéros. Repart à 001 chaque année |
 
+La zone 6-42 dépend de la structure annoncée en position 2 :
+
+| Position 2 | Découpage des 37 caractères |
+|---|---|
+| `0` compte belge | 12 chiffres, 1 blanc, 3 devise, 1 code de qualification, 2 pays, 3 blancs, 15 extension |
+| `1` compte étranger | 34 numéro, 3 devise |
+| `2` IBAN belge | 31 IBAN, 3 extension, 3 devise |
+| `3` IBAN étranger | 34 IBAN, 3 devise |
+
 ## Enregistrement 2.1 — mouvement (p. 19-20)
 
 | Positions | Long. | Contenu |
