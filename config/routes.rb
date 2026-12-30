@@ -467,6 +467,10 @@ Rails.application.routes.draw do
         post :assign, path: "attribuer-tiers"
       end
     end
+    # Les montants reportés de l'année d'avant (490 à 493, 404) et le mouvement
+    # qui les solde (demande de Gaëlle, 2026-12-30).
+    get "montants-reportes", to: "carried_items#index", as: :carried_items
+    post "montants-reportes/solder", to: "carried_items#settle", as: :settle_carried_items
     # Les opérations diverses tapées à la main (Michael, 2026-12-22) :
     # régularisations, extournes, reclassements. Une OD passée ne se modifie
     # pas : elle s'extourne au 1er jour de l'exercice suivant ou se contre-passe.
@@ -490,6 +494,8 @@ Rails.application.routes.draw do
     # Les comptes annuels au schéma BNB (2026-10-20) : bilan, compte de
     # résultats et affectation d'un exercice, en regard du précédent.
     get "annual_accounts", to: "annual_accounts#show", as: :annual_accounts
+    # Le PV annuel qui approuve ces comptes, écrit dans Documents.
+    resources :annual_minutes, only: %i[new create]
     # Ce que le comptable emporte : un ZIP de CSV par entité et par exercice.
     get "accountant_export", to: "accountant_exports#show", as: :accountant_export
     get "accountant_export/download", to: "accountant_exports#download", as: :download_accountant_export
@@ -739,7 +745,9 @@ Rails.application.routes.draw do
       end
     end
 
-    resources :general_accounts, path: "chart_of_accounts", except: [:show]
+    resources :general_accounts, path: "chart_of_accounts", except: [:show] do
+      patch :activation, on: :member
+    end
     # Les comptes de trésorerie à l'écran (Michael, 2026-10-19) : l'IBAN seul s'y
     # corrige. La création, l'entité et le compte général restent à l'API et au
     # connecteur (`compte_tresorerie`), qui gardent leurs garde-fous.

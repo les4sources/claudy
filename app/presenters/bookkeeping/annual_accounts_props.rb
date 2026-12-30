@@ -39,6 +39,7 @@ module Bookkeeping
         urls: {
           csv: view.finance_annual_accounts_path(fiscal_year_id: @year.id, lecture: ("grand_livre" if ledger_reading?), format: :csv),
           export: view.finance_accountant_export_path(fiscal_year_id: @year.id),
+          minutes: view.new_finance_annual_minute_path(fiscal_year_id: @year.id),
           closing: (view.closing_finance_fiscal_year_path(@year) unless @year.closed?)
         }
       }

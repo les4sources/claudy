@@ -40,6 +40,83 @@ RSpec.describe "Finances > Comptabilité", type: :request do
       expect(GeneralAccount.actives.ordered.map(&:code)).to include("600005")
     end
 
+    describe "ce qui sert encore" do
+      include ActiveSupport::Testing::TimeHelpers
+
+      let!(:old) { build_general_account(code: "613100", name: "Ancien honoraire", klass: 6, nature: "expense") }
+
+      before do
+        travel_to Date.new(2026, 12, 30)
+        build_fiscal_year(entity, year: 2025)
+        post_simple_entry(entity: entity, debit_account: bank, credit_account: revenue)
+        post_simple_entry(entity: entity, debit_account: bank, credit_account: revenue, entry_date: Date.new(2026, 7, 1))
+      end
+
+      def row(account) = inertia.props[:accounts].find { |line| line["code"] == account.code }
+      def filter(label) = inertia.props[:filters].find { |item| item["label"] == label }
+
+      it "compte les écritures de l'année choisie et date la dernière" do
+        post_simple_entry(entity: entity, debit_account: old, credit_account: bank, entry_date: Date.new(2025, 3, 4))
+
+        get finance_general_accounts_path
+        expect(inertia.props[:year]).to eq(2026)
+        expect(row(revenue)).to include("entriesCount" => 2, "lastLabel" => "1er juillet 2026")
+        expect(row(old)).to include("entriesCount" => 0, "lastLabel" => "4 mars 2025")
+
+        get finance_general_accounts_path(annee: 2025)
+        expect(row(old)["entriesCount"]).to eq(1)
+        expect(row(revenue)).to include("entriesCount" => 0, "stillUsedBy" => ["écritures après 2025"])
+      end
+
+      it "compte une seule fois une écriture à deux lignes sur le même compte" do
+        Accounting::PostDocument.new(legal_entity: entity, journal: "misc", entry_date: Date.new(2026, 8, 1), label: "Ventilée",
+                                     lines: [{ account: old, debit_cents: 100 }, { account: old, debit_cents: 200 }, { account: bank, credit_cents: 300 }]).run!
+
+        get finance_general_accounts_path
+        expect(row(old)["entriesCount"]).to eq(1)
+      end
+
+      it "isole les comptes sans écriture, et trie par nombre d'écritures" do
+        get finance_general_accounts_path(usage: "unused")
+        expect(codes).to include("613100")
+        expect(codes).not_to include("550000", "700000")
+        expect(filter("Sans écriture en 2026")).to include("current" => true, "count" => codes.size)
+
+        get finance_general_accounts_path(tri: "entries", sens: "desc")
+        expect(codes.first(2)).to eq(%w[550000 700000])
+      end
+
+      it "désactive un ancien compte et revient à la liste filtrée" do
+        list = finance_general_accounts_url(usage: "unused")
+        patch activation_finance_general_account_path(old), params: { active: false }, headers: { "HTTP_REFERER" => list }
+
+        expect(response).to redirect_to(list)
+        expect(old.reload).not_to be_active
+        follow_redirect!
+        expect(codes).not_to include("613100")
+
+        patch activation_finance_general_account_path(old), params: { active: true }
+        expect(old.reload).to be_active
+      end
+
+      it "dit ce qui se sert encore d'un compte" do
+        CashAccount.create!(name: "Triodos", kind: "bank", legal_entity: entity, general_account: bank)
+        vat = build_general_account(code: "411000", name: "TVA à récupérer", klass: 4, nature: "asset")
+
+        get finance_general_accounts_path
+        expect(row(bank)["stillUsedBy"]).to eq(["compte de trésorerie"])
+        expect(row(vat)["stillUsedBy"]).to eq(["écritures automatiques de Claudy"])
+        expect(row(old)["stillUsedBy"]).to eq([])
+      end
+
+      it "reste sur l'année d'avant jusqu'à fin juin" do
+        travel_to Date.new(2027, 1, 28)
+        get finance_general_accounts_path
+        expect(inertia.props[:year]).to eq(2026)
+        expect(inertia.props[:years].map { |item| item["label"] }).to eq(%w[2027 2026])
+      end
+    end
+
     it "crée un compte" do
       expect {
         post finance_general_accounts_path,

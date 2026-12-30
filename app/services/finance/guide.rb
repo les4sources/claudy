@@ -216,6 +216,9 @@ module Finance
       "finance/general_accounts" => Page.new(
         "Le plan comptable : la liste numérotée des comptes dans lesquels on range chaque montant.",
         ["Cherche un compte par son numéro ou son nom avant d'en créer un : il existe presque toujours.",
+         "« Écritures » compte celles de l'année choisie, toutes structures confondues ; l'à-nouveau en est une.",
+         "Pour écarter les anciens : ouvre « Sans écriture », regarde la dernière écriture, puis désactive. " \
+         "Le compte quitte les listes de choix, ses écritures restent.",
          "Ne modifie un compte qu'avec l'accord du comptable : c'est son plan."],
         %w[compte]
       ),
@@ -457,6 +460,14 @@ module Finance
          "Une opération fausse ne se modifie pas : elle se contre-passe."],
         %w[operation-diverse regularisation extourne contre-passer]
       ),
+      "finance/carried_items" => Page.new(
+        "Les montants reportés : ce que l'année d'avant attendait ou devait encore (comptes 404 et 490 à 493), et ce qui l'a soldé depuis.",
+        ["Choisis la structure et l'exercice que tu prépares à clôturer.",
+         "Sous chaque montant ouvert, Claudy montre les mouvements du même montant dans l'année. Vérifie le nom et la communication, puis « Solder avec ce mouvement ».",
+         "Une charge ou un produit à reporter (490, 493) a déjà été payé : il s'extourne par une opération diverse.",
+         "Ce qui reste ouvert le 31 décembre, c'est ce qu'on attend ou ce qu'on doit vraiment encore."],
+        %w[regularisation extourne a-nouveau operation-diverse]
+      ),
       "finance/bank_reconciliations" => Page.new(
         "Le rapprochement bancaire : à une date, le solde de chaque banque et de la caisse selon le relevé, contre le grand livre.",
         ["Choisis la structure et la date : le 31 décembre pour clôturer.",
@@ -527,7 +538,15 @@ module Finance
         ["Choisis l'exercice ; coche « Détail par compte » pour voir d'où vient chaque montant.",
          "Lis les avertissements en orange : tant qu'il y en a, les chiffres sont provisoires.",
          "Une année dont les comptes approuvés sont enregistrés se lit d'après eux ; le cadre des écarts dit ce qui les sépare du grand livre.",
-         "Le CSV et l'export pour le comptable reprennent ces chiffres."],
+         "Le CSV et l'export pour le comptable reprennent ces chiffres.",
+         "« Préparer le PV » écrit le procès-verbal qui les approuve."],
+        %w[bilan compte-resultats affectation-resultat]
+      ),
+      "finance/annual_minutes" => Page.new(
+        "Le procès-verbal de la réunion qui approuve les comptes annuels, écrit par Claudy à partir des chiffres de l'exercice.",
+        ["Dis quand et où la réunion se tient, et qui y participe : l'an prochain, Claudy s'en souviendra.",
+         "Le document arrive dans Documents, dossier « Gouvernance › PV annuels ». Il se modifie sur place et se télécharge en PDF ou ODT.",
+         "Complète les passages « à compléter » après la réunion : votes, conflits d'intérêts, heure de fin. Claudy ne les devine jamais."],
         %w[bilan compte-resultats affectation-resultat]
       ),
       "finance/fixed_assets" => Page.new(
@@ -576,7 +595,8 @@ module Finance
       ["Chaque année", [
         Task.new("Passer les dotations aux amortissements de l'année", :finance_fixed_assets_path),
         Task.new("Lire les comptes annuels et les envoyer au comptable", :finance_annual_accounts_path),
-        Task.new("Une fois les comptes arrêtés, clôturer l'exercice (l'à-nouveau suit)", :finance_fiscal_years_path)
+        Task.new("Une fois les comptes arrêtés, clôturer l'exercice (l'à-nouveau suit)", :finance_fiscal_years_path),
+        Task.new("Préparer le PV qui approuve les comptes, dans les six mois de la clôture", :finance_annual_accounts_path)
       ]]
     ].freeze
 

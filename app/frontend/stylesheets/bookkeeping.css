@@ -256,3 +256,8 @@ td > .ui-bk-gestures.is-line:not(.ui-bk-start) { margin: 0; }
 .ui-stat-v .ui-money-v { color: inherit; }
 /* Une ligne du détail qui mène plus loin, comme un lien. */
 .ui-amt-open { padding: 0; border: 0; background: none; font: inherit; color: inherit; text-align: left; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+
+/* Montants reportés : un montant encore ouvert et ce qui le solderait. */
+.ui-carried { display: grid; gap: 10px; padding-top: 16px; border-top: 1px solid var(--ui-line); }
+.ui-carried-h { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; }
+.ui-carried-n { text-align: right; white-space: nowrap; }
