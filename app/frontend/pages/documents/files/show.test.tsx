@@ -23,6 +23,7 @@ const props: Props = {
     modified: '30 décembre 2026 à 19h, par Michael',
     versions: [{ label: '12 novembre 2026 à 10h, par Malau', url: '/documents/fichiers/5/versions/3' }],
   },
+  convertUrl: null,
   facts: { type: 'Markdown · MD', folder: { label: 'Animaux', url: '/documents/dossiers/2' }, by: 'Michael', at: '12 novembre 2026 à 10h', originalName: null },
   previous: null,
   following: null,
@@ -55,5 +56,14 @@ describe('Un document Markdown', () => {
   it('ne se modifie pas en lecture seule', () => {
     renderPage(Show, { ...props, canWrite: false })
     expect(screen.queryByRole('button', { name: 'Modifier' })).toBeNull()
+  })
+
+  it('naît d’un document Word, si on peut écrire', () => {
+    const word = { ...props, viewer: null, markdown: null }
+    const { unmount } = renderPage(Show, { ...word, convertUrl: '/documents/fichiers/5/markdown' })
+    expect(screen.getByRole('button', { name: 'Transformer en Markdown' })).toBeTruthy()
+    unmount()
+    renderPage(Show, word)
+    expect(screen.queryByRole('button', { name: 'Transformer en Markdown' })).toBeNull()
   })
 })

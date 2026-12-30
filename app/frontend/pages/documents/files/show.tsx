@@ -1,6 +1,7 @@
 // L'aperçu d'un fichier : le PDF dans la visionneuse du navigateur, la photo,
 // la vidéo, le son ou le texte dans la page ; tout autre type se télécharge.
 // Un document Markdown se lit mis en forme et se modifie sur place.
+// Un document Word peut devenir un document Markdown (`ConvertButton`).
 // À droite, ses détails et ses gestes. ← → passent au fichier voisin du dossier.
 // Rendu par `Documents::FilesController#show` (`Documents::PageProps`).
 import { Head, Link, router } from '@inertiajs/react'
@@ -21,6 +22,8 @@ export type Props = DeskProps & {
   rawUrl: string | null
   text: string | null
   markdown: MarkdownDocument | null
+  // Un document Word, que cette adresse transforme en Markdown.
+  convertUrl: string | null
   facts: { type: string; folder: { label: string; url: string }; by: string; at: string; originalName: string | null }
   previous: string | null
   following: string | null
@@ -62,7 +65,8 @@ export default function Show(props: Props) {
                 Modifier
               </Button>
             )}
-            <Button variant={markdown && canWrite ? undefined : 'primary'} icon="download" href={file.downloadUrl}>
+            {props.convertUrl && <ConvertButton key={file.id} url={props.convertUrl} />}
+            <Button variant={(markdown && canWrite) || props.convertUrl ? undefined : 'primary'} icon="download" href={file.downloadUrl}>
               Télécharger
             </Button>
             {rawUrl && (
@@ -91,7 +95,17 @@ export default function Show(props: Props) {
   )
 }
 
-function Preview({ file, viewer, rawUrl, text, markdown }: Props) {
+// Le fichier Word d'origine reste dans les versions précédentes : pas de confirmation.
+function ConvertButton({ url }: { url: string }) {
+  const [busy, setBusy] = useState(false)
+  return (
+    <Button variant="primary" icon="pencil" disabled={busy} onClick={() => router.post(url, {}, { onStart: () => setBusy(true), onFinish: () => setBusy(false) })}>
+      {busy ? 'Transformation…' : 'Transformer en Markdown'}
+    </Button>
+  )
+}
+
+function Preview({ file, viewer, rawUrl, text, markdown, convertUrl }: Props) {
   if (markdown) return <GuideText html={markdown.html} />
   if (viewer === 'text') return <pre className="ui-docs-text">{text}</pre>
   if (viewer === 'pdf') return <iframe className="ui-docs-pdf" src={`${rawUrl}#view=FitH&navpanes=0`} title={`Aperçu de ${file.name}`} />
@@ -109,7 +123,9 @@ function Preview({ file, viewer, rawUrl, text, markdown }: Props) {
     <div className="ui-docs-nopv">
       <FileIcon icon={file.icon} size="l" />
       <p className="ui-docs-empty-t">Pas d’aperçu pour ce type de fichier</p>
-      <p className="ui-muted">Télécharge-le pour l’ouvrir.</p>
+      <p className="ui-muted">
+        {convertUrl ? 'Télécharge-le pour l’ouvrir, ou transforme-le en Markdown pour le lire et le modifier ici.' : 'Télécharge-le pour l’ouvrir.'}
+      </p>
     </div>
   )
 }

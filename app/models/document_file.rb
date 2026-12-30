@@ -95,6 +95,9 @@ class DocumentFile < ApplicationRecord
   # Un document qui se lit mis en forme, et se modifie, dans Claudy.
   def markdown? = %w[md markdown].include?(extension) && file.attached? && byte_size <= MARKDOWN_MAX
 
+  # Un document Word, que `Documents::ConvertWord` sait mettre en Markdown.
+  def word? = %w[doc docx].include?(extension) && file.attached?
+
   # Le début du fichier, en UTF-8 quel que soit son encodage d'origine.
   def text(limit = MARKDOWN_MAX)
     service = file.blob.service

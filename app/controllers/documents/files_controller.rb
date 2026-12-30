@@ -6,10 +6,10 @@ module Documents
   # - `raw` : affiché dans la page (PDF, photo, vidéo, son) ;
   # - `thumb` : la vignette d'une photo.
   # Un document Markdown se modifie aussi sur place (`content`) ; ses contenus
-  # remplacés se téléchargent (`version`).
+  # remplacés se téléchargent (`version`). Un document Word en devient un (`convert`).
   class FilesController < BaseController
-    before_action :require_documents_writer!, only: %i[create update content]
-    before_action :set_file, only: %i[show update content version download raw thumb]
+    before_action :require_documents_writer!, only: %i[create update content convert]
+    before_action :set_file, only: %i[show update content convert version download raw thumb]
 
     TEXT_PREVIEW_BYTES = 200.kilobytes
 
@@ -62,10 +62,18 @@ module Documents
       redirect_to documents_file_path(@file), inertia: { errors: { text: e.message } }, status: :see_other
     end
 
+    def convert
+      images = Documents::ConvertWord.new(file: @file, user: current_user).call
+      left = " #{plural(images, 'image n’a pas été reprise', 'images n’ont pas été reprises')} : le fichier Word reste dans les versions précédentes." if images.positive?
+      respond_done("« #{@file.name} » se lit et se modifie maintenant ici.#{left}", location: documents_file_path(@file))
+    rescue Documents::ConvertWord::Refused => e
+      respond_refused(e.message, location: documents_file_path(@file))
+    end
+
     def version
       past = @file.past_versions.find(params[:version_id])
       stamp = past.blob.created_at.strftime("%Y-%m-%d %Hh%M")
-      serve_blob(past.blob, disposition: "attachment", filename: "#{File.basename(@file.name, '.*')} (#{stamp})#{File.extname(@file.name)}")
+      serve_blob(past.blob, disposition: "attachment", filename: "#{File.basename(@file.name, '.*')} (#{stamp})#{File.extname(past.blob.filename.to_s).presence || File.extname(@file.name)}")
     end
 
     def download

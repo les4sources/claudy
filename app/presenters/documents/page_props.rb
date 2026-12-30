@@ -35,6 +35,7 @@ module Documents
         raw_url: raw,
         text: (text unless viewer(file, text) == :markdown),
         markdown: (markdown(file, text) if viewer(file, text) == :markdown),
+        convert_url: (@view.convert_documents_file_path(file) if file.word? && @writer),
         facts: {
           type: [file.kind_label, file.extension&.upcase].compact.uniq.join(" · "),
           folder: file.folder ? { label: @tree.path(file.document_folder_id).presence || file.folder.name, url: @view.documents_folder_path(file.folder) } : { label: "Documents (racine)", url: @view.documents_path },
@@ -111,8 +112,14 @@ module Documents
         base: file.file.blob.id,
         submit_url: @view.content_documents_file_path(file),
         modified: (written(file.file.blob, file) if past.any?),
-        versions: past.map { |version| { label: written(version.blob, file), url: @view.version_documents_file_path(file, version_id: version.id) } }
+        versions: past.map { |version| { label: [written(version.blob, file), word_label(version.blob)].compact.join(" · "), url: @view.version_documents_file_path(file, version_id: version.id) } }
       }
+    end
+
+    # Le fichier Word d'où vient le document se reconnaît parmi ses versions.
+    def word_label(blob)
+      extension = blob.filename.extension.to_s.downcase
+      "fichier #{extension.upcase}" if %w[doc docx].include?(extension)
     end
 
     # « 30 décembre 2026 à 19h40, par Michael »
