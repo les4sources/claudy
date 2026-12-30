@@ -29,7 +29,8 @@ module Situation
         totals: amounts(@cost),
         rules: rules,
         invoices: invoices,
-        sources: sources }
+        sources: sources,
+        leads: leads }
     end
 
     private
@@ -39,7 +40,9 @@ module Situation
     # LE total de la page, ligne par ligne : la TVA des prestations, plus ce que
     # la SRL a facturé pour le pain et pour des activités qu'on ne sait pas
     # relier à une prestation. Ce qui n'est pas encore facturé est à venir.
-    def sources
+    def sources = @sources ||= build_sources
+
+    def build_sources
       counted = Finance::VatCost::KINDS.map do |key|
         sums = @cost.sums(key)
         source(key, KINDS.fetch(key).first, sums.vat_cents, sums.invoiced_vat_cents, note: SOURCE_NOTES[key])
@@ -52,6 +55,31 @@ module Situation
       { rows: rows, vat_cents: rows.sum { |row| row[:vat_cents] }, invoiced_cents: rows.sum { |row| row[:invoiced_cents] },
         upcoming_cents: rows.sum { |row| row[:upcoming_cents] } }
     end
+
+    # Les pistes à étudier (Michael, 2026-12-30) : des idées à vérifier avec la
+    # comptable, jamais des conseils. Le gain est un MAXIMUM, la TVA de l'année
+    # que la piste ferait disparaître ; deux pistes ne s'additionnent pas.
+    # Franchise de TVA : 26 000 € par an en 2027, puis 1 000 € de plus chaque
+    # année jusqu'à 30 000 € (loi du 23 septembre 2026).
+    def leads
+      total = sources[:vat_cents]
+      running = @invoices.open_vat_cents("others")
+      people = total - @invoices.open_vat_cents("bakery")
+      [lead("unit", "Réunir la Fondation et la SRL dans une « unité TVA »",
+            "Pour la TVA, les deux structures n’en forment plus qu’une : ce qu’elles se facturent n’a plus de TVA.",
+            "Il faut un lien financier, une direction commune et des activités liées. Chacune répond des dettes de TVA de l’autre, l’engagement dure au moins trois ans, et la SRL pourrait récupérer moins de TVA sur ses propres achats.",
+            total + running),
+       lead("running", "Faire porter le fonctionnement par la Fondation",
+            "Le travail de support serait payé par la Fondation elle-même, par exemple avec un contrat de travail : un salaire n’a pas de TVA.",
+            "Un salaire a des cotisations sociales, qui peuvent coûter plus que la TVA évitée. Un prestataire extérieur facture souvent la TVA lui aussi.",
+            running),
+       lead("exempt", "Laisser les personnes facturer elles-mêmes, en franchise de TVA",
+            "Un indépendant sous 25 000 € de chiffre d’affaires par an (26 000 € en 2027) peut facturer sans TVA.",
+            "Chaque personne doit être indépendante, avec ses cotisations et sa comptabilité, et compter toutes ses autres ventes. Elle ne serait plus payée via son compte dans la SRL.",
+            people)].select { |row| row[:gain_cents].positive? }
+    end
+
+    def lead(key, label, text, check, gain) = { key: key, label: label, text: text, check: check, gain_cents: gain }
 
     def source(key, label, vat, invoiced, note: nil)
       { key: key, label: label, vat_cents: vat, invoiced_cents: invoiced, upcoming_cents: vat - invoiced, note: note }
