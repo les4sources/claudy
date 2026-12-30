@@ -9,15 +9,16 @@
 #
 # Table name: legal_entities
 #
-#  id         :bigint           not null, primary key
-#  active     :boolean          default(TRUE), not null
-#  deleted_at :datetime
-#  form       :string           not null
-#  name       :string           not null
-#  vat_number :string
-#  vat_regime :string           default("exempt"), not null
-#  created_at :datetime         not null
-#  updated_at :datetime         not null
+#  id               :bigint           not null, primary key
+#  active           :boolean          default(TRUE), not null
+#  deleted_at       :datetime
+#  form             :string           not null
+#  minutes_defaults :jsonb            not null
+#  name             :string           not null
+#  vat_number       :string
+#  vat_regime       :string           default("exempt"), not null
+#  created_at       :datetime         not null
+#  updated_at       :datetime         not null
 #
 # Indexes
 #
@@ -48,7 +49,9 @@ class LegalEntity < ApplicationRecord
     "franchise" => "Franchise"
   }.freeze
 
-  has_paper_trail
+  # `minutes_defaults` : ce que le PV annuel reprend d'une année à l'autre
+  # (`Accounting::AnnualMinutes`). Des noms de personnes : hors de l'historique.
+  has_paper_trail ignore: [:minutes_defaults]
   has_soft_deletion default_scope: true
 
   has_many :fiscal_years, dependent: :restrict_with_error
