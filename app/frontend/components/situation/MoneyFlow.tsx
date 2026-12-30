@@ -1,5 +1,4 @@
-// Où part ce que paie un client : une barre, quatre parts (frais, personne qui
-// travaille, TVA de la SRL, 4 Sources). « Sans la TVA », sa part glisse dans
+// Où part ce que paie un client : une barre, quatre parts (frais, rémunération, TVA de la SRL, 4 Sources). « Sans la TVA », sa part glisse dans
 // celle des 4 Sources : on voit ce qu'elle prend. Couleurs vérifiées pour les
 // daltoniens, dans cet ordre ; chaque part assez large porte son montant, et le
 // survol comme le tableau à côté donnent les autres.
@@ -9,8 +8,8 @@ export type Amounts = { revenueCents: number; costsCents: number; feeCents: numb
 
 const PARTS = [
   { key: 'costs', label: 'Frais' },
-  { key: 'fee', label: 'Personnes qui travaillent' },
-  { key: 'vat', label: 'TVA de la SRL' },
+  { key: 'fee', label: 'Rémunération' },
+  { key: 'vat', label: 'TVA, versée à l’État' },
   { key: 'house', label: 'Les 4 Sources' },
 ] as const
 

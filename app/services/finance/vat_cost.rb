@@ -28,8 +28,10 @@ module Finance
     CLIENT_HOURLY_CENTS = 6_000
     PERSON_HOURLY_CENTS = 3_000
 
+    # `invoiced_vat` : la part de cette TVA que la SRL a déjà facturée (relevé ou
+    # part d'événement lié à sa facture) ; le reste est à venir.
     # `vat` reste un Rational : on n'arrondit que les sommes, comme un relevé.
-    Item = Struct.new(:key, :kind, :date, :label, :person, :through_company, :revenue_cents, :costs_cents, :fee_cents, :vat, keyword_init: true)
+    Item = Struct.new(:key, :kind, :date, :label, :person, :through_company, :revenue_cents, :costs_cents, :fee_cents, :vat, :invoiced_vat, keyword_init: true)
 
     class Sums
       attr_reader :items
@@ -41,6 +43,7 @@ module Finance
       def costs_cents = items.sum(&:costs_cents)
       def fee_cents = items.sum(&:fee_cents)
       def vat_cents = items.sum(&:vat).round
+      def invoiced_vat_cents = items.sum(&:invoiced_vat).round
       # La part des 4 Sources si aucune TVA ne s'ajoutait, et avec.
       def before_vat_cents = revenue_cents - costs_cents - fee_cents
       def after_vat_cents = before_vat_cents - vat_cents
@@ -59,7 +62,7 @@ module Finance
 
     # Les totaux additionnent les montants arrondis de chaque sorte : la page
     # tombe juste.
-    %i[count revenue_cents costs_cents fee_cents vat_cents before_vat_cents after_vat_cents].each do |name|
+    %i[count revenue_cents costs_cents fee_cents vat_cents invoiced_vat_cents before_vat_cents after_vat_cents].each do |name|
       define_method(name) { KINDS.sum { |kind| sums(kind).public_send(name) } }
     end
 
@@ -87,7 +90,8 @@ module Finance
         Item.new(key: "event-#{settlement.id}", kind: "events", date: settlement.event.starts_at.to_date, label: settlement.event.name,
                  person: lines.map { |line| person_name(line.human_id) }.join(", "), through_company: company.any?,
                  revenue_cents: settlement.revenue_cents, costs_cents: settlement.costs_cents, fee_cents: settlement.organizers_cents,
-                 vat: vat_on(company.sum(&:amount_cents)))
+                 vat: vat_on(company.sum(&:amount_cents)),
+                 invoiced_vat: vat_on(company.select(&:purchase_invoice_id).sum(&:amount_cents)))
       end
     end
 
@@ -134,14 +138,15 @@ module Finance
         Item.new(key: "share-#{statement.id}", kind: "shares", date: statement.period_to,
                  label: [agreement.lodging&.name, statement.period_label].compact.join(" · "),
                  person: agreement.beneficiary_name, through_company: true, revenue_cents: statement.base_cents, costs_cents: 0,
-                 fee_cents: statement.share_cents, vat: vat_on(statement.share_cents))
+                 fee_cents: statement.share_cents, vat: vat_on(statement.share_cents), invoiced_vat: 0)
       end
     end
 
     def build(kind:, key:, date:, label:, human_id:, line:, fee:, costs:, revenue:)
       company = line ? line.carrier_statement.third_party_id : people[human_id]&.carrier_payee_id
       Item.new(key: key, kind: kind, date: date, label: label, person: person_name(human_id), through_company: company.present?,
-               revenue_cents: revenue, costs_cents: costs, fee_cents: fee, vat: company ? vat_on(fee) : 0)
+               revenue_cents: revenue, costs_cents: costs, fee_cents: fee, vat: company ? vat_on(fee) : 0,
+               invoiced_vat: company && line&.carrier_statement&.purchase_invoice_id ? vat_on(fee) : 0)
     end
 
     # La ligne d'un relevé supprimé ne compte pas : la prestation est à relever.

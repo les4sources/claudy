@@ -7,11 +7,14 @@ module Situation
     include Reports::YearProps
 
     KINDS = {
-      "events" => ["Activités de l’agenda", "événement", "Les initiations et stages vendus par les 4 Sources, réglés avec leurs organisateurs."],
+      "events" => ["Événements de l’agenda", "événement", "Les initiations et stages vendus par les 4 Sources, réglés avec leurs organisateurs."],
       "activities" => ["Activités du catalogue", "activité", "Les activités réservées avec un séjour, au tarif de leur fiche."],
       "meals" => ["Repas des séjours", "service", "Les repas cuisinés pour les groupes, consommables déduits."],
-      "shares" => ["Partage de revenus", "relevé", "Les hébergements dont les recettes sont partagées avec leur propriétaire."]
+      "shares" => ["Nuitées partagées avec un propriétaire", "trimestre", "Les hébergements dont les nuitées sont partagées avec leur propriétaire."]
     }.freeze
+
+    SOURCE_NOTES = { "shares" => "À prévoir : le propriétaire n’est pas encore payé via la SRL, mais doit l’être." }.freeze
+    SOURCE_LABELS = { "bakery" => "Production de pain", "activities" => "Activités facturées, date non retrouvée" }.freeze
 
     def initialize(view:, year:)
       @view = view
@@ -26,14 +29,33 @@ module Situation
         totals: amounts(@cost),
         rules: rules,
         invoices: invoices,
-        # Toute la TVA liée à une activité : par prestation, plus ce que la SRL
-        # a facturé sans que Claudy sache pour quelle prestation.
-        known_vat_cents: @cost.vat_cents + @invoices.open_vat_cents("bakery") + @invoices.open_vat_cents("activities") }
+        sources: sources }
     end
 
     private
 
     attr_reader :year
+
+    # LE total de la page, ligne par ligne : la TVA des prestations, plus ce que
+    # la SRL a facturé pour le pain et pour des activités qu'on ne sait pas
+    # relier à une prestation. Ce qui n'est pas encore facturé est à venir.
+    def sources
+      counted = Finance::VatCost::KINDS.map do |key|
+        sums = @cost.sums(key)
+        source(key, KINDS.fetch(key).first, sums.vat_cents, sums.invoiced_vat_cents, note: SOURCE_NOTES[key])
+      end
+      invoiced = %w[bakery activities].map do |group|
+        vat = @invoices.open_vat_cents(group)
+        source("invoices-#{group}", SOURCE_LABELS.fetch(group), vat, vat)
+      end
+      rows = (counted + invoiced).reject { |row| row[:vat_cents].zero? }
+      { rows: rows, vat_cents: rows.sum { |row| row[:vat_cents] }, invoiced_cents: rows.sum { |row| row[:invoiced_cents] },
+        upcoming_cents: rows.sum { |row| row[:upcoming_cents] } }
+    end
+
+    def source(key, label, vat, invoiced, note: nil)
+      { key: key, label: label, vat_cents: vat, invoiced_cents: invoiced, upcoming_cents: vat - invoiced, note: note }
+    end
 
     def kind(key)
       label, unit, text = KINDS.fetch(key)
@@ -63,11 +85,11 @@ module Situation
         count == 1 ? "1 événement passé n’est pas encore réglé : il ne compte pas." : "#{count} événements passés ne sont pas encore réglés : ils ne comptent pas."
       when "activities"
         direct = Finance::VatCost::Sums.new(sums.items.reject(&:through_company))
-        return if direct.count.zero? || direct.count == sums.count
-
-        "Dont #{euros(direct.fee_cents)} payés sans passer par la SRL, donc sans TVA."
+        through = sums.fee_cents - direct.fee_cents
+        [("#{euros(direct.fee_cents)} versés directement aux personnes, sans la SRL : pas de TVA." if direct.count.positive?),
+         ("La SRL garde environ #{euros(through * company_margin_cents / carrier_cents)} : elle verse #{euros(Finance::VatCost::PERSON_HOURLY_CENTS)} par heure sur les #{euros(carrier_cents)} qu’elle facture." if through.positive? && company_margin_cents.positive?)].compact.join(" ").presence
       when "shares"
-        "TVA calculée comme si la SRL facturait déjà ces relevés : dans Claudy, ils sont encore au nom de la personne, sans TVA." if sums.count.positive?
+        "TVA à prévoir : le propriétaire doit être payé via la SRL, qui n’a encore rien facturé." if sums.count.positive?
       end
     end
 
@@ -76,19 +98,22 @@ module Situation
     # La même chose sur un montant rond, avec les réglages en vigueur.
     def rules
       hourly = Finance::VatCost::CLIENT_HOURLY_CENTS
-      carrier = Pricing::Catalog.activity_carrier_hourly_cents
-      kept = carrier - Finance::VatCost::PERSON_HOURLY_CENTS
-      [rule("events", "Activité de l’agenda", "Sur 100 € après les frais", 10_000, Pricing::Catalog.event_organizer_share_percent * 100),
+      carrier = carrier_cents
+      kept = company_margin_cents
+      [rule("events", "Événement de l’agenda", "Sur 100 € après les frais", 10_000, Pricing::Catalog.event_organizer_share_percent * 100),
        rule("meals", "Repas", "Sur 100 € après les consommables", 10_000, Kitchen::CookShare.percent * 100),
        *share_rules,
        rule("company", "Activité du catalogue, via la SRL", "Sur #{euros(hourly)} payés par heure", hourly, carrier,
             note: ("La SRL reçoit #{euros(carrier)}, la personne en touche #{euros(carrier - kept)} : #{euros(kept)} restent à la SRL." if kept.positive?)),
-       rule("direct", "Activité du catalogue, en volontariat", "Sur #{euros(hourly)} payés par heure", hourly, carrier, company: false)]
+       rule("direct", "Activité du catalogue, payée directement", "Sur #{euros(hourly)} payés par heure", hourly, carrier, company: false, note: "Sans la SRL : pas de TVA.")]
     end
+
+    def carrier_cents = Pricing::Catalog.activity_carrier_hourly_cents
+    def company_margin_cents = carrier_cents - Finance::VatCost::PERSON_HOURLY_CENTS
 
     def share_rules
       RevenueShareAgreement.actives.includes(:lodging).order(:id).map do |agreement|
-        rule("share-#{agreement.id}", "Partage de revenus, #{agreement.lodging&.name}", "Sur 100 € de nuitées", 10_000, (agreement.share_percent * 100).round)
+        rule("share-#{agreement.id}", "Nuitées partagées, #{agreement.lodging&.name}", "Sur 100 € de nuitées", 10_000, (agreement.share_percent * 100).round)
       end
     end
 
@@ -101,7 +126,7 @@ module Situation
     # --- Les factures de la SRL ---------------------------------------------
 
     def invoices
-      { total_vat_cents: @invoices.total_vat_cents,
+      { total_vat_cents: @invoices.total_vat_cents, last_date: @invoices.invoices.map(&:date).max&.then { |date| I18n.l(date, format: "%-d %B %Y") },
         groups: Finance::VatCostInvoices::GROUPS.to_h do |group|
           rows = @invoices.group(group)
           [group, { net_cents: rows.sum(&:net_cents), vat_cents: rows.sum(&:vat_cents), linked_vat_cents: rows.sum(&:linked_vat_cents),
