@@ -3,8 +3,9 @@
 // prennent au téléphone, ce client ne recevra simplement aucun message.
 import { useEffect, useRef, useState } from 'react'
 
-import { Button, Card, ChoiceField, Notice, TextField } from '../../ui'
+import { Button, ChoiceField, Notice, TextField } from '../../ui'
 import { fetchJson } from '../sheet'
+import { Block } from './Block'
 import type { Customer, NewCustomer, Part, StayFormProps } from './types'
 
 const contact = (customer: Customer) => [customer.email, customer.phone].filter(Boolean).join(', ')
@@ -15,13 +16,14 @@ const fromName = (name: string): NewCustomer => {
 
 export function ClientSection({ values, set, errors, url, origin }: Omit<Part, 'options'> & { url: string; origin?: NonNullable<StayFormProps['stay']>['origin'] }) {
   return (
-    <Card title="Client">
+    <Block title="Client">
       <div className="ui-form">
         {values.newCustomer ? (
           <New person={values.newCustomer} error={errors.organizationName} onChange={(newCustomer) => set({ newCustomer })} />
         ) : (
           <Search url={url} customer={values.customer} error={errors.customer} onChange={(customer) => set({ customer })} onNew={(name) => set({ newCustomer: fromName(name) })} />
         )}
+        <TextField label="Nom du groupe" placeholder="Facultatif" value={values.groupName} onChange={({ target }) => set({ groupName: target.value })} />
         {origin && (
           <Notice tone="todo" title={origin.catchAll ? 'Ce séjour n’est rattaché à aucun vrai client' : 'La réservation d’origine dit autre chose'}>
             {origin.contacts.map((line) => (
@@ -30,7 +32,7 @@ export function ClientSection({ values, set, errors, url, origin }: Omit<Part, '
           </Notice>
         )}
       </div>
-    </Card>
+    </Block>
   )
 }
 
@@ -111,7 +113,7 @@ function Search({ url, customer, error, onChange, onNew }: { url: string; custom
             onChange(null)
           }}
         >
-          Changer
+          Changer de client
         </Button>
       </div>
     )

@@ -78,8 +78,6 @@ export type Options = {
   mealKinds: Choice[]
   mealMoments: Choice[]
   categories: Choice[]
-  sources: Choice[]
-  platforms: Choice[]
   statuses: Choice[]
   invoices: Choice[]
 }

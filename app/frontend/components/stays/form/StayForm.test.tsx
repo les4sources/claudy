@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import Edit from '../../../pages/stays/edit'
 import New from '../../../pages/stays/new'
 import { renderPage } from '../../../test/render_page'
-import { check, nextPeriod, spaceSummary, start, takenNights, toggleAllNights, toggleNight, toParams, withArrival, withDates, withPlatform } from './model'
+import { check, hasText, nextPeriod, originChoices, originOf, spaceSummary, start, takenNights, toggleAllNights, toggleNight, toParams, withArrival, withDates, withOrigin } from './model'
 import type { Initial, Live, StayFormProps } from './types'
 
 afterEach(() => {
@@ -77,10 +77,25 @@ describe('Ce qui part à Rails', () => {
     expect(Object.keys(errors)).toEqual(['customer', 'lodgingId', 'meals.0.kind', 'meals.0.people', 'terraces.0.date', 'terraces.0.people'])
   })
 
-  it('accorde le canal à la plateforme, sans toucher aux autres canaux', () => {
-    expect(withPlatform('manual', 'airbnb')).toEqual({ platform: 'airbnb', source: 'ota' })
-    expect(withPlatform('ota', 'web')).toEqual({ platform: 'web', source: 'manual' })
-    expect(withPlatform('public', 'web')).toEqual({ platform: 'web' })
+  it('dit l’origine en un choix, la plateforme d’abord', () => {
+    expect(originOf({ source: 'manual', platform: 'web' })).toBe('manual')
+    expect(originOf({ source: 'reservation', platform: 'direct' })).toBe('site')
+    expect(originOf({ source: 'tally_legacy', platform: 'web' })).toBe('site')
+    expect(originOf({ source: 'reservation', platform: 'airbnb' })).toBe('airbnb')
+    expect(originChoices({ source: 'manual', platform: 'web' }).map(({ value }) => value)).toEqual(['manual', 'site', 'airbnb', 'bookingdotcom'])
+    expect(originChoices({ source: 'ota', platform: 'web' }).map(({ value }) => value)).toContain('ota')
+  })
+
+  it('range l’origine choisie, et rend les valeurs de départ quand on y revient', () => {
+    const old = { source: 'tally_legacy', platform: 'direct' }
+    expect(withOrigin(old, 'airbnb')).toEqual({ source: 'ota', platform: 'airbnb' })
+    expect(withOrigin(old, 'manual')).toEqual({ source: 'manual', platform: 'web' })
+    expect(withOrigin(old, 'site')).toEqual(old)
+  })
+
+  it('sait si une note contient quelque chose', () => {
+    expect(['', '<p><br></p>', '<p>&nbsp;</p>'].map(hasText)).toEqual([false, false, false])
+    expect(['<p>Clé au bar</p>', '<action-text-attachment sgid="x"></action-text-attachment>'].map(hasText)).toEqual([true, true])
   })
 })
 
@@ -90,8 +105,7 @@ const props = (overrides: Partial<StayFormProps> = {}): StayFormProps => ({
   options: {
     lodgings: [{ value: '5', label: 'La Hulotte', hint: null, rooms: [] }], extra: null,
     spaces: [{ value: 'grande_salle', label: 'Grande salle', hint: '' }, { value: 'petite_salle', label: 'Petite salle', hint: '' }, { value: 'cuisine_pro', label: 'Cuisine pro', hint: '' }],
-    mealKinds: [{ value: 'buffet', label: 'Buffet' }], mealMoments: [], categories: [], sources: [{ value: 'manual', label: 'Saisie manuelle' }],
-    platforms: [{ value: 'web', label: 'Réservation directe' }], statuses: [{ value: 'pending', label: 'En attente' }], invoices: [{ value: 'none', label: 'Non requise' }],
+    mealKinds: [{ value: 'buffet', label: 'Buffet' }], mealMoments: [], categories: [], statuses: [{ value: 'pending', label: 'En attente' }], invoices: [{ value: 'none', label: 'Non requise' }],
   },
   rates: { tente: 750, van: 1500, hamacSimple: null, hamacDouble: null, linenSingle: 1000, linenDouble: 2000, terrace: 250 },
   editor: { directUploadUrl: '/up', blobUrlTemplate: '/blob/:signed_id/:filename' },
@@ -127,6 +141,25 @@ describe('Le formulaire d’un séjour', () => {
       method: 'post',
       data: { stay: expect.objectContaining({ customer_mode: 'new', new_customer: expect.objectContaining({ first_name: 'Zoé', customer_type: 'organization', organization_name: 'Les Abeilles' }) }) },
     }))
+  })
+
+  it('montre une note à la fois, et dit laquelle est remplie', () => {
+    renderPage(New, props({ initial: { ...blank, publicNotes: '<p>Bienvenue</p>' } }))
+    const [internal, client] = screen.getAllByRole('tab')
+    expect([internal.textContent, client.textContent]).toEqual(['InterneVide', 'ClientRemplie'])
+    fireEvent.click(client)
+    expect(screen.getByRole('tabpanel').getAttribute('aria-labelledby')).toBe(client.id)
+  })
+
+  it('choisit l’arrivée puis le départ dans le même calendrier', () => {
+    renderPage(New, props({ initial: { ...blank, ...thursday, customer: alice }, live: live(thursday) }))
+    fireEvent.click(screen.getByLabelText('Arrivée'))
+    press('Lundi 5 octobre 2026')
+    press('Mercredi 4 novembre 2026')
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(screen.getByLabelText('Arrivée').textContent).toBe('Lun 5 oct 2026')
+    expect(screen.getByLabelText('Départ').textContent).toBe('Mer 4 nov 2026')
+    expect(text()).toContain('30 nuits')
   })
 
   it('redemande le devis à Rails et propose l’acompte', async () => {

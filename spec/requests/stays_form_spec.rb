@@ -36,8 +36,6 @@ RSpec.describe "Stays — formulaire", type: :request, inertia: true do
                                             "status" => "pending", "source" => "manual", "platform" => "web", "priceOverrideCents" => nil)
       expect(choices("lodgings")).to eq([lodging.id.to_s])
       expect(choices("statuses")).to eq(%w[pending confirmed])
-      expect(choices("sources")).to eq(%w[manual ota])
-      expect(choices("platforms")).to eq(%w[web airbnb bookingdotcom])
       expect(choices("spaces")).to eq(%w[grande_salle petite_salle cuisine_pro])
       expect(form[:urls]).to include("submit" => stays_path, "customers" => search_customers_path)
     end
@@ -97,6 +95,12 @@ RSpec.describe "Stays — formulaire", type: :request, inertia: true do
       stay = create_stay(source: "ota", platform: "airbnb", status: "confirmed", price_override: "500")
       expect(stay).to have_attributes(source: "ota", status: "confirmed")
       expect(stay.stay_items.find_by(bookable_type: "Booking").bookable.platform).to eq("airbnb")
+    end
+
+    it "un séjour venu du site, choisi à l'écran" do
+      stay = create_stay(source: "reservation", platform: "web")
+      expect(stay).to have_attributes(source: "reservation", status: "pending")
+      expect(form_of(stay)[:initial]).to include("source" => "reservation", "platform" => "web")
     end
 
     it "une organisation et son nom, ou un particulier" do

@@ -6,7 +6,8 @@ import type { SelectOption } from './SearchableSelect'
 // `color` : une pastille de couleur devant le libellé (le type d'un rassemblement).
 // `postit` : tout le choix prend la couleur du post-it (`.ui-postit-*`), son
 // bouton radio visible (le type d'une note).
-export type ChoiceOption = SelectOption & { color?: string; postit?: string }
+// `icon` : un petit dessin devant le libellé (le logo d'une plateforme).
+export type ChoiceOption = SelectOption & { color?: string; postit?: string; icon?: ReactNode }
 
 type Common = { label: string; options: ChoiceOption[]; hint?: string; error?: string }
 
@@ -61,6 +62,7 @@ function Choices({ label, options, hint, error, input }: Common & { input: (opti
               />
               {option.postit && <i className="ui-chip-radio" aria-hidden="true" />}
               {option.color && <Dot color={option.color} />}
+              {option.icon}
               {option.label}
             </label>
           )

@@ -1,8 +1,8 @@
 // LA FICHE D'UN SÉJOUR (maquette validée, Michael 2026-10-24), en page
 // (`pages/stays/show.tsx`) comme en panneau (`mount.tsx`). De haut en bas : qui
-// et quand, où en est le dossier, les faits qu'on vient vérifier, puis
-// l'argent, la composition, les activités, la cuisine, les notes et la
-// facturation. Au pied, UNE action principale selon le statut ; les autres dans
+// et quand, où en est le dossier, les faits qu'on vient vérifier, la note
+// interne, puis l'argent, la composition, les activités, la cuisine, la note
+// pour le client et la facturation. Au pied, UNE action principale selon le statut ; les autres dans
 // le menu « ⋯ ».
 import { useEffect, useState } from 'react'
 
@@ -31,16 +31,7 @@ export function StaySheet({ initial, onClose }: { initial: Sheet; onClose?: () =
         <Head sheet={sheet} onClose={onClose} />
         <div className="ui-sd-body">
           <Facts sheet={sheet} />
-          {sheet.pendingChange && <Change change={sheet.pendingChange} />}
-          <MoneySection money={sheet.money} />
-          <Composition lines={sheet.composition} editUrl={editUrl} />
-          <ActivitiesSection activities={sheet.activities} />
-          <Timeline steps={sheet.timeline} />
-          <KitchenSection kitchen={sheet.kitchen} />
-          <ServicesSection services={sheet.services} />
-          <CautionsSection cautions={sheet.cautions} />
-          <PartySection parties={sheet.parties} />
-          <BarSection bar={sheet.bar} />
+          {/* Ce que l’équipe doit savoir se lit en premier (Michael 2026-12-30). */}
           <Section title="Note interne" meta={sheet.notes.internal.edited && <span className="ui-sd-meta">{sheet.notes.internal.edited}</span>}>
             <NoteBlock
               note={sheet.notes.internal}
@@ -52,6 +43,16 @@ export function StaySheet({ initial, onClose }: { initial: Sheet; onClose?: () =
               editor={sheet.editor}
             />
           </Section>
+          {sheet.pendingChange && <Change change={sheet.pendingChange} />}
+          <MoneySection money={sheet.money} />
+          <Composition lines={sheet.composition} editUrl={editUrl} />
+          <ActivitiesSection activities={sheet.activities} />
+          <Timeline steps={sheet.timeline} />
+          <KitchenSection kitchen={sheet.kitchen} />
+          <ServicesSection services={sheet.services} />
+          <CautionsSection cautions={sheet.cautions} />
+          <PartySection parties={sheet.parties} />
+          <BarSection bar={sheet.bar} />
           <Section title="Note pour le client" meta={sheet.notes.public.edited && <span className="ui-sd-meta">{sheet.notes.public.edited}</span>}>
             <NoteBlock
               note={sheet.notes.public}
@@ -202,7 +203,7 @@ function Facts({ sheet }: { sheet: Sheet }) {
   )
 }
 
-// Une demande de modification est une décision à prendre, avant tout le reste.
+// Une demande de modification est une décision à prendre, avant l'argent et la composition.
 function Change({ change }: { change: PendingChange }) {
   const [reason, setReason] = useState('')
   return (

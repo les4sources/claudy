@@ -146,6 +146,7 @@ bloc, toute nouvelle variante y entre (`catalog.ts`).
 | --- | --- | --- |
 | Choisir dans une liste | `SearchableSelect` (`options` = `select_options(records)` côté Rails) | `<select>` + contrôleur `searchable-select` |
 | Champ texte, date, note | `TextField`, `DateField`, `TextArea` | `f.text_field`, `f.date_field`, `f.text_area` |
+| Une période (arrivée et départ) | `DateRangeField` (deux mois côte à côte, `onFrom` / `onTo` / `onClear`) | deux `DateField` |
 | Montant en euros | `MoneyField` (dit quand il ne lit pas le montant) + `toCents()` / `centsToInput()` ; `null` = illisible, jamais `?? 0` (`utils/money`) | champs `*_euros` |
 | Case à cocher, fichier | `CheckboxField`, `FileField` (un `File` dans `useForm` part en multipart) | `f.check_box`, `file_field_tag` |
 | Pied de formulaire | `FormActions`, classes `.ui-form`, `.ui-form-row` | — |

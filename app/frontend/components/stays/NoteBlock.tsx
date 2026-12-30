@@ -58,6 +58,7 @@ export function NoteBlock({
             directUploadUrl={editor.directUploadUrl}
             blobUrlTemplate={editor.blobUrlTemplate}
             rows="6rem"
+            simple={field !== 'accounting_notes'}
             autofocus
           />
         </ActForm>

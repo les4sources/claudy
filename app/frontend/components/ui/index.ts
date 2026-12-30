@@ -11,6 +11,7 @@ export { ChoiceField, MultiChoiceField, type ChoiceOption } from './ChoiceField'
 export { Code } from './Code'
 export { Confirm, Dialog, FullScreen, Overlay } from './Dialog'
 export { Disclosure } from './Disclosure'
+export { DateRangeField } from './DateRangeField'
 export { Dot } from './Dot'
 export { Facts, type Fact } from './Facts'
 export {
