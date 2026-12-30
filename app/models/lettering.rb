@@ -3,6 +3,9 @@
 # (« A », « B »… « AA ») suit l'ordre des lettrages de la structure sur le
 # compte, comme dans Winbooks.
 #
+# Les virements internes (58) se pointent aussi, sans tiers et sans devoir faire
+# zéro : ce qui manque reste ouvert (`Accounting::InternalTransfers`).
+#
 # Le lettrage ne change aucun solde : il dit seulement ce qui est soldé. Il se
 # défait (`Accounting::Unletter`) sans toucher aux écritures.
 # == Schema Information
@@ -15,7 +18,7 @@
 #  updated_at         :datetime         not null
 #  general_account_id :bigint           not null
 #  legal_entity_id    :bigint           not null
-#  third_party_id     :bigint           not null
+#  third_party_id     :bigint
 #  user_id            :bigint
 #
 # Indexes
@@ -38,11 +41,14 @@ class Lettering < ApplicationRecord
 
   belongs_to :legal_entity
   belongs_to :general_account
-  belongs_to :third_party
+  belongs_to :third_party, optional: true
   belongs_to :user, optional: true
   has_many :journal_lines, dependent: :nullify
 
+  validates :third_party, presence: true, unless: :transfers?
   validates :code, presence: true, uniqueness: { scope: %i[legal_entity_id general_account_id] }
+
+  def transfers? = general_account&.code.to_s.start_with?(Accounting::InternalTransfers::PREFIX)
 
   # 1 → « A », 26 → « Z », 27 → « AA ».
   def self.code_for(number)
