@@ -31,7 +31,8 @@ module Documents
           io: StringIO.new(text), filename: current.filename.to_s, content_type: "text/markdown",
           identify: false, metadata: { saved_by: @user&.id }
         )
-        @file.past_versions.attach(current)
+        # Un document neuf commence vide : ce vide n'est pas une version à garder.
+        @file.past_versions.attach(current) if current.byte_size.positive?
         @file.file.attach(fresh)
         true
       end

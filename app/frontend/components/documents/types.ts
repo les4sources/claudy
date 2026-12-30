@@ -25,7 +25,7 @@ export type DeskProps = {
   tree: { nodes: FolderNode[]; rootCount: number; trashCount: number }
   maxSize: number
   canWrite: boolean
-  urls: { root: string; trash: string; folders: string; upload: string; move: string; throw: string }
+  urls: { root: string; trash: string; folders: string; upload: string; write: string; move: string; throw: string }
 }
 
 // Un élément qu'on coche, qu'on glisse, qu'on renomme.
