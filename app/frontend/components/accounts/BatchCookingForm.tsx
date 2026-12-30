@@ -4,6 +4,7 @@ import type { FormEvent } from 'react'
 import { formatCents } from '../../utils/money'
 import { Button, DateField, FormActions, FormErrors, FormSection, Money, Notice, TextField, UnsavedGuard } from '../ui'
 import { readNumber, shares, type CookState } from './batch'
+import { wakeSong } from './banquet/song'
 
 export type BatchCookingFormProps = {
   session: { cookedOn: string; mealsCount: string; notes: string }
@@ -61,7 +62,10 @@ export function BatchCookingForm({ session, accounts, members, servingPriceCents
       cooks: Object.fromEntries(Object.entries(shares(all.cooks, people)).map(([id, portions]) => [id, { selected: '1', portions }])),
     }))
     if (urls.update) form.patch(urls.update, { preserveScroll: true })
-    else form.post(urls.index, { preserveScroll: true })
+    else {
+      if (Object.values(data.cooks).some((cook) => cook.selected)) wakeSong()
+      form.post(urls.index, { preserveScroll: true })
+    }
   }
 
   return (

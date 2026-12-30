@@ -49,6 +49,7 @@
 /* Les Documents du collectif (2026-11-12), dans les deux interfaces. */
 @import 'documents.css';
 @import 'member_accounts.css';
+@import 'banquet.css';
 @import 'bookkeeping.css';
 @import 'settings.css';
 @import 'teams.css';

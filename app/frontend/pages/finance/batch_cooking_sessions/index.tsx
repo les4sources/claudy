@@ -1,8 +1,12 @@
 // BATCH COOKING : les sessions, et ce qui est dû aux cuisiniers. Rendu par
 // `Finance::BatchCookingSessionsController#index` (`BatchCooking::PageProps`).
 import { Head, Link } from '@inertiajs/react'
+import { Suspense, lazy, useEffect, useState } from 'react'
 
 import { ActionButton, Avatar, Button, Code, Empty, Money, PageHeader, Status, Table, type AvatarPerson } from '../../../components/ui'
+import { alreadySeen, markSeen } from '../../../components/accounts/banquet/seen'
+
+const Banquet = lazy(() => import('../../../components/accounts/banquet/Banquet'))
 
 type Session = {
   id: number
@@ -30,11 +34,30 @@ type Payable = {
   dueCents: number
 }
 
-export type Props = { sessions: Session[]; payables: Payable[]; payablesCents: number; urls: { new: string; unallocated: string } }
+// Juste après une nouvelle session : ceux qu'on remercie, et ceux qui ont mangé.
+type Thanks = { sessionId: number; cooks: AvatarPerson[]; guests: AvatarPerson[] }
 
-export default function Index({ sessions, payables, payablesCents, urls }: Props) {
+export type Props = {
+  sessions: Session[]
+  payables: Payable[]
+  payablesCents: number
+  thanks?: Thanks | null
+  urls: { new: string; unallocated: string }
+}
+
+export default function Index({ sessions, payables, payablesCents, thanks, urls }: Props) {
+  const [party, setParty] = useState(() => (thanks && !alreadySeen(thanks.sessionId) ? thanks : null))
+  useEffect(() => {
+    if (party) markSeen(party.sessionId)
+  }, [party])
+
   return (
     <>
+      {party && (
+        <Suspense fallback={null}>
+          <Banquet cooks={party.cooks} guests={party.guests} onClose={() => setParty(null)} />
+        </Suspense>
+      )}
       <Head title="Batch cooking" />
       <PageHeader
         title="Batch cooking"

@@ -30,7 +30,8 @@ module Finance
       # Les cuisiniers à payer (epic #246, phase 2), ICI là où les sessions se
       # saisissent, et depuis le 2026-10-30 aussi dans la file « À payer »
       # (`Finance::MemberPayable`).
-      render inertia: page_props.index(sessions, entries: entries_by_session(sessions), payables: Finance::MemberPayables.new)
+      render inertia: page_props.index(sessions, entries: entries_by_session(sessions), payables: Finance::MemberPayables.new,
+                                                   thanked: BatchCookingSession.find_by(id: flash[:batch_cooking_thanks]))
     end
 
     def new
@@ -41,6 +42,8 @@ module Finance
     def create
       @session = BatchCookingSession.new(session_params.merge(created_by: current_user))
       save_and_record { @session.save! }
+      # Le merci des convives, une seule fois : au premier affichage de la liste.
+      flash[:batch_cooking_thanks] = @session.id if flash[:notice]
     end
 
     def edit
