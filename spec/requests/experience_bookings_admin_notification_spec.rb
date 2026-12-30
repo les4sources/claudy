@@ -8,7 +8,7 @@ RSpec.describe "ExperienceBookings — notification d'ajout admin", type: :reque
   include Devise::Test::IntegrationHelpers
 
   let(:customer)   { Customer.create!(email: "prevenu@example.com", customer_type: "individual") }
-  let(:stay)       { Stay.create!(customer: customer, arrival_date: Date.today + 20, departure_date: Date.today + 22) }
+  let(:stay)       { Stay.create!(customer: customer, status: "confirmed", arrival_date: Date.today + 20, departure_date: Date.today + 22) }
   let(:admin)      { User.create!(email: "staff@les4sources.be", password: "password123") }
   let(:experience) { Experience.create!(name: "Vannerie", fixed_price_cents: 5_000, price_cents: 1_500) }
   let(:slot)       { ExperienceAvailability.create!(experience: experience, available_on: Date.today + 21, starts_at: "10:00") }
@@ -17,7 +17,7 @@ RSpec.describe "ExperienceBookings — notification d'ajout admin", type: :reque
 
   def add(status)
     post stay_experience_bookings_path(stay),
-         params: { experience_booking: { experience_availability_id: slot.id,
+         params: { experience_booking: { experience_id: slot.experience_id, available_on: slot.available_on, starts_at: slot.starts_at,
                                          participants: 2, status: status } }
   end
 
@@ -29,6 +29,11 @@ RSpec.describe "ExperienceBookings — notification d'ajout admin", type: :reque
   it "ne lui écrit pas pour une activité ajoutée à valider" do
     expect { add("pending") }
       .not_to have_enqueued_mail(ActivitySelectionMailer, :booking_added_by_team)
+  end
+
+  it "attend que le séjour soit confirmé : l'activité part alors avec lui" do
+    stay.update!(status: "pending")
+    expect { add("confirmed") }.not_to have_enqueued_mail(ActivitySelectionMailer, :booking_added_by_team)
   end
 
   it "annonce le créneau, les participants et le montant" do

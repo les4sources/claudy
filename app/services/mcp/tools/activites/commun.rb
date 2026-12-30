@@ -29,8 +29,7 @@ module Mcp
         private
 
         def activites
-          scope = Experience.includes(:human)
-          user.restricted_to_own_activities? ? scope.carried_by(user.human_id.presence || 0) : scope
+          Experience.for_user(user).includes(:human)
         end
 
         def activite!(reference)

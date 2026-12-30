@@ -135,6 +135,8 @@ export const isOutside = (date: string, values: Dates) => {
 }
 
 const positive = (text: string) => Number(text) >= 1
+// Ce que lit `Activities::GroupSlot` : « 10h », « 10h30 », « 10:00 ».
+const isHour = (text: string) => /^\d{1,2}\s*([h:]\s*(\d{2})?)?$/i.test(text.trim())
 
 // Les nuits choisies alors qu'elles sont déjà prises : à forcer, ou à changer.
 export function takenNights(values: Values, freeNights: Record<string, boolean[]>): string[] {
@@ -152,6 +154,13 @@ export function check(values: Values): Errors {
   if (values.roomsMode && !values.lodgingId) errors.lodgingId = 'Choisis le gîte dont tu réserves des chambres.'
   values.halls.forEach((hall, index) => {
     if (!hall.kind || !hall.date || !hall.period) errors[`halls.${index}`] = 'Il manque l’espace, la date ou la période.'
+  })
+  values.activities.forEach((activity, index) => {
+    if (!positive(activity.participants)) errors[`activities.${index}.participants`] = 'Combien de personnes ?'
+    if (activity.availabilityId) return
+    if (!activity.experienceId) errors[`activities.${index}.experience`] = 'Choisis une activité.'
+    if (!activity.date) errors[`activities.${index}.activityDate`] = 'Choisis un jour.'
+    if (!isHour(activity.startsAt)) errors[`activities.${index}.startsAt`] = 'Écris l’heure : 10h, 10h30.'
   })
   values.meals.forEach((meal, index) => {
     if (!meal.kind) errors[`meals.${index}.kind`] = 'Choisis un type.'
@@ -189,7 +198,9 @@ export function composition(values: Values, extraId?: number) {
     linen_single: values.linenSingle,
     linen_double: values.linenDouble,
     linen_included: values.linenIncluded,
-    experiences: values.activities.map(({ availabilityId, participants }) => ({ availability_id: availabilityId, participants })),
+    experiences: values.activities.map(({ availabilityId, experienceId, date, startsAt, participants, status }) =>
+      availabilityId ? { availability_id: availabilityId, participants, status } : { experience_id: experienceId, date, starts_at: startsAt, participants, status },
+    ),
     meals: values.meals,
     terrasses: values.terraces,
   }

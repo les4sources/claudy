@@ -92,7 +92,7 @@ RSpec.describe "ExperienceBookings — retour visible dans la modale séjour", t
 
     it "confirme l'ajout dans la fiche" do
       post stay_experience_bookings_path(stay),
-           params: { experience_booking: { experience_availability_id: avail_a.id, participants: 2, status: "pending" } },
+           params: { experience_booking: { experience_id: avail_a.experience_id, available_on: avail_a.available_on, starts_at: avail_a.starts_at, participants: 2, status: "pending" } },
            as: :json
 
       expect(response).to have_http_status(:ok)
@@ -101,7 +101,7 @@ RSpec.describe "ExperienceBookings — retour visible dans la modale séjour", t
 
     it "affiche l'erreur dans la fiche quand l'ajout est invalide" do
       post stay_experience_bookings_path(stay),
-           params: { experience_booking: { experience_availability_id: avail_a.id, participants: 0, status: "pending" } },
+           params: { experience_booking: { experience_id: avail_a.experience_id, available_on: avail_a.available_on, starts_at: avail_a.starts_at, participants: 0, status: "pending" } },
            as: :json
 
       expect(response).to have_http_status(:unprocessable_entity)
@@ -109,13 +109,13 @@ RSpec.describe "ExperienceBookings — retour visible dans la modale séjour", t
       expect(stay.experience_bookings.count).to eq(0)
     end
 
-    it "dit que le créneau est introuvable au lieu d'un 404 muet" do
+    it "dit que l'activité est introuvable au lieu d'un 404 muet" do
       post stay_experience_bookings_path(stay),
-           params: { experience_booking: { experience_availability_id: 999_999, participants: 1, status: "pending" } },
+           params: { experience_booking: { experience_id: 999_999, participants: 1, status: "pending" } },
            as: :json
 
       expect(response).to have_http_status(:not_found)
-      expect(response.body).to include("Créneau introuvable.")
+      expect(response.body).to include("Activité introuvable.")
     end
   end
 

@@ -93,6 +93,14 @@ class Experience < ApplicationRecord
   # Les activités qu'une personne porte, seule ou à plusieurs.
   scope :carried_by, ->(human_id) { where(id: ExperienceCarrier.where(human_id: human_id).select(:experience_id)) }
 
+  # Celles sur lesquelles un compte peut agir : toutes pour l'équipe, les siennes
+  # pour un compte « accès restreint aux activités ».
+  def self.for_user(user)
+    return all if user.nil? || !user.restricted_to_own_activities?
+
+    user.human_id.present? ? carried_by(user.human_id) : none
+  end
+
   validate :at_least_one_carrier_chosen
 
   before_validation :assign_color, on: :create

@@ -149,15 +149,14 @@ RSpec.describe Stays::DuplicateService, type: :service do
       expect(draft.lodging_night_ids).to eq([lodging.id.to_s, lodging.id.to_s])
     end
 
-    it "reporte l'activité sur le créneau de la même activité au même écart" do
-      expect(draft.experiences).to eq([{ id: experience.id, availability_id: target_slot.id, participants: 4 }])
-      expect(service.unmatched_experiences).to be_empty
+    it "reporte l'activité du même écart, à la même heure, à confirmer" do
+      source.experience_bookings.sole.confirm!
+      expect(draft.experiences.sole).to include(id: experience.id, availability_id: nil, date: (new_arrival + 1).iso8601,
+                                                starts_at: "10h", participants: 4, status: "pending")
     end
 
-    it "nomme l'activité qui n'a pas de créneau à la nouvelle date" do
-      target_slot.destroy!
-      expect(draft.experiences).to be_empty
-      expect(service.unmatched_experiences).to eq([{ name: "Balade avec les ânes", date: new_arrival + 1 }])
+    it "reprend l'activité sans date tant que l'arrivée n'est pas choisie" do
+      expect(described_class.call(stay: source).experiences.sole).to include(id: experience.id, availability_id: nil, date: nil)
     end
 
     it "crée, une fois soumis, le même séjour aux nouvelles dates" do

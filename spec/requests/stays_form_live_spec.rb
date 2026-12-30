@@ -1,8 +1,8 @@
 require "rails_helper"
 require Rails.root.join("spec/support/stay_form_helpers")
 
-# Le formulaire d'un séjour redemande à chaque changement les nuits libres, les
-# créneaux d'activité et le devis (`POST /stays/quote`, `Stays::FormLive`).
+# Le formulaire d'un séjour redemande à chaque changement les nuits libres et le
+# devis (`POST /stays/quote`, `Stays::FormLive`).
 # Demande de Michael (2026-07-27) : « tout changement dans le formulaire doit
 # provoquer des changements cohérents dans la composition possible ».
 RSpec.describe "Stays — le formulaire pendant la saisie", type: :request do
@@ -72,25 +72,6 @@ RSpec.describe "Stays — le formulaire pendant la saisie", type: :request do
     end
   end
 
-  describe "les créneaux d'activité" do
-    let(:climbing) { Experience.create!(name: "Grimpe dans les arbres", fixed_price_cents: 0, price_cents: 3_000) }
-    let!(:inside)  { ExperienceAvailability.create!(experience: climbing, available_on: arrival + 1, starts_at: "10:00") }
-    let!(:outside) { ExperienceAvailability.create!(experience: climbing, available_on: departure + 10, starts_at: "10:00") }
-
-    def offered(...) = live(...)["activities"].map { |slot| slot["id"] }
-
-    it "sont ceux du séjour, et suivent ses dates" do
-      expect(offered).to eq([inside.id])
-      expect(offered(departure_date: (departure + 20).iso8601)).to eq([inside.id, outside.id])
-    end
-
-    # Sans lui, raccourcir un séjour annulerait une activité sans le dire.
-    it "gardent celui qui est déjà retenu, même hors des dates" do
-      expect(offered(experiences: [{ availability_id: outside.id, participants: "4" }])).to eq([inside.id, outside.id])
-      expect(offered(experiences: [{ availability_id: outside.id, participants: "0" }])).to eq([inside.id])
-    end
-  end
-
   describe "le devis" do
     it "est à zéro tant que rien n'est choisi, même sans dates" do
       expect(quote["totalCents"]).to eq(0)
@@ -104,6 +85,11 @@ RSpec.describe "Stays — le formulaire pendant la saisie", type: :request do
       expect(result["lines"].map { |line| line["amountCents"] }).to eq([40_000, 40_000])
       expect(result["lines"].first["label"]).to include("La Hulotte")
       expect(quote(**nights(3).merge(departure_date: (arrival + 3).iso8601))["totalCents"]).to be > 80_000
+    end
+
+    it "ajoute une activité dès qu'elle est choisie, avant même son heure" do
+      climbing = Experience.create!(name: "Grimpe dans les arbres", fixed_price_cents: 0, price_cents: 3_000)
+      expect(quote(experiences: [{ experience_id: climbing.id, date: "", starts_at: "", participants: "4" }])["totalCents"]).to eq(12_000)
     end
 
     it "ajoute l'espace, noté dans la grille ou en ligne" do

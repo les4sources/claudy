@@ -40,7 +40,7 @@ RSpec.describe Mcp::Server, "activités" do
 
   it "inscrit un séjour à une activité, la valide en prévenant le client, et le total suit" do
     apercu = outil("ajouter_activite_sejour", { "sejour" => sejour.id, "creneau" => creneau.id, "participants" => 3 })
-    expect(texte(apercu)).to include("0,00 € → 85,00 €", "Le porteur devra la valider")
+    expect(texte(apercu)).to include("0,00 € → 85,00 €", "reste à confirmer")
     expect(sejour.experience_bookings.count).to eq(0)
 
     confirme("ajouter_activite_sejour", { "sejour" => sejour.id, "creneau" => creneau.id, "participants" => 3 })
@@ -52,6 +52,15 @@ RSpec.describe Mcp::Server, "activités" do
     confirme("valider_reservation_activite", { "reservation" => resa.id })
     expect(resa.reload).to be_confirmed
     expect(ActionMailer::Base.deliveries.map(&:to).flatten).to include("camille@example.com")
+  end
+
+  it "ajoute une activité au jour et à l'heure convenus, sans créneau ouvert" do
+    args = { "sejour" => sejour.id, "activite" => creneau.experience.name, "date" => (creneau.available_on + 1).iso8601, "heure" => "16h", "participants" => 3 }
+    expect(texte(outil("ajouter_activite_sejour", args))).to include("0,00 € → 85,00 €")
+    expect(ExperienceAvailability.where(for_group: true)).to be_empty
+
+    confirme("ajouter_activite_sejour", args)
+    expect(sejour.experience_bookings.sole.experience_availability).to have_attributes(available_on: creneau.available_on + 1, starts_at: "16:00", for_group: true)
   end
 
   it "inscrit une prestation tenue par quelqu'un d'autre, au montant convenu, puis la corrige" do

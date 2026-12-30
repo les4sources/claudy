@@ -279,15 +279,24 @@ module Stays
         wishes: wishes,
         wish_note: stay.status == "confirmed" ? "Le séjour est confirmé : placer une activité prévient le client par email." : "Le séjour n'est pas encore confirmé : placer une activité n'envoie aucun email.",
         wish_url: view.stay_activity_wishes_path(stay),
-        catalogue: pairs(Experience.order(:name).pluck(:name, :id)),
+        catalogue: catalogue,
+        default_date: stay.arrival_date&.iso8601, default_people: stay.decorate.occupants.values.sum.nonzero?,
+        tells_customer: tells_customer?,
         bookings: bookings.active.includes(:performed_by, experience_availability: { experience: :human }).map { |booking| booking_props(booking) },
         removed: bookings.where(status: "cancelled").includes(experience_availability: :experience).map do |booking|
           { id: booking.id, name: booking.experience.name, date: day(booking.experience_availability.available_on),
             restore_url: view.restore_experience_booking_path(booking) }
         end,
-        slots: ExperienceAvailability.assignable_for(user, stay).map { |slot| { value: slot.id, label: slot.label } },
         url: view.stay_experience_bookings_path(stay)
       }
+    end
+
+    # Portée à plusieurs, une activité arrive avec les personnes à qui demander
+    # qui l'anime.
+    def catalogue
+      Experience.for_user(user).includes(:human, :experience_carriers).order(:name).map do |experience|
+        { value: experience.id.to_s, label: experience.name, performers: (performers(experience) if experience.shared?) }
+      end
     end
 
     # Un souhait n'est ni réservé ni compté : on appelle le porteur, puis on le
@@ -318,23 +327,34 @@ module Stays
         missing: ("Portée par #{booking.experience.carrier_names} : dis qui l'anime" if booking.performer_missing?),
         status: status_props(booking_status(booking)),
         participants: booking.participants,
+        # Le jour et l'heure se changent tant qu'elle n'a pas eu lieu.
+        slot: ({ date: slot.available_on.iso8601, starts_at: slot.time_label } if team && booking.movable?),
         duration: (booking.effective_duration.to_s if team),
         performers: (performers(booking.experience, booking.performed_by_id) if team && booking.experience.shared? && booking.carrier_statement.nil?),
         performer: booking.performed_by_id&.to_s,
         performer_required: booking.held?,
-        # Sur un créneau passé, valider dit aussi « a eu lieu » et n'écrit pas
+        # Une fois le jour passé, confirmer dit aussi « a eu lieu » et n'écrit pas
         # au client.
         confirm: ({ url: view.confirm_experience_booking_path(booking, from: "stay"),
-                    title: booking.slot_in_the_future? ? "Confirmer l'activité (le client est prévenu)" : "Confirmer qu'elle a eu lieu" } if booking.pending?),
+                    title: confirm_title(booking) } if booking.pending?),
         url: view.experience_booking_path(booking)
       }
     end
 
+    def confirm_title(booking)
+      return "Confirmer qu'elle a eu lieu" unless booking.slot_in_the_future?
+
+      tells_customer? ? "Le client est prévenu par email." : "Le client n'est pas prévenu."
+    end
+
+    # La même règle que `ExperienceBooking#tell_customer?`, au jour près.
+    def tells_customer? = stay.status == "confirmed" && stay.customer&.email.present? && !stay.customer.catch_all?
+
     def booking_status(booking)
-      if booking.pending? then ["wait", "À valider"]
+      if booking.pending? then ["wait", "À confirmer"]
       elsif booking.held? then ["ok", "A eu lieu"]
       elsif booking.no_show? then ["off", "N'a pas eu lieu"]
-      else ["ok", "Validée"]
+      else ["ok", "Confirmée"]
       end
     end
 

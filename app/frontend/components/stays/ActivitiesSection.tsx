@@ -3,9 +3,9 @@
 import { useState } from 'react'
 
 import { shortName } from '../../utils/short_name'
-import { Avatar, CheckboxField, DateField, Icon, SearchableSelect, Status, TextField } from '../ui'
+import { Avatar, ChoiceField, DateField, Icon, SearchableSelect, Status, TextField } from '../ui'
 import { Act, ActForm, Item, Items, Reveal, Section } from './parts'
-import type { Activities, ActivityBooking, Person, Wish } from './types'
+import { ACTIVITY_STATUSES, type Activities, type ActivityBooking, type ActivityStatus, type Person, type Wish } from './types'
 
 export function ActivitiesSection({ activities }: { activities: Activities }) {
   return (
@@ -14,7 +14,7 @@ export function ActivitiesSection({ activities }: { activities: Activities }) {
       meta={
         activities.toConfirm > 0 && (
           <a className="ui-card-link" href={activities.outcomesUrl}>
-            {`À confirmer (${activities.toConfirm})`}
+            {`A-t-elle eu lieu ? (${activities.toConfirm})`}
           </a>
         )
       }
@@ -54,11 +54,7 @@ export function ActivitiesSection({ activities }: { activities: Activities }) {
           ))}
         </ul>
       )}
-      {activities.slots.length > 0 ? (
-        <Reveal label="Ajouter une activité">{(close) => <NewBooking activities={activities} onDone={close} />}</Reveal>
-      ) : (
-        <p className="ui-hint">Aucun créneau ouvert à proposer sur ces dates.</p>
-      )}
+      <Reveal label="Ajouter une activité">{(close) => <NewBooking activities={activities} onDone={close} />}</Reveal>
       <Reveal label="Noter un souhait">{(close) => <NewWish activities={activities} onDone={close} />}</Reveal>
     </Section>
   )
@@ -154,7 +150,7 @@ function BookingLine({ booking }: { booking: ActivityBooking }) {
       {booking.confirm && (
         <div className="ui-pay-from">
           <Act url={booking.confirm.url} title={booking.confirm.title} icon="check">
-            Valider
+            Confirmer
           </Act>
           <span>{booking.confirm.title}</span>
         </div>
@@ -167,6 +163,8 @@ function EditBooking({ booking, onDone }: { booking: ActivityBooking; onDone: ()
   const [participants, setParticipants] = useState(String(booking.participants))
   const [duration, setDuration] = useState(booking.duration ?? '')
   const [performer, setPerformer] = useState(booking.performer ?? '')
+  const [date, setDate] = useState(booking.slot?.date ?? '')
+  const [startsAt, setStartsAt] = useState(booking.slot?.startsAt ?? '')
   return (
     <div className="ui-pay-edit">
       <ActForm
@@ -176,6 +174,7 @@ function EditBooking({ booking, onDone }: { booking: ActivityBooking; onDone: ()
         data={() => ({
           experience_booking: {
             participants,
+            ...(booking.slot && { available_on: date, starts_at: startsAt }),
             ...(booking.duration !== null && { effective_duration: duration }),
             ...(booking.performers && { performed_by_id: performer }),
           },
@@ -183,6 +182,12 @@ function EditBooking({ booking, onDone }: { booking: ActivityBooking; onDone: ()
         submit="Enregistrer"
         onDone={onDone}
       >
+        {booking.slot && (
+          <>
+            <DateField label="Jour" required value={date} onChange={(event) => setDate(event.target.value)} />
+            <TextField label="Heure" required placeholder="10h" value={startsAt} onChange={(event) => setStartsAt(event.target.value)} />
+          </>
+        )}
         <TextField label="Participants" type="number" min={1} required value={participants} onChange={(event) => setParticipants(event.target.value)} />
         {booking.duration !== null && (
           <TextField
@@ -208,25 +213,37 @@ function EditBooking({ booking, onDone }: { booking: ActivityBooking; onDone: ()
   )
 }
 
+// L'accueil a déjà vu avec le porteur si c'est possible : on note l'activité, le
+// jour et l'heure convenus, sans parler de créneau (Michael, 2026-12-30).
 function NewBooking({ activities, onDone }: { activities: Activities; onDone: () => void }) {
-  const [slot, setSlot] = useState('')
-  const [participants, setParticipants] = useState('1')
-  const [confirmed, setConfirmed] = useState(false)
+  const [experience, setExperience] = useState('')
+  const [date, setDate] = useState(activities.defaultDate ?? '')
+  const [startsAt, setStartsAt] = useState('')
+  const [participants, setParticipants] = useState(String(activities.defaultPeople ?? ''))
+  const [performer, setPerformer] = useState('')
+  const [status, setStatus] = useState<ActivityStatus>('pending')
+  const performers = activities.catalogue.find(({ value }) => value === experience)?.performers
   return (
     <ActForm
       url={activities.url}
-      data={() => ({ experience_booking: { experience_availability_id: slot, participants, status: confirmed ? 'confirmed' : 'pending' } })}
+      data={() => ({ experience_booking: { experience_id: experience, available_on: date, starts_at: startsAt, participants, status, performed_by_id: performers ? performer : '' } })}
       submit="Ajouter l’activité"
       onDone={onDone}
     >
-      <SearchableSelect label="Créneau" placeholder="Chercher un créneau…" options={activities.slots} value={slot} onChange={setSlot} required />
-      <TextField label="Participants" type="number" min={1} required value={participants} onChange={(event) => setParticipants(event.target.value)} />
       <div className="ui-pay-wide">
-        <CheckboxField
-          label="Déjà validée par le porteur"
-          hint={confirmed ? 'Le client est prévenu par email.' : 'Sinon, elle attend sa validation.'}
-          checked={confirmed}
-          onChange={(event) => setConfirmed(event.target.checked)}
+        <SearchableSelect label="Activité" placeholder="Chercher une activité…" options={activities.catalogue} value={experience} onChange={setExperience} required />
+      </div>
+      <DateField label="Jour" required value={date} onChange={(event) => setDate(event.target.value)} />
+      <TextField label="Heure" required placeholder="10h" value={startsAt} onChange={(event) => setStartsAt(event.target.value)} />
+      <TextField label="Participants" type="number" min={1} required value={participants} onChange={(event) => setParticipants(event.target.value)} />
+      {performers && <PerformerSelect people={performers} value={performer} onChange={setPerformer} />}
+      <div className="ui-pay-wide">
+        <ChoiceField
+          label="État"
+          options={ACTIVITY_STATUSES}
+          value={status}
+          onChange={(value) => setStatus(value as ActivityStatus)}
+          hint={status === 'pending' ? 'Tu la confirmeras d’un clic. Personne n’est prévenu.' : activities.tellsCustomer ? 'Le client est prévenu par email.' : 'Aucun email ne part au client.'}
         />
       </div>
     </ActForm>

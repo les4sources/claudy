@@ -1,12 +1,11 @@
 // Ce qui s'ajoute au séjour ligne par ligne : activités, repas, terrasse.
-import { useRef } from 'react'
-
 import { formatCents } from '../../../utils/money'
 import { plural } from '../../../utils/plural'
-import { Button, DateField, IconButton, SearchableSelect, TextField } from '../../ui'
-import { daysOf, isOutside } from './model'
+import { Button, ChoiceField, DateField, IconButton, SearchableSelect, Status, TextField } from '../../ui'
+import { ACTIVITY_STATUSES, type ActivityStatus } from '../types'
+import { daysOf, isOutside, shortDate } from './model'
 import { Section } from './Section'
-import type { Live, Meal, Part, Slot, Terrace, Values } from './types'
+import type { Activity, Meal, Part, Terrace, Values } from './types'
 
 const replace = <T,>(rows: T[], index: number, patch: Partial<T>) => rows.map((row, other) => (other === index ? { ...row, ...patch } : row))
 const without = <T,>(rows: T[], index: number) => rows.filter((_, other) => other !== index)
@@ -14,39 +13,59 @@ const everyone = (values: Values) => String((Number(values.adults) || 0) + (Numb
 const OUTSIDE = 'Hors des dates du séjour.'
 const people = { type: 'number', min: 1, inputMode: 'numeric' } as const
 
-export function ActivitiesSection({ values, set, live }: Pick<Part, 'values' | 'set'> & { live: Live }) {
-  // Un créneau choisi garde son nom même quand les dates changent.
-  const known = useRef<Record<string, Slot>>({})
-  live.activities.forEach((slot) => (known.current[slot.id] = slot))
+// L'accueil a déjà vu avec le porteur si c'est possible : l'activité, le jour et
+// l'heure convenus, à confirmer ou confirmée (Michael, 2026-12-30). Une activité
+// déjà enregistrée change de jour ou d'heure depuis la fiche du séjour.
+export function ActivitiesSection({ values, set, errors, options }: Part) {
   const { activities } = values
-  const free = live.activities.filter((slot) => !activities.some(({ availabilityId }) => availabilityId === String(slot.id)))
+  const change = (index: number, patch: Partial<Activity>) => set({ activities: replace(activities, index, patch) })
+  const add = () =>
+    set({
+      activities: [
+        ...activities,
+        { availabilityId: '', experienceId: '', date: values.arrivalDate, startsAt: '', participants: everyone(values), status: 'pending', name: null, settled: false },
+      ],
+    })
   return (
-    <Section icon="compass" title="Activités" summary={activities.length > 0 ? plural(activities.length, 'activité') : ''}>
-      {activities.map(({ availabilityId, participants }, index) => {
-        const slot = known.current[availabilityId]
+    <Section icon="compass" title="Activités" summary={activities.length > 0 ? plural(activities.length, 'activité') : ''} failed={has(errors, 'activities.')}>
+      {activities.map((activity, index) => {
+        const outside = isOutside(activity.date, values) ? OUTSIDE : undefined
+        const failure = (field: string) => errors[`activities.${index}.${field}`]
         return (
-          <div key={availabilityId} className="ui-sf-line is-activity">
-            <p>
-              <b>{slot?.label ?? 'Activité retirée du catalogue'}</b>
-              {slot && isOutside(slot.date, values) && <small>{OUTSIDE}</small>}
-            </p>
-            <TextField label="Participants" {...people} value={participants} onChange={({ target }) => set({ activities: replace(activities, index, { participants: target.value }) })} />
+          <div key={index} className={activity.availabilityId ? 'ui-sf-line is-activity is-saved' : 'ui-sf-line is-activity'}>
+            {activity.availabilityId ? (
+              <p>
+                <b>{activity.name}</b>
+                <span>{`${shortDate(activity.date)} à ${activity.startsAt}`}</span>
+                {outside && <small>{outside}</small>}
+              </p>
+            ) : (
+              <>
+                <SearchableSelect
+                  label="Activité"
+                  options={options.experiences}
+                  value={activity.experienceId}
+                  placeholder="Chercher une activité…"
+                  error={failure('experience')}
+                  onChange={(experienceId) => change(index, { experienceId })}
+                />
+                <DateField label="Jour" value={activity.date} error={failure('activityDate')} hint={outside} onChange={({ target }) => change(index, { date: target.value })} />
+                <TextField label="Heure" placeholder="10h" value={activity.startsAt} error={failure('startsAt')} onChange={({ target }) => change(index, { startsAt: target.value })} />
+              </>
+            )}
+            <TextField label="Participants" {...people} value={activity.participants} error={failure('participants')} onChange={({ target }) => change(index, { participants: target.value })} />
             <IconButton icon="trash" label="Retirer cette activité" onClick={() => set({ activities: without(activities, index) })} />
+            <div className="ui-sf-line-state">
+              {activity.settled ? (
+                <Status kind="ok" label="Confirmée" />
+              ) : (
+                <ChoiceField label="État" options={ACTIVITY_STATUSES} value={activity.status} onChange={(status) => change(index, { status: status as ActivityStatus })} />
+              )}
+            </div>
           </div>
         )
       })}
-      {free.length > 0 ? (
-        <SearchableSelect
-          key={activities.length}
-          label="Ajouter une activité"
-          options={free.map((slot) => ({ value: String(slot.id), label: slot.label }))}
-          value=""
-          placeholder="Chercher un créneau…"
-          onChange={(availabilityId) => availabilityId && set({ activities: [...activities, { availabilityId, participants: everyone(values) }] })}
-        />
-      ) : (
-        <p className="ui-hint">{activities.length > 0 ? 'Pas d’autre créneau libre pendant le séjour.' : 'Aucun créneau libre pendant le séjour.'}</p>
-      )}
+      <Add label="Ajouter une activité" onClick={add} />
     </Section>
   )
 }

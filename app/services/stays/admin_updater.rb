@@ -34,7 +34,8 @@ module Stays
 
     class Invalid < StandardError; end
 
-    attr_reader :stay, :availability_warning, :space_warning
+    # `confirmed_activities` : celles que cette modification vient de confirmer.
+    attr_reader :stay, :availability_warning, :space_warning, :confirmed_activities
 
     # `price_override_cents` / `platform` / `source` (epic #81, Phase 3) : prix
     # imposé, attribution OTA du Booking et canal du Stay. `price_override_cents`
@@ -50,13 +51,14 @@ module Stays
       @requested_price_override_cents = price_override_cents
       @requested_platform = platform
       @requested_source = source
+      @confirmed_activities = []
       @report_errors = true
     end
 
     def run
       run!
       true
-    rescue Invalid => e
+    rescue Invalid, ServiceError => e
       set_error_message(e.message)
       false
     rescue => e
@@ -591,28 +593,52 @@ module Stays
         eb.update!(status: "cancelled")
       end
 
-      desired.each do |availability_id, participants|
-        eb = @stay.experience_bookings.active.find_by(experience_availability_id: availability_id)
-        if eb
-          eb.update!(participants: participants)
-        else
-          @stay.experience_bookings.create!(
-            experience_availability_id: availability_id,
-            participants: participants,
-            status: "pending"
-          )
+      # Deux fois la même activité à la même heure reste possible : chaque ligne
+      # retrouve la sienne, dans l'ordre où `DraftReconstructor` les a données.
+      desired.each do |availability_id, entries|
+        booked = @stay.experience_bookings.active.where(experience_availability_id: availability_id).order(:id).to_a
+        entries.each do |entry|
+          save_activity!(booked.shift || @stay.experience_bookings.new(experience_availability_id: availability_id), entry)
         end
+        booked.each { |eb| eb.update!(status: "cancelled") }
       end
+      add_new_activities!
+    end
+
+    # Les activités ajoutées au jour et à l'heure convenus avec le porteur, sans
+    # créneau ouvert d'avance (Michael, 2026-12-30).
+    def add_new_activities!
+      experiences = Experience.for_user(@user)
+      Array(@draft.experiences).each do |entry|
+        next if entry[:availability_id].present? || entry[:date].nil? || entry[:participants].to_i < 1
+
+        experience = experiences.find_by(id: entry[:id])
+        next if experience.nil?
+
+        slot = Activities::GroupSlot.find_or_create!(experience: experience, date: entry[:date], starts_at: entry[:starts_at],
+                                                     participants: entry[:participants])
+        save_activity!(@stay.experience_bookings.new(experience_availability: slot), entry)
+      end
+    end
+
+    # Le formulaire confirme une activité, il n'en déconfirme jamais une. L'équipe
+    # passe outre la capacité en connaissance de cause (2026-08-21).
+    def save_activity!(booking, entry)
+      booking.assign_attributes(participants: entry[:participants], capacity_override: true)
+      booking.status ||= "pending"
+      confirming = booking.pending? && entry[:status] == "confirmed"
+      booking.status = "confirmed" if confirming
+      booking.save!
+      @confirmed_activities << booking if confirming
     end
 
     def desired_experience_map
       allowed = allowed_availability_ids
       Array(@draft.experiences).each_with_object({}) do |entry, memo|
-        aid          = entry[:availability_id].to_i
-        participants = entry[:participants].to_i
-        next if aid < 1 || participants < 1
+        aid = entry[:availability_id].to_i
+        next if aid < 1 || entry[:participants].to_i < 1
         next unless allowed.include?(aid)
-        memo[aid] = participants
+        (memo[aid] ||= []) << entry
       end
     end
 

@@ -1,8 +1,7 @@
 module Stays
   # Ce que le formulaire d'un séjour redemande à chaque changement, sans rien
-  # enregistrer : quels gîtes sont libres nuit par nuit, quels créneaux
-  # d'activité proposer, et le devis. Même brouillon et même barème
-  # (`PricingModel`) que l'enregistrement.
+  # enregistrer : quels gîtes sont libres nuit par nuit, et le devis. Même
+  # brouillon et même barème (`PricingModel`) que l'enregistrement.
   class FormLive
     def self.lodgings
       names = Pricing::Catalog::LODGING_RATES.keys
@@ -23,16 +22,15 @@ module Stays
 
     # `stay` : le séjour modifié, dont les propres réservations ne comptent pas
     # comme une occupation. nil à la création.
-    def initialize(draft:, user:, stay: nil, lodgings: self.class.lodgings)
+    def initialize(draft:, stay: nil, lodgings: self.class.lodgings)
       @draft = draft
-      @user = user
       @stay = stay if stay&.persisted?
       @lodgings = lodgings
     end
 
     def to_h
       { arrival_date: draft.arrival_date&.iso8601, departure_date: draft.departure_date&.iso8601,
-        free_nights: free_nights, rooms_free: rooms_free, activities: activities, quote: quote }
+        free_nights: free_nights, rooms_free: rooms_free, quote: quote }
     end
 
     # { gîte => [libre ?, par nuit] }. Même veto que le funnel public.
@@ -60,16 +58,6 @@ module Stays
       reservations(ids).where(date: from..[to - 1, from].max).none? && lodging.unavailabilities.where(date: from..to).none?
     end
 
-    # Les créneaux du séjour, PLUS ceux déjà retenus même hors des dates : sans
-    # eux, décaler un séjour annulerait une activité réservée sans le dire.
-    def activities
-      offered = ExperienceAvailability.assignable_between(user, draft.arrival_date, draft.departure_date).to_a
-      kept_ids = Array(draft.experiences).select { |row| row[:participants].to_i.positive? }.map { |row| row[:availability_id].to_i }
-      kept = ExperienceAvailability.for_user(user).includes(:experience).where(id: kept_ids - offered.map(&:id))
-      (offered + kept).sort_by { |slot| [slot.available_on, slot.starts_at.to_s] }
-                      .map { |slot| { id: slot.id, label: slot.label, date: slot.available_on.iso8601 } }
-    end
-
     def quote
       quote = draft.quote
       quote && { total_cents: quote.total_cents, deposit_cents: quote.deposit_cents, lines: quote.breakdown }
@@ -79,7 +67,7 @@ module Stays
 
     private
 
-    attr_reader :draft, :user, :stay, :lodgings
+    attr_reader :draft, :stay, :lodgings
 
     def reservations(room_ids)
       Reservation.joins(:booking).where(room_id: room_ids, bookings: { status: Stay::BLOCKING_STATUSES })

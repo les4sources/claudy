@@ -66,14 +66,14 @@ RSpec.describe "Fiche séjour — souhaits et cautions", type: :request do
       expect(stay.experience_bookings.sole.experience_availability).to eq(slot)
     end
 
-    it "refuse un créneau qui en chevauche un autre, et garde le souhait" do
-      disc_golf.experience_availabilities.create!(available_on: arrival, starts_at: "13:00")
+    # Michael, 2026-12-30 : l'heure est convenue avec le porteur, ses créneaux
+    # ouverts n'ont plus leur mot à dire.
+    it "se place même s'il chevauche un créneau ouvert" do
+      opened = disc_golf.experience_availabilities.create!(available_on: arrival, starts_at: "13:00")
       place(wish)
 
-      expect(response).to have_http_status(:unprocessable_entity)
-      expect(sheet_alert).to include("chevauche")
-      expect(sheet["activities"]["wishes"].size).to eq(1)
-      expect(stay.experience_bookings).to be_empty
+      expect(stay.experience_bookings.sole.experience_availability).to have_attributes(starts_at: "14:00", for_group: true)
+      expect(opened.reload).not_to be_for_group
     end
 
     it "demande une heure lisible" do
