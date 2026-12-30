@@ -11,7 +11,7 @@ vi.mock('../../../components/guide/MarkdownEditor', () => ({
 }))
 
 const props: Props = {
-  file: { id: 5, name: 'Soins.md', url: '/documents/fichiers/5', downloadUrl: '/documents/fichiers/5/download', icon: { kind: 'text', badge: 'MD', thumb: null }, kindLabel: 'Markdown', size: '1 ko', detail: 'Markdown · ajouté hier' },
+  file: { id: 5, name: 'Soins.md', url: '/documents/fichiers/5', downloadUrl: '/documents/fichiers/5/download', exports: { pdf: '/documents/fichiers/5/telecharger/pdf', odt: '/documents/fichiers/5/telecharger/odt' }, icon: { kind: 'text', badge: 'MD', thumb: null }, kindLabel: 'Markdown', size: '1 ko', detail: 'Markdown · ajouté hier' },
   viewer: 'markdown',
   rawUrl: null,
   text: null,
@@ -51,6 +51,16 @@ describe('Un document Markdown', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Annuler' }))
     expect(screen.getByText('Abandonner tes modifications ?')).toBeTruthy()
     expect(screen.getByLabelText('Contenu')).toBeTruthy()
+  })
+
+  it('se télécharge en Markdown, en PDF ou en OpenOffice', () => {
+    renderPage(Show, props)
+    fireEvent.click(screen.getByRole('button', { name: 'Télécharger' }))
+    expect(screen.getAllByRole('menuitem').map((item) => [item.textContent, item.getAttribute('href')])).toEqual([
+      ['Markdown (.md)', '/documents/fichiers/5/download'],
+      ['PDF (.pdf)', '/documents/fichiers/5/telecharger/pdf'],
+      ['OpenOffice (.odt)', '/documents/fichiers/5/telecharger/odt'],
+    ])
   })
 
   it('ne se modifie pas en lecture seule', () => {

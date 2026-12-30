@@ -7,13 +7,13 @@
 import { Head, Link, router } from '@inertiajs/react'
 import { useEffect, useState } from 'react'
 
-import { Desk, useDesk } from '../../../components/documents/Desk'
+import { Desk, downloadChoices, useDesk } from '../../../components/documents/Desk'
 import { DocumentEditor } from '../../../components/documents/DocumentEditor'
 import { FileIcon } from '../../../components/documents/icons'
 import { PathCrumbs } from '../../../components/documents/PathCrumbs'
 import type { DeskProps, FileRow, Item, MarkdownDocument } from '../../../components/documents/types'
 import { GuideText } from '../../../components/guide/GuideText'
-import { Button, Card, Facts, IconButton, PageHeader } from '../../../components/ui'
+import { Button, Card, Facts, Icon, IconButton, Menu, PageHeader } from '../../../components/ui'
 
 export type Props = DeskProps & {
   file: FileRow
@@ -66,9 +66,17 @@ export default function Show(props: Props) {
               </Button>
             )}
             {props.convertUrl && <ConvertButton key={file.id} url={props.convertUrl} />}
-            <Button variant={(markdown && canWrite) || props.convertUrl ? undefined : 'primary'} icon="download" href={file.downloadUrl}>
-              Télécharger
-            </Button>
+            {file.exports ? (
+              <Menu label={`Télécharger ${file.name}`} items={downloadChoices(file)} button={canWrite ? 'secondary' : 'primary'}>
+                <Icon name="download" />
+                Télécharger
+                <Icon name="down" size={16} />
+              </Menu>
+            ) : (
+              <Button variant={props.convertUrl ? undefined : 'primary'} icon="download" href={file.downloadUrl}>
+                Télécharger
+              </Button>
+            )}
             {rawUrl && (
               <Button external href={rawUrl}>
                 Ouvrir à part

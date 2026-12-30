@@ -89,6 +89,7 @@ module Documents
       {
         id: file.id, name: file.name, url: @view.documents_file_path(file),
         download_url: @view.download_documents_file_path(file),
+        exports: (%w[pdf odt].index_with { |as| @view.export_documents_file_path(file, as: as) } if file.markdown?),
         icon: { kind: file.kind, badge: badge(file), thumb: (@view.thumb_documents_file_path(file) if file.thumbnail?) },
         kind_label: file.kind_label,
         size: size(file.byte_size),

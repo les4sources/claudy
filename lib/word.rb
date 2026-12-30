@@ -29,6 +29,16 @@ module Word
   # « HYPERLINK "https://…" » : la cible d'un champ de lien.
   HYPERLINK = /\A\s*HYPERLINK\s+(?:\\[a-z]\s+)*"([^"]+)"/i
 
+  # Les signes des polices Wingdings et Symbol, que Word range dans la zone
+  # privée d'Unicode (U+F000) : sans ces polices, on ne lit que des carrés.
+  SIGNS = {
+    0x20 => " ", 0x6F => "☐", 0xA8 => "☐", 0x71 => "☐", 0x72 => "☐", 0xFE => "☑", 0xFD => "☒", 0x78 => "☒", 0xFC => "✓", 0xFB => "✗",
+    0xE0 => "→", 0xE8 => "→", 0xF0 => "→", 0xDF => "←", 0xE7 => "←", 0xAE => "→", 0xB7 => "•", 0xA7 => "•", 0x6E => "•", 0x6C => "•", 0x76 => "•", 0xD8 => "•"
+  }.transform_keys { |code| [0xF000 + code].pack("U") }.freeze
+
+  # Un signe inconnu disparaît.
+  def self.signs(text) = text.gsub(/[\u{F000}-\u{F0FF}]/) { |sign| SIGNS.fetch(sign, "") }
+
   def self.read(content)
     content = content.to_s.b
     if content.start_with?("PK") then DocxReader.new(content).document

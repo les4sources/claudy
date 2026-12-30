@@ -26,7 +26,7 @@ module Word
     def write(blocks)
       parts = []
       items = nil
-      blocks.each do |block|
+      blocks.flat_map { |block| block.is_a?(Paragraph) ? split_boxes(block) : [block] }.each do |block|
         next if block.is_a?(Paragraph) && block.blank?
 
         line = block.is_a?(Paragraph) && block.heading.nil? ? list_line(block) : nil
@@ -39,6 +39,16 @@ module Word
         parts << (block.is_a?(Table) ? table(block) : paragraph(block))
       end
       parts.flat_map { |part| part.is_a?(Array) && part.first.is_a?(Array) ? join_items(part) : part }.compact_blank
+    end
+
+    # Plusieurs cases dans un même paragraphe, séparées par des retours à la
+    # ligne : une ligne de liste chacune.
+    def split_boxes(block)
+      return [block] unless block.text.match?(/\n\s*[☐☑☒]/)
+
+      block.runs.flat_map { |run| run.text.split(/(?<=\n)/).map { |text| run.dup.tap { |part| part.text = text } } }
+           .slice_when { |before, after| before.text.end_with?("\n") && after.text.match?(/\A\s*[☐☑☒]/) }
+           .map { |runs| Paragraph.new(runs: runs, heading: block.heading, list: block.list) }
     end
 
     def join_items(items) = items.map { |indent, text| text.gsub(/^/, " " * indent) }.join("\n")

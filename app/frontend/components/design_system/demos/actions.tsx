@@ -1,7 +1,7 @@
 import { router } from '@inertiajs/react'
 import { useState } from 'react'
 
-import { ActionButton, Button, Check, CheckboxField, CopyButton, IconButton, Menu, Row, Rows, SelectionBar, Toast } from '../../ui'
+import { ActionButton, Button, Check, CheckboxField, CopyButton, Icon, IconButton, Menu, Row, Rows, SelectionBar, Toast } from '../../ui'
 import { keep } from '../../../utils/visits'
 import { Rules, Specimen, Variant, Variants } from '../Specimen'
 import type { DsProps } from '../types'
@@ -162,7 +162,7 @@ export function GesturesDemo({ props }: { props: DsProps }) {
 export function MenuDemo() {
   const [last, setLast] = useState('rien encore')
   return (
-    <Specimen title="Menu ⋯" note="Les actions rares d’une ligne ou d’une carte. Au clavier : flèches, Début, Fin, première lettre ; Échap rend le focus au bouton. En bas d’écran il s’ouvre vers le haut. Les titres groupent ; la suppression en rouge, en dernier." code={'<Menu label="Actions" items={[{ heading }, { label, icon, onSelect }, { label, href }, { label, disabled, … }]} />'}>
+    <Specimen title="Menu ⋯" note="Les actions rares d’une ligne ou d’une carte. Au clavier : flèches, Début, Fin, première lettre ; Échap rend le focus au bouton. En bas d’écran il s’ouvre vers le haut. Les titres groupent ; la suppression en rouge, en dernier. `button` l’ouvre d’un vrai bouton." code={'<Menu label="Actions" items={[{ heading }, { label, icon, onSelect }, { label, href }, { label, disabled, … }]} />'}>
       <Rows>
         <Row
           icon="bed"
@@ -184,6 +184,20 @@ export function MenuDemo() {
           }
         />
       </Rows>
+      <div className="ds-row">
+        <Menu
+          label="Télécharger le document"
+          button="secondary"
+          items={[
+            { label: 'Markdown (.md)', icon: 'download', onSelect: () => setLast('Markdown') },
+            { label: 'PDF (.pdf)', icon: 'download', onSelect: () => setLast('PDF') },
+          ]}
+        >
+          <Icon name="download" />
+          Télécharger
+          <Icon name="down" size={16} />
+        </Menu>
+      </div>
     </Specimen>
   )
 }

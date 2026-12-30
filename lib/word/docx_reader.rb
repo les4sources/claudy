@@ -177,7 +177,8 @@ module Word
 
     def piece(element, boxes)
       case element.name
-      when "t" then in_instruction? ? "" : element.text
+      when "t" then in_instruction? ? "" : Word.signs(element.text)
+      when "sym" then in_instruction? ? "" : Word.signs([val(element, "char").to_s.hex].pack("U"))
       when "tab", "ptab" then " "
       when "br", "cr" then "\n"
       when "noBreakHyphen" then "-"

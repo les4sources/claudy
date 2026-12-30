@@ -20,7 +20,9 @@ export type MenuItem =
 //
 // La liste est posée en `fixed` dans un portail, comme la liste cherchable :
 // en bas d'un tableau, elle s'ouvre vers le haut au lieu d'être coupée.
-export function Menu({ label, items, children }: { label: string; items: MenuItem[]; children?: ReactNode }) {
+//
+// `button` : le menu s'ouvre d'un vrai bouton (« Télécharger »), pas d'un « ⋯ ».
+export function Menu({ label, items, button: look, children }: { label: string; items: MenuItem[]; button?: 'primary' | 'secondary'; children?: ReactNode }) {
   const [open, setOpen] = useState<false | 'first' | 'last'>(false)
   const button = useRef<HTMLButtonElement>(null)
   const list = useRef<HTMLDivElement>(null)
@@ -86,7 +88,7 @@ export function Menu({ label, items, children }: { label: string; items: MenuIte
       <button
         ref={button}
         type="button"
-        className="gm-ib"
+        className={look ? `ui-btn${look === 'primary' ? ' ui-btn-p' : ''}` : 'gm-ib'}
         aria-label={children ? undefined : label}
         title={children ? undefined : label}
         aria-haspopup="menu"

@@ -171,6 +171,8 @@ Rails.application.routes.draw do
     resources :files, path: "fichiers", only: %i[show create update] do
       member do
         get :download
+        # Un document Markdown, en PDF ou en ODT.
+        get "telecharger/:as", action: :export, as: :export, constraints: { as: /pdf|odt/ }
         # Le nom du fichier en bout d'adresse : la visionneuse PDF du
         # navigateur le montre comme titre, et l'enregistre sous ce nom.
         get "voir(/:filename)", action: :raw, as: :raw, format: false, constraints: { filename: %r{[^/]+} }
