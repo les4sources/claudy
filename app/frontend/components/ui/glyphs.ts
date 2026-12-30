@@ -92,6 +92,7 @@ export const ICONS = {
   reply: '<path d="m9 17-5-5 5-5"/><path d="M20 18v-2a4 4 0 0 0-4-4H4"/>',
   belloff: '<path d="M10.3 21a1.94 1.94 0 0 0 3.4 0M17 17H3s3-2 3-9c0-.7.1-1.3.3-1.9M8.7 3a6 6 0 0 1 9.3 5c0 2.5.4 4.4.9 5.8M2 2l20 20"/>',
   unread: '<path d="M21 12v3a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h8"/><circle cx="19" cy="5" r="3" fill="currentColor"/>',
+  file_plus: '<path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5z"/><path d="M14 2v6h6"/><path d="M9 15h6M12 12v6"/>',
   file: '<path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5z"/><path d="M14 2v6h6"/>',
   // La bulle de la messagerie : « chat », avec deux yeux et un sourire (Michael, 2026-12-30).
   bubble: '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M8.5 10.8a4.2 4.2 0 0 0 7 0"/><path d="M9.2 7.3v.01M14.8 7.3v.01" stroke-width="2.4"/>',

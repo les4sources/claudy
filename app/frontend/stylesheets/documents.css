@@ -140,6 +140,7 @@ a.ui-docs-row-a:hover .ui-docs-row-t { text-decoration: underline; text-decorati
   text-align: center; border: 2px dashed var(--ui-line); border-radius: 20px; background: var(--ui-paper-2); color: var(--ui-ink3);
 }
 .ui-docs-empty-t { font-family: var(--ui-f-d); font-weight: 700; font-size: 22px; color: var(--ui-ink); margin-top: 6px; }
+.ui-docs-empty-a { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
 .ui-docs-empty .ui-muted { max-width: 46ch; font-size: 14px; line-height: 1.5; }
 
 /* --- Envoi en cours, voile du glisser, message --------------------------- */
