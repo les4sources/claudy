@@ -67,7 +67,7 @@ module Teams
       counts(row).merge(
         paused: project.status == "paused",
         overdue_count: row.overdue_count,
-        carrier: (AvatarProps.for(project.human) if project.human),
+        carriers: project.carriers.map { |human| AvatarProps.for(human) },
         team: (project.team.name if project.team_id != team.id),
         due: due(project.due_date, late: row.late?)
       )

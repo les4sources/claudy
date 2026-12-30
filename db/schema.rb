@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_29_233000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_30_120000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "citext"
   enable_extension "pg_catalog.plpgsql"
@@ -959,8 +959,12 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_233000) do
     t.date "taken_at", null: false
     t.string "title", null: false
     t.datetime "updated_at", null: false
+    t.bigint "project_id"
+    t.bigint "project_topic_id"
     t.index ["agenda_item_id"], name: "index_decisions_on_agenda_item_id"
     t.index ["gathering_id"], name: "index_decisions_on_gathering_id"
+    t.index ["project_id"], name: "index_decisions_on_project_id"
+    t.index ["project_topic_id"], name: "index_decisions_on_project_topic_id"
     t.index ["recorded_by_id"], name: "index_decisions_on_recorded_by_id"
     t.index ["taken_at"], name: "index_decisions_on_taken_at", order: :desc
   end
@@ -2280,16 +2284,79 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_233000) do
     t.datetime "updated_at", null: false
   end
 
+  create_table "project_carriers", force: :cascade do |t|
+    t.bigint "project_id", null: false
+    t.bigint "human_id", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["human_id"], name: "index_project_carriers_on_human_id"
+    t.index ["project_id", "human_id"], name: "index_project_carriers_on_project_id_and_human_id", unique: true
+  end
+
+  create_table "project_notes", force: :cascade do |t|
+    t.bigint "project_id", null: false
+    t.bigint "author_id"
+    t.bigint "editor_id"
+    t.string "title", null: false
+    t.text "body_html"
+    t.datetime "deleted_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["author_id"], name: "index_project_notes_on_author_id"
+    t.index ["editor_id"], name: "index_project_notes_on_editor_id"
+    t.index ["project_id"], name: "index_project_notes_on_project_id"
+  end
+
+  create_table "project_points", force: :cascade do |t|
+    t.bigint "project_id", null: false
+    t.bigint "author_id"
+    t.text "body", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["author_id"], name: "index_project_points_on_author_id"
+    t.index ["project_id", "created_at"], name: "index_project_points_on_project_id_and_created_at"
+  end
+
+  create_table "project_topics", force: :cascade do |t|
+    t.bigint "project_id", null: false
+    t.bigint "author_id"
+    t.bigint "task_id"
+    t.bigint "agenda_item_id"
+    t.string "title", null: false
+    t.datetime "deleted_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["agenda_item_id"], name: "index_project_topics_on_agenda_item_id"
+    t.index ["author_id"], name: "index_project_topics_on_author_id"
+    t.index ["project_id"], name: "index_project_topics_on_project_id"
+    t.index ["task_id"], name: "index_project_topics_on_task_id"
+  end
+
+  create_table "project_visits", force: :cascade do |t|
+    t.bigint "project_id", null: false
+    t.bigint "user_id", null: false
+    t.datetime "last_seen_at", null: false
+    t.datetime "previous_seen_at"
+    t.jsonb "reads", default: {}, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["project_id", "user_id"], name: "index_project_visits_on_project_id_and_user_id", unique: true
+    t.index ["user_id"], name: "index_project_visits_on_user_id"
+  end
+
   create_table "projects", force: :cascade do |t|
     t.datetime "created_at", null: false
     t.datetime "deleted_at", precision: nil
     t.text "description"
     t.date "due_date"
-    t.bigint "human_id", null: false
+    t.bigint "human_id"
     t.string "name"
     t.string "status", default: "active", null: false
     t.bigint "team_id"
     t.datetime "updated_at", null: false
+    t.bigint "document_folder_id"
+    t.date "last_nudged_on"
+    t.index ["document_folder_id"], name: "index_projects_on_document_folder_id"
     t.index ["human_id"], name: "index_projects_on_human_id"
     t.index ["team_id"], name: "index_projects_on_team_id"
   end
@@ -3283,6 +3350,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_233000) do
   add_foreign_key "decisions", "agenda_items", on_delete: :nullify
   add_foreign_key "decisions", "gatherings", on_delete: :nullify
   add_foreign_key "decisions", "humans", column: "recorded_by_id"
+  add_foreign_key "decisions", "project_topics", on_delete: :nullify
+  add_foreign_key "decisions", "projects", on_delete: :nullify
   add_foreign_key "document_files", "document_folders"
   add_foreign_key "document_files", "users", column: "uploaded_by_id"
   add_foreign_key "document_folders", "document_folders", column: "parent_id"
@@ -3417,6 +3486,20 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_233000) do
   add_foreign_key "plants", "plant_species", column: "plant_species_id"
   add_foreign_key "plants", "plant_varieties"
   add_foreign_key "plants", "users", column: "created_by_id"
+  add_foreign_key "project_carriers", "humans"
+  add_foreign_key "project_carriers", "projects"
+  add_foreign_key "project_notes", "projects"
+  add_foreign_key "project_notes", "users", column: "author_id", on_delete: :nullify
+  add_foreign_key "project_notes", "users", column: "editor_id", on_delete: :nullify
+  add_foreign_key "project_points", "projects"
+  add_foreign_key "project_points", "users", column: "author_id", on_delete: :nullify
+  add_foreign_key "project_topics", "agenda_items", on_delete: :nullify
+  add_foreign_key "project_topics", "projects"
+  add_foreign_key "project_topics", "tasks", on_delete: :nullify
+  add_foreign_key "project_topics", "users", column: "author_id", on_delete: :nullify
+  add_foreign_key "project_visits", "projects"
+  add_foreign_key "project_visits", "users", on_delete: :cascade
+  add_foreign_key "projects", "document_folders", on_delete: :nullify
   add_foreign_key "projects", "humans"
   add_foreign_key "projects", "teams"
   add_foreign_key "purchase_invoice_lines", "analytic_accounts"

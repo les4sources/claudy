@@ -1,26 +1,31 @@
-# Les projets du collectif (façon Basecamp, Michael 2026-10-24). Écrans React,
-# données de `Projects::PageProps`.
+# Les projets du collectif. Écrans React, données de `Projects::ListProps`,
+# `Projects::SpaceProps` et `Projects::FormProps`. Ce qui s'écrit à l'intérieur
+# d'un projet est dans `controllers/projects/`.
 class ProjectsController < InertiaController
   before_action :get_project, only: %i[show edit update destroy]
 
-  # Rangés par pôle (Michael, 2026-10-19) ; les projets d'avant, sans pôle,
-  # viennent en dernier pour qu'on les rattache.
   def index
-    render inertia: page_props.index(Projects::Home.new(human: current_user.linked_human, view: params[:vue]))
+    render inertia: Projects::ListProps.new(view: helpers, user: current_user).to_h
   end
 
+  # Une page, cinq onglets : `?vue=taches|discussions|notes|documents`, et ce
+  # qui y est ouvert (`tache`, `sujet`, `note`).
   def show
-    render inertia: page_props.show(Projects::Sheet.new(project: @project))
+    visit = ProjectVisit.record!(project: @project, user: current_user)
+    render inertia: Projects::SpaceProps.new(
+      view: helpers, project: @project, user: current_user, visit: visit,
+      place: params.permit(:vue, :tache, :sujet, :note, :filtre, :parler, :ecrire, :point).to_h.symbolize_keys
+    ).to_h
   end
 
   # Depuis la page d'un pôle, le projet naît dans ce pôle, porté par la
   # personne qui le crée ; les deux restent modifiables.
   def new
-    render inertia: page_props.form(Project.new(team_id: params[:team_id], human: current_user&.human))
+    render inertia: form_props(Project.new(team_id: params[:team_id]), carrier_ids: [current_user.human_id].compact)
   end
 
   def create
-    service = Projects::CreateService.new
+    service = Projects::CreateService.new(author: current_user)
     if service.run(params)
       redirect_to project_path(service.project), notice: "Le projet « #{service.project.name} » est lancé."
     else
@@ -29,7 +34,7 @@ class ProjectsController < InertiaController
   end
 
   def edit
-    render inertia: page_props.form(@project)
+    render inertia: form_props(@project, carrier_ids: @project.carrier_ids)
   end
 
   def update
@@ -55,7 +60,7 @@ class ProjectsController < InertiaController
     @project = Project.find(params[:id])
   end
 
-  def page_props = Projects::PageProps.new(view: helpers, current_user: current_user)
+  def form_props(project, carrier_ids:) = Projects::FormProps.new(view: helpers).project(project, carrier_ids: carrier_ids)
 
   def refuse(service, path)
     errors = service.project.errors.to_hash.transform_values(&:first)

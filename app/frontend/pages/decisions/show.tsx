@@ -53,6 +53,7 @@ export default function Show({ decision, thread, urls }: Props) {
                 { label: 'Prise le', value: decision.takenAt },
                 { label: 'Consignée par', value: decision.recordedBy?.name },
                 ...(decision.gathering ? [{ label: 'Pendant', value: <a href={decision.gathering.url}>{decision.gathering.name}</a> }] : []),
+                ...(decision.project ? [{ label: 'Projet', value: <a href={decision.project.url}>{decision.project.name}</a> }] : []),
                 ...(decision.agendaItem ? [{ label: 'Point d’ordre du jour', value: decision.agendaItem }] : []),
               ]}
             />

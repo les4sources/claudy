@@ -1,12 +1,12 @@
 module Teams
   # Les projets d'un pôle (Michael, 2026-10-19), tels que la page du pôle les
   # montre : ceux qui avancent ou attendent, avec l'avancement de leurs
-  # actions, puis les prochaines actions à faire, et enfin les projets finis.
+  # tâches, puis les prochaines tâches à faire, et enfin les projets finis.
   #
   # Comme pour ses comptes, un pôle qui en regroupe d'autres voit aussi leurs
   # projets : la hiérarchie s'arrête à deux niveaux.
   #
-  # Les actions se comptent comme partout : `Projects::TaskStats`.
+  # Les tâches se comptent comme partout : `Projects::TaskStats`.
   class ProjectBoard
     UPCOMING_LIMIT = 8
 
@@ -39,7 +39,7 @@ module Teams
 
     def counts = rows.map { |row| row.project.status }.tally
 
-    # Les actions encore à faire des projets en cours, la plus urgente d'abord.
+    # Les tâches encore à faire des projets en cours, la plus urgente d'abord.
     def upcoming_tasks
       ids = rows.select { |row| row.project.status == "active" }.map { |row| row.project.id }
       return [] if ids.empty?
@@ -55,7 +55,7 @@ module Teams
 
     def rows
       @rows ||= begin
-        projects = Project.where(team_id: teams.map(&:id)).includes(:human, :team).to_a
+        projects = Project.where(team_id: teams.map(&:id)).includes(:carriers, :team).to_a
         stats = task_stats(projects.map(&:id))
         projects.map do |project|
           done, total, overdue = stats.fetch(project.id, [0, 0, 0])

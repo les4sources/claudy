@@ -1,10 +1,11 @@
 // Les projets du pôle (Michael, 2026-10-19) : ceux qui avancent, avec leurs
-// actions, puis ce qu'il y a à faire ensuite. Les terminés restent repliés.
+// tâches, puis ce qu'il y a à faire ensuite. Les terminés restent repliés.
 import { DueDate, TaskRows } from '../projects/DueDate'
+import { namesOf } from '../projects/words'
 import { Button, Card, Disclosure, Empty, ProgressBar, Row, Rows, Status } from '../ui'
 import type { OngoingProject, Projects } from './types'
 
-const actionsDone = (done: number, total: number) => `${done} / ${total} ${total > 1 ? 'actions faites' : 'action faite'}`
+const tasksDone = (done: number, total: number) => `${done} / ${total} ${total > 1 ? 'tâches faites' : 'tâche faite'}`
 
 export function ProjectsBlock({ projects, newUrl }: { projects: Projects; newUrl: string }) {
   const { ongoing, finished, upcoming, shared, summary } = projects
@@ -39,13 +40,13 @@ export function ProjectsBlock({ projects, newUrl }: { projects: Projects; newUrl
             <Disclosure summary={finished.length > 1 ? 'Projets terminés' : 'Projet terminé'} count={finished.length}>
               <Rows>
                 {finished.map(({ id, name, url, doneCount, totalCount }) => (
-                  <Row key={id} title={name} href={url} sub={[totalCount > 0 && actionsDone(doneCount, totalCount)]} />
+                  <Row key={id} title={name} href={url} sub={[totalCount > 0 && tasksDone(doneCount, totalCount)]} />
                 ))}
               </Rows>
             </Disclosure>
           )}
         </Card>
-        <Card title="Prochaines actions">
+        <Card title="Prochaines tâches">
           {upcoming.length === 0 ? <Empty>Rien à faire dans les projets en cours.</Empty> : <TaskRows tasks={upcoming} />}
         </Card>
       </div>
@@ -54,12 +55,12 @@ export function ProjectsBlock({ projects, newUrl }: { projects: Projects; newUrl
 }
 
 function ProjectRow({ project }: { project: OngoingProject }) {
-  const { name, url, carrier, team, paused, due, doneCount, totalCount, overdueCount } = project
+  const { name, url, carriers, team, paused, due, doneCount, totalCount, overdueCount } = project
   return (
     <Row
       title={name}
       href={url}
-      sub={[[carrier && `Porté par ${carrier.name}`, team].filter(Boolean).join(', ')]}
+      sub={[[carriers.length > 0 && `Porté par ${namesOf(carriers)}`, team].filter(Boolean).join(', ')]}
       status={
         (paused || due) && (
           <span className="ui-badges">
@@ -71,9 +72,9 @@ function ProjectRow({ project }: { project: OngoingProject }) {
       aside={
         <div className="ui-team-prog">
           {totalCount === 0 ? (
-            <span className="ui-muted ui-small">Pas encore d’action</span>
+            <span className="ui-muted ui-small">Pas encore de tâche</span>
           ) : (
-            <ProgressBar label="Avancement" value={doneCount} max={totalCount} text={`${actionsDone(doneCount, totalCount)}${overdueCount > 0 ? `, ${overdueCount} en retard` : ''}`} />
+            <ProgressBar label="Avancement" value={doneCount} max={totalCount} text={`${tasksDone(doneCount, totalCount)}${overdueCount > 0 ? `, ${overdueCount} en retard` : ''}`} />
           )}
         </div>
       }

@@ -13,7 +13,7 @@ module Decisions
     end
 
     def index(query:, page: nil)
-      found = Decision.search(query).recent.includes(:recorded_by, :rich_text_body, gathering: :gathering_category)
+      found = Decision.search(query).recent.includes(:recorded_by, :rich_text_body, :project, gathering: :gathering_category)
                       .paginate(page: page, per_page: PER_PAGE)
       {
         query: query,
@@ -69,6 +69,7 @@ module Decisions
         taken_at: view.l(decision.taken_at, format: "%-d %B %Y"),
         recorded_by: (AvatarProps.for(decision.recorded_by) if decision.recorded_by),
         gathering: ({ name: gathering_label(decision.gathering), url: view.gathering_path(decision.gathering) } if decision.gathering),
+        project: ({ name: decision.project.name, url: view.project_path(decision.project) } if decision.project),
         excerpt: view.truncate(decision.body&.to_plain_text.to_s.squish, length: 200, separator: " ", escape: false).presence
       }
     end
