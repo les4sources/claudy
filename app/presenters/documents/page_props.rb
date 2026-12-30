@@ -113,6 +113,7 @@ module Documents
         body: text,
         base: file.file.blob.id,
         submit_url: @view.content_documents_file_path(file),
+        images_url: @view.images_documents_file_path(file),
         modified: (written(file.file.blob, file) if past.any?),
         versions: past.map { |version| { label: [written(version.blob, file), word_label(version.blob)].compact.join(" · "), url: @view.version_documents_file_path(file, version_id: version.id) } }
       }

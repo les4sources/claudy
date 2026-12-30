@@ -57,6 +57,14 @@ RSpec.describe "Finances > PV annuel des comptes", type: :request do
                                "Présents : 2. Représentés : 1. Excusés : 0. Total : 3.")
   end
 
+  it "reprend les comptes approuvés, et laisse à compléter un bilan qu'ils n'ont pas" do
+    Accounting::CloseFiscalYear.new(fiscal_year: year, opening: "none").run!
+    Accounting::RecordApprovedStatement.new(fiscal_year: year.reload, balances: { repas => -700_000, loyer => 620_000 }, source: "Winbooks").run!
+    prepare
+
+    expect(minutes).to include("se clôturent par un bénéfice de 800,00 €", "un total du bilan de **[à compléter : bilan approuvé")
+  end
+
   it "ne fait pas d'une fondation une assemblée générale" do
     prepare
 

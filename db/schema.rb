@@ -52,6 +52,18 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_31_090000) do
     t.check_constraint "amount_cents <> 0", name: "account_entries_amount_not_zero_check"
   end
 
+  create_table "account_reviews", force: :cascade do |t|
+    t.bigint "fiscal_year_id", null: false
+    t.bigint "general_account_id", null: false
+    t.bigint "user_id"
+    t.bigint "line_ids", default: [], null: false, array: true
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["fiscal_year_id", "general_account_id"], name: "index_account_reviews_on_fiscal_year_id_and_general_account_id", unique: true
+    t.index ["general_account_id"], name: "index_account_reviews_on_general_account_id"
+    t.index ["user_id"], name: "index_account_reviews_on_user_id"
+  end
+
   create_table "account_settlements", force: :cascade do |t|
     t.bigint "account_entry_id"
     t.bigint "amount_cents", null: false
@@ -266,6 +278,27 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_31_090000) do
     t.index ["code"], name: "index_analytic_accounts_on_code", unique: true
     t.index ["deleted_at"], name: "index_analytic_accounts_on_deleted_at"
     t.index ["team_id"], name: "index_analytic_accounts_on_team_id"
+  end
+
+  create_table "approved_balances", force: :cascade do |t|
+    t.bigint "approved_statement_id", null: false
+    t.bigint "general_account_id", null: false
+    t.bigint "balance_cents", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["approved_statement_id", "general_account_id"], name: "index_approved_balances_one_per_account", unique: true
+    t.index ["general_account_id"], name: "index_approved_balances_on_general_account_id"
+  end
+
+  create_table "approved_statements", force: :cascade do |t|
+    t.bigint "fiscal_year_id", null: false
+    t.string "source", null: false
+    t.date "approved_on"
+    t.text "note"
+    t.datetime "deleted_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["fiscal_year_id"], name: "index_approved_statements_one_per_year", unique: true, where: "(deleted_at IS NULL)"
   end
 
   create_table "bar_consumptions", force: :cascade do |t|
@@ -3344,6 +3377,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_31_090000) do
   add_foreign_key "account_entries", "catalog_items"
   add_foreign_key "account_entries", "member_accounts"
   add_foreign_key "account_entries", "paper_sheets"
+  add_foreign_key "account_reviews", "fiscal_years"
+  add_foreign_key "account_reviews", "general_accounts"
+  add_foreign_key "account_reviews", "users"
   add_foreign_key "account_settlements", "account_entries"
   add_foreign_key "account_settlements", "member_accounts"
   add_foreign_key "account_statements", "member_accounts"
@@ -3369,6 +3405,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_31_090000) do
   add_foreign_key "allocation_suggestions", "legal_entities"
   add_foreign_key "allocation_suggestions", "teams"
   add_foreign_key "analytic_accounts", "teams"
+  add_foreign_key "approved_balances", "approved_statements"
+  add_foreign_key "approved_balances", "general_accounts"
+  add_foreign_key "approved_statements", "fiscal_years"
   add_foreign_key "bar_consumptions", "catalog_items"
   add_foreign_key "bar_consumptions", "stays"
   add_foreign_key "batch_cooking_cooks", "batch_cooking_sessions"

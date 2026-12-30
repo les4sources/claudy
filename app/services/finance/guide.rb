@@ -444,6 +444,14 @@ module Finance
         ["Relis le brouillon avant de l'émettre : un relevé émis ne se modifie plus."],
         %w[releve contre-passer]
       ),
+      "finance/year_reviews" => Page.new(
+        "La revue de l'année : tout ce qui a été affecté, compte par compte, et ce qui ne l'est pas encore.",
+        ["Ouvre un compte et lis ses lignes : ce qui n'a rien à y faire se voit vite.",
+         "Un mauvais compte ? Clique dessus, tape le bon, valide : la ligne et sa pièce changent ensemble.",
+         "Le compte est juste ? « Tout est bon » le ferme et ouvre le suivant.",
+         "Si une ligne arrive ensuite sur un compte déjà relu, il revient dans « À relire »."],
+        %w[compte affecter ecriture contre-passer]
+      ),
       "finance/ledger" => Page.new(
         "Le grand livre : toutes les écritures d'un compte, avec le solde qui court.",
         ["Choisis un compte et une période pour retrouver d'où vient un chiffre.",
@@ -537,6 +545,7 @@ module Finance
         "Le bilan et le compte de résultats d'un exercice, rangés comme la Banque nationale les demande, à côté de l'année d'avant.",
         ["Choisis l'exercice ; coche « Détail par compte » pour voir d'où vient chaque montant.",
          "Lis les avertissements en orange : tant qu'il y en a, les chiffres sont provisoires.",
+         "Une année dont les comptes approuvés sont enregistrés se lit d'après eux ; le cadre des écarts dit ce qui les sépare du grand livre.",
          "Le CSV et l'export pour le comptable reprennent ces chiffres.",
          "« Préparer le PV » écrit le procès-verbal qui les approuve."],
         %w[bilan compte-resultats affectation-resultat]

@@ -1,6 +1,7 @@
 // Écrire un chapitre du Guide : son titre, sa section, son texte (Markdown,
 // `MarkdownEditor`), et ce qui change, pour l'historique.
 import { Head, Link, useForm } from '@inertiajs/react'
+import { DirectUpload } from '@rails/activestorage'
 import { lazy, Suspense, type FormEvent } from 'react'
 
 import { ActionButton, Button, FormActions, FormErrors, PageHeader, SearchableSelect, TextField, UnsavedGuard, type SelectOption } from '../ui'
@@ -8,6 +9,16 @@ import type { Linkable } from './MarkdownEditor'
 
 // Tiptap pèse lourd et ne sert qu'ici : les autres écrans ne le téléchargent pas.
 const MarkdownEditor = lazy(() => import('./MarkdownEditor').then((module) => ({ default: module.MarkdownEditor })))
+
+// Les images du Guide partent tout de suite chez Active Storage ;
+// à l'enregistrement, `Guide::SavePage` les rattache au chapitre.
+function directUpload(image: File, url: string): Promise<string> {
+  return new Promise((resolve, reject) =>
+    new DirectUpload(image, url).create((error, blob) =>
+      error ? reject(new Error()) : resolve(`/rails/active_storage/blobs/redirect/${blob.signed_id}/${encodeURIComponent(blob.filename)}`),
+    ),
+  )
+}
 
 export type ChapterFormProps = {
   chapter: { title: string; guideChapterId: string; body: string }
@@ -82,7 +93,7 @@ export function ChapterForm({ chapter, sections, linkable, persisted, urls }: Ch
           />
         </div>
         <Suspense fallback={<div className="ui-wr ui-wr-wait" aria-busy="true" aria-label="L’éditeur arrive…" />}>
-          <MarkdownEditor label={LABELS.body} initial={chapter.body} onChange={(body) => form.setData('body', body)} linkable={linkable} uploadUrl={urls.upload} />
+          <MarkdownEditor label={LABELS.body} initial={chapter.body} onChange={(body) => form.setData('body', body)} linkable={linkable} uploadImage={(image) => directUpload(image, urls.upload)} />
         </Suspense>
         <TextField
           label={LABELS.summary}

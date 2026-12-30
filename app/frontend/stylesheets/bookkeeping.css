@@ -257,6 +257,33 @@ td > .ui-bk-gestures.is-line:not(.ui-bk-start) { margin: 0; }
 /* Une ligne du détail qui mène plus loin, comme un lien. */
 .ui-amt-open { padding: 0; border: 0; background: none; font: inherit; color: inherit; text-align: left; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 
+/* La revue de l'année : un compte par bloc, son titre reste en vue tant qu'on lit ses lignes. */
+.ui-bk-revs { display: flex; flex-direction: column; gap: 8px; }
+/* Sous le message vert : on lit toujours le nom du compte qui vient de s'ouvrir. */
+.ui-bk-rev { padding: 0; scroll-margin-top: 72px; }
+.ui-bk-rev-h { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; padding: 6px 18px 6px 8px; border-radius: inherit; background: var(--ui-surface); }
+.ui-bk-rev-h h2 { flex: 1; min-width: 220px; margin: 0; font: inherit; }
+.ui-bk-rev-t {
+  display: flex; align-items: center; gap: 10px; width: 100%; min-height: 40px; padding: 6px 10px; border: 0; border-radius: 10px; background: none;
+  font: 600 var(--ui-t-body)/1.3 var(--ui-f-ui); color: var(--ui-ink); text-align: left; cursor: pointer;
+}
+.ui-bk-rev-t:hover { background: var(--ui-paper-2); }
+.ui-bk-rev-h:not(:last-child) { border-radius: 17px 17px 0 0; }
+.ui-bk-rev-t .ui-disc-chev.is-open { transform: rotate(90deg); }
+.ui-bk-rev-n { font-size: var(--ui-t-small); color: var(--ui-ink3); }
+.ui-bk-rev-s { min-width: 120px; text-align: right; }
+.ui-bk-rev.is-done .ui-bk-rev-t { font-weight: 500; color: var(--ui-ink2); }
+.ui-bk-rev-b { border-top: 1px solid var(--ui-line); }
+.ui-bk-rev-b > :not(.ui-table-wrap, footer) { margin: 16px 18px; }
+.ui-bk-rev-f { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 18px; }
+.ui-bk-rev-f .ui-hint { margin: 0; }
+.ui-bk-pickacc { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 12px; }
+.ui-bk-pickacc > .ui-field { flex: 1; min-width: 260px; max-width: 460px; }
+.ui-bk-pickacc > .ui-bk-gestures { padding-top: 26px; justify-content: flex-start; }
+@media (min-width: 768px) {
+  .ui-bk-rev-h { position: sticky; top: 0; z-index: 2; }
+}
+
 /* Montants reportés : un montant encore ouvert et ce qui le solderait. */
 .ui-carried { display: grid; gap: 10px; padding-top: 16px; border-top: 1px solid var(--ui-line); }
 .ui-carried-h { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; }

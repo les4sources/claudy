@@ -65,6 +65,7 @@ module Documents
           when Blocks::Table then table(block)
           when Blocks::Quote then quote(block)
           when Blocks::Code then code(block)
+          when Blocks::Image then image(block)
           when Blocks::Rule then @pdf.stroke_horizontal_rule
           end
         end
@@ -86,6 +87,16 @@ module Documents
       end
 
       def text(runs, **) = @pdf.formatted_text(fragments(runs), **)
+
+      # À sa taille d'écran, sans dépasser la largeur ni les deux tiers d'une page.
+      def image(block)
+        scale = [0.75, @pdf.bounds.width / block.width, @pdf.margin_box.height * 0.66 / block.height].min
+        height = block.height * scale
+        @pdf.start_new_page if @pdf.cursor < height
+        @pdf.image StringIO.new(block.data), width: block.width * scale, height: height
+      rescue Prawn::Errors::UnsupportedImageType
+        text([Blocks::Run.new(text: "[Image : #{block.alt}]", italic: true)])
+      end
 
       def list(block)
         block.items.each_with_index do |item, index|

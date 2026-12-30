@@ -72,6 +72,8 @@ class DocumentFile < ApplicationRecord
   has_one_attached :file
   # Les contenus remplacés d'un document Markdown (`Documents::SaveText`).
   has_many_attached :past_versions
+  # Les images que cite un document Markdown (`Documents::Images`).
+  has_many_attached :images
 
   validates :file, presence: { message: "manque" }
   validate :file_not_too_big

@@ -6,6 +6,7 @@ module Mcp
       # schéma abrégé de la BNB, avec l'exercice précédent.
       class ComptesAnnuels < Base
         include Commun
+        include EcartApprouve
 
         tool "comptes_annuels",
              title: "Bilan et compte de résultats (schéma BNB)",
@@ -13,23 +14,26 @@ module Mcp
                           "ou sociétés) : bilan (actif, passif), compte de résultats (marge brute, résultat " \
                           "d'exploitation, financier, de l'exercice) et affectation, avec l'exercice précédent. " \
                           "Les comptes de tiers et de trésorerie vont du côté de leur solde. `detail` ajoute les " \
-                          "comptes de chaque rubrique. Les avertissements disent ce qui rend les chiffres provisoires.",
+                          "comptes de chaque rubrique. Les avertissements disent ce qui rend les chiffres provisoires. " \
+                          "Un exercice dont les comptes approuvés sont enregistrés (comptes_approuves) se lit d'après eux, " \
+                          "avec l'écart compte par compte ; `grand_livre` relit les écritures de Claudy.",
              schema: {
                properties: {
                  entite: ENTITE.merge(description: "Défaut : la fondation."),
                  annee: { type: "integer", description: "L'exercice (année de début). Défaut : l'exercice en cours." },
-                 detail: { type: "boolean", description: "Ajouter les comptes sous chaque rubrique." }
+                 detail: { type: "boolean", description: "Ajouter les comptes sous chaque rubrique." },
+                 grand_livre: { type: "boolean", description: "Lire le grand livre même si des comptes approuvés sont enregistrés." }
                }
              }
 
         def call(arguments)
           entite = arguments["entite"].present? ? entite_meme_inactive!(arguments["entite"]) : fondation!
           exercice = exercice!(entite, arguments["annee"])
-          comptes = ::Accounting::AnnualAccounts.new(exercice)
+          comptes = ::Accounting::AnnualAccounts.new(exercice, ledger: arguments["grand_livre"] ? true : false)
           detail = arguments["detail"]
-          precedent = comptes.previous_year&.label
+          precedent = comptes.previous_label
 
-          sortie = ["Comptes annuels #{exercice.label} · #{entite.name} · #{comptes.schema_label}" \
+          sortie = ["Comptes annuels #{comptes.year_label} · #{entite.name} · #{comptes.schema_label}" \
                     "#{" · entre parenthèses : #{precedent}" if precedent}",
                     *comptes.warnings.map { |w| "⚠ #{w}" },
                     "", "BILAN — ACTIF", *lignes(comptes.assets, detail),
@@ -37,7 +41,8 @@ module Mcp
                     "", "BILAN — PASSIF", *lignes(comptes.liabilities, detail),
                     "Total du passif · #{montants(comptes.total_liabilities_cents, comptes.previous_total_liabilities_cents)}",
                     "", "COMPTE DE RÉSULTATS", *lignes(comptes.income_statement, detail),
-                    "", "AFFECTATION", *lignes(comptes.appropriation, false)]
+                    "", "AFFECTATION", *lignes(comptes.appropriation, false),
+                    *(ecart_approuve(comptes.gap_for(exercice)) if comptes.approved?)]
           sortie.join("\n")
         end
 
@@ -68,7 +73,8 @@ module Mcp
         end
 
         def montants(courant, precedent)
-          precedent.nil? ? euros(courant.to_i) : "#{euros(courant.to_i)} (#{euros(precedent.to_i)})"
+          lisible = courant.nil? ? "non enregistré" : euros(courant)
+          precedent.nil? ? lisible : "#{lisible} (#{euros(precedent)})"
         end
       end
     end

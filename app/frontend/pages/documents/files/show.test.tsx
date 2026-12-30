@@ -20,6 +20,7 @@ const props: Props = {
     body: '## Soins',
     base: 12,
     submitUrl: '/documents/fichiers/5/contenu',
+    imagesUrl: '/documents/fichiers/5/images',
     modified: '30 décembre 2026 à 19h, par Michael',
     versions: [{ label: '12 novembre 2026 à 10h, par Malau', url: '/documents/fichiers/5/versions/3' }],
   },
