@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_30_180000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_30_200000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "citext"
   enable_extension "pg_catalog.plpgsql"
@@ -266,6 +266,27 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_30_180000) do
     t.index ["code"], name: "index_analytic_accounts_on_code", unique: true
     t.index ["deleted_at"], name: "index_analytic_accounts_on_deleted_at"
     t.index ["team_id"], name: "index_analytic_accounts_on_team_id"
+  end
+
+  create_table "approved_balances", force: :cascade do |t|
+    t.bigint "approved_statement_id", null: false
+    t.bigint "general_account_id", null: false
+    t.bigint "balance_cents", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["approved_statement_id", "general_account_id"], name: "index_approved_balances_one_per_account", unique: true
+    t.index ["general_account_id"], name: "index_approved_balances_on_general_account_id"
+  end
+
+  create_table "approved_statements", force: :cascade do |t|
+    t.bigint "fiscal_year_id", null: false
+    t.string "source", null: false
+    t.date "approved_on"
+    t.text "note"
+    t.datetime "deleted_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["fiscal_year_id"], name: "index_approved_statements_one_per_year", unique: true, where: "(deleted_at IS NULL)"
   end
 
   create_table "bar_consumptions", force: :cascade do |t|
@@ -3366,6 +3387,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_30_180000) do
   add_foreign_key "allocation_suggestions", "legal_entities"
   add_foreign_key "allocation_suggestions", "teams"
   add_foreign_key "analytic_accounts", "teams"
+  add_foreign_key "approved_balances", "approved_statements"
+  add_foreign_key "approved_balances", "general_accounts"
+  add_foreign_key "approved_statements", "fiscal_years"
   add_foreign_key "bar_consumptions", "catalog_items"
   add_foreign_key "bar_consumptions", "stays"
   add_foreign_key "batch_cooking_cooks", "batch_cooking_sessions"

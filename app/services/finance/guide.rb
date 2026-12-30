@@ -526,6 +526,7 @@ module Finance
         "Le bilan et le compte de résultats d'un exercice, rangés comme la Banque nationale les demande, à côté de l'année d'avant.",
         ["Choisis l'exercice ; coche « Détail par compte » pour voir d'où vient chaque montant.",
          "Lis les avertissements en orange : tant qu'il y en a, les chiffres sont provisoires.",
+         "Une année dont les comptes approuvés sont enregistrés se lit d'après eux ; le cadre des écarts dit ce qui les sépare du grand livre.",
          "Le CSV et l'export pour le comptable reprennent ces chiffres."],
         %w[bilan compte-resultats affectation-resultat]
       ),

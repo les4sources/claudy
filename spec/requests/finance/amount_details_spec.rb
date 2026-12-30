@@ -91,6 +91,30 @@ RSpec.describe "Comptabilité > Détail d'un montant", type: :request do
     end
   end
 
+  it "ouvre les comptes approuvés jusqu'aux écritures, écart compris" do
+    booked = Accounting::Balances.new(foundation).through(year_2025.ends_on)
+    balances = GeneralAccount.where(id: booked.keys).reject(&:appropriation?).to_h { |account| [account, booked[account.id] + (account.klass == 7 ? -12_345 : 0)] }
+    balances[GeneralAccount.create!(code: "741234", name: "Subside oublié")] = -5_000
+    Accounting::RecordApprovedStatement.new(fiscal_year: year_2025, balances: balances, source: "Winbooks").run!
+
+    [[year_2025, {}], [year_2025, { lecture: "grand_livre" }], [year_2026, {}]].each do |year, reading|
+      page = props_of(finance_annual_accounts_path(fiscal_year_id: year.id, **reading))["accounts"]
+      page["statements"].values.flat_map { |statement| statement["rows"] }.flat_map { |row| [row, *row["accounts"]] }.select { |line| line["details"] }.each do |line|
+        expect_detail(line["details"]["now"], line["cents"].to_i)
+        expect_detail(line["details"]["previous"], line["previousCents"].to_i)
+      end
+      expect(page["previousApproved"]).to be(year == year_2026)
+      next expect(page["approval"]).to(be_nil) if year == year_2026
+
+      approval = page["approval"]
+      expect(approval).to include("reading" => reading.empty?, "source" => "Winbooks")
+      expect(approval["income"].map { |row| row["code"] }).to include("741234")
+      expect(approval["income"].sum { |row| row["gapCents"] }).to eq(approval["resultGapCents"])
+      expect_detail(approval["ledgerResultDetail"], approval["ledgerResultCents"])
+      approval["income"].each { |row| %w[approved ledger gap].each { |part| expect_detail(row["details"][part], row["#{part}Cents"]) } }
+    end
+  end
+
   it "ouvre la TVA : trimestres, grilles, comptes et listing" do
     page = props_of(finance_vat_returns_path(year: 2026))
     page["quarters"].each do |quarter|
