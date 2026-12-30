@@ -5,9 +5,11 @@ module Documents
   # - `download` : le fichier, sous son nom dans Claudy ;
   # - `raw` : affiché dans la page (PDF, photo, vidéo, son) ;
   # - `thumb` : la vignette d'une photo.
+  # Un document Markdown se modifie aussi sur place (`content`) ; ses contenus
+  # remplacés se téléchargent (`version`).
   class FilesController < BaseController
-    before_action :require_documents_writer!, only: %i[create update]
-    before_action :set_file, only: %i[show update download raw thumb]
+    before_action :require_documents_writer!, only: %i[create update content]
+    before_action :set_file, only: %i[show update content version download raw thumb]
 
     TEXT_PREVIEW_BYTES = 200.kilobytes
 
@@ -18,7 +20,7 @@ module Documents
       position = siblings.index(@file.id)
       render inertia: page_props.file(@file, previous_id: (siblings[position - 1] if position&.positive?),
                                              next_id: (siblings[position + 1] if position),
-                                             text: (text_preview if @file.kind == :text))
+                                             text: (text_preview if @file.markdown? || @file.kind == :text))
     end
 
     # `stay` : des fichiers lâchés sur un AUTRE dossier que celui qu'on regarde ;
@@ -51,6 +53,19 @@ module Documents
       else
         respond_refused(@file.errors.full_messages.to_sentence, location: back_location)
       end
+    end
+
+    def content
+      changed = Documents::SaveText.new(file: @file, user: current_user).call(text: params[:text], base: params[:base])
+      respond_done(changed ? "« #{@file.name} » est enregistré." : "Rien n’a changé.", location: documents_file_path(@file))
+    rescue Documents::SaveText::Refused => e
+      redirect_to documents_file_path(@file), inertia: { errors: { text: e.message } }, status: :see_other
+    end
+
+    def version
+      past = @file.past_versions.find(params[:version_id])
+      stamp = past.blob.created_at.strftime("%Y-%m-%d %Hh%M")
+      serve_blob(past.blob, disposition: "attachment", filename: "#{File.basename(@file.name, '.*')} (#{stamp})#{File.extname(@file.name)}")
     end
 
     def download
@@ -96,10 +111,7 @@ module Documents
     end
 
     def text_preview
-      data = @file.file.blob.service.respond_to?(:path_for) ? File.binread(@file.file.blob.service.path_for(@file.file.blob.key), TEXT_PREVIEW_BYTES) : @file.file.download.first(TEXT_PREVIEW_BYTES)
-      text = data.to_s.dup.force_encoding("UTF-8")
-      text = text.encode("UTF-8", "Windows-1252", invalid: :replace, undef: :replace) unless text.valid_encoding?
-      text.scrub
+      @file.text(@file.markdown? ? DocumentFile::MARKDOWN_MAX : TEXT_PREVIEW_BYTES)
     rescue StandardError
       nil
     end

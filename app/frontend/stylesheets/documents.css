@@ -176,6 +176,13 @@ a.ui-docs-row-a:hover .ui-docs-row-t { text-decoration: underline; text-decorati
   align-self: stretch; width: 100%; margin: 0; padding: 22px 24px; max-height: calc(100dvh - 230px); overflow: auto;
   font: 13px/1.6 ui-monospace, SFMono-Regular, Menlo, monospace; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--ui-ink);
 }
+.ui-docs-stage-markdown { display: block; padding: 28px 32px; }
+.ui-docs-stage-markdown .guide-content { max-width: 76ch; margin-inline: auto; overflow-wrap: anywhere; }
+.ui-docs-stage-markdown .guide-content > :first-child { margin-top: 0; }
+.ui-docs-write { min-width: 0; max-width: none; }
+.ui-docs-info > * + * { margin-top: 16px; }
+.ui-docs-versions { display: grid; gap: 8px; font-size: var(--ui-t-small); }
+.ui-docs-versions a { text-decoration: underline; }
 .ui-docs-nopv { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 48px 24px; text-align: center; }
 .ui-docs-nopv .ui-btn { margin-top: 10px; }
 .ui-docs-info { position: sticky; top: 20px; }

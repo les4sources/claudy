@@ -258,6 +258,69 @@ RSpec.describe "Documents", type: :request do
       end
     end
 
+    describe "un document Markdown" do
+      let(:document) do
+        add_file("Soins.md", folder: contrats, upload: Rack::Test::UploadedFile.new(StringIO.new("# Soins\n\n- brosser <script>alert(1)</script>\n"), "text/markdown", original_filename: "Soins.md"))
+      end
+      let(:base) { document.file.blob.id }
+
+      it "se lit mis en forme, sans HTML brut" do
+        get documents_file_path(document)
+
+        expect(inertia.props[:viewer]).to eq("markdown")
+        expect(inertia.props[:rawUrl]).to be_nil
+        expect(inertia.props[:markdown]["html"]).to include("<li>brosser").and include(%(<h1 id="soins">Soins))
+        expect(inertia.props[:markdown]["html"]).not_to include("<script>")
+        expect(inertia.props[:markdown]["body"]).to start_with("# Soins")
+        expect(inertia.props[:markdown]["versions"]).to eq([])
+      end
+
+      it "s'enregistre sur place et garde le contenu remplacé" do
+        patch content_documents_file_path(document), params: { text: "# Soins\n\n- curer les pieds\n", base: base }
+
+        expect(response).to redirect_to(documents_file_path(document))
+        document.reload
+        expect(document.text).to eq("# Soins\n\n- curer les pieds\n")
+        expect(document.name).to eq("Soins.md")
+
+        get documents_file_path(document)
+        expect(inertia.props[:markdown]["modified"]).to include("par michael")
+        version = inertia.props[:markdown]["versions"].sole
+        get version["url"]
+        expect(response.body).to include("brosser")
+        expect(response.headers["Content-Disposition"]).to start_with("attachment")
+      end
+
+      it "garde chaque version après plusieurs enregistrements" do
+        perform_enqueued_jobs do
+          %w[un deux trois].each { |text| patch content_documents_file_path(document), params: { text: text, base: document.reload.file.blob.id } }
+        end
+
+        expect(document.reload.text).to eq("trois")
+        expect(document.past_versions.map { |version| version.download.force_encoding("UTF-8") }).to match_array([start_with("# Soins"), "un", "deux"])
+      end
+
+      it "refuse d'effacer ce qu'un autre a écrit entre-temps" do
+        old = base
+        patch content_documents_file_path(document), params: { text: "le premier", base: old }
+        patch content_documents_file_path(document), params: { text: "le second", base: old }
+
+        expect(document.reload.text).to eq("le premier")
+        expect(document.past_versions.count).to eq(1)
+      end
+
+      it "ne crée pas de version quand rien n'a changé" do
+        patch content_documents_file_path(document), params: { text: document.text, base: base }
+        expect(document.reload.past_versions.count).to eq(0)
+      end
+
+      it "ne modifie qu'un document Markdown" do
+        file = add_file("Statuts.pdf")
+        patch content_documents_file_path(file), params: { text: "x", base: file.file.blob.id }
+        expect(file.reload.content_type).to eq("application/pdf")
+      end
+    end
+
     it "cherche par nom dans tous les dossiers, sans casse ni accents" do
       add_file("Procès-verbal AG 2026.pdf", folder: contrats)
       add_file("Facture.pdf")
