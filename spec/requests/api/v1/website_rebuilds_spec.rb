@@ -42,10 +42,7 @@ RSpec.describe "API v1 — reconstructions du site", type: :request, queue_adapt
   end
 
   it "une publication ouvre une demande" do
-    category = EventCategory.create!(name: "Parties")
-    starts = Time.zone.parse("2026-11-06 20:00")
-    Event.create!(name: "Projection", event_category: category, starts_at: starts, ends_at: starts,
-                  slug: "projection", published_at: Time.current)
+    Experience.create!(name: "Projection", published_at: Time.current)
 
     get "/api/v1/website_rebuilds", headers: headers
     expect(body["data"].first).to include("status" => "pending", "trigger" => "publication")

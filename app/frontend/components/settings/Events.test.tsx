@@ -19,15 +19,13 @@ const form = (overrides: Partial<EventFormProps> = {}) =>
     urls: { index: '/events', submit: '/events' },
     event: {
       name: 'Concert', eventCategoryId: '4', url: '', startsAtDate: '', startsAtTime: '', endsAtDate: '', endsAtTime: '', attendees: '', salesAmountCents: 125050,
-      teamId: '', organizerSharePercent: '', summary: '', location: '', priceText: '', videoUrl: '', notesHtml: '', publicDescriptionHtml: '', imageUrl: null, slug: '',
+      teamId: '', organizerSharePercent: '', location: '', webPageUrl: '', notesHtml: '',
     },
     organizers: [{ id: 1, weight: 2 }],
     people: [person(1, 'Ana'), person(2, 'Bob')],
     categories: [{ value: '4', label: 'Concerts' }],
     teams: [],
     generalSharePercent: 70,
-    summaryMax: 200,
-    publishedPath: null,
     source: null,
     editor: { uploadUrl: '/up', blobUrl: '/blob' },
     ...overrides,
@@ -37,12 +35,13 @@ describe('EventForm', () => {
   it('fait suivre la fin quand on choisit le début, et rend le montant intact', () => {
     const post = vi.spyOn(router, 'post').mockImplementation(() => {})
     renderPage(EventForm, form())
+    fill('Page web de l’événement', '/evenements/concert')
     fill('Du', '2027-03-20')
     expect((screen.getByLabelText('Au') as HTMLInputElement).value).toBe('2027-03-20')
     press('Ajouter l’événement')
 
     const { event } = post.mock.calls[0][1] as unknown as { event: Record<string, unknown> }
-    expect(event).toMatchObject({ starts_at_date: '2027-03-20', ends_at_date: '2027-03-20', sales_amount: '1250.50' })
+    expect(event).toMatchObject({ starts_at_date: '2027-03-20', ends_at_date: '2027-03-20', sales_amount: '1250.50', web_page_url: '/evenements/concert' })
     expect(event.organizers).toEqual({ 1: { selected: '1', weight: '2' }, 2: { selected: '0', weight: '1' } })
   })
 

@@ -8,12 +8,10 @@ module Events
   # vues et le calendrier (`starts_at.to_date`), et un clone aux mêmes dates
   # n'aurait aucun sens pour une pizza party mensuelle.
   #
-  # COPIÉ : titre, résumé, description publique, catégorie, lieu, prix, lien
-  # d'inscription, vidéo, heures de début et de fin, notes internes, pôle, part
-  # des organisateurs, organisateurs et leur poids (Michael, 2026-12-30) ;
-  # l'image est reprise à la création (`duplicate_of_id`, voir
-  # `Events::CreateService`). EXCLU : dates, slug, publication, participants et
-  # ventes (ils appartiennent à l'édition passée).
+  # COPIÉ : titre, catégorie, lieu, lien d'inscription, heures de début et de
+  # fin, notes internes, pôle, part des organisateurs, organisateurs et leur
+  # poids (Michael, 2026-12-30). EXCLU : dates, page web (chaque édition a la
+  # sienne), participants et ventes (ils appartiennent à l'édition passée).
   class DuplicateService
     attr_reader :source
 
@@ -24,11 +22,8 @@ module Events
     def call
       copy = Event.new(
         name: source.name,
-        summary: source.summary,
         location: source.location,
-        price_text: source.price_text,
         url: source.url,
-        video_url: source.video_url,
         event_category_id: source.event_category_id,
         team: source.team,
         organizer_share_percent: source.organizer_share_percent,
@@ -36,7 +31,6 @@ module Events
         ends_at_time: hour(source.ends_at),
         duplicate_of_id: source.id
       )
-      copy.public_description = source.public_description.body if source.public_description.present?
       copy.notes = source.notes.body if source.notes.present?
       copy_organizers(copy)
       copy
