@@ -73,7 +73,7 @@ module Documents
         can_write: @writer,
         urls: {
           root: @view.documents_path, trash: @view.documents_trash_path, folders: @view.documents_folders_path,
-          upload: @view.documents_files_path, move: @view.documents_move_path, throw: @view.documents_throw_path
+          upload: @view.documents_files_path, write: @view.write_documents_files_path, move: @view.documents_move_path, throw: @view.documents_throw_path
         }
       }
     end

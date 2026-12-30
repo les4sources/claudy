@@ -22,7 +22,7 @@ export const keyOf = (item: Pick<Item, 'kind' | 'id'>) => `${item.kind}:${item.i
 
 // `null` : la racine.
 type Place = { id: number | null; name: string }
-type Asking = { what: 'rename'; item: Item } | { what: 'move'; items: Item[] } | { what: 'folder' }
+type Asking = { what: 'rename'; item: Item } | { what: 'move'; items: Item[] } | { what: 'folder' } | { what: 'document' }
 
 type DeskValue = DeskProps & {
   here: Place
@@ -223,6 +223,7 @@ export function Desk({ receives = false, children, ...props }: DeskProps & { rec
       </SelectionBar>
 
       {asking?.what === 'folder' && <NewFolder parent={here} url={urls.folders} onClose={() => setAsking(null)} />}
+      {asking?.what === 'document' && <NewDocument parent={here} url={urls.write} onClose={() => setAsking(null)} />}
       {asking?.what === 'rename' && <Rename item={asking.item} onClose={() => setAsking(null)} />}
       {asking?.what === 'move' && <MoveTo items={asking.items} nodes={props.tree.nodes} move={move} onClose={() => setAsking(null)} />}
 
@@ -357,6 +358,24 @@ function NewFolder({ parent, url, onClose }: { parent: Place; url: string; onClo
       onClose={onClose}
     >
       <TextField label="Nom du dossier" placeholder="Contrats, Statuts, Assurances…" maxLength={180} autoComplete="off" data-autofocus value={name} onChange={(event) => setName(event.target.value)} />
+    </Ask>
+  )
+}
+
+// Un document écrit dans Claudy : Rails le crée vide et mène à son éditeur.
+function NewDocument({ parent, url, onClose }: { parent: Place; url: string; onClose: () => void }) {
+  const [name, setName] = useState('')
+  return (
+    <Ask
+      title="Nouveau document"
+      over={parent.id === null ? 'À la racine des documents' : `Dans « ${parent.name} »`}
+      submit="Créer et écrire"
+      ready={name.trim() !== ''}
+      dirty={name !== ''}
+      onSubmit={() => sendVisit('post', url, { name, folder_id: parent.id ?? '' }, { preserveScroll: false })}
+      onClose={onClose}
+    >
+      <TextField label="Nom du document" placeholder="Compte-rendu, procédure, liste…" maxLength={170} autoComplete="off" data-autofocus value={name} onChange={(event) => setName(event.target.value)} />
     </Ask>
   )
 }
