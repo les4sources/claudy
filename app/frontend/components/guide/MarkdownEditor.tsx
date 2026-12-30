@@ -25,6 +25,7 @@ import StarterKit from '@tiptap/starter-kit'
 import { useEffect, useReducer, useRef, useState } from 'react'
 
 import { GuideLink, normalizeTitle } from '../../utils/guide_link'
+import { insertVideo, YoutubeVideo } from '../../utils/youtube'
 import { WritingTools } from './WritingTools'
 
 export type Linkable = { title: string; section: string }
@@ -84,6 +85,13 @@ export function MarkdownEditor({ label, initial, onChange, linkable, uploadUrl, 
     if (images.length > 0 && !uploadUrl) setStatus({ text: 'Les images ne s’ajoutent pas dans ce document.', failed: true })
     else images.forEach(upload)
     return images.length > 0
+  }
+
+  // Une adresse YouTube collée sur une ligne vide devient la vidéo ; ailleurs,
+  // elle reste un lien.
+  const takeVideo = (text: string | undefined) => {
+    const selection = editor?.state.selection
+    return Boolean(editor && text && selection?.empty && selection.$from.parent.content.size === 0 && insertVideo(editor, text))
   }
 
   const upload = (image: File) => {
@@ -151,8 +159,8 @@ export function MarkdownEditor({ label, initial, onChange, linkable, uploadUrl, 
 
   // L'éditeur est monté une fois ; ses rappels lisent toujours les gestes du
   // dernier rendu.
-  const live = useRef({ write, takeImages, insertImage, keys, lookForLink })
-  live.current = { write, takeImages, insertImage, keys, lookForLink }
+  const live = useRef({ write, takeImages, takeVideo, insertImage, keys, lookForLink })
+  live.current = { write, takeImages, takeVideo, insertImage, keys, lookForLink }
 
   useEffect(() => {
     const created = new Editor({
@@ -171,6 +179,7 @@ export function MarkdownEditor({ label, initial, onChange, linkable, uploadUrl, 
         TaskItem.configure({ nested: true }),
         // La sélection reste visible pendant qu'on tape l'adresse d'un lien.
         Selection,
+        YoutubeVideo,
         ...(linkable ? [GuideLink] : []),
         Markdown,
       ],
@@ -179,7 +188,7 @@ export function MarkdownEditor({ label, initial, onChange, linkable, uploadUrl, 
       editorProps: {
         attributes: { class: 'prose prose-stone max-w-none focus:outline-none prose-a:text-emerald-700', role: 'textbox', 'aria-multiline': 'true', 'aria-label': label },
         handleKeyDown: (_view, event) => live.current.keys(event),
-        handlePaste: (_view, event) => live.current.takeImages(event.clipboardData?.files),
+        handlePaste: (_view, event) => live.current.takeImages(event.clipboardData?.files) || live.current.takeVideo(event.clipboardData?.getData('text/plain')),
         handleDrop: (view, event, _slice, moved) => {
           if (moved) return false
           const position = view.posAtCoords({ left: event.clientX, top: event.clientY })
@@ -289,7 +298,7 @@ export function MarkdownEditor({ label, initial, onChange, linkable, uploadUrl, 
 
 function hint({ raw, images, links }: { raw: boolean; images: boolean; links: boolean }) {
   if (raw) return 'Le texte tel qu’il est enregistré.'
-  return ['Sélectionne du texte pour le mettre en forme, ou clique sur le + d’une ligne vide.', images && 'Glisse ou colle une image.', links && 'Tape [[ pour lier un chapitre.'].filter(Boolean).join(' ')
+  return ['Sélectionne du texte pour le mettre en forme, ou clique sur le + d’une ligne vide.', images ? 'Glisse ou colle une image, ou l’adresse d’une vidéo YouTube.' : 'Colle l’adresse d’une vidéo YouTube pour la voir ici.', links && 'Tape [[ pour lier un chapitre.'].filter(Boolean).join(' ')
 }
 
 const SUGGESTIONS = 8

@@ -13,6 +13,7 @@ import { TaskList, TaskItem } from '@tiptap/extension-list'
 import { Markdown } from '@tiptap/markdown'
 import { afterEach, describe, expect, it } from 'vitest'
 import { GuideLink } from './guide_link'
+import { insertVideo, YoutubeVideo, youtubeId } from './youtube'
 
 let editor: Editor | null = null
 
@@ -26,6 +27,7 @@ const buildEditor = (markdown: string) => {
       TaskList,
       TaskItem.configure({ nested: true }),
       GuideLink,
+      YoutubeVideo,
       Markdown,
     ],
     content: markdown,
@@ -64,5 +66,40 @@ describe("l'éditeur du Guide", () => {
     const ed = buildEditor('Voir [[Note de frais]].')
 
     expect(ed.getMarkdown().trim()).toBe('Voir [[Note de frais]].')
+  })
+})
+
+describe('vidéos YouTube', () => {
+  const address = 'https://www.youtube.com/watch?v=dQw4w9WgXcQ'
+
+  it('reconnaît les adresses d’une vidéo, et rien d’autre', () => {
+    for (const url of [address, 'https://youtu.be/dQw4w9WgXcQ?si=abc', 'https://m.youtube.com/watch?list=x&v=dQw4w9WgXcQ', 'https://youtube.com/shorts/dQw4w9WgXcQ'])
+      expect(youtubeId(url)).toBe('dQw4w9WgXcQ')
+    for (const url of ['https://www.youtube.com/@4sources', 'https://vimeo.com/123', 'dQw4w9WgXcQ', '']) expect(youtubeId(url)).toBeNull()
+  })
+
+  it('lit et réécrit l’adresse telle quelle', () => {
+    const source = `Avant.\n\n${address}\n\nAprès.`
+    const editor = buildEditor(source)
+    expect(editor.getJSON().content?.map((node) => node.type)).toEqual(['paragraph', 'youtubeVideo', 'paragraph'])
+    expect(editor.getMarkdown().trim()).toBe(source)
+  })
+
+  it('laisse un lien dans une phrase ou dans une liste', () => {
+    const editor = buildEditor(`Regarde ${address} vite.\n\n- ${address}\n- autre`)
+    expect(JSON.stringify(editor.getJSON())).not.toContain('youtubeVideo')
+    expect(editor.getText()).toContain(address)
+    // Une liste aérée se lit en paragraphes : même règle.
+    editor.commands.setContent(`- ${address}\n\n- autre`, { contentType: 'markdown' })
+    expect(JSON.stringify(editor.getJSON())).not.toContain('youtubeVideo')
+  })
+
+  it('remplace la ligne vide par la vidéo et continue dessous', () => {
+    const editor = buildEditor('Avant.')
+    editor.chain().setTextSelection(7).splitBlock().run()
+    expect(insertVideo(editor, 'https://vimeo.com/123')).toBe(false)
+    expect(insertVideo(editor, ` ${address} `)).toBe(true)
+    editor.commands.insertContent('Après.')
+    expect(editor.getMarkdown().trim()).toBe(`Avant.\n\n${address}\n\nAprès.`)
   })
 })

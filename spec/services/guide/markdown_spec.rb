@@ -27,6 +27,35 @@ RSpec.describe Guide::Markdown do
       .to eq([[2, "Avant", "avant"], [3, "Le formulaire", "le-formulaire"], [2, "Après", "après"]])
   end
 
+  describe "vidéos YouTube" do
+    it "fait un lecteur de l'adresse d'une vidéo seule sur son paragraphe" do
+      html = described_class.render("Avant.\n\nhttps://www.youtube.com/watch?v=dQw4w9WgXcQ&t=1m30s\n\nhttps://youtu.be/aqz-KE-bpKQ").to_html
+
+      expect(html).to include(%(src="https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ?start=90"))
+      expect(html).to include(%(src="https://www.youtube-nocookie.com/embed/aqz-KE-bpKQ"))
+      expect(html.scan("<iframe").size).to eq(2)
+    end
+
+    it "laisse un lien dans une phrase, dans une liste, sous un texte choisi ou vers un autre site" do
+      html = described_class.render(<<~MD).to_html
+        Regarde https://youtu.be/aqz-KE-bpKQ avant de venir.
+
+        - https://youtu.be/aqz-KE-bpKQ
+
+        [La vidéo](https://youtu.be/aqz-KE-bpKQ)
+
+        https://exemple.be/youtube.com/watch?v=aqz-KE-bpKQ
+      MD
+
+      expect(html).not_to include("<iframe")
+      expect(html.scan("<a ").size).to eq(4)
+    end
+
+    it "garde l'adresse dans les extraits en texte" do
+      expect(described_class.plain_text("https://youtu.be/aqz-KE-bpKQ")).to include("youtu.be/aqz-KE-bpKQ")
+    end
+  end
+
   it "donne un texte brut pour les extraits" do
     expect(described_class.plain_text("## Titre\n\nUn **mot** et [un lien](https://x.be).")).to eq("Titre Un mot et un lien.")
   end
