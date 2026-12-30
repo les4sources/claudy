@@ -24,6 +24,7 @@ const props: Props = {
     versions: [{ label: '12 novembre 2026 à 10h, par Malau', url: '/documents/fichiers/5/versions/3' }],
   },
   convertUrl: null,
+  writing: false,
   facts: { type: 'Markdown · MD', folder: { label: 'Animaux', url: '/documents/dossiers/2' }, by: 'Michael', at: '12 novembre 2026 à 10h', originalName: null },
   previous: null,
   following: null,
@@ -31,7 +32,7 @@ const props: Props = {
   tree: { nodes: [], rootCount: 0, trashCount: 0 },
   maxSize: 1000,
   canWrite: true,
-  urls: { root: '/documents', trash: '/documents/corbeille', folders: '/documents/dossiers', upload: '/documents/fichiers', move: '/documents/deplacer', throw: '/documents/jeter' },
+  urls: { root: '/documents', trash: '/documents/corbeille', folders: '/documents/dossiers', upload: '/documents/fichiers', write: '/documents/fichiers/nouveau', move: '/documents/deplacer', throw: '/documents/jeter' },
 }
 
 describe('Un document Markdown', () => {
@@ -51,6 +52,11 @@ describe('Un document Markdown', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Annuler' }))
     expect(screen.getByText('Abandonner tes modifications ?')).toBeTruthy()
     expect(screen.getByLabelText('Contenu')).toBeTruthy()
+  })
+
+  it('s’ouvre dans l’éditeur dès sa création', async () => {
+    renderPage(Show, { ...props, writing: true, markdown: { ...props.markdown!, body: '', html: '', modified: null, versions: [] } })
+    expect(((await screen.findByLabelText('Contenu')) as HTMLTextAreaElement).value).toBe('')
   })
 
   it('se télécharge en Markdown, en PDF ou en OpenOffice', () => {

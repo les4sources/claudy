@@ -22,6 +22,8 @@ export type Props = DeskProps & {
   rawUrl: string | null
   text: string | null
   markdown: MarkdownDocument | null
+  // Un document qui vient d'être créé : l'éditeur est déjà ouvert.
+  writing: boolean
   // Un document Word, que cette adresse transforme en Markdown.
   convertUrl: string | null
   facts: { type: string; folder: { label: string; url: string }; by: string; at: string; originalName: string | null }
@@ -32,7 +34,7 @@ export type Props = DeskProps & {
 export default function Show(props: Props) {
   const { file, rawUrl, markdown, canWrite, previous, following } = props
   // L'éditeur ouvert, pour ce fichier-là : passer au voisin le referme.
-  const [writing, setWriting] = useState<number | null>(null)
+  const [writing, setWriting] = useState<number | null>(props.writing ? file.id : null)
   const editing = markdown !== null && canWrite && writing === file.id
 
   useEffect(() => {
@@ -114,6 +116,7 @@ function ConvertButton({ url }: { url: string }) {
 }
 
 function Preview({ file, viewer, rawUrl, text, markdown, convertUrl }: Props) {
+  if (markdown && markdown.body.trim() === '') return <p className="ui-muted">Ce document est encore vide.</p>
   if (markdown) return <GuideText html={markdown.html} />
   if (viewer === 'text') return <pre className="ui-docs-text">{text}</pre>
   if (viewer === 'pdf') return <iframe className="ui-docs-pdf" src={`${rawUrl}#view=FitH&navpanes=0`} title={`Aperçu de ${file.name}`} />

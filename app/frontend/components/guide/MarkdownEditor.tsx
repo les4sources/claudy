@@ -41,9 +41,11 @@ type Props = {
   linkable?: Linkable[]
   uploadUrl?: string
   levels?: Level[]
+  // Le curseur attend déjà dans le texte.
+  autoFocus?: boolean
 }
 
-export function MarkdownEditor({ label, initial, onChange, linkable, uploadUrl, levels = [2, 3, 4] }: Props) {
+export function MarkdownEditor({ label, initial, onChange, linkable, uploadUrl, levels = [2, 3, 4], autoFocus = false }: Props) {
   const frame = useRef<HTMLDivElement>(null)
   const host = useRef<HTMLDivElement>(null)
   const source = useRef<HTMLTextAreaElement>(null)
@@ -185,6 +187,7 @@ export function MarkdownEditor({ label, initial, onChange, linkable, uploadUrl, 
       ],
       content: initial,
       contentType: 'markdown',
+      autofocus: autoFocus,
       editorProps: {
         attributes: { class: 'prose prose-stone max-w-none focus:outline-none prose-a:text-emerald-700', role: 'textbox', 'aria-multiline': 'true', 'aria-label': label },
         handleKeyDown: (_view, event) => live.current.keys(event),
