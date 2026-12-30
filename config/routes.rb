@@ -490,6 +490,8 @@ Rails.application.routes.draw do
     # Les comptes annuels au schéma BNB (2026-10-20) : bilan, compte de
     # résultats et affectation d'un exercice, en regard du précédent.
     get "annual_accounts", to: "annual_accounts#show", as: :annual_accounts
+    # Le PV annuel qui approuve ces comptes, écrit dans Documents.
+    resources :annual_minutes, only: %i[new create]
     # Ce que le comptable emporte : un ZIP de CSV par entité et par exercice.
     get "accountant_export", to: "accountant_exports#show", as: :accountant_export
     get "accountant_export/download", to: "accountant_exports#download", as: :download_accountant_export

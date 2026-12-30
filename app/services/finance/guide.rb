@@ -529,7 +529,15 @@ module Finance
         "Le bilan et le compte de résultats d'un exercice, rangés comme la Banque nationale les demande, à côté de l'année d'avant.",
         ["Choisis l'exercice ; coche « Détail par compte » pour voir d'où vient chaque montant.",
          "Lis les avertissements en orange : tant qu'il y en a, les chiffres sont provisoires.",
-         "Le CSV et l'export pour le comptable reprennent ces chiffres."],
+         "Le CSV et l'export pour le comptable reprennent ces chiffres.",
+         "« Préparer le PV » écrit le procès-verbal qui les approuve."],
+        %w[bilan compte-resultats affectation-resultat]
+      ),
+      "finance/annual_minutes" => Page.new(
+        "Le procès-verbal de la réunion qui approuve les comptes annuels, écrit par Claudy à partir des chiffres de l'exercice.",
+        ["Dis quand et où la réunion se tient, et qui y participe : l'an prochain, Claudy s'en souviendra.",
+         "Le document arrive dans Documents, dossier « Gouvernance › PV annuels ». Il se modifie sur place et se télécharge en PDF ou ODT.",
+         "Complète les passages « à compléter » après la réunion : votes, conflits d'intérêts, heure de fin. Claudy ne les devine jamais."],
         %w[bilan compte-resultats affectation-resultat]
       ),
       "finance/fixed_assets" => Page.new(
@@ -578,7 +586,8 @@ module Finance
       ["Chaque année", [
         Task.new("Passer les dotations aux amortissements de l'année", :finance_fixed_assets_path),
         Task.new("Lire les comptes annuels et les envoyer au comptable", :finance_annual_accounts_path),
-        Task.new("Une fois les comptes arrêtés, clôturer l'exercice (l'à-nouveau suit)", :finance_fiscal_years_path)
+        Task.new("Une fois les comptes arrêtés, clôturer l'exercice (l'à-nouveau suit)", :finance_fiscal_years_path),
+        Task.new("Préparer le PV qui approuve les comptes, dans les six mois de la clôture", :finance_annual_accounts_path)
       ]]
     ].freeze
 
