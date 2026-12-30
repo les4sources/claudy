@@ -1,6 +1,6 @@
 // La chanson du banquet et ses repères. Générée sur Magnific (Michael,
-// 2026-12-30) : 120 battements par minute, « Mer-ci ! » scandé quatre fois, un
-// couplet, puis « Merci les cuistots ! » et des applaudissements. Changer de
+// 2026-12-30) : 124 battements par minute, « Mer-ci ! » scandé quatre fois, un
+// couplet, puis « Hourra pour les cuistots ! » et des rires. Changer de
 // chanson, c'est changer le fichier ET ces repères (en secondes).
 import songUrl from '../../../sounds/merci-les-cuistots.mp3?url'
 
@@ -18,18 +18,18 @@ export type Cue = {
 }
 
 export const CUE: Cue = {
-  bpm: 120,
-  phase: 0.16,
-  chantEnd: 4.1,
-  arrive: 8.1,
-  shout: 12,
-  end: 18,
+  bpm: 124,
+  phase: 0.02,
+  chantEnd: 7,
+  arrive: 11.4,
+  shout: 15.4,
+  end: 18.9,
   lines: [
-    [4.1, 5.8, 'Des carottes et des poireaux,'],
-    [6.1, 7.8, 'Du bonheur plein les bocaux !'],
-    [8.1, 9.8, 'On a l’ventre tout rigolo,'],
-    [10, 11.7, 'Merci, merci, les cuistots !'],
-    [12, 13.4, 'Merci les cuistots !'],
+    [7, 9.3, 'Ça sentait bon dans tout l’domaine,'],
+    [9.4, 11.3, 'Les Sourciers ont la panse pleine !'],
+    [11.4, 13.1, 'Y a plus une miette dans les bocaux,'],
+    [13.2, 15.2, 'Merci, merci, les cuistots !'],
+    [16.1, 17.9, 'Hourra pour les cuistots !'],
   ],
 }
 
