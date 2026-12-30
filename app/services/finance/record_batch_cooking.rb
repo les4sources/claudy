@@ -58,6 +58,7 @@ module Finance
           report = Report.new(created: 0, updated: 0, deleted: 0, unchanged: 0)
           existing = existing_entries
 
+          refuse_inactive_accounts(wanted, existing)
           refuse_locked_changes(wanted, existing)
           drop_obsolete(wanted, existing, report)
           wanted.each { |key, attrs| apply(key, attrs, existing[key], report) }
@@ -124,6 +125,24 @@ module Finance
       AccountEntry.unscoped
                   .where("idempotency_key LIKE ?", "#{KEY_PREFIX}:#{@session.id}:%")
                   .index_by(&:idempotency_key)
+    end
+
+    # Un compte désactivé ne reçoit plus rien de nouveau. Mais une charge déjà
+    # posée et qui ne bouge pas ne bloque pas la session : Manon est partie, et on
+    # doit pouvoir ajouter un cuisinier au batch cooking où elle a mangé.
+    def refuse_inactive_accounts(wanted, existing)
+      servings = wanted.select do |key, attrs|
+        next false unless attrs[:kind] == "batchcooking"
+
+        entry = existing[key]
+        entry.nil? || !unchanged?(entry, frozen(attrs, entry))
+      end
+      account = MemberAccount.where(id: servings.values.pluck(:member_account_id), active: false).first
+      return unless account
+
+      raise ServiceError,
+            "Le compte « #{account.name} » est désactivé : " \
+            "réactive-le ou retire-le de la session."
     end
 
     # Le verrou se vérifie AVANT toute écriture : une session à moitié
@@ -200,12 +219,6 @@ module Finance
       unless account
         raise ServiceError, "Un ménage servi n'a plus de compte : corrige la session avant d'enregistrer."
       end
-      unless account.active?
-        raise ServiceError,
-              "Le compte « #{account.name} » est désactivé : " \
-              "réactive-le ou retire-le de la session."
-      end
-
       account
     end
 

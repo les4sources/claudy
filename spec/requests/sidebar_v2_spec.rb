@@ -2,7 +2,7 @@ require "rails_helper"
 
 # La barre latérale de la nouvelle interface, réorganisée le 2026-11-29
 # (Michael) : Aujourd'hui, Accueil, Sourciers (Cycles, Rassemblements, Projets,
-# Comptes), Guide, Documents, Argent (Situation, Comptabilité). « Accueil » et
+# Comptes), Guide, Documents, Événements, Argent (Situation, Comptabilité). « Accueil » et
 # « Situation » portent leurs écrans en ONGLETS sur la page.
 RSpec.describe "Barre latérale de la nouvelle interface", type: :request do
   let(:user) { User.create!(email: "side@les4sources.be", password: "password123") }
@@ -13,7 +13,7 @@ RSpec.describe "Barre latérale de la nouvelle interface", type: :request do
     get stays_path
 
     expect(sidebar.pluck("label")).to eq(
-      ["Aujourd’hui", "Accueil", "Agenda", "Cycles", "Rassemblements", "Projets", "Comptes", "Carte", "Guide", "Documents",
+      ["Aujourd’hui", "Accueil", "Agenda", "Cycles", "Rassemblements", "Projets", "Comptes", "Carte", "Guide", "Documents", "Événements",
        "Situation", "Comptabilité", "Activité récente", "Paramètres"]
     )
     expect(shell["groups"].pluck("label").compact).to eq(%w[Sourciers Argent])

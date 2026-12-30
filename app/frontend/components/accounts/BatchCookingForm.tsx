@@ -33,9 +33,9 @@ export function BatchCookingForm({ session, accounts, members, servingPriceCents
   const form = useForm({
     ...session,
     servings: Object.fromEntries(accounts.map((account) => [account.id, account.people])) as Record<number, string>,
-    // Une part déjà enregistrée est tenue pour voulue : elle ne se recalcule pas.
+    // Une part déjà enregistrée est tenue pour voulue, zéro compris : elle ne se recalcule pas.
     cooks: Object.fromEntries(
-      members.map((member) => [member.id, { selected: member.selected, typed: readNumber(member.portions) > 0 ? member.portions : null }]),
+      members.map((member) => [member.id, { selected: member.selected, typed: member.selected ? member.portions || '0' : null }]),
     ) as Record<number, CookState>,
   })
   const { data } = form

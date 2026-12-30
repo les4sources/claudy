@@ -4,7 +4,7 @@
 # l'écriture. Il n'y a pas de « dé-régler » : une correction est une
 # contre-passation, pas un retour en arrière silencieux.
 class EventSettlementsController < InertiaController
-  include SettingsReactScreen
+  include EventsReactScreen
 
   before_action :set_event
 

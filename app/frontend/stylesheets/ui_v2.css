@@ -619,7 +619,7 @@ body.ui-v2 .ui-seg-i[aria-current="page"]:focus-visible { outline-color: var(--u
 .ui-v2 .ui-thread > section { border: 1.5px solid var(--ui-line); border-radius: 18px; box-shadow: none; }
 .ui-v2 .ui-thread > section > div:first-child { background: var(--ui-paper-2); border-color: var(--ui-line-soft); }
 .ui-v2 .ui-thread h2 { font-family: var(--ui-f-d); font-size: 20px; font-weight: 700; color: var(--ui-ink); }
-.ui-who:hover { text-decoration: underline; text-decoration-color: var(--ui-yellow); text-decoration-thickness: 2px; text-underline-offset: 3px; }
+a.ui-who:hover { text-decoration: underline; text-decoration-color: var(--ui-yellow); text-decoration-thickness: 2px; text-underline-offset: 3px; }
 
 @media (max-width: 760px) {
   .ui-seg { display: flex; }

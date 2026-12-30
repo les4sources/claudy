@@ -111,6 +111,9 @@ module Finance
 
       @session.cooks.each do |cook|
         attendu = voulus.delete(cook.human_id)
+        # Sans ménage, il n'est pas dans le formulaire : son absence ne dit rien.
+        next if attendu.nil? && !HouseholdMember.exists?(human_id: cook.human_id)
+
         attendu ? cook.update!(portions: attendu[:portions]) : cook.destroy!
       end
 
@@ -179,7 +182,7 @@ module Finance
     def render_form
       date = @session.cooked_on || Date.current
       servings = existing_servings
-      members = HouseholdMember.active_on(date).includes(:household).ordered
+      members = cookable_members(date)
 
       render inertia: page_props.form(
         @session,
@@ -194,16 +197,26 @@ module Finance
     # personnel vient sous les ménages. Celui d'un membre de ménage n'y a pas sa
     # place — sa famille est servie sur le compte du ménage, et chaque cuisinier
     # reçoit un compte personnel à son premier paiement, qui encombrerait la
-    # liste. Un compte déjà servi par cette session reste toujours proposé, pour
-    # que la rouvrir ne perde pas une ligne.
+    # liste. Un compte déjà servi par cette session reste toujours proposé, même
+    # désactivé depuis (Manon) : absent du formulaire, il serait retiré de la
+    # session à l'enregistrement.
     def servable_accounts(date, served_ids)
       in_a_household = HouseholdMember.active_on(date).where.not(human_id: nil).select(:human_id)
       people = MemberAccount.actives.where(kind: "human")
                             .where.not(human_id: in_a_household)
-                            .or(MemberAccount.actives.where(kind: "human", id: served_ids))
+                            .or(MemberAccount.where(kind: "human", id: served_ids))
+      households = MemberAccount.actives.where(kind: "household")
+                                .or(MemberAccount.where(kind: "household", id: served_ids))
 
-      MemberAccount.actives.where(kind: "household").includes(:household).ordered.to_a +
-        people.ordered.to_a
+      households.includes(:household).ordered.to_a + people.ordered.to_a
+    end
+
+    # Les membres présents à la date de la session, et ses cuisiniers même s'ils
+    # n'étaient pas (ou plus) du ménage ce jour-là : sinon enregistrer les retire.
+    def cookable_members(date)
+      present = HouseholdMember.active_on(date).includes(:household).ordered.to_a
+      absents = @session.cooks.map(&:human_id) - present.map(&:human_id)
+      present + HouseholdMember.where(human_id: absents).includes(:household).ordered.to_a.uniq(&:human_id)
     end
 
     def existing_servings

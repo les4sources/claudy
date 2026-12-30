@@ -59,6 +59,12 @@ RSpec.describe "Sections de navigation", type: :request do
 
     expect(sidebar.pluck("label")).to include("Comptes", "Comptabilité")
   end
+
+  it "range Événements juste sous Documents" do
+    get finance_accounts_path
+
+    expect(sidebar.pluck("label").each_cons(2)).to include(["Documents", "Événements"])
+  end
 end
 
 # Le navbar dit ce que chaque barre CONTIENT ; les socles disent quelle barre

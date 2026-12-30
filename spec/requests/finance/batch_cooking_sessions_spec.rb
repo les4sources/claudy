@@ -247,6 +247,45 @@ RSpec.describe "Finances > Batch cooking", type: :request do
       expect(inertia.props[:members].find { |member| member["id"] == membre_stephanie.id })
         .to include("selected" => true, "portions" => "3")
     end
+
+    # Manon, 2026-12-30 : partie depuis, elle disparaissait du formulaire, et
+    # enregistrer revenait à retirer sa charge, figée par un décompte.
+    it "ajoute un cuisinier à 0 € à une session figée, sans toucher une écriture" do
+      compte_manon = MemberAccount.create!(kind: "human", human: Human.create!(name: "Manon"), name: "Manon")
+      eline = Human.create!(name: "Eline")
+      membre_eline = HouseholdMember.create!(household: cheveche, name: "Eline", kind: "child", human: eline, started_on: Date.new(2026, 10, 1))
+      seance = BatchCookingSession.create!(cooked_on: Date.new(2026, 9, 12), meals_count: 1)
+      [compte_cheveche, compte_merle, compte_manon].each { |compte| seance.servings.create!(member_account: compte, people: 2) }
+      seance.cooks.create!(human: eline, portions: 6)
+      Finance::RecordBatchCooking.new(session: seance).run!
+      AccountEntry.update_all(locked_at: Time.current)
+      [compte_merle, compte_manon].each { |compte| compte.update!(active: false) }
+      avant = AccountEntry.order(:id).map(&:attributes)
+
+      get edit_finance_batch_cooking_session_path(seance)
+      servings = inertia.props[:accounts].to_h { |account| [account["id"], account["people"]] }
+      cooks = inertia.props[:members].select { |member| member["selected"] }
+                     .to_h { |member| [member["id"], { selected: "1", portions: member["portions"] }] }
+      expect(servings.compact_blank).to eq(compte_cheveche.id => "2", compte_merle.id => "2", compte_manon.id => "2")
+      expect(cooks.keys).to eq([membre_eline.id])
+
+      patch finance_batch_cooking_session_path(seance),
+            params: payload(servings: servings, cooks: cooks.merge(membre_stephanie.id => { selected: "1", portions: "0" }))
+
+      expect(response).to redirect_to(finance_batch_cooking_sessions_path)
+      expect(seance.cooks.reload.pluck(:human_id, :portions)).to contain_exactly([eline.id, 6], [stephanie.id, 0])
+      expect(AccountEntry.order(:id).map(&:attributes)).to eq(avant)
+    end
+
+    it "garde un cuisinier sans ménage, que le formulaire ne montre pas" do
+      seance = session
+      seance.cooks.create!(human: Human.create!(name: "Eline"), portions: 0)
+
+      patch finance_batch_cooking_session_path(seance),
+            params: payload(servings: { compte_cheveche.id => "3" }, cooks: { membre_stephanie.id => { selected: "1", portions: "3" } })
+
+      expect(seance.cooks.reload.count).to eq(2)
+    end
   end
 
   describe "GET /finance/batch_cooking_sessions" do
@@ -260,6 +299,18 @@ RSpec.describe "Finances > Batch cooking", type: :request do
       expect_inertia.to render_component("finance/batch_cooking_sessions/index")
       expect(inertia.props[:sessions].sole).to include("notes" => "Soupes et curry", "billedCents" => 1_500, "dueCents" => 1_050)
       expect(inertia.props[:payables].sole).to include("dueCents" => 1_050, "iban" => nil)
+    end
+
+    it "montre qui a cuisiné, la plus grande part d'abord, même quelqu'un qui est parti" do
+      session = BatchCookingSession.create!(cooked_on: "2026-09-12")
+      session.cooks.create!(human: stephanie, portions: 2)
+      session.cooks.create!(human: Human.create!(name: "Timéo"), portions: 5)
+      stephanie.update!(status: "inactive")
+
+      get finance_batch_cooking_sessions_path
+
+      expect(inertia.props[:sessions].sole["cooks"].map { |cook| cook.slice("name", "initials", "photoUrl") })
+        .to eq([{ "name" => "Timéo", "initials" => "T", "photoUrl" => nil }, { "name" => "Stéphanie", "initials" => "S", "photoUrl" => nil }])
     end
 
     it "montre le nombre de repas de chaque session" do

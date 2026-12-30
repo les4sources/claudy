@@ -206,6 +206,19 @@ RSpec.describe Finance::RecordBatchCooking do
 
       expect { record }.not_to raise_error
     end
+
+    it "laisse un compte désactivé depuis, tant que sa charge ne bouge pas" do
+      session_de_reference
+      record
+      AccountEntry.update_all(locked_at: Time.current)
+      compte_merle.update!(active: false)
+      session.cooks.create!(human: Human.create!(name: "Eline"), portions: 0)
+
+      expect(record.touched).to eq(0)
+
+      session.servings.find_by(member_account: compte_merle).update!(people: 3)
+      expect { record }.to raise_error(ServiceError, /désactivé/)
+    end
   end
 
   # Issue #307 — la saisie parle en personnes et en repas.
