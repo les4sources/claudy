@@ -16,13 +16,14 @@ module BatchCooking
       }
     end
 
-    # `servings` : personnes par compte ; `cooks` : portions par membre de ménage.
-    def form(session, accounts:, members:, servings:, cooks:, prices:)
+    # `servings` : personnes par compte ; `cooks` : portions par membre de ménage ;
+    # `matches` : la fiche au nom d'un membre qui n'est pas encore relié.
+    def form(session, accounts:, members:, servings:, cooks:, prices:, matches: {})
       {
         session: { cooked_on: session.cooked_on&.iso8601.to_s, meals_count: (session.meals_count || 5).to_s, notes: session.notes.to_s },
         title: (title(session) if session.persisted?),
         accounts: accounts.map { |account| { id: account.id, name: account.name, people: servings[account.id].to_s } },
-        members: members.map { |member| member_props(member, cooks) },
+        members: members.map { |member| member_props(member, cooks, matches[member.id]) },
         # Nuls quand aucun barème ne couvre la date.
         serving_price_cents: prices[:serving],
         cook_price_cents: prices[:cook],
@@ -52,13 +53,18 @@ module BatchCooking
       }
     end
 
-    # Un membre sans personne ne peut pas être payé : `create_url` dit quoi faire.
-    def member_props(member, cooks)
+    # Un membre sans personne ne peut pas être payé : `link_to` nomme la fiche à
+    # laquelle l'enregistrement le reliera ; sans elle, `create_url` et
+    # `household_url` disent quoi faire.
+    def member_props(member, cooks, match)
+      missing = member.human_id.blank? && match.nil?
       portions = cooks[member.id]
       {
         id: member.id, name: member.name, child: member.kind == "child", household: member.household&.name, selected: cooks.key?(member.id),
         portions: portions ? view.number_with_precision(portions, precision: 3, strip_insignificant_zeros: true) : "",
-        create_url: (view.new_human_path(name: member.name) if member.human_id.blank?)
+        link_to: match&.name,
+        create_url: (view.new_human_path(name: member.name) if missing),
+        household_url: (view.edit_finance_household_path(member.household) if missing && member.household)
       }
     end
 

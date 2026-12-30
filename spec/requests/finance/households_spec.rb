@@ -157,6 +157,21 @@ RSpec.describe "Finances > Ménages", type: :request do
       expect(response).to redirect_to(finance_household_path(household))
     end
 
+    it "relie un membre à sa fiche de l'équipe" do
+      human = Human.create!(name: "Robert")
+      member = household.household_members.create!(name: "Bob", kind: "adult", started_on: Date.new(2023, 1, 1))
+
+      patch finance_household_path(household), params: {
+        household: { name: household.name, kind: household.kind,
+                     household_members_attributes: { "0" => { id: member.id, name: "Bob", kind: "adult", human_id: human.id, started_on: "2023-01-01" } } }
+      }
+      expect(member.reload.human).to eq(human)
+
+      get edit_finance_household_path(household)
+      expect(inertia.props[:humans]).to include("value" => human.id.to_s, "label" => "Robert")
+      expect(inertia.props[:household]["members"].find { |row| row["id"] == member.id }["humanId"]).to eq(human.id.to_s)
+    end
+
     it "clôt la présence d'un membre sans le supprimer" do
       member = household.household_members.create!(name: "Bob", kind: "adult", started_on: Date.new(2023, 1, 1))
 

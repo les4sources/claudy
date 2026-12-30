@@ -8,9 +8,10 @@ module Events
   # vues et le calendrier (`starts_at.to_date`), et un clone aux mêmes dates
   # n'aurait aucun sens pour une pizza party mensuelle.
   #
-  # COPIÉ : titre, catégorie, lieu, lien d'inscription. EXCLU : dates, page web
-  # (chaque édition a la sienne), notes internes, participants et ventes (ils
-  # appartiennent à l'édition passée).
+  # COPIÉ : titre, catégorie, lieu, lien d'inscription, heures de début et de
+  # fin, notes internes, pôle, part des organisateurs, organisateurs et leur
+  # poids (Michael, 2026-12-30). EXCLU : dates, page web (chaque édition a la
+  # sienne), participants et ventes (ils appartiennent à l'édition passée).
   class DuplicateService
     attr_reader :source
 
@@ -19,13 +20,33 @@ module Events
     end
 
     def call
-      Event.new(
+      copy = Event.new(
         name: source.name,
         location: source.location,
         url: source.url,
         event_category_id: source.event_category_id,
+        team: source.team,
+        organizer_share_percent: source.organizer_share_percent,
+        starts_at_time: hour(source.starts_at),
+        ends_at_time: hour(source.ends_at),
         duplicate_of_id: source.id
       )
+      copy.notes = source.notes.body if source.notes.present?
+      copy_organizers(copy)
+      copy
+    end
+
+    private
+
+    # « Toute la journée » : pas d'heure à reprendre.
+    def hour(time) = (time&.strftime("%H:%M") unless source.all_day?)
+
+    # `human` est vide pour une personne devenue inactive : le formulaire ne la
+    # propose plus, la copie ne la reprend pas.
+    def copy_organizers(copy)
+      source.event_organizers.includes(:human).select(&:human).each do |organizer|
+        copy.event_organizers.build(human: organizer.human, weight: organizer.weight)
+      end
     end
   end
 end

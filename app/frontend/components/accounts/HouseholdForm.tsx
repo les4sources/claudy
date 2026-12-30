@@ -27,13 +27,14 @@ export type Household = {
   url: string
 }
 
-type Member = { id: number; name: string; kind: string; startedOn: string; endedOn: string }
+type Member = { id: number; name: string; kind: string; humanId: string; startedOn: string; endedOn: string }
 
 export type HouseholdFormProps = {
   household: { name: string; kind: string; movedInOn: string; movedOutOn: string; notes: string; members: Member[] }
   today: string
   kinds: SelectOption[]
   memberKinds: SelectOption[]
+  humans: SelectOption[]
   urls: { index: string; accounts: string; show: string | null }
 }
 
@@ -45,9 +46,9 @@ const LABELS = { name: 'Nom du ménage', kind: 'Type', movedInOn: 'Arrivée', mo
 // Un ménage et ses membres, saisis ensemble. Chaque personne porte sa période de
 // présence : c'est elle qui fait foi quand on recompte les adultes d'un mois
 // passé. Une ligne sans nom est ignorée par Rails.
-export function HouseholdForm({ household, today, kinds, memberKinds, urls }: HouseholdFormProps) {
+export function HouseholdForm({ household, today, kinds, memberKinds, humans, urls }: HouseholdFormProps) {
   const nextKey = useRef(household.members.length + 1)
-  const blank = (key: number, startedOn: string): MemberRow => ({ key, id: null, name: '', kind: 'adult', startedOn, endedOn: '' })
+  const blank = (key: number, startedOn: string): MemberRow => ({ key, id: null, name: '', kind: 'adult', humanId: '', startedOn, endedOn: '' })
   const { members, ...fields } = household
   const form = useForm({
     ...fields,
@@ -73,6 +74,7 @@ export function HouseholdForm({ household, today, kinds, memberKinds, urls }: Ho
         ...(member.id === null ? {} : { id: member.id }),
         name: member.name,
         kind: member.kind,
+        human_id: member.humanId,
         started_on: member.startedOn,
         ended_on: member.endedOn,
       }))
@@ -114,11 +116,19 @@ export function HouseholdForm({ household, today, kinds, memberKinds, urls }: Ho
           </div>
           <TextArea label="Notes" rows={3} value={data.notes} onChange={(event) => set({ notes: event.target.value })} />
         </FormSection>
-        <FormSection title="Composition" hint="Chaque personne porte sa période de présence : elle fait foi pour recompter les adultes d’un mois passé. Une ligne sans nom est ignorée.">
+        <FormSection title="Composition" hint="Chaque personne porte sa période de présence : elle fait foi pour recompter les adultes d’un mois passé. Une ligne sans nom est ignorée. La fiche de l’équipe sert à payer la personne, au batch cooking par exemple.">
           {data.members.map((member, index) => (
             <div className="ui-ma-member" role="group" aria-label={member.name || `Personne ${index + 1}`} key={member.key}>
               <TextField label="Nom" value={member.name} autoComplete="off" onChange={(event) => setMember(member.key, { name: event.target.value })} />
               <SearchableSelect label="Statut" options={memberKinds} value={member.kind} onChange={(kind) => setMember(member.key, { kind })} />
+              <SearchableSelect
+                label="Fiche de l’équipe"
+                options={humans}
+                value={member.humanId}
+                clearable
+                placeholder="Aucune"
+                onChange={(humanId) => setMember(member.key, { humanId })}
+              />
               <DateField label="Depuis" value={member.startedOn} onChange={(event) => setMember(member.key, { startedOn: event.target.value })} />
               <DateField label="Jusqu’au" value={member.endedOn} onChange={(event) => setMember(member.key, { endedOn: event.target.value })} />
               <IconButton icon="trash" label={`Retirer ${member.name || 'cette ligne'}`} onClick={() => remove(member)} />

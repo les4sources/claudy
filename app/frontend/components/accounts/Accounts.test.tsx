@@ -74,6 +74,7 @@ test('une ligne vierge attend, datée de l’arrivée du ménage, et le bouton e
       today="2026-12-26"
       kinds={[{ value: 'resident', label: 'Habitant' }]}
       memberKinds={[{ value: 'adult', label: 'Adulte' }]}
+      humans={[]}
       urls={{ index: '/menages', accounts: '/comptes', show: '/menages/1' }}
     />,
   )

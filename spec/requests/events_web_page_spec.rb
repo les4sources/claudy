@@ -74,6 +74,11 @@ RSpec.describe "Événements — page web et visites", type: :request do
   end
 
   it "duplique sans les dates ni la page web" do
+    team = Team.create!(name: "Accueil")
+    anna = Human.create!(name: "Anna")
+    event.update!(team: team, organizer_share_percent: 60, notes: "<div>Penser au bois</div>")
+    event.event_organizers.create!(human: anna, weight: 2)
+
     get duplicate_event_path(event)
 
     expect_inertia.to render_component("events/new")
