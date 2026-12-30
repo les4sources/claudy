@@ -8,6 +8,7 @@ import type { ChainedCommands, Editor } from '@tiptap/core'
 import type { Level } from '@tiptap/extension-heading'
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
 
+import { insertVideo } from '../../utils/youtube'
 import { Glyph } from '../guide_tables/Glyph'
 
 type Tool = { title: string; face: ReactNode; run: (chain: ChainedCommands) => ChainedCommands; active?: (editor: Editor) => boolean }
@@ -58,6 +59,8 @@ export function WritingTools({ editor, frame, active, levels, address, onAddress
   const table = useRef<HTMLDivElement>(null)
   // La position de la ligne vide dont le « + » est déplié.
   const [adding, setAdding] = useState<number | null>(null)
+  // L'adresse de la vidéo à insérer sur cette ligne ; `null` : on ne la demande pas.
+  const [video, setVideo] = useState<{ address: string; refused?: boolean } | null>(null)
   // La bulle attend que la souris ait fini de sélectionner.
   const [pressing, setPressing] = useState(false)
 
@@ -119,6 +122,17 @@ export function WritingTools({ editor, frame, active, levels, address, onAddress
       // La position n'est pas encore dessinée : le prochain rendu la retrouvera.
     }
   })
+
+  const saveVideo = () => {
+    if (!insertVideo(editor, video?.address ?? '')) return setVideo((current) => current && { ...current, refused: true })
+    setVideo(null)
+    setAdding(null)
+  }
+  const closeRail = () => {
+    setVideo(null)
+    setAdding(null)
+    editor.commands.focus()
+  }
 
   const run = (tool: Tool) => {
     setAdding(null)
@@ -205,11 +219,39 @@ export function WritingTools({ editor, frame, active, levels, address, onAddress
         </div>
       )}
       {showPlus && (
-        <div ref={plus} className={`ui-wr-plus${open ? ' is-open' : ''}`} onKeyDown={(event) => event.key === 'Escape' && (event.stopPropagation(), setAdding(null), editor.commands.focus())}>
-          <ToolButton title={open ? 'Refermer' : 'Insérer'} expanded={open} onClick={() => setAdding(open ? null : from)}>
+        <div ref={plus} className={`ui-wr-plus${open ? ' is-open' : ''}`} onKeyDown={(event) => event.key === 'Escape' && (event.stopPropagation(), closeRail())}>
+          <ToolButton title={open ? 'Refermer' : 'Insérer'} expanded={open} onClick={() => (open ? closeRail() : (setVideo(null), setAdding(from)))}>
             {glyph('M12 5v14M5 12h14')}
           </ToolButton>
-          {open && (
+          {open && video && (
+            <div className="ui-wr-rail ui-wr-video">
+              <input
+                type="url"
+                aria-label="Adresse de la vidéo YouTube"
+                aria-invalid={video.refused}
+                placeholder="Colle l’adresse d’une vidéo YouTube…"
+                autoComplete="off"
+                autoFocus
+                value={video.address}
+                onChange={(event) => setVideo({ address: event.target.value })}
+                onKeyDown={(event) => {
+                  if (event.key !== 'Enter') return
+                  event.preventDefault()
+                  event.stopPropagation()
+                  saveVideo()
+                }}
+              />
+              <ToolButton title="Ajouter la vidéo" onClick={saveVideo}>
+                {glyph('m5 12 5 5L20 7')}
+              </ToolButton>
+              {video.refused && (
+                <span className="ui-error" role="alert">
+                  Ce n’est pas l’adresse d’une vidéo YouTube.
+                </span>
+              )}
+            </div>
+          )}
+          {open && !video && (
             <div className="ui-wr-rail" role="toolbar" aria-label="Insérer">
               {titles.map(button)}
               {onImage && (
@@ -217,6 +259,9 @@ export function WritingTools({ editor, frame, active, levels, address, onAddress
                   {glyph('M3 3h18v18H3zM9 7a2 2 0 1 0 0 4 2 2 0 0 0 0-4M21 15l-3.1-3.1a2 2 0 0 0-2.8 0L6 21')}
                 </ToolButton>
               )}
+              <ToolButton title="Vidéo YouTube" onClick={() => setVideo({ address: '' })}>
+                {glyph('M5 5h14a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3H5a3 3 0 0 1-3-3V8a3 3 0 0 1 3-3ZM10 9l5 3-5 3Z')}
+              </ToolButton>
               {INSERTS.map(button)}
               {onGuideLink && (
                 <ToolButton title="Lien vers un chapitre du Guide" onClick={() => (setAdding(null), onGuideLink())}>

@@ -193,6 +193,10 @@
   .ui-gd-chap { padding: 20px 18px 24px; }
 }
 
+/* Une vidéo YouTube, à la lecture et dans l'éditeur. */
+.guide-video { aspect-ratio: 16 / 9; margin-block: 1.6em; border-radius: 12px; overflow: hidden; background: var(--ui-teal-deep); }
+.guide-video iframe { display: block; width: 100%; height: 100%; border: 0; }
+
 /* Ranger : la carte ou le chapitre qu'on glisse pâlit, la place visée se marque. */
 [data-place="dragged"] { opacity: .45; }
 [data-place="over"] { outline: 2px dashed var(--ui-teal); outline-offset: 2px; border-radius: 10px; }
@@ -223,6 +227,16 @@
 .ui-wr .ProseMirror > :first-child { margin-top: 0; }
 .ui-wr .ProseMirror :is(p, ul, ol) { margin-block: 1.1em; }
 .ui-wr .ProseMirror li > p { margin-block: .3em; }
+/* La vidéo se choisit d'un clic (puis Retour arrière l'enlève) ; elle se lit sur la page. */
+.ui-wr .ProseMirror .guide-video { cursor: pointer; }
+.ui-wr .ProseMirror .guide-video iframe { pointer-events: none; }
+.ui-wr .ProseMirror .guide-video.ProseMirror-selectednode { outline: 3px solid var(--ui-green); outline-offset: 2px; }
+/* Une case à cocher : centrée sur la première ligne de son texte. */
+.ui-wr .ProseMirror ul[data-type="taskList"] li { gap: .75rem; margin-block: .3em; padding-left: 0; }
+.ui-wr .ProseMirror ul[data-type="taskList"] li > label { align-items: center; height: 1.7em; margin: 0; }
+.ui-wr .ProseMirror ul[data-type="taskList"] li > div { min-width: 0; margin: 0; }
+.ui-wr .ProseMirror ul[data-type="taskList"] li > div > p { margin: 0; }
+.ui-wr .ProseMirror li ul[data-type="taskList"] { margin-block: .3em; }
 .ui-wr .ProseMirror :is(th, td) > p { margin: 0; }
 .ui-wr .ProseMirror blockquote > p { margin-block: .25em; }
 .ui-wr .ProseMirror :is(h1, h2, h3, h4) { line-height: 1.25; letter-spacing: -.012em; margin: 1.7em 0 .5em; }
@@ -265,7 +279,7 @@
 .ui-wr-bubble input {
   width: 260px; min-width: 0; height: 36px; padding: 0 8px; border: 0; background: transparent; color: #fff; font-size: var(--ui-t-body);
 }
-.ui-wr-bubble input:is(:focus, :focus-visible) { outline: none; border: 0; box-shadow: none; }
+.ui-wr .ui-wr-bubble input:is(:focus, :focus-visible) { outline: none; border: 0; box-shadow: none; }
 .ui-wr-bubble input::placeholder { color: rgb(255 255 255 / .7); }
 .ui-wr-bubble a { max-width: 280px; padding: 0 8px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--ui-t-small); color: #fff; text-decoration: underline; }
 
@@ -283,6 +297,10 @@
 .ui-wr-plus.is-open > button svg { transform: rotate(45deg); }
 .ui-wr-rail { display: flex; flex-wrap: wrap; gap: 8px; padding: 4px 8px 4px 0; background: #fff; animation: ui-wr-in .12s ease-out; }
 .ui-wr-rail button { border-color: var(--ui-green); color: var(--ui-green-ink); }
+
+.ui-wr-video { align-items: center; }
+.ui-wr-video input { width: 340px; max-width: 60vw; height: 36px; padding: 0 4px; border: 0; background: transparent; font-size: 1.0625rem; color: var(--ui-ink); }
+.ui-wr .ui-wr-video input:is(:focus, :focus-visible) { outline: none; border: 0; box-shadow: none; }
 
 .ui-wr-table { position: absolute; z-index: 4; display: flex; flex-wrap: wrap; gap: 4px; }
 .ui-wr-table button {

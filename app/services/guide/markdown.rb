@@ -8,6 +8,9 @@ module Guide
   # Guide (`Guide::Links`) ; un titre qui ne correspond à aucune page reste
   # visible, barré de pointillés — avec `new_page_links`, il ouvre la création
   # de la page (rédacteurs).
+  #
+  # L'adresse d'une vidéo YouTube seule sur son paragraphe devient un lecteur
+  # (Michael, 2026-12-30), comme dans l'éditeur (`utils/youtube.ts`).
   class Markdown
     OPTIONS = {
       parse: { smart: true },
@@ -22,15 +25,16 @@ module Guide
 
     # Sans lien résolu : un extrait n'a pas besoin de chercher les pages.
     def self.plain_text(markdown)
-      new(markdown, resolve_links: false).document.text.squish
+      new(markdown, resolve_links: false, embed_videos: false).document.text.squish
     end
 
     # `pages` : celles qu'un lien peut viser (le lecteur ne voit pas les pages
     # d'un chapitre qui ne lui est pas ouvert).
-    def initialize(markdown, resolve_links: true, new_page_links: false, pages: GuidePage.all)
+    def initialize(markdown, resolve_links: true, new_page_links: false, embed_videos: true, pages: GuidePage.all)
       @markdown = markdown.to_s.dup.force_encoding(Encoding::UTF_8).scrub
       @resolve_links = resolve_links
       @new_page_links = new_page_links
+      @embed_videos = embed_videos
       @pages = pages
     end
 
@@ -66,12 +70,37 @@ module Guide
           link["rel"] = "noopener noreferrer"
         end
         fragment.css("img").each { |image| image["loading"] = "lazy" }
+        embed_videos(fragment) if @embed_videos
         link_pages(fragment)
         fragment
       end
     end
 
     private
+
+    # Un paragraphe (pas une ligne de liste) qui ne contient que l'adresse. Le lecteur est construit ici, à partir du seul identifiant.
+    def embed_videos(fragment)
+      fragment.css("p").each do |paragraph|
+        link = paragraph.at_css("> a[href]") unless paragraph.parent.name == "li"
+        next unless link && link.text.match?(%r{\Ahttps?://}) && paragraph.text.strip == link.text
+
+        id = link["href"][Event::YOUTUBE_ID_PATTERN, 1]
+        next unless id
+
+        start = link["href"][/[?&#](?:t|start)=([\dhms]+)/, 1]
+        src = "https://www.youtube-nocookie.com/embed/#{id}#{"?start=#{seconds(start)}" if start}"
+        paragraph.replace(<<~HTML.strip)
+          <div class="guide-video"><iframe src="#{src}" title="Vidéo YouTube" loading="lazy" allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>
+        HTML
+      end
+    end
+
+    # « 90 », « 90s » ou « 1m30s » : le moment où la vidéo commence.
+    def seconds(moment)
+      return moment.to_i if moment.match?(/\A\d+s?\z/)
+
+      { "h" => 3600, "m" => 60, "s" => 1 }.sum { |unit, length| moment[/(\d+)#{unit}/, 1].to_i * length }
+    end
 
     # Hors code et hors lien déjà posé, chaque `[[…]]` du texte devient un lien.
     def link_pages(fragment)
