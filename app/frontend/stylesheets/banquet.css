@@ -1,9 +1,10 @@
 /* La surprise des cuisiniers du batch cooking (2026-12-30), plein écran.
    Tout ce qui bouge est placé par `components/accounts/banquet/scene.ts`. */
 .bq {
-  position: fixed; inset: 0; z-index: 200; overflow: hidden; background: #eac20b; color: var(--ui-teal);
+  position: fixed; inset: 0; overflow: hidden; background: #eac20b; color: var(--ui-teal);
   font-family: var(--ui-f-ui); outline: none; animation: bq-in .6s cubic-bezier(.4, 0, .2, 1);
 }
+.bq::backdrop { background: transparent; }
 .bq.is-leaving { clip-path: circle(0 at 50% 70%); transition: clip-path .5s cubic-bezier(.5, 0, .3, 1); animation: none; }
 @keyframes bq-in { from { clip-path: circle(0 at 50% 70%); } to { clip-path: circle(150% at 50% 70%); } }
 .bq:not(.is-leaving) { clip-path: circle(150% at 50% 70%); }

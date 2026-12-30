@@ -4,16 +4,14 @@
 // (ou la croix, ou Échap). Une fois par session : revenir en arrière ne la
 // rejoue pas (`seen.ts`).
 import { useEffect, useRef, useState } from 'react'
-import { createPortal } from 'react-dom'
 
-import { Icon } from '../../ui'
+import { FullScreen, Icon } from '../../ui'
 import { setBanquet, thanksTo, type Guests } from './scene'
 import { CUE, playSong } from './song'
 
 const LEAVE_MS = 550
 
 export default function Banquet({ cooks, guests, onClose }: Guests & { onClose: () => void }) {
-  const overlay = useRef<HTMLDivElement>(null)
   const scene = useRef<HTMLDivElement>(null)
   const answer = useRef<HTMLButtonElement>(null)
   const [ready, setReady] = useState(false)
@@ -62,21 +60,6 @@ export default function Banquet({ cooks, guests, onClose }: Guests & { onClose: 
     }
   }, [cooks, guests])
 
-  // Le reste de la page se tait pendant le banquet, puis reprend la main.
-  useEffect(() => {
-    const page = document.getElementById('app')
-    const before = document.activeElement
-    page?.setAttribute('inert', '')
-    overlay.current?.focus()
-    const onKey = (event: KeyboardEvent) => event.key === 'Escape' && setLeaving(true)
-    window.addEventListener('keydown', onKey)
-    return () => {
-      window.removeEventListener('keydown', onKey)
-      page?.removeAttribute('inert')
-      if (before instanceof HTMLElement) before.focus({ preventScroll: true })
-    }
-  }, [])
-
   useEffect(() => {
     if (ready) answer.current?.focus({ preventScroll: true })
   }, [ready])
@@ -88,8 +71,8 @@ export default function Banquet({ cooks, guests, onClose }: Guests & { onClose: 
     return () => window.clearTimeout(timer)
   }, [leaving])
 
-  return createPortal(
-    <div ref={overlay} className={`bq${leaving ? ' is-leaving' : ''}`} role="dialog" aria-modal="true" aria-label={thanksTo(cooks)} tabIndex={-1}>
+  return (
+    <FullScreen className={`bq${leaving ? ' is-leaving' : ''}`} label={thanksTo(cooks)} onEscape={() => setLeaving(true)}>
       <div ref={scene} className="bq-scene" aria-hidden="true" />
       <button type="button" className="bq-x" aria-label="Fermer" onClick={() => setLeaving(true)}>
         <Icon name="x" />
@@ -99,7 +82,6 @@ export default function Banquet({ cooks, guests, onClose }: Guests & { onClose: 
           De rien !
         </button>
       )}
-    </div>,
-    document.body,
+    </FullScreen>
   )
 }

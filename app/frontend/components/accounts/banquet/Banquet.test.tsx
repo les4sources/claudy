@@ -41,21 +41,15 @@ test('chaque instant de la chanson se dessine, avec photo ou initiales', () => {
   expect(root.querySelector('img')?.getAttribute('src')).toBe('/eline.jpg')
 })
 
-test('« De rien ! » referme le banquet et rend la page', () => {
+test('« De rien ! » referme le banquet', () => {
   reduceMotion(true)
-  const app = document.body.appendChild(document.createElement('div'))
-  app.id = 'app'
   const onClose = vi.fn()
-  const { unmount } = render(<Banquet cooks={[steph]} guests={guests} onClose={onClose} />)
+  render(<Banquet cooks={[steph]} guests={guests} onClose={onClose} />)
   expect(screen.getByRole('dialog', { name: 'Merci Steph !' })).toBeTruthy()
-  expect(app.hasAttribute('inert')).toBe(true)
 
   fireEvent.click(screen.getByRole('button', { name: 'De rien !' }))
   act(() => vi.advanceTimersByTime(600))
   expect(onClose).toHaveBeenCalledOnce()
-  unmount()
-  expect(app.hasAttribute('inert')).toBe(false)
-  app.remove()
 })
 
 test('Échap quitte sans attendre la fin de la chanson', () => {
@@ -64,7 +58,7 @@ test('Échap quitte sans attendre la fin de la chanson', () => {
   render(<Banquet cooks={[steph]} guests={guests} onClose={onClose} />)
   expect(screen.queryByRole('button', { name: 'De rien !' })).toBeNull()
 
-  fireEvent.keyDown(window, { key: 'Escape' })
+  fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' })
   act(() => vi.advanceTimersByTime(600))
   expect(onClose).toHaveBeenCalledOnce()
 })
