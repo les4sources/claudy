@@ -1,28 +1,21 @@
-/  Gabarit commun des écrans de compte (Devise) : deux colonnes, le logo, la
-   photo à droite, comme `users/magic_links/*`. Le gabarit `devise` n'affiche
+/  Gabarit commun des écrans de compte (Devise, lien par e-mail, compte sans
+   accès) : le logo, le titre, la photo à droite. Le gabarit `devise` n'affiche
    PAS les flash : sans ce bloc, « Tu vas recevoir un email… » ou « Email
    ou mot de passe incorrect » ne s'afficheraient nulle part.
-.flex.min-h-full
-  .flex.flex-1.flex-col.justify-center.px-4.py-12.sm:px-6.lg:flex-none.lg:px-20.xl:px-24
-    .mx-auto.w-full.max-w-sm.lg:w-96
-      div
-        = vite_image_tag "images/les-4-sources-logo-seul.png",
-                         class: "h-10 w-auto",
-                         alt: "Les 4 Sources"
-        h2.mt-8.text-4xl.font-bold.leading-9.tracking-tight.text-4s-main.font-averia
-          = title
-        - if local_assigns[:intro].present?
-          p.mt-3.text-sm.leading-6.text-gray-600
-            = intro
-      - if flash[:notice].present?
-        .mt-6.rounded-md.p-4.text-sm(class="bg-emerald-50 text-emerald-900")
-          = flash[:notice]
-      - if flash[:alert].present?
-        .mt-6.rounded-md.p-4.text-sm(class="bg-amber-50 text-amber-900")
-          = flash[:alert]
-      .mt-10
+   `flash_shown: false` quand la page dit déjà la même chose.
+main.ui-door
+  .ui-door-m
+    .ui-door-b
+      = vite_image_tag "images/les-4-sources-logo-seul.png", class: "ui-door-logo", alt: "Les 4 Sources"
+      h1.ui-h1 = title
+      - if local_assigns[:intro].present?
+        p.ui-door-intro = intro
+      - if local_assigns.fetch(:flash_shown, true)
+        - if flash[:notice].present?
+          = account_message(:ok, flash[:notice])
+        - if flash[:alert].present?
+          = account_message(:no, flash[:alert])
+      .ui-door-c
         = yield
-  .relative.hidden.w-0.flex-1.lg:block
-    = vite_image_tag "images/les-4-sources-chien-bandana.webp",
-                     class: "absolute inset-0 h-full w-full object-cover object-[40%_50%]",
-                     alt: ""
+  .ui-door-photo
+    = vite_image_tag "images/les-4-sources-chien-bandana.webp", alt: ""

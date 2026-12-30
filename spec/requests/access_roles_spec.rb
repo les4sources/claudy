@@ -95,7 +95,7 @@ RSpec.describe "Rôles d'accès", type: :request do
     it "voit une page qui le lui dit, sans boucle de redirections" do
       get root_path
       expect(response).to have_http_status(:forbidden)
-      expect(response.body).to include("Pas encore d'accès")
+      expect(response.body).to include("Pas encore d’accès")
     end
   end
 

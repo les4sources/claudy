@@ -61,7 +61,7 @@ en:
         unit: "€"
   users:
     magic_link:
-      title: Sign in by email
+      title: Sign in without a password
       intro: Enter your address and we will send you a sign-in link. No password to remember.
       email_label: Email address
       submit: Send me a link
