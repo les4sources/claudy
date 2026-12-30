@@ -122,12 +122,18 @@ module Finance
     # une ligne négative, affectée sur le compte de virements internes. La ligne
     # bancaire correspondante viendra s'y affecter aussi, en positif — et
     # `rake accounting:verify_internal_transfers` vérifie que la somme vaut zéro.
+    #
+    # Quand des remboursements ont mis le solde sous zéro, Stripe fait l'inverse :
+    # il PRÉLÈVE la banque pour le renflouer. La transaction est alors positive,
+    # et l'argent entre. C'est elle qui donne le sens, jamais une supposition.
     def payout_draft
       payout = @transaction.stripe_payout
       montant = payout&.amount_cents&.abs || @transaction.net_cents.abs
+      debit = @transaction.net_cents.positive?
+      nom = debit ? "Prélèvement Stripe" : "Versement Stripe"
 
-      Draft.new(suffix: "net", amount_cents: -montant,
-                label: payout ? "Versement Stripe #{payout.stripe_id}" : "Versement Stripe",
+      Draft.new(suffix: "net", amount_cents: debit ? montant : -montant,
+                label: [nom, payout&.stripe_id].compact.join(" "),
                 general_account_code: TRANSFER_ACCOUNT_CODE, document: payout)
     end
 
