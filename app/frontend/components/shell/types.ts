@@ -11,6 +11,8 @@ export type Shell = {
   subnavs: SubnavBar[]
   account: Account
   searchUrl: string
+  // La messagerie est ouverte à ce compte.
+  messenger: boolean
 }
 
 export type NavEntry = { key: string; label: string; icon: IconName; url: string; count: number | null; current: boolean }

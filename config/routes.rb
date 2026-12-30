@@ -22,6 +22,39 @@ Rails.application.routes.draw do
   # La palette ⌘K (redesign, Michael 2026-10-29) : les résultats d'une frappe.
   get "recherche", to: "searches#show", as: :command_search
 
+  # La messagerie interne (Michael, 2026-12-30), en JSON pour la bulle de la
+  # coquille (`components/messages`). Le temps réel passe par `/cable`.
+  scope "messagerie", module: :chat, as: :chat do
+    get "/", to: "home#show"
+    get "sync", to: "home#sync", as: :sync
+    get "recherche", to: "home#search", as: :search
+    get "fils", to: "threads#index", as: :threads
+    get "mis-de-cote", to: "saved_messages#index", as: :saved_messages
+    resources :pings, only: :create
+    resources :conversations, only: %i[show create update] do
+      member do
+        patch :read
+        patch :settings
+        get :files
+      end
+      resources :messages, only: :create
+    end
+    resources :messages, only: %i[update destroy] do
+      member do
+        patch :restore
+        patch :unread
+        post :react
+      end
+      resource :thread, only: :show do
+        patch :read
+      end
+      resource :saved_message, only: %i[create destroy], path: "mis-de-cote"
+    end
+    resources :files, path: "fichiers", only: :show do
+      get :preview, on: :member
+    end
+  end
+
   if Rails.env.development?
     mount Lookbook::Engine, at: "/lookbook"
   end

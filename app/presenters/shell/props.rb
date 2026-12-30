@@ -20,7 +20,9 @@ module Shell
         tab_keys: InterfaceHelper::TAB_KEYS,
         subnavs: view.interface_subnavs,
         account: account,
-        search_url: view.command_search_path
+        search_url: view.command_search_path,
+        # La messagerie (bulle en bas à droite, `components/messages`).
+        messenger: Chat::Directory.member?(user)
       }
     end
 

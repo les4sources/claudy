@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_30_120000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_30_160000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "citext"
   enable_extension "pg_catalog.plpgsql"
@@ -651,6 +651,94 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_30_120000) do
     t.index ["catalog_item_id", "active_from"], name: "index_catalog_prices_on_catalog_item_id_and_active_from", unique: true
     t.index ["catalog_item_id"], name: "index_catalog_prices_on_catalog_item_id"
     t.index ["third_party_id"], name: "index_catalog_prices_on_third_party_id"
+  end
+
+  create_table "chat_conversations", force: :cascade do |t|
+    t.string "kind", null: false
+    t.string "name"
+    t.string "about"
+    t.string "access_roles", default: [], null: false, array: true
+    t.bigint "creator_id"
+    t.string "ping_key"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["creator_id"], name: "index_chat_conversations_on_creator_id"
+    t.index ["ping_key"], name: "index_chat_conversations_on_ping_key", unique: true
+  end
+
+  create_table "chat_files", force: :cascade do |t|
+    t.bigint "message_id", null: false
+    t.string "name", null: false
+    t.string "kind", null: false
+    t.integer "position", default: 0, null: false
+    t.integer "width"
+    t.integer "height"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["message_id"], name: "index_chat_files_on_message_id"
+  end
+
+  create_table "chat_memberships", force: :cascade do |t|
+    t.bigint "conversation_id", null: false
+    t.bigint "user_id", null: false
+    t.boolean "favorite", default: false, null: false
+    t.string "notify", default: "all", null: false
+    t.bigint "last_read_id", default: 0, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["conversation_id", "user_id"], name: "index_chat_memberships_on_conversation_id_and_user_id", unique: true
+    t.index ["user_id"], name: "index_chat_memberships_on_user_id"
+  end
+
+  create_table "chat_messages", force: :cascade do |t|
+    t.bigint "conversation_id", null: false
+    t.bigint "author_id"
+    t.bigint "parent_id"
+    t.boolean "also_in_channel", default: false, null: false
+    t.text "body_html", default: "", null: false
+    t.text "body_text", default: "", null: false
+    t.bigint "mentions", default: [], null: false, array: true
+    t.boolean "mentions_all", default: false, null: false
+    t.string "client_key"
+    t.datetime "edited_at"
+    t.datetime "deleted_at"
+    t.datetime "touched_at", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["author_id", "client_key"], name: "index_chat_messages_on_author_id_and_client_key", unique: true, where: "(client_key IS NOT NULL)"
+    t.index ["author_id"], name: "index_chat_messages_on_author_id"
+    t.index ["conversation_id", "id"], name: "index_chat_messages_on_conversation_id_and_id"
+    t.index ["parent_id", "id"], name: "index_chat_messages_on_parent_id_and_id"
+    t.index ["touched_at"], name: "index_chat_messages_on_touched_at"
+  end
+
+  create_table "chat_reactions", force: :cascade do |t|
+    t.bigint "message_id", null: false
+    t.bigint "user_id", null: false
+    t.string "emoji", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["message_id", "user_id", "emoji"], name: "index_chat_reactions_on_message_id_and_user_id_and_emoji", unique: true
+    t.index ["user_id"], name: "index_chat_reactions_on_user_id"
+  end
+
+  create_table "chat_saved_messages", force: :cascade do |t|
+    t.bigint "message_id", null: false
+    t.bigint "user_id", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["message_id"], name: "index_chat_saved_messages_on_message_id"
+    t.index ["user_id", "message_id"], name: "index_chat_saved_messages_on_user_id_and_message_id", unique: true
+  end
+
+  create_table "chat_thread_follows", force: :cascade do |t|
+    t.bigint "message_id", null: false
+    t.bigint "user_id", null: false
+    t.bigint "last_read_id", default: 0, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["message_id"], name: "index_chat_thread_follows_on_message_id"
+    t.index ["user_id", "message_id"], name: "index_chat_thread_follows_on_user_id_and_message_id", unique: true
   end
 
   create_table "coda_imports", force: :cascade do |t|
@@ -3319,6 +3407,19 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_30_120000) do
   add_foreign_key "catalog_items", "consignors"
   add_foreign_key "catalog_prices", "catalog_items"
   add_foreign_key "catalog_prices", "third_parties"
+  add_foreign_key "chat_conversations", "users", column: "creator_id", on_delete: :nullify
+  add_foreign_key "chat_files", "chat_messages", column: "message_id", on_delete: :cascade
+  add_foreign_key "chat_memberships", "chat_conversations", column: "conversation_id", on_delete: :cascade
+  add_foreign_key "chat_memberships", "users", on_delete: :cascade
+  add_foreign_key "chat_messages", "chat_conversations", column: "conversation_id", on_delete: :cascade
+  add_foreign_key "chat_messages", "chat_messages", column: "parent_id", on_delete: :cascade
+  add_foreign_key "chat_messages", "users", column: "author_id", on_delete: :nullify
+  add_foreign_key "chat_reactions", "chat_messages", column: "message_id", on_delete: :cascade
+  add_foreign_key "chat_reactions", "users", on_delete: :cascade
+  add_foreign_key "chat_saved_messages", "chat_messages", column: "message_id", on_delete: :cascade
+  add_foreign_key "chat_saved_messages", "users", on_delete: :cascade
+  add_foreign_key "chat_thread_follows", "chat_messages", column: "message_id", on_delete: :cascade
+  add_foreign_key "chat_thread_follows", "users", on_delete: :cascade
   add_foreign_key "coda_statements", "cash_accounts"
   add_foreign_key "coda_statements", "coda_imports"
   add_foreign_key "comments", "users", column: "author_id"

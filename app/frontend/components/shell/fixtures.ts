@@ -28,4 +28,5 @@ export const shell: Shell = {
     signOutUrl: '/users/sign_out',
   },
   searchUrl: '/recherche',
+  messenger: false,
 }
