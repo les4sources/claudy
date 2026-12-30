@@ -38,6 +38,8 @@ class LedgerDocument < ApplicationRecord
   has_soft_deletion default_scope: true
 
   has_many :journal_entries, as: :source, dependent: :restrict_with_error
+  # La facture d'origine, copiée du Drive dans Documents (une photo par page).
+  has_many :document_files, inverse_of: :ledger_document, dependent: :nullify
 
   validates :source_system, presence: true
   validates :external_ref, presence: true, uniqueness: { scope: :source_system }

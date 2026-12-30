@@ -8,17 +8,20 @@
 #  created_at         :datetime         not null
 #  updated_at         :datetime         not null
 #  document_folder_id :bigint
+#  ledger_document_id :bigint
 #  uploaded_by_id     :bigint
 #
 # Indexes
 #
 #  index_document_files_on_deleted_at          (deleted_at)
 #  index_document_files_on_document_folder_id  (document_folder_id)
+#  index_document_files_on_ledger_document_id  (ledger_document_id)
 #  index_document_files_on_uploaded_by_id      (uploaded_by_id)
 #
 # Foreign Keys
 #
 #  fk_rails_...  (document_folder_id => document_folders.id)
+#  fk_rails_...  (ledger_document_id => ledger_documents.id) ON DELETE => nullify
 #  fk_rails_...  (uploaded_by_id => users.id)
 #
 # Un fichier de la section Documents (Michael, 2026-11-12) : un PDF d'abord,
@@ -61,6 +64,10 @@ class DocumentFile < ApplicationRecord
 
   belongs_to :folder, class_name: "DocumentFolder", foreign_key: :document_folder_id, optional: true, inverse_of: :files
   belongs_to :uploaded_by, class_name: "User", optional: true
+
+  # La pièce reprise de Winbooks dont ce fichier est la facture
+  # (`Documents::InvoiceArchive`).
+  belongs_to :ledger_document, optional: true, inverse_of: :document_files
 
   has_one_attached :file
   # Les contenus remplacés d'un document Markdown (`Documents::SaveText`).

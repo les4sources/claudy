@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_30_223741) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_31_090000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "citext"
   enable_extension "pg_catalog.plpgsql"
@@ -1097,8 +1097,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_30_223741) do
     t.datetime "deleted_at"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.bigint "ledger_document_id"
     t.index ["deleted_at"], name: "index_document_files_on_deleted_at"
     t.index ["document_folder_id"], name: "index_document_files_on_document_folder_id"
+    t.index ["ledger_document_id"], name: "index_document_files_on_ledger_document_id"
     t.index ["uploaded_by_id"], name: "index_document_files_on_uploaded_by_id"
   end
 
@@ -3496,6 +3498,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_30_223741) do
   add_foreign_key "decisions", "project_topics", on_delete: :nullify
   add_foreign_key "decisions", "projects", on_delete: :nullify
   add_foreign_key "document_files", "document_folders"
+  add_foreign_key "document_files", "ledger_documents", on_delete: :nullify
   add_foreign_key "document_files", "users", column: "uploaded_by_id"
   add_foreign_key "document_folders", "document_folders", column: "parent_id"
   add_foreign_key "document_folders", "users", column: "created_by_id"

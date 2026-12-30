@@ -14,7 +14,8 @@ module Bookkeeping
                    third_parties: records(ThirdParty.where(id: SalesInvoice.select(:third_party_id)).ordered) },
         urls: { index: view.finance_sales_invoices_path, new_invoice: view.new_finance_sales_invoice_path,
                 new_credit_note: view.new_finance_sales_invoice_path(type: "credit_note"),
-                attachable: view.attachable_finance_sales_invoices_path(legal_entity_id: params[:legal_entity_id]), invoicing: view.invoicing_path }
+                attachable: view.attachable_finance_sales_invoices_path(legal_entity_id: params[:legal_entity_id]), invoicing: view.invoicing_path,
+                archive: archive_url(:sales) }
       }
     end
 

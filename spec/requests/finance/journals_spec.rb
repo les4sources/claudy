@@ -65,6 +65,58 @@ RSpec.describe "Comptabilité > Journaux", type: :request do
     expect(entry["origin"]).to eq("label" => "Ligne de trésorerie · Triodos", "url" => finance_cash_entry_path(ligne))
   end
 
+  # Michael, 2026-12-30 : les factures du Drive, copiées dans Documents.
+  describe "la facture d'avant Claudy" do
+    let(:fournisseurs) { build_general_account(code: "440000", name: "Fournisseurs") }
+    let(:reprise) do
+      piece = LedgerDocument.create!(source_system: "winbooks", external_ref: "winbooks:2026:ACHATS:82", document_date: Date.new(2026, 1, 12), label: "Voo")
+      Accounting::PostDocument.new(
+        legal_entity: entity, journal: "purchases", entry_date: piece.document_date, label: "Voo", source: piece, whodunnit: "reprise",
+        lines: [{ account: fournisseurs, debit_cents: 0, credit_cents: 6_776 }, { account: energie, debit_cents: 6_776, credit_cents: 0 }]
+      ).run!
+    end
+    let(:dossier) { DocumentFolder.create!(name: "Factures fournisseurs") }
+    let!(:facture) do
+      DocumentFile.new(name: "82 - Voo.pdf", folder: dossier, ledger_document: reprise.source).tap do |file|
+        file.file.attach(io: StringIO.new("%PDF-1.4"), filename: "82 - Voo.pdf", content_type: "application/pdf")
+        file.save!
+      end
+    end
+
+    it "s'affiche avec son écriture, et la page du document y mène" do
+      get finance_journal_entry_path(reprise)
+      expect(inertia.props[:entry]["documents"].sole).to include(
+        "name" => "82 - Voo.pdf", "viewer" => "pdf", "url" => documents_file_path(facture),
+        "rawUrl" => raw_documents_file_path(facture, filename: "82 - Voo.pdf")
+      )
+
+      get documents_file_path(facture)
+      expect(inertia.props[:facts]["entry"]).to eq("label" => reprise.reference, "url" => finance_journal_entry_path(reprise))
+    end
+
+    it "disparaît de l'écriture une fois à la corbeille" do
+      facture.update!(deleted_at: Time.current)
+
+      get finance_journal_entry_path(reprise)
+      expect(inertia.props[:entry]["documents"]).to eq([])
+    end
+
+    it "se retrouve depuis la liste des achats" do
+      get finance_purchase_invoices_path
+      expect(inertia.props[:urls]["archive"]).to eq(documents_folder_path(dossier))
+
+      get finance_sales_invoices_path
+      expect(inertia.props[:urls]["archive"]).to be_nil
+    end
+
+    it "ne montre pas l'écriture à qui n'ouvre pas la Comptabilité" do
+      user.update!(access_roles: %w[sourcier])
+
+      get documents_file_path(facture)
+      expect(inertia.props[:facts]["entry"]).to be_nil
+    end
+  end
+
   it "relie une écriture à sa contre-passation, dans les deux sens" do
     original = ecriture
     Accounting::UnpostCashEntry.new(cash_entry: ligne).run!

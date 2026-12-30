@@ -22,6 +22,7 @@ module Bookkeeping
         author: (entry.whodunnit unless view.entity_reading?),
         total_cents: entry.debit_cents,
         origin: origin_props(entry),
+        documents: documents(entry),
         reversal: link(entry.reversal),
         reversal_of: link(entry.reversal_of),
         lines: entry.journal_lines.sort_by(&:id).map { |line| line_props(line, entry) }
@@ -29,6 +30,20 @@ module Bookkeeping
     end
 
     private
+
+    # La facture d'avant Claudy, copiée du Drive dans Documents. Qui n'ouvre pas
+    # Documents ne la voit pas : l'adresse lui serait refusée.
+    def documents(entry)
+      return [] unless entry.source.is_a?(LedgerDocument) && view.section_readable?(:documents)
+
+      entry.source.document_files.kept.includes(file_attachment: :blob).order(:name).map do |file|
+        {
+          id: file.id, name: file.name, url: view.documents_file_path(file),
+          viewer: (file.kind.to_s if file.inline?),
+          raw_url: (view.raw_documents_file_path(file, filename: file.name) if file.inline?)
+        }
+      end
+    end
 
     # Une pièce dont l'écran est fermé au lecteur se dit par sa seule nature :
     # son libellé peut nommer un compte ou une personne d'une autre structure.

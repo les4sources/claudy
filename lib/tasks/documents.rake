@@ -25,3 +25,19 @@ namespace :documents do
     puts "#{blobs.size} fichier(s), #{total} Mo #{apply ? "supprimés" : "à supprimer (APPLY=1)"}"
   end
 end
+
+# Relie les anciennes factures du Drive, rangées dans Documents, à leur écriture
+# reprise de Winbooks (Michael, 2026-12-30) : voir `Documents::InvoiceArchive`.
+# Dry-run par défaut ; APPLY=1 pour relier. Relançable sans risque.
+namespace :documents do
+  desc "Relie les factures d'avant Claudy à leur écriture (dry-run par défaut, APPLY=1)"
+  task link_invoices: :environment do
+    apply = ENV["APPLY"] == "1"
+    result = Documents::InvoiceArchive.new.call(apply: apply)
+
+    puts "=== documents:link_invoices (#{apply ? "RÉEL" : "DRY-RUN"}) ==="
+    result.skipped.each { |line| puts "laissée : #{line}" }
+    puts "#{result.linked.size} facture(s) #{apply ? "reliées" : "à relier (APPLY=1)"}, " \
+         "#{result.already} déjà reliée(s), #{result.skipped.size} laissée(s)"
+  end
+end

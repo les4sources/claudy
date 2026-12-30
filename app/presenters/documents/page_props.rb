@@ -41,6 +41,7 @@ module Documents
           folder: file.folder ? { label: @tree.path(file.document_folder_id).presence || file.folder.name, url: @view.documents_folder_path(file.folder) } : { label: "Documents (racine)", url: @view.documents_path },
           by: uploader(file) || "Quelqu’un",
           at: moment(file.created_at),
+          entry: entry_ref(file),
           original_name: (file.file.filename.to_s if file.file.filename.to_s != file.name)
         },
         previous: (@view.documents_file_path(previous_id) if previous_id),
@@ -128,6 +129,14 @@ module Documents
     def written(blob, file)
       author = blob.metadata["saved_by"] ? person(User.find_by(id: blob.metadata["saved_by"])) : uploader(file)
       [moment(blob.created_at), ("par #{author}" if author)].compact.join(", ")
+    end
+
+    # L'écriture dont ce fichier est la facture, pour qui ouvre la Comptabilité.
+    def entry_ref(file)
+      return unless file.ledger_document_id && @view.section_readable?(:accounting)
+
+      entry = file.ledger_document&.journal_entries&.min_by(&:id)
+      entry && { label: entry.reference, url: @view.finance_journal_entry_path(entry) }
     end
 
     def moment(time) = "#{I18n.l(time, format: '%-d %B %Y')} à #{ShortHour.call(time.strftime('%H:%M'))}"

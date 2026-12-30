@@ -88,7 +88,7 @@ describe('Grand livre', () => {
       entry: {
         id: 10, url: '/finance/ecritures/10', reference: 'Banque 2026/1', label: 'Virement 1', entity: 'Fondation', journal: 'Banque · Triodos',
         journalUrl: '#', dateLabel: '1 mars 2026', fiscalYear: '2026', locked: false, postedLabel: '1 mars 2026 à 10h00', author: null, totalCents: 1000,
-        origin: { label: 'Ligne de trésorerie · Triodos', url: '#' }, reversal: null, reversalOf: null,
+        documents: [], origin: { label: 'Ligne de trésorerie · Triodos', url: '#' }, reversal: null, reversalOf: null,
         lines: [{ id: 1, accountCode: '499000', accountName: 'Attente', ledgerUrl: '#', label: null, thirdParty: null, team: null, analytic: null, lettering: null, debitCents: 0, creditCents: 1000 }],
       },
     })
