@@ -3,6 +3,7 @@
 import { Head, Link } from '@inertiajs/react'
 
 import { DocumentViewer } from '../../../components/finance/DocumentViewer'
+import { AttachChoice, type AttachChoiceProps } from '../../../components/sales_invoices/AttachChoice'
 import { PageGuide, type GuideProps } from '../../../components/finance/PageGuide'
 import {
   ActionButton,
@@ -45,12 +46,13 @@ export type Props = {
   lines: Line[]
   posting: { mode: 'on_payment' | 'attached' | 'posted' | 'pending'; entry: { reference: string; url: string } | null }
   allocations: { id: number; label: string; team: string | null; cents: number; entry: { date: string; url: string } | null }[]
-  sources: { id: number; label: string; url: string | null }[]
+  sources: { id: number; label: string; url: string | null; dates: string | null; cents: number | null; detachUrl: string | null }[]
+  attachSource: { options: AttachChoiceProps['options']; url: string; invoiceId: string } | null
   withdraw: { url: string; consequence: string | null } | null
   urls: { index: string; edit: string; unallocated: string; creditNote: string | null }
 }
 
-export default function Show({ guide, invoice, document, lines, posting, allocations, sources, withdraw, urls }: Props) {
+export default function Show({ guide, invoice, document, lines, posting, allocations, sources, attachSource, withdraw, urls }: Props) {
   return (
     <>
       <Head title={invoice.label} />
@@ -148,11 +150,41 @@ export default function Show({ guide, invoice, document, lines, posting, allocat
                   <>
                     <ul className="ui-bk-allocs">
                       {sources.map((source) => (
-                        <li key={source.id}>{source.url ? <a href={source.url}>{source.label}</a> : source.label}</li>
+                        <li key={source.id}>
+                          <span>
+                            {source.url ? <a href={source.url}>{source.label}</a> : source.label}
+                            {source.dates && <span className="ui-xp-sub"> {source.dates}</span>}
+                          </span>
+                          <span className="ui-bk-inline">
+                            {source.cents !== null && <Money cents={source.cents} />}
+                            {source.detachUrl && (
+                              <ActionButton
+                                href={source.detachUrl}
+                                method="delete"
+                                variant="ghost"
+                                small
+                                icon="x"
+                                iconOnly
+                                confirm={{ title: `Détacher « ${source.label} » de cette facture ?`, text: 'La réservation retourne dans la file Facturation.', confirmLabel: 'Détacher' }}
+                              >
+                                Détacher
+                              </ActionButton>
+                            )}
+                          </span>
+                        </li>
                       ))}
                     </ul>
                     <p className="ui-hint">Une réservation ne se rattache qu’à une seule facture : elle ne peut pas partir deux fois.</p>
                   </>
+                )}
+                {attachSource && attachSource.options.length > 0 && (
+                  <AttachChoice
+                    label="Rattacher une autre réservation à facturer"
+                    placeholder="Client ou date…"
+                    options={attachSource.options}
+                    url={attachSource.url}
+                    data={(source) => ({ source, sales_invoice_id: attachSource.invoiceId })}
+                  />
                 )}
               </Card>
             )}

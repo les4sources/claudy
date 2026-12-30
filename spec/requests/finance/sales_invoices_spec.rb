@@ -152,6 +152,73 @@ RSpec.describe "Comptabilité — factures de vente (epic #240, phase 6)", type:
     end
   end
 
+  # Michael, 2026-12-30 : une facture OkiOki pour deux séjours.
+  describe "une facture pour plusieurs séjours" do
+    let!(:second) do
+      Stay.create!(customer: customer, arrival_date: Date.new(2026, 7, 1), departure_date: Date.new(2026, 7, 1),
+                   total_amount_cents: 6_000, invoice_status: "requested")
+    end
+    let!(:facture) do
+      SalesInvoices::Register.new(source: stay, legal_entity: entity, number: "2026-129",
+                                  issued_on: Date.new(2026, 7, 10), total_cents: 136_000).run!
+    end
+
+    def rattacher(source = second, invoice = facture)
+      post finance_sales_invoice_sources_path, params: { sales_invoice_id: invoice.id, source: "stay-#{source.id}" }
+    end
+
+    it "propose la facture existante depuis la file, et la réservation depuis la fiche" do
+      get new_finance_sales_invoice_path(kind: "stay", source_id: second.id)
+      expect(inertia.props[:existing]).to include("source" => "stay-#{second.id}")
+      expect(inertia.props[:existing]["options"].sole).to include("value" => facture.id.to_s, "label" => a_string_starting_with("2026-129"))
+
+      get finance_sales_invoice_path(facture)
+      expect(inertia.props[:attachSource]["options"].sole["value"]).to eq("stay-#{second.id}")
+      expect(inertia.props[:sources].sole["detachUrl"]).to be_nil
+    end
+
+    it "rattache le deuxième séjour sans toucher à la facture, et le sort de la file" do
+      expect { rattacher }.not_to change(SalesInvoice, :count)
+
+      expect(response).to redirect_to(finance_sales_invoice_path(facture))
+      expect(facture.reload.sources).to contain_exactly(stay, second)
+      expect(facture.total_cents).to eq(136_000)
+      expect(second.reload.invoice_status).to eq("sent")
+      get invoicing_path
+      expect(inertia.props[:past]).to be_empty
+    end
+
+    it "refuse un séjour déjà facturé, et une facture passée au journal Ventes" do
+      rattacher(stay)
+      expect(flash[:alert]).to include("déjà rattachée à Facture 2026-129")
+
+      facture.update_columns(posting_mode: "on_issue")
+      rattacher
+      expect(flash[:alert]).to include("n'est pas la facture d'une réservation")
+      expect(second.reload.invoice_status).to eq("requested")
+    end
+
+    it "détache une erreur, jamais la dernière réservation ni une facture encaissée" do
+      rattacher
+      lien = SalesInvoiceSource.find_by!(source: second)
+
+      banque = build_general_account(code: "550000", name: "Banque")
+      build_fiscal_year(entity)
+      ligne = build_cash_entry(build_cash_account(entity, banque), amount_cents: 1_000, entry_date: Date.new(2026, 7, 15), label: "Acompte")
+      part = ligne.cash_allocations.create!(general_account: banque, legal_entity: entity, document: facture, amount_cents: 500)
+      delete finance_sales_invoice_source_path(lien)
+      expect(flash[:alert]).to include("Un encaissement est rapproché")
+
+      part.destroy!
+      delete finance_sales_invoice_source_path(lien)
+      expect(second.reload.invoice_status).to eq("requested")
+      expect(facture.reload.sources).to eq([stay])
+
+      delete finance_sales_invoice_source_path(facture.sales_invoice_sources.sole)
+      expect(flash[:alert]).to include("la seule réservation")
+    end
+  end
+
   describe "l'écran Ventes" do
     def numeros = inertia.props[:invoices].pluck("number")
 

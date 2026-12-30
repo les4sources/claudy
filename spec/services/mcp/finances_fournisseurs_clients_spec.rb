@@ -142,6 +142,14 @@ RSpec.describe Mcp::Server, "finances : fournisseurs et clients" do
       confirme("facture_vente", { "geste" => "corriger", "facture" => "2026-001", "montant" => "1250" })
       expect(facture.reload.total_cents).to eq(125_000)
 
+      second = Stay.create!(customer: customer, arrival_date: Date.new(2026, 7, 1), departure_date: Date.new(2026, 7, 2),
+                            total_amount_cents: 6_000, invoice_status: "requested")
+      lien = { "facture" => "2026-001", "reservation" => second.id }
+      expect(confirme("facture_vente", lien.merge("geste" => "rattacher_reservation"))).to include("sejour ##{stay.id}, sejour ##{second.id}")
+      expect(second.reload.invoice_status).to eq("sent")
+      confirme("facture_vente", lien.merge("geste" => "detacher_reservation"))
+      expect(second.reload.invoice_status).to eq("requested")
+
       confirme("facture_vente", { "geste" => "retirer", "facture" => "##{facture.id}" })
       expect(SalesInvoice.count).to eq(0)
     end

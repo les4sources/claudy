@@ -718,7 +718,9 @@ Rails.application.routes.draw do
     # `kind` + `source_id` : on facture TOUJOURS une chose précise, désignée
     # depuis la file Facturation — jamais dans le vide.
     # `edit`/`update` corrigent ce qui a été mal saisi (numéro, date, montant,
-    # PDF) sans toucher au lien vers ce qu'elle facture.
+    # PDF) sans toucher au lien vers ce qu'elle facture, qui se règle à part.
+    # Une facture peut couvrir plusieurs réservations (Michael, 2026-12-30).
+    resources :sales_invoice_sources, path: "sales/reservations", only: %i[create destroy]
     resources :sales_invoices, path: "sales", only: %i[index show new create edit update destroy] do
       # Reprise : rattacher les écritures de vente déjà au grand livre.
       collection do

@@ -18,7 +18,7 @@ module Mcp
       class FactureVente < Ecriture
         include Commun
 
-        GESTES = %w[enregistrer corriger retirer].freeze
+        GESTES = %w[enregistrer corriger retirer rattacher_reservation detacher_reservation].freeze
         RESERVATIONS = FacturesVente::TYPES.invert.freeze
         TYPES = { "facture" => "invoice", "note_de_credit" => "credit_note" }.freeze
         PDF_MAX = 10.megabytes
@@ -34,7 +34,9 @@ module Mcp
                           "elle réduit le reste dû de cette facture. corriger : tout champ ; `lignes` remplace toutes les " \
                           "lignes ; une facture comptabilisée est contre-passée à sa date puis repassée (refusé sur mois " \
                           "arrêté ou exercice clôturé : émets une note de crédit). retirer : la sort du registre (écriture " \
-                          "contre-passée), refusé si des lignes bancaires ou une note de crédit y sont liées. `piece_pdf` : " \
+                          "contre-passée), refusé si des lignes bancaires ou une note de crédit y sont liées. " \
+                          "rattacher_reservation : une facture qui couvre plusieurs réservations : ajoute `reservation` à `facture` " \
+                          "déjà enregistrée, sans changer son montant (detacher_reservation la remet dans la file). `piece_pdf` : " \
                           "le PDF en base64. REPRISE : enregistrer avec `rattacher_ecriture` (l'écriture de vente déjà au " \
                           "grand livre : « Ventes 2026/72 », « 2026:VENTES:2026-078 », le numéro en tête du libellé ou #id) " \
                           "met la facture au registre SANS nouvelle écriture : tiers, total, type et lignes se lisent sur " \
@@ -45,7 +47,7 @@ module Mcp
              schema: {
                properties: {
                  geste: { type: "string", enum: GESTES },
-                 facture: { type: %w[integer string], description: "Pour corriger ou retirer : la facture (#id ou numéro)." },
+                 facture: { type: %w[integer string], description: "Pour tout geste sauf enregistrer : la facture (#id ou numéro)." },
                  type: { type: "string", enum: TYPES.keys, description: "Facture (défaut) ou note de crédit." },
                  reservation: { type: %w[integer string], description: "La réservation facturée (séjour #1234…), rendue par factures_vente a_facturer." },
                  type_reservation: { type: "string", enum: RESERVATIONS.keys, description: "Ce qu'est la réservation. Défaut : sejour." },
@@ -117,10 +119,7 @@ module Mcp
         def plan_enregistrer_reservation(arguments)
           raise Error, "Une note de crédit ne se rattache pas à une réservation." if type!(arguments) == "credit_note"
 
-          cle = arguments["type_reservation"].presence || (arguments["type"] if RESERVATIONS.key?(arguments["type"])) || "sejour"
-          kind = RESERVATIONS[cle] || raise(Error, "type_reservation : #{RESERVATIONS.keys.join(', ')}.")
-          source = Invoicing::Queue.model_for(kind).find_by(id: id!(arguments["reservation"], "réservation")) ||
-                   raise(Error, "Aucun·e #{cle} ##{arguments['reservation'].to_s.delete('#')}.")
+          kind, source = reservation!(arguments)
           numero = arguments["numero"].to_s.strip.presence || raise(Error, "Donne le numéro de la facture (OkiOki).")
           entite = arguments["entite"].present? ? entite!(arguments["entite"]) : LegalEntity.actives.ordered.first
           montant = arguments["montant"].present? ? cents!(arguments["montant"], "montant").abs : (source.try(:total_amount_cents) || source.try(:price_cents)).to_i
@@ -133,6 +132,42 @@ module Mcp
           Plan.new(resume: "Nouvelle facture de vente : #{apres}\nLa réservation sort de la file Facturation (facture envoyée). " \
                            "Pas d'écriture de vente : la recette arrive à l'encaissement du séjour.",
                    empreinte: [donnees.except(:pdf), donnees[:pdf]&.dig(:sha), etat_de(source)], donnees: donnees)
+        end
+
+        def reservation!(arguments)
+          cle = arguments["type_reservation"].presence || (arguments["type"] if RESERVATIONS.key?(arguments["type"])) || "sejour"
+          kind = RESERVATIONS[cle] || raise(Error, "type_reservation : #{RESERVATIONS.keys.join(', ')}.")
+          source = Invoicing::Queue.model_for(kind).find_by(id: id!(arguments["reservation"], "réservation")) ||
+                   raise(Error, "Aucun·e #{cle} ##{arguments['reservation'].to_s.delete('#')}.")
+          [kind, source]
+        end
+
+        def plan_rattacher_reservation(arguments) = plan_lien(arguments, "rattacher_reservation")
+        def plan_detacher_reservation(arguments) = plan_lien(arguments, "detacher_reservation")
+
+        def plan_lien(arguments, geste)
+          facture = facture_vente!(arguments["facture"])
+          kind, source = reservation!(arguments)
+          donnees = { geste: geste, id: facture.id, kind: kind, source: source.id }
+          apres = simuler { lier(donnees, "claude:#{user.email}") }
+          suite = geste == "rattacher_reservation" ? "sort de la file Facturation (facture envoyée)" : "retourne dans la file Facturation"
+          Plan.new(resume: "#{apres}\nLa réservation #{suite}. Le montant de la facture ne change pas.",
+                   empreinte: [donnees, etat_de(facture), etat_de(source)], donnees: donnees)
+        end
+
+        def lier(d, auteur)
+          facture = SalesInvoice.find(d[:id])
+          source = Invoicing::Queue.model_for(d[:kind]).find(d[:source])
+          if d[:geste] == "rattacher_reservation"
+            metier! { ::SalesInvoices::AttachSource.new(sales_invoice: facture, source: source, whodunnit: auteur).run! }
+          else
+            lien = facture.sales_invoice_sources.find_by(source: source) || raise(Error, "#{facture.label} ne facture pas cette réservation.")
+            metier! { ::SalesInvoices::DetachSource.new(link: lien, whodunnit: auteur).run! }
+          end
+          facturees = facture.sales_invoice_sources.reload.map { |s| "#{RESERVATIONS.key(Invoicing::Queue::KINDS.key(s.source.class))} ##{s.source_id}" }
+          "#{ligne_vente(facture)} · facture #{facturees.join(', ')}"
+        rescue ::SalesInvoices::AttachSource::Refused, ::SalesInvoices::DetachSource::Refused => e
+          raise Error, e.message
         end
 
         def plan_rattacher(arguments)
@@ -245,6 +280,8 @@ module Mcp
           when "enregistrer" then "Facture enregistrée : #{enregistrer(d, whodunnit)}"
           when "enregistrer_libre" then "Enregistrée et passée au journal Ventes : #{enregistrer_libre(d, whodunnit)}"
           when "corriger" then "Corrigée : #{corriger(d, whodunnit)}"
+          when "rattacher_reservation" then "Rattachée : #{lier(d, whodunnit)}"
+          when "detacher_reservation" then "Détachée : #{lier(d, whodunnit)}"
           when "rattacher" then "Rattachée, sans nouvelle écriture : #{rattacher(d, whodunnit)}"
           else
             facture = SalesInvoice.find(d[:id])

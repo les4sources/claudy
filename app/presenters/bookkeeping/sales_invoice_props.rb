@@ -53,6 +53,15 @@ module Bookkeeping
       }
     end
 
+    # La facture existe déjà et couvre aussi cette réservation (Michael,
+    # 2026-12-30) : celles du même client d'abord.
+    def existing(source)
+      invoices = SalesInvoices::AttachSource.accepting.ordered.includes(:third_party, :customer, sales_invoice_sources: :source).limit(CREDITABLE_SHOWN)
+      same, others = invoices.partition { |invoice| source.try(:customer_id) && invoice.customer_id == source.customer_id }
+      { options: (same + others).map { |invoice| invoice_choice(invoice) }, source: "#{Invoicing::Queue::KINDS.key(source.class)}-#{source.id}",
+        url: view.finance_sales_invoice_sources_path }
+    end
+
     def sheet(invoice)
       allocations = invoice.cash_allocations.includes(:cash_entry, :general_account, :team).ordered.to_a
       {
@@ -66,7 +75,7 @@ module Bookkeeping
         },
         document: document(invoice), lines: lines(invoice), posting: posting(invoice),
         allocations: allocations.map { |allocation| allocation_row(allocation) },
-        sources: sources(invoice), withdraw: withdraw(invoice, allocations),
+        sources: sources(invoice), attach_source: attach_source(invoice), withdraw: withdraw(invoice, allocations),
         urls: { index: view.finance_sales_invoices_path, edit: view.edit_finance_sales_invoice_path(invoice), unallocated: view.finance_unallocated_cash_entries_path,
                 credit_note: (view.new_finance_sales_invoice_path(type: "credit_note", credited_invoice_id: invoice.id) if invoice.on_issue? && !invoice.credit_note?) }
       }
@@ -123,8 +132,12 @@ module Bookkeeping
 
     def creditable(invoice)
       SalesInvoice.invoices.where.not(id: invoice.id).ordered.includes(:third_party, :customer).limit(CREDITABLE_SHOWN).map do |other|
-        { value: other.id.to_s, label: [other.number, other.customer_name || "—", view.number_to_currency(other.total_cents / 100.0)].join(" · ") }
+        invoice_choice(other)
       end
+    end
+
+    def invoice_choice(invoice)
+      { value: invoice.id.to_s, label: [invoice.number, invoice.customer_name || "—", view.number_to_currency(invoice.total_cents / 100.0)].join(" · ") }
     end
 
     def document(invoice)
@@ -157,9 +170,35 @@ module Bookkeeping
     end
 
     def sources(invoice)
-      invoice.sales_invoice_sources.includes(:source).map do |link|
-        { id: link.id, label: link.source_label, url: (view.stay_path(link.source) if link.source.is_a?(Stay)) }
+      detachable = SalesInvoices::DetachSource.allowed?(invoice)
+      invoice.sales_invoice_sources.includes(:source).order(:id).map do |link|
+        source = link.source
+        { id: link.id, label: link.source_label, url: (view.stay_path(source) if source.is_a?(Stay)),
+          dates: dates(source.try(:arrival_date) || source.try(:from_date), source.try(:departure_date) || source.try(:to_date)),
+          cents: source.try(:total_amount_cents) || source.try(:price_cents),
+          detach_url: (view.finance_sales_invoice_source_path(link) if detachable) }
       end
+    end
+
+    # Les réservations encore dans la file Facturation, celles du même client
+    # d'abord : une facture OkiOki peut en couvrir plusieurs.
+    def attach_source(invoice)
+      return unless invoice.on_payment? && !invoice.credit_note?
+
+      same, others = Invoicing::Queue.new.requested.partition do |line|
+        invoice.customer_id && line.record.try(:customer_id) == invoice.customer_id
+      end
+      { url: view.finance_sales_invoice_sources_path, invoice_id: invoice.id.to_s,
+        options: (same + others).map do |line|
+          amount = view.number_to_currency(line.price_cents / 100.0) unless line.priceless?
+          { value: "#{line.kind}-#{line.id}", label: [line.label, dates(line.from_date, line.to_date), amount].compact.join(" · ") }
+        end }
+    end
+
+    def dates(from, to)
+      return unless from
+
+      [from, to].compact.uniq.map { |date| long_date(date) }.join(" → ")
     end
 
     # Une facture rattachée se retire même payée : ses encaissements

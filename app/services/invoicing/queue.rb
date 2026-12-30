@@ -69,6 +69,7 @@ module Invoicing
     # file affichait des séjours annulés comme du travail à faire.
     def requested
       @requested ||= lines_where({ invoice_status: REQUESTED }, exclude_canceled: true)
+                     .reject { |l| invoiced_by_stay?(l) }
                      .sort_by { |l| l.from_date || Date.new(0) }
     end
 
@@ -161,6 +162,11 @@ module Invoicing
       covered = lines.filter_map { |l| l.record.id if l.kind == "stay" }.to_set
       lines.reject { |l| l.kind != "stay" && covered.include?(l.stay&.id) }
     end
+
+    # Un réservable dont le SÉJOUR est déjà facturé ne se réclame plus (Michael,
+    # 2026-12-30 : Solidarcité, facture 2026-093) : sa demande d'avant les
+    # séjours restait posée, et invitait à le facturer deux fois.
+    def invoiced_by_stay?(line) = line.kind != "stay" && line.stay&.invoice_status == SENT
 
     # Ligne d'un RÉSERVABLE. Le libellé est celui du séjour quand il y en a un
     # (Michael 2026-09-06) : c'est le CLIENT qu'on facture — « Université de

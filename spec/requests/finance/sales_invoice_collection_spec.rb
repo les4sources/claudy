@@ -167,6 +167,30 @@ RSpec.describe "Comptabilité — encaisser une facture de vente (epic #240, pha
       expect(CustomerBankAccount.customers_for("BE68539007547034")).to include(customer)
     end
 
+    # Michael, 2026-12-30 : une facture pour deux séjours. Chacun reçoit sa
+    # part du virement, sur ses propres natures de recette.
+    it "partage le montant reçu entre les séjours de la facture, au centime près" do
+      stub_quote(lodging: 130_000)
+      second = Stay.create!(customer: customer, arrival_date: Date.new(2026, 7, 1), departure_date: Date.new(2026, 7, 1),
+                            total_amount_cents: 65_000)
+      invoice.sales_invoice_sources.create!(source: second)
+      invoice.update!(total_cents: 195_000)
+      quote = instance_double(PricingModel::Quote, lodging_only_cents: 0, extra_lodging_cents: 0, spaces_cents: 0, meals_cents: 65_000,
+                                                   camping_cents: 0, van_cents: 0, terrace_cents: 0, hamac_cents: 0, experiences_cents: 0)
+      allow(Stays::DraftReconstructor).to receive(:priced).with(second).and_return(:second_draft)
+      allow(PricingModel).to receive(:quote).with(:second_draft).and_return(quote)
+
+      acompte = entrante(100_000)
+      Finance::RecordSalesInvoicePayment.new(sales_invoice: invoice, cash_entry: acompte).run!
+
+      parts = acompte.reload.cash_allocations.to_h { |part| [part.general_account.code, part.amount_cents] }
+      expect(parts).to eq("700000" => 66_667, "700200" => 33_333)
+      expect(invoice.reload).to have_attributes(status: "issued", remaining_cents: 95_000)
+
+      Finance::RecordSalesInvoicePayment.new(sales_invoice: invoice, cash_entry: entrante(95_000)).run!
+      expect(invoice.reload.status).to eq("paid")
+    end
+
     # Décision 8 : la recette est comptabilisée UNE fois, par la ventilation.
     # Une écriture de vente en plus la compterait deux fois.
     it "ne génère AUCUNE écriture de vente" do

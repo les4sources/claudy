@@ -4,7 +4,7 @@ module Finance
   #
   # Deux circuits, selon la façon dont la facture est arrivée au grand livre :
   #
-  # - `on_payment` (facture d'un séjour) : la ligne ventile le séjour comme
+  # - `on_payment` (facture d'un séjour) : la ligne ventile le ou les séjours comme
   #   « Ventiler ce séjour » (`Finance::VentilateStay`), les allocations portant
   #   la FACTURE en `document`. C'est cette ventilation qui reconnaît la
   #   recette : aucune écriture de vente n'existe (décision 8).
@@ -91,8 +91,8 @@ module Finance
     def record_by_ventilation
       raise WrongDirection, "Une facture de vente s'encaisse depuis une ligne ENTRANTE." unless @entry.amount_cents.positive?
 
-      stay = @invoice.stay_sources.first
-      if stay.blank?
+      stays = @invoice.stay_sources
+      if stays.empty?
         raise NoVentilableSource,
               "La facture #{@invoice.number} ne facture aucun séjour : sa ventilation en recettes " \
               "n'est pas automatisable, affecte la ligne à la main."
@@ -113,7 +113,7 @@ module Finance
             raise TooMuch, "La ligne ne porte plus que #{Money.new(@entry.remaining_cents, 'EUR').format}."
           end
 
-          lignes = Finance::VentilateStay.new(stay: stay, amount_cents: base).run!
+          lignes = ventilate(stays, base)
 
           lignes.each do |ligne|
             @entry.cash_allocations.create!(
@@ -131,7 +131,7 @@ module Finance
           # Le même apprentissage d'IBAN que la ventilation directe : c'est lui
           # qui fera que le prochain virement de ce client se rapprochera tout
           # seul (`MatchSalesInvoices`, indice IBAN).
-          CustomerBankAccount.remember!(customer: stay.customer, iban: @entry.counterparty_iban,
+          CustomerBankAccount.remember!(customer: stays.first.customer, iban: @entry.counterparty_iban,
                                         holder_name: @entry.counterparty_name)
 
           if @entry.reload.fully_allocated?
@@ -142,6 +142,18 @@ module Finance
 
       @invoice.reload
       lignes
+    end
+
+    # Une facture de plusieurs séjours (Michael, 2026-12-30) : l'argent reçu se
+    # partage selon leurs totaux, puis chaque part se ventile sur son séjour.
+    # La somme des lignes reste exactement le montant reçu.
+    def ventilate(stays, cents)
+      weights = stays.map { |stay| [stay.total_amount_cents.to_i, 0].max }
+      weights = stays.map { 1 } if weights.sum.zero?
+
+      stays.zip(MoneyDistribution.distribute_cents(cents, weights)).flat_map do |stay, part|
+        part.zero? ? [] : Finance::VentilateStay.new(stay: stay, amount_cents: part).run!
+      end
     end
 
     def customer_account

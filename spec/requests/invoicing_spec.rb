@@ -65,6 +65,19 @@ RSpec.describe "Facturation (/invoicing)", type: :request do
       expect(queued).to be_empty
     end
 
+    # Michael, 2026-12-30 : Solidarcité, facturée sur son séjour, restait
+    # réclamée par la demande de son ancienne réservation d'hébergement.
+    it "ne réclame plus une réservation dont le séjour est déjà facturé" do
+      facture = stay(invoice_status: "sent")
+      facture.stay_items.create!(bookable: booking(invoice_status: "requested"))
+      a_facturer = stay(invoice_status: nil, first_name: "Paul")
+      a_facturer.stay_items.create!(bookable: space_booking(invoice_status: "requested"))
+
+      get invoicing_path
+
+      expect(queued).to eq(["Paul Séjour"])
+    end
+
     it "signale une ligne sans montant — la facture ne peut pas être émise" do
       booking(invoice_status: "requested", group: "Sans prix", price_cents: 0)
       get invoicing_path

@@ -400,6 +400,7 @@ module Finance
       "finance/sales_invoices" => Page.new(
         "Les factures émises dans OkiOki : ce qu'elles facturent et si elles sont payées.",
         ["La facture d'un séjour s'enregistre depuis la page Accueil › Facturation, avec son numéro OkiOki. " \
+         "Si elle couvre plusieurs séjours, rattache les suivants depuis sa fiche. " \
          "Toute autre facture, avec « Nouvelle facture » : son tiers et ses lignes, et l'écriture part au journal Ventes.",
          "Une vente déjà au grand livre (reprise Winbooks, journal tenu à la main) se met au registre avec " \
          "« Rattacher des écritures existantes » : aucune nouvelle écriture.",

@@ -52,7 +52,7 @@ module Finance
       source = find_source
       invoice = SalesInvoice.new(legal_entity: default_entity, issued_on: Date.current, total_cents: source_total_cents(source))
       render inertia: "finance/sales_invoices/new_booked", props: props.booked_form(invoice).merge(
-        source: props.source(source), url: finance_sales_invoices_path(kind: params[:kind], source_id: source.id),
+        source: props.source(source), existing: props.existing(source), url: finance_sales_invoices_path(kind: params[:kind], source_id: source.id),
         cancel_url: invoicing_path, guide: guide_props
       )
     rescue KeyError, ActiveRecord::RecordNotFound
@@ -83,8 +83,8 @@ module Finance
       redirect_to invoicing_path, alert: "Réservation introuvable."
     end
 
-    # Corriger une facture mal saisie. Le lien vers ce qu'elle facture ne bouge
-    # pas — c'est lui qui empêche la double facturation. Un nouveau PDF remplace
+    # Corriger une facture mal saisie. Le lien vers ce qu'elle facture se règle
+    # sur la fiche (`SalesInvoiceSourcesController`). Un nouveau PDF remplace
     # l'ancien ; sans fichier, l'ancien reste.
     def edit
       form = @invoice.on_issue? ? props.open_form(@invoice) : props.booked_form(@invoice)
