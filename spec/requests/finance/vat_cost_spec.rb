@@ -69,7 +69,7 @@ RSpec.describe "Situation financière — le coût de la TVA", type: :request do
 
     row = kind("activities")
     expect(row["items"].pluck("person", "vatCents", "afterCents", "throughCompany")).to eq([["Camille", 840, 1_160, true], ["Dominique", 0, 2_000, false]])
-    expect(row["note"]).to eq("Dont 40 € payés sans passer par la SRL, donc sans TVA.")
+    expect(row["note"]).to eq("40 € versés directement aux personnes, sans la SRL : pas de TVA. La SRL garde environ 10 € : elle verse 30 € par heure sur les 40 € qu’elle facture.")
   end
 
   it "ne compte ni un séjour annulé ni une autre année, et compte pour rien un séjour offert" do
@@ -145,7 +145,24 @@ RSpec.describe "Situation financière — le coût de la TVA", type: :request do
       expect(groups.transform_values { |group| group["openVatCents"] }).to eq("bakery" => 4_200, "activities" => 1_260, "others" => 21_000)
       expect(groups["activities"]["linkedVatCents"]).to eq(840)
       expect(page["invoices"]["totalVatCents"]).to eq(27_300)
-      expect(page["knownVatCents"]).to eq(5_460)
+      expect(page["sources"]).to include("vatCents" => 5_460, "invoicedCents" => 5_460, "upcomingCents" => 0)
+    end
+  end
+
+  describe "ce qui est déjà facturé" do
+    it "reste à venir tant qu'aucune facture de la SRL ne le comprend" do
+      booking = activity(via_srl)
+      expect(props["sources"]).to include("vatCents" => 840, "invoicedCents" => 0, "upcomingCents" => 840)
+
+      fondation = build_legal_entity(name: "Fondation Les 4 Sources")
+      account = build_general_account(code: "616000", klass: 6, nature: "expense")
+      invoice = PurchaseInvoice.create!(third_party: company, legal_entity: fondation, number: "2026-009", issued_on: Date.new(2026, 7, 1),
+                                        total_cents: 4_840, status: "to_pay") { |i| i.purchase_invoice_lines.build(general_account: account, amount_cents: 4_840) }
+      statement = CarrierStatement.create!(human: via_srl, third_party: company, period_from: Date.new(2026, 6, 1), period_to: Date.new(2026, 6, 30),
+                                           total_fee_cents: 4_000, status: "invoiced", purchase_invoice: invoice)
+      statement.carrier_statement_lines.create!(experience_booking: booking, fee_cents: 4_000, occurred_on: Date.new(2026, 6, 2), label: "Atelier")
+
+      expect(props["sources"]).to include("vatCents" => 840, "invoicedCents" => 840, "upcomingCents" => 0)
     end
   end
 

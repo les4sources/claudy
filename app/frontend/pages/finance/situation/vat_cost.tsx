@@ -26,6 +26,7 @@ type Item = {
 }
 type Kind = Amounts & { key: string; label: string; text: string; count: number; unit: string; note: string | null; items: Item[] }
 type Rule = Amounts & { key: string; label: string; basis: string; note: string | null }
+type Source = { key: string; label: string; note: string | null; vatCents: number; invoicedCents: number; upcomingCents: number }
 type Invoice = { id: number; date: string; label: string; netCents: number; vatCents: number }
 type InvoiceGroup = { netCents: number; vatCents: number; linkedVatCents: number; openVatCents: number; rows: Invoice[] }
 
@@ -34,11 +35,11 @@ export type Props = YearProps & {
   kinds: Kind[]
   totals: Amounts
   rules: Rule[]
-  knownVatCents: number
-  invoices: { totalVatCents: number; groups: { bakery: InvoiceGroup; activities: InvoiceGroup; others: InvoiceGroup } }
+  sources: { rows: Source[]; vatCents: number; invoicedCents: number; upcomingCents: number }
+  invoices: { totalVatCents: number; lastDate: string | null; groups: { bakery: InvoiceGroup; activities: InvoiceGroup; others: InvoiceGroup } }
 }
 
-export default function VatCost({ year, previousYear, nextYear, rate, kinds, totals, rules, knownVatCents, invoices }: Props) {
+export default function VatCost({ year, previousYear, nextYear, rate, kinds, totals, rules, sources, invoices }: Props) {
   const [view, setView] = useState('with')
   const [opened, setOpened] = useState<Kind | null>(null)
   const withVat = view === 'with'
@@ -53,31 +54,90 @@ export default function VatCost({ year, previousYear, nextYear, rate, kinds, tot
         over={`Situation financière · ${year}`}
         title="Ce que la TVA coûte aux 4 Sources"
         phrase={
-          totals.vatCents > 0
-            ? `Sur ${formatEuros(totals.beforeCents)} qui revenaient aux 4 Sources, la TVA en a pris ${formatEuros(totals.vatCents)}. Il reste ${formatEuros(totals.afterCents)}.`
+          sources.vatCents > 0
+            ? `En ${year}, la TVA coûte ${formatEuros(sources.vatCents)} aux 4 Sources sur leurs activités, le pain et les repas.`
             : `Aucune TVA de la SRL sur les activités de ${year}.`
         }
         actions={<YearChoice {...{ year, previousYear, nextYear }} />}
       />
 
       <p className="vc-why">
-        Quand une personne est payée via la SRL, la SRL facture son travail à la Fondation avec {rate} % de TVA. La Fondation ne peut pas la récupérer : elle
-        la paie sur sa propre part.
+        Certaines personnes sont payées via la SRL. La SRL facture alors leur travail à la Fondation avec {rate} % de TVA, qu’elle reverse à l’État. Les
+        activités de la Fondation sont exemptées de TVA : elle ne peut donc pas récupérer celle qu’elle paie. Elle la prend sur sa propre part.
       </p>
 
       <div className="ui-stack">
         <Stats label={`L’année ${year}`}>
-          <Stat label="Part des 4 Sources avant TVA" value={formatEuros(totals.beforeCents)} sub={`sur ${formatEuros(totals.revenueCents)} payés par les clients`} />
-          <Stat label="Prise par la TVA" value={formatEuros(totals.vatCents)} sub={`${shareOf(totals.vatCents, totals.beforeCents)} de la part des 4 Sources`} />
-          <Stat label="Ce qui reste" value={formatEuros(totals.afterCents)} sub={`${shareOf(totals.afterCents, totals.revenueCents)} de ce que paient les clients`} />
           <Stat
-            label="Manque à gagner connu"
-            value={formatEuros(knownVatCents)}
-            sub="avec le pain et les activités facturées sans détail"
+            label="TVA sur les activités"
+            value={formatEuros(sources.vatCents)}
+            sub={`${formatEuros(sources.invoicedCents)} déjà facturés, ${formatEuros(sources.upcomingCents)} à venir`}
           />
+          <Stat label="TVA sur le fonctionnement" value={formatEuros(others.vatCents)} sub="fonctions support, informatique, conception" />
+          <Stat label="TVA en tout" value={formatEuros(sources.vatCents + others.vatCents)} sub="aucune n’est récupérée par la Fondation" />
         </Stats>
 
-        <Card title="Où va l’argent des clients" sub="Les activités de l’année, toutes à la même échelle.">
+        <Card title="La TVA, activité par activité" sub={`Ce qui compose les ${formatEuros(sources.vatCents)} de ${year}.`}>
+          <Table
+            caption="Coût de la TVA par activité"
+            rows={sources.rows}
+            rowKey={(source) => source.key}
+            empty={<Empty>Aucune TVA en {year}.</Empty>}
+            columns={[
+              {
+                key: 'label',
+                label: 'Activité',
+                mobile: 'title',
+                render: (source) => (
+                  <>
+                    <b>{source.label}</b>
+                    {source.note && <small className="vc-note">{source.note}</small>}
+                  </>
+                ),
+              },
+              { key: 'invoiced', label: 'Déjà facturé', align: 'right', render: (source) => <Money cents={source.invoicedCents} /> },
+              { key: 'upcoming', label: 'À venir', align: 'right', render: (source) => <Money cents={source.upcomingCents} /> },
+              { key: 'vat', label: 'TVA', align: 'right', render: (source) => <Money cents={source.vatCents} strong /> },
+            ]}
+            totals={{
+              label: 'Total',
+              values: {
+                invoiced: <Money cents={sources.invoicedCents} strong />,
+                upcoming: <Money cents={sources.upcomingCents} strong />,
+                vat: <Money cents={sources.vatCents} strong />,
+              },
+            }}
+          />
+          <p className="vc-aside">
+            <b>Déjà facturé</b> : la SRL a envoyé sa facture. <b>À venir</b> : le travail est fait, la facture n’est pas encore reçue ou pas encore reliée.
+            {others.vatCents > 0 && ` La TVA sur le fonctionnement (${formatEuros(others.vatCents)}) n’est pas dans ce tableau : aucune activité vendue ne lui correspond.`}
+          </p>
+        </Card>
+
+        <Card title="Qui reçoit quoi" sub="La règle, sur un montant rond, avec les tarifs d’aujourd’hui.">
+          <FlowLegend />
+          <div className="vc-bars">
+            {rules.map((rule) => (
+              <div className="vc-bar" key={rule.key}>
+                <div className="vc-bar-l">
+                  <b>{rule.label}</b>
+                  <small>{rule.basis}</small>
+                </div>
+                <div>
+                  <MoneyFlow label={rule.label} amounts={rule} withVat exact />
+                  {(rule.vatCents > 0 || rule.note) && (
+                    <p className="vc-bar-n">
+                      {rule.vatCents > 0 && `La TVA prend ${shareOf(rule.vatCents, rule.beforeCents)} de la part des 4 Sources. `}
+                      {rule.note}
+                    </p>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+        </Card>
+
+        <Card title="Où va l’argent des clients" sub={`Les activités dont on connaît les ventes, sans le pain : sur ${formatEuros(totals.beforeCents)} de part des 4 Sources, la TVA prend ${formatEuros(totals.vatCents)}. Il reste ${formatEuros(totals.afterCents)}.`}>
           {shown.length === 0 ? (
             <Empty>Rien à montrer pour {year}.</Empty>
           ) : (
@@ -125,8 +185,8 @@ export default function VatCost({ year, previousYear, nextYear, rate, kinds, tot
                   },
                   { key: 'revenue', label: 'Payé par les clients', align: 'right', render: (kind) => <Money cents={kind.revenueCents} /> },
                   { key: 'costs', label: 'Frais', align: 'right', render: (kind) => <Money cents={kind.costsCents} /> },
-                  { key: 'fee', label: 'Personnes', align: 'right', render: (kind) => <Money cents={kind.feeCents} /> },
-                  { key: 'before', label: '4 Sources sans TVA', align: 'right', render: (kind) => <Money cents={kind.beforeCents} /> },
+                  { key: 'fee', label: 'Rémunération', align: 'right', render: (kind) => <Money cents={kind.feeCents} /> },
+                  { key: 'before', label: 'Part avant TVA', align: 'right', render: (kind) => <Money cents={kind.beforeCents} /> },
                   { key: 'vat', label: 'TVA', align: 'right', render: (kind) => <Money cents={kind.vatCents} /> },
                   { key: 'after', label: 'Il reste', align: 'right', render: (kind) => <Money cents={kind.afterCents} strong /> },
                 ]}
@@ -146,45 +206,23 @@ export default function VatCost({ year, previousYear, nextYear, rate, kinds, tot
           )}
         </Card>
 
-        <Card title="La règle, sur un montant rond" sub="Ce que chaque façon de payer laisse aux 4 Sources, avec les tarifs d’aujourd’hui.">
-          <FlowLegend />
-          <div className="vc-bars">
-            {rules.map((rule) => (
-              <div className="vc-bar" key={rule.key}>
-                <div className="vc-bar-l">
-                  <b>{rule.label}</b>
-                  <small>{rule.basis}</small>
-                </div>
-                <div>
-                  <MoneyFlow label={rule.label} amounts={rule} withVat exact />
-                  {(rule.vatCents > 0 || rule.note) && (
-                    <p className="vc-bar-n">
-                      {rule.vatCents > 0 && `La TVA prend ${shareOf(rule.vatCents, rule.beforeCents)} de la part des 4 Sources. `}
-                      {rule.note}
-                    </p>
-                  )}
-                </div>
-              </div>
-            ))}
-          </div>
-        </Card>
-
         <Card
           title="Ce que la SRL a facturé à la Fondation"
-          sub={`${formatEuros(invoices.totalVatCents)} de TVA en ${year}, d’après ses factures.`}
+          sub={`Ses factures de ${year}${invoices.lastDate ? `, la dernière du ${invoices.lastDate}` : ''}. Ce qui est « à venir » plus haut n’y est pas encore.`}
         >
           <Table
             caption="TVA facturée par la SRL"
             rows={[
-              { key: 'bakery', label: 'Production de pain', text: 'La vente du pain se compte dans Tranches de Vie : ici on voit la TVA payée, pas ce qui reste aux 4 Sources.', ...bakery },
+              { key: 'bakery', label: 'Production de pain', text: 'Les ventes de pain se comptent dans l’application de la boulangerie : ici on voit la TVA, pas ce qui reste aux 4 Sources.', ...bakery },
               {
                 key: 'activities',
-                label: 'Activités facturées sans détail',
-                text: `Le reste des factures d’activités, que Claudy ne relie à aucune prestation. ${formatEuros(activities.linkedVatCents)} de TVA de ces factures sont déjà comptés plus haut.`,
+                label: 'Activités',
+                text: `Dont ${formatEuros(activities.openVatCents)} de TVA pour des activités dont on n’a pas retrouvé la date.`,
                 ...activities,
               },
-              { key: 'others', label: 'Autres factures', text: 'Fonctions support, informatique, conception : sans vente en face, elles ne sont pas dans le manque à gagner.', ...others },
-            ]}
+              { key: 'others', label: 'Fonctionnement', text: 'Fonctions support, informatique, conception : aucune activité vendue ne leur correspond.', ...others },
+            ].filter((group) => group.rows.length > 0)}
+            empty={<Empty>Aucune facture de la SRL en {year}.</Empty>}
             rowKey={(group) => group.key}
             columns={[
               {
@@ -199,8 +237,9 @@ export default function VatCost({ year, previousYear, nextYear, rate, kinds, tot
                 ),
               },
               { key: 'count', label: 'Factures', align: 'right', render: (group) => group.rows.length },
-              { key: 'vat', label: 'TVA', align: 'right', render: (group) => <Money cents={group.openVatCents} strong /> },
+              { key: 'vat', label: 'TVA', align: 'right', render: (group) => <Money cents={group.vatCents} strong /> },
             ]}
+            totals={{ label: 'Total', values: { vat: <Money cents={invoices.totalVatCents} strong /> } }}
           />
           <Disclosure summary="Voir les factures" count={bakery.rows.length + activities.rows.length + others.rows.length}>
             <Table
@@ -222,7 +261,7 @@ export default function VatCost({ year, previousYear, nextYear, rate, kinds, tot
           <ul className="vc-how">
             <li>La TVA se calcule sur ce que la SRL facture (la part de la personne), pas sur ce que paie le client.</li>
             <li>Passe par la SRL toute personne « payée via » une société sur sa fiche, ou dont le relevé est adressé à cette société.</li>
-            <li>Une prestation compte à sa date, même si la SRL ne l’a pas encore facturée : c’est une TVA à venir.</li>
+            <li>Une prestation compte à sa date. Tant qu’elle n’est pas reliée à une facture de la SRL, sa TVA est « à venir ».</li>
             <li>Les activités du catalogue sont comptées au tarif de leur fiche, même quand le séjour a un prix convenu ; un séjour offert compte pour 0 €.</li>
             <li>Pour une activité du catalogue, la SRL garde la différence entre ce qu’elle facture et ce qu’elle verse à la personne.</li>
           </ul>
@@ -261,7 +300,7 @@ function Items({ kind }: { kind: Kind }) {
           },
           { key: 'revenue', label: 'Client', align: 'right', render: (item) => <Money cents={item.revenueCents} /> },
           { key: 'costs', label: 'Frais', align: 'right', render: (item) => <Money cents={item.costsCents} /> },
-          { key: 'fee', label: 'Personne', align: 'right', render: (item) => <Money cents={item.feeCents} /> },
+          { key: 'fee', label: 'Rémunération', align: 'right', render: (item) => <Money cents={item.feeCents} /> },
           { key: 'vat', label: 'TVA', align: 'right', render: (item) => <Money cents={item.vatCents} /> },
           { key: 'after', label: 'Il reste', align: 'right', render: (item) => <Money cents={item.afterCents} strong /> },
         ]}

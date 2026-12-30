@@ -26,13 +26,13 @@ const props: Props = {
   ],
   totals: amounts,
   rules: [],
-  knownVatCents: 5_000,
-  invoices: { totalVatCents: 5_000, groups: { bakery: group, activities: group, others: group } },
+  sources: { rows: [{ key: 'events', label: 'Agenda', note: null, vatCents: 1_470, invoicedCents: 470, upcomingCents: 1_000 }], vatCents: 1_470, invoicedCents: 470, upcomingCents: 1_000 },
+  invoices: { totalVatCents: 5_000, lastDate: null, groups: { bakery: group, activities: group, others: group } },
 }
 
 test('sans la TVA, sa part revient aux 4 Sources', () => {
   const { rerender } = render(<MoneyFlow label="Stage" amounts={amounts} withVat exact />)
-  expect(screen.getByRole('img').getAttribute('aria-label')).toMatch(/TVA de la SRL 14,70.*Les 4 Sources 15,30/)
+  expect(screen.getByRole('img').getAttribute('aria-label')).toMatch(/TVA, versée à l’État 14,70.*Les 4 Sources 15,30/)
   rerender(<MoneyFlow label="Stage" amounts={amounts} withVat={false} exact />)
   expect(screen.getByRole('img').getAttribute('aria-label')).not.toMatch(/TVA/)
   expect(screen.getByRole('img').getAttribute('aria-label')).toMatch(/Les 4 Sources 30,00/)
