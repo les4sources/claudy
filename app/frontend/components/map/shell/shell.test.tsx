@@ -111,7 +111,8 @@ describe('la carte', () => {
     publish({ activeLayerId: '5', activeKind: 'biodiversity' })
     expect(await screen.findByRole('button', { name: /Salamandre tachetée/ })).toBeTruthy()
     // Sans filtre, la carte montre tous les relevés.
-    expect(engine.calls).toContainEqual(['setFilter:biodiversity', null])
+    // L'effet qui le dit au moteur passe APRÈS l'affichage : on l'attend.
+    await waitFor(() => expect(engine.calls).toContainEqual(['setFilter:biodiversity', null]))
     asked.mockClear()
     publish({ revisions: { observations: 1, venues: 0 } })
     await waitFor(() => expect(asked.mock.calls.map(([url]) => url)).toEqual(['/map/observations']))
