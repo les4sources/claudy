@@ -30,7 +30,7 @@ module Mcp
                              "de l'autre). Facture passée au journal Ventes : la ligne s'impute sur le 400000 du tiers ; " \
                              "facture de séjour : la recette est ventilée selon le séjour. Une note de crédit non imputée se " \
                              "rembourse depuis une ligne sortante",
-          "versement_stripe" => "rapprocher un versement Stripe de la banque (ligne entrante ; `versement_stripe`)"
+          "versement_stripe" => "rapprocher un versement Stripe de la banque (ligne entrante ; un prélèvement de Stripe, ligne sortante ; `versement_stripe`)"
         }.freeze
 
         tool "rapprocher_ligne",
@@ -132,7 +132,7 @@ module Mcp
 
             versement = StripePayout.find_by(id: id!(arguments["versement_stripe"], "versement")) ||
                         raise(Error, "Aucun versement Stripe ##{arguments['versement_stripe']}.")
-            [versement, "versement Stripe #{versement.account_label} de #{euros(versement.amount_cents)} arrivé le #{versement.arrival_date}"]
+            [versement, "#{versement.kind_label.downcase_first} #{versement.account_label} de #{euros(versement.amount_cents)} du #{versement.arrival_date}"]
           end
         end
 

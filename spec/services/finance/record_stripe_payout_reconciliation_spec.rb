@@ -96,6 +96,16 @@ RSpec.describe Finance::RecordStripePayoutReconciliation do
         .to raise_error(described_class::WrongDirection)
     end
 
+    it "rapproche un prélèvement de Stripe d'une ligne sortante, et refuse l'inverse" do
+      po = versement(compte, amount_cents: -2_735)
+      expect { described_class.new(stripe_payout: po, cash_entry: ligne(amount_cents: 2_735)).run! }
+        .to raise_error(described_class::WrongDirection)
+
+      entry = ligne(amount_cents: -2_735)
+      described_class.new(stripe_payout: po, cash_entry: entry).run!
+      expect(entry.reload.cash_allocations.sole).to have_attributes(general_account: transferts, amount_cents: -2_735)
+    end
+
     it "refuse un montant qui ne correspond pas" do
       expect { described_class.new(stripe_payout: versement(compte), cash_entry: ligne(amount_cents: 126_800)).run! }
         .to raise_error(described_class::AmountMismatch)

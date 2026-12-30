@@ -66,6 +66,21 @@ namespace :stripe do
     report[:messages].each { |message| puts "  ! #{message}" }
   end
 
+  # Un prélèvement de Stripe sur la banque, longtemps noté comme un versement
+  # (Michael, 2026-12-30). Remet la ligne Stripe dans le bon sens et range la
+  # ligne de banque qui lui répond en virement interne.
+  desc "Redresse les prélèvements Stripe notés comme des versements — dry-run par défaut, APPLY=1 pour écrire"
+  task fix_reversed_payouts: :environment do
+    apply = ENV["APPLY"] == "1"
+    results = Finance::FixReversedPayouts.new(apply: apply, whodunnit: "stripe:fix_reversed_payouts").run!
+
+    puts "[stripe:fix_reversed_payouts] Rien à redresser." if results.empty?
+    results.each do |row|
+      puts "[stripe:fix_reversed_payouts] Ligne ##{row.entry.id} du #{I18n.l(row.entry.entry_date)} : #{row.message}"
+    end
+    puts "  DRY-RUN — relance avec APPLY=1 pour écrire." unless apply
+  end
+
   # Créer une correspondance depuis le serveur, avant que l'écran de la phase 2
   # n'existe. Idempotent : relancer met à jour la correspondance existante.
   desc "Crée une correspondance de catégorie Stripe — ACCOUNT=… CATEGORY=…|none GENERAL_ACCOUNT=… [TEAM_ID=…] [ENTITY_ID=…]"
