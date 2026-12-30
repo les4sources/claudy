@@ -369,6 +369,7 @@ Rails.application.routes.draw do
     # administrateurs, sortie de la Comptabilité. Mêmes chiffres que l'ancienne
     # vue d'ensemble, réservés aux Sourciers.
     get "situation", to: "situation#show", as: :situation
+    get "situation/tva", to: "situation#vat_cost", as: :situation_vat_cost
     # Le guide de la personne qui démarre (2026-10-17) : circuit, routine,
     # lexique. L'aide posée sous le titre de chaque écran y renvoie.
     get "guide", to: "guide#show", as: :guide

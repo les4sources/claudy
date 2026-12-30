@@ -52,10 +52,10 @@ RSpec.describe "Barre latérale de la nouvelle interface", type: :request do
   end
 
   it "range Facturation et Paiements sous Situation, plus sous Accueil" do
-    [finance_situation_path, invoicing_path, payments_path].each do |path|
+    [finance_situation_path, finance_situation_vat_cost_path, invoicing_path, payments_path].each do |path|
       get path
 
-      expect(subnav_labels(:situation)).to eq(["Situation financière", "Facturation", "Paiements"]), path
+      expect(subnav_labels(:situation)).to eq(["Situation financière", "Coût de la TVA", "Facturation", "Paiements"]), path
       expect(subnav(:home)).to be_nil, path
     end
   end

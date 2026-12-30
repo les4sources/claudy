@@ -16,13 +16,22 @@ module Finance
     # `detail` (la liste derrière un montant) ne se charge qu'au clic, avec
     # `?detail=incoming&structure=1`.
     def show
-      @situation_view = true
+      @situation_view = :overview
       loans = Finance::Loans.new
       overview = Finance::Overview.new(loans: loans, verdicts: Finance::SpendingVerdict.for_all(loans: loans))
       focus = overview.find(params[:entity]) if params[:entity].present?
 
       render inertia: Situation::PageProps.new(view: helpers, overview: overview, focus: focus).show
                                           .merge(guide: guide_props, detail: InertiaRails.optional { verdict_detail })
+    end
+
+    # Ce que la TVA de la SRL prend sur la part des 4 Sources (Michael,
+    # 2026-12-30), sur l'année demandée.
+    def vat_cost
+      @situation_view = :vat_cost
+      breadcrumb "Coût de la TVA", finance_situation_vat_cost_path
+      year = params[:year].to_s.match?(/\A20\d{2}\z/) ? params[:year].to_i : Date.current.year
+      render inertia: Situation::VatCostProps.new(view: helpers, year: year).to_h
     end
 
     private

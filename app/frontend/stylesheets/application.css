@@ -57,6 +57,7 @@
 @import 'map_shell.css';
 @import 'map_sheets.css';
 @import 'reports.css';
+@import 'vat_cost.css';
 /* Fiche du bar à imprimer (Catalogue), au Design System des 4 Sources. */
 @import 'bar_sheet.css';
 /* Bon cadeau à imprimer, même Design System. */
