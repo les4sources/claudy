@@ -71,6 +71,7 @@ RSpec.describe "Comptabilité > Guide", type: :request do
       finance/carrier_statement_lines
       finance/cash_allocations
       finance/journal_lines
+      finance/sales_invoice_sources
       finance/stripe_fee_invoices
     ].freeze
 

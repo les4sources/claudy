@@ -1,5 +1,5 @@
-// CORRIGER la facture d'une réservation. Ce qu'elle facture ne se change pas :
-// c'est ce lien qui empêche de la facturer deux fois. Rendu par
+// CORRIGER la facture d'une réservation. Ce qu'elle facture se règle sur sa
+// fiche. Rendu par
 // `Finance::SalesInvoicesController#edit`.
 import { Head } from '@inertiajs/react'
 

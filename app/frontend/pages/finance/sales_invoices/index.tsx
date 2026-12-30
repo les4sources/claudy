@@ -136,7 +136,7 @@ const COLUMNS: Column<Invoice>[] = [
     render: (invoice) => (
       <>
         {invoice.customer ?? '—'}
-        <div className="ui-xp-sub">{[invoice.entity, ...invoice.sources.filter((source) => source !== invoice.customer)].join(' · ')}</div>
+        <div className="ui-xp-sub">{[invoice.entity, ...(invoice.sources.length > 1 ? [`${invoice.sources.length} réservations`] : invoice.sources.filter((source) => source !== invoice.customer))].join(' · ')}</div>
       </>
     ),
   },
