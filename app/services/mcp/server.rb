@@ -154,6 +154,7 @@ module Mcp
       Tools::Finances::CompteTresorerie,
       Tools::Finances::Exercice,
       Tools::Finances::ComptesAnnuels,
+      Tools::Finances::ComptesApprouves,
       Tools::Finances::Immobilisations,
       Tools::Finances::Immobilisation,
       Tools::Finances::Amortissements,

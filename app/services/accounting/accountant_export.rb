@@ -62,7 +62,7 @@ module Accounting
       end
       rows << ["Bilan — actif", "20/58", "Total de l'actif", amount(accounts.total_assets_cents), amount(accounts.previous_total_assets_cents)]
       rows << ["Bilan — passif", "10/49", "Total du passif", amount(accounts.total_liabilities_cents), amount(accounts.previous_total_liabilities_cents)]
-      csv(["Partie", "Code BNB", "Rubrique", "Exercice #{accounts.fiscal_year.label}", "Exercice #{accounts.previous_year&.label || 'précédent'}"], rows)
+      csv(["Partie", "Code BNB", "Rubrique", "Exercice #{accounts.year_label}", "Exercice #{accounts.previous_label || 'précédent'}"], rows)
     end
 
     private
@@ -168,6 +168,8 @@ module Accounting
         balance.csv             ouverture, débit, crédit et solde de clôture de chaque compte
         balance-tiers.csv       soldes de fin d'exercice par tiers (fournisseurs, clients, prêteurs, comptes courants)
         comptes-annuels.csv     bilan, compte de résultats et affectation au schéma abrégé de la BNB, avec l'exercice précédent
+                                (« comptes approuvés » en tête de colonne : les montants arrêtés par le conseil,
+                                qui peuvent différer des autres fichiers, tirés du grand livre)
         immobilisations.csv     registre des immobilisations et amortissements
 
         Format : point-virgule, virgule décimale, UTF-8. Débit positif, crédit négatif dans les soldes.

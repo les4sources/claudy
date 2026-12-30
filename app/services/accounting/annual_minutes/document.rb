@@ -156,13 +156,13 @@ module Accounting
       def approval
         result, before, after = accounts.appropriation.map(&:amount_cents)
         [
-          "Les comptes annuels de l'exercice #{@year.label} se clôturent par #{result_words(result)} et un total du bilan de #{euros(accounts.total_assets_cents)}.",
+          "Les comptes annuels de l'exercice #{@year.label} se clôturent par #{result_words(result)} et un total du bilan de #{known(accounts.total_assets_cents)}.",
           ("Rapport de gestion : #{blank("présenté et approuvé, ou à joindre")}." if foundation?),
           "**Décision sur les comptes :** #{blank(vote_hint)}.",
           "Affectation proposée :",
           table(["Affectation du résultat", "Montant"],
-                [["Résultat de l'exercice à affecter", euros(result)], ["Résultat reporté de l'exercice précédent", euros(before)],
-                 ["**Résultat à reporter**", "**#{euros(after)}**"]], right: [1]),
+                [["Résultat de l'exercice à affecter", euros(result)], ["Résultat reporté de l'exercice précédent", known(before)],
+                 ["**Résultat à reporter**", "**#{known(after)}**"]], right: [1]),
           "**Décision sur l'affectation :** #{blank(vote_hint)}."
         ]
       end
@@ -248,6 +248,10 @@ module Accounting
 
         strong ? "**#{euros(cents)}**" : euros(cents)
       end
+
+      # Le bilan approuvé d'une année reprise peut manquer (`ApprovedStatement`) :
+      # il ne vaut pas zéro.
+      def known(cents) = cents.nil? ? blank("bilan approuvé, pas enregistré dans Claudy") : euros(cents)
 
       def euros(cents)
         ActiveSupport::NumberHelper.number_to_currency(cents.to_i / 100.0, unit: "€", format: "%n\u00a0%u", negative_format: "−%n\u00a0%u",
