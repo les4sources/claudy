@@ -29,7 +29,8 @@ RSpec.describe "Paramètres : les listes simples", type: :request do
         expect(record.price_cents).to eq((attributes[:price].to_f * 100).round) if attributes[:price]
 
         get index
-        expect(subnav(:settings)).to be_present
+        # Les types d'événements vivent sous Événements (2026-12-30), le reste sous Paramètres.
+        expect(current_sidebar_label).to eq(key == :event_category ? "Événements" : "Paramètres")
         expect(inertia.props.values.grep(Array).flatten.pluck("name")).to include(attributes[:name])
 
         get polymorphic_path(record, action: :edit)
