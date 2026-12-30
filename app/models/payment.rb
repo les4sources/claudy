@@ -142,11 +142,15 @@ class Payment < ApplicationRecord
   # Statuts de séjour qui valent « annulé » — source unique `Stay::CANCELED_STATUSES`
   # (`canceled` posé par l'app, `cancelled` par des imports).
   CANCELED_STAY_STATUSES = Stay::CANCELED_STATUSES
+  # Séjours pas encore confirmés : aucun paiement n'y est dû.
+  UNCONFIRMED_STAY_STATUSES = %w[pending pre_confirmed].freeze
 
   # Ce qui mérite d'apparaître dans le journal des paiements (Michael
   # 2026-08-20). Le journal sert à retrouver de l'ARGENT, pas des intentions :
-  #   * un séjour « en attente » n'a encore rien encaissé de ferme — même un
-  #     paiement marqué payé y reste une écriture provisoire, on masque tout ;
+  #   * un séjour pas encore confirmé (« en attente », ou « pré-confirmé » dont
+  #     l'acompte est seulement demandé, Michael 2026-12-30) ne doit rien : même
+  #     un paiement marqué payé y reste une écriture provisoire, on masque tout,
+  #     et tout revient dès que le séjour est confirmé ;
   #   * un séjour annulé ne garde que ce qui a réellement été encaissé (c'est
   #     ce qu'il faudra rembourser ou retenir) ; ses paiements en attente n'ont
   #     plus d'objet.
@@ -154,9 +158,9 @@ class Payment < ApplicationRecord
   # masqué : la règle ne parle que des séjours.
   scope :journalable, lambda {
     left_joins(:stay)
-      .where(<<~SQL.squish, canceled: CANCELED_STAY_STATUSES)
+      .where(<<~SQL.squish, canceled: CANCELED_STAY_STATUSES, unconfirmed: UNCONFIRMED_STAY_STATUSES)
         stays.id IS NULL
-        OR (COALESCE(stays.status, '') <> 'pending'
+        OR (COALESCE(stays.status, '') NOT IN (:unconfirmed)
             AND (COALESCE(stays.status, '') NOT IN (:canceled)
                  OR payments.status = 'paid'))
       SQL
