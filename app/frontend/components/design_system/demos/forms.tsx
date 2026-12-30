@@ -6,6 +6,7 @@ import {
   CheckboxField,
   ChoiceField,
   DateField,
+  DateRangeField,
   FileField,
   FormActions,
   FormErrors,
@@ -53,6 +54,7 @@ export function FieldsDemo() {
   const [checked, setChecked] = useState(true)
   const [files, setFiles] = useState<File[]>([])
   const [service, setService] = useState('midi')
+  const [stay, setStay] = useState({ from: '2027-01-08', to: '2027-01-10' })
   const [type, setType] = useState('chantier')
   const [note, setNote] = useState('yellow')
   const [teams, setTeams] = useState(['accueil', 'terrain'])
@@ -64,6 +66,13 @@ export function FieldsDemo() {
           <MoneyField label="Montant" value={money} onChange={(event) => setMoney(event.target.value)} hint="« 12,50 », « 12.5 » ou « 1 200 »." />
           <DateField label="Date" defaultValue="2027-01-08" />
         </div>
+      </Specimen>
+      <Specimen
+        title="Une période"
+        note="L’arrivée puis le départ, sur deux mois côte à côte ; la durée suit sous la souris. Deux fois le même jour : à la journée. Au clavier : flèches, Début, Fin, Page haut et Page bas."
+        code={'<DateRangeField from={from} to={to} onFrom={setFrom} onTo={setTo} onClear={clear} />'}
+      >
+        <DateRangeField {...stay} onFrom={(from) => setStay({ from, to: stay.to < from ? '' : stay.to })} onTo={(to) => setStay({ ...stay, to })} onClear={() => setStay({ from: '', to: '' })} />
       </Specimen>
       <Specimen title="États" note="Erreur renvoyée par Rails, champ désactivé, champ obligatoire.">
         <div className="ui-form-row">

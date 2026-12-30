@@ -3,7 +3,8 @@
 import type { ReactNode } from 'react'
 
 import { centsToInput, formatCents } from '../../../utils/money'
-import { Card, CheckboxField, ChoiceField, MoneyField } from '../../ui'
+import { CheckboxField, ChoiceField, MoneyField } from '../../ui'
+import { Block } from './Block'
 import type { Live, Part } from './types'
 
 export function Rail({ values, set, errors, options, live, stale, creating, children }: Part & { live: Live; stale: boolean; creating: boolean; children: ReactNode }) {
@@ -11,7 +12,7 @@ export function Rail({ values, set, errors, options, live, stale, creating, chil
   const deposit = quote && quote.depositCents > 0 ? centsToInput(quote.depositCents) : ''
   return (
     <aside className="ui-sf-rail">
-      <Card title="Devis">
+      <Block title="Devis">
         <div className="ui-form">
           <div className="ui-sf-quote" aria-live="polite" aria-busy={stale}>
             <p>
@@ -59,7 +60,7 @@ export function Rail({ values, set, errors, options, live, stale, creating, chil
             </>
           )}
         </div>
-      </Card>
+      </Block>
       {children}
     </aside>
   )

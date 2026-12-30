@@ -6,13 +6,14 @@ import { router } from '@inertiajs/react'
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 
 import { centsToInput } from '../../../utils/money'
-import { DescriptionField } from '../../settings/fields'
-import { Button, Card, CheckboxField, ChoiceField, FormErrors, Status, UnsavedGuard } from '../../ui'
+import { Button, CheckboxField, ChoiceField, FormErrors, Status, UnsavedGuard } from '../../ui'
 import { fetchJson } from '../sheet'
+import { Block } from './Block'
 import { ClientSection } from './ClientSection'
 import { ActivitiesSection, MealsSection, TerraceSection } from './ExtrasSections'
 import { LodgingSection } from './LodgingSection'
-import { check, composition, start, toParams, withPlatform } from './model'
+import { check, composition, originChoices, originOf, start, toParams, withOrigin } from './model'
+import { NotesSection } from './NotesSection'
 import { LinenSection, OutdoorSection } from './OutdoorSection'
 import { Rail } from './Rail'
 import { SpacesSection } from './SpacesSection'
@@ -75,9 +76,22 @@ export function StayForm({ initial, live: firstLive, options, rates, editor, url
       <UnsavedGuard dirty={dirty && !sending} />
       <div className="ui-sf-main">
         <FormErrors errors={errors} labels={labels} />
+        <div className="ui-sf-top">
+          {stay?.canceled ? (
+            <div className="ui-field">
+              <span className="ui-label">Statut</span>
+              <Status {...stay.status} />
+              <p className="ui-hint">Pour le remettre en attente, ouvre sa fiche et choisis « Réactiver le séjour ».</p>
+            </div>
+          ) : (
+            <ChoiceField label="Statut" options={options.statuses} value={values.status} onChange={(status) => set({ status })} />
+          )}
+          <ChoiceField label="Origine" options={originChoices(first)} value={originOf(values)} onChange={(origin) => set(withOrigin(first, origin))} />
+        </div>
         <ClientSection {...part} url={urls.customers} origin={stay?.origin} />
+        <NotesSection first={first} values={values} set={set} editor={editor} />
         <StaySection {...part} onArrival={retime} />
-        <Card title="Composition" sub="Ouvre ce dont le séjour a besoin. Le reste peut rester vide.">
+        <Block title="Composition" sub="Ouvre ce dont le séjour a besoin. Le reste peut rester vide.">
           <div className="ui-sf-secs">
             <LodgingSection {...part} live={live} />
             <SpacesSection {...part} />
@@ -87,38 +101,15 @@ export function StayForm({ initial, live: firstLive, options, rates, editor, url
             <MealsSection {...part} />
             <TerraceSection {...part} rate={rates.terrace} />
           </div>
-        </Card>
-        <Card title="Suivi">
-          <div className="ui-form">
-            {stay?.canceled ? (
-              <div className="ui-field">
-                <span className="ui-label">Statut</span>
-                <Status {...stay.status} />
-                <p className="ui-hint">Pour le remettre en attente, ouvre sa fiche et choisis « Réactiver le séjour ».</p>
-              </div>
-            ) : (
-              <ChoiceField label="Statut" options={options.statuses} value={values.status} onChange={(status) => set({ status })} />
-            )}
-            <div className="ui-form-row">
-              <ChoiceField label="Plateforme" options={options.platforms} value={values.platform} hint="Gardée seulement si le séjour a un hébergement." onChange={(platform) => set(withPlatform(values.source, platform))} />
-              <ChoiceField label="Canal" options={options.sources} value={values.source} onChange={(source) => set({ source })} />
-            </div>
-            <CheckboxField
-              label="Enregistrer même si ce n’est plus libre"
-              hint="Pour un surbooking voulu, ou un séjour noté après coup."
-              checked={values.forceAvailability}
-              onChange={({ target }) => set({ forceAvailability: target.checked })}
-            />
-          </div>
-        </Card>
-        <Card title="Notes">
-          <div className="ui-form">
-            <DescriptionField label="Pour l’équipe, jamais visible du client" html={first.internalNotes} editor={editor} onChange={(internalNotes) => set({ internalNotes })} />
-            <DescriptionField label="Pour le client, sur la page de son séjour" html={first.publicNotes} editor={editor} onChange={(publicNotes) => set({ publicNotes })} />
-          </div>
-        </Card>
+        </Block>
       </div>
       <Rail {...part} live={live} stale={stale} creating={creating}>
+        <CheckboxField
+          label="Enregistrer même si ce n’est plus libre"
+          hint="Pour un surbooking voulu, ou un séjour noté après coup."
+          checked={values.forceAvailability}
+          onChange={({ target }) => set({ forceAvailability: target.checked })}
+        />
         <div className="ui-sf-act">
           <Button type="submit" variant="primary" loading={sending}>
             {creating ? 'Créer le séjour' : 'Enregistrer'}

@@ -408,7 +408,6 @@ RSpec.describe "Stays — CRUD admin (epic #66)", type: :request, inertia: true 
 
       get edit_stay_path(stay)
       expect(initial["platform"]).to eq("direct")
-      expect(choices("platforms")).to include("direct")
 
       # Resoumettre le form avec la valeur affichée ne mute pas la plateforme.
       patch stay_path(stay), params: update_params(stay, platform: "direct")

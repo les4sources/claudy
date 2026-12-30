@@ -4,7 +4,6 @@ module Stays
   class FormProps
     SPACES = { "grande_salle" => "Grande salle", "petite_salle" => "Petite salle", "cuisine_pro" => "Cuisine pro" }.freeze
     PER_NIGHT = %w[tente van hamac_simple hamac_double].freeze
-    PLATFORMS = { "web" => "Réservation directe", "airbnb" => "Airbnb", "bookingdotcom" => "Booking.com" }.freeze
 
     def initialize(stay:, draft:, user:, view:)
       @stay = stay
@@ -81,10 +80,8 @@ module Stays
         extra: extra && { id: extra.id, name: extra.name, night_cents: Pricing::Catalog.lodging_from_night_cents(extra.name).to_i },
         spaces: SPACES.map { |value, label| { value: value, label: label, hint: view.space_rate_hint(value) } },
         meal_kinds: choices(kinds), meal_moments: choices(MealOrder::MOMENT_LABELS), categories: choices(Stay::CATEGORIES),
-        # Une valeur historique hors liste reste proposée : sinon enregistrer la
+        # Un statut historique hors liste reste proposé : sinon enregistrer le
         # remplacerait en silence.
-        sources: (Stay::ADMIN_SELECTABLE_SOURCES | [source]).map { |value| { value: value, label: view.stay_source_label(value) } },
-        platforms: choices({ **PLATFORMS, platform => PLATFORMS.fetch(platform, platform) }),
         statuses: (Stay::STATUSES_ADMIN_CREATABLE | [stay.status.presence || "pending"]).map { |value| { value: value, label: view.stay_status_label(value) } },
         invoices: [{ value: "", label: "Non requise" }, *choices(Stay::INVOICE_STATUSES)]
       }
@@ -117,7 +114,8 @@ module Stays
     end
 
     # Un séjour neuf est une saisie de l'équipe : le canal « réservation en
-    # ligne », défaut de la base, ne doit pas arriver ici.
+    # ligne », défaut de la base, ne doit pas arriver ici. À l'écran, `source` et
+    # `platform` ne font qu'un choix, « Origine » (`originOf`, model.ts).
     def source = (stay.source.presence if stay.persisted?) || "manual"
 
     def platform

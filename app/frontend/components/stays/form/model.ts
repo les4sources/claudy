@@ -4,7 +4,7 @@ import { isUnreadable, UNREADABLE_AMOUNT } from '../../../utils/money'
 import { addDays, daysBetween, weekdayOf, WEEKDAYS } from '../../../utils/month'
 import { plural } from '../../../utils/plural'
 import { priceParam } from '../../settings/fields'
-import { PER_NIGHT, SPACES, type Errors, type Hall, type Initial, type Values } from './types'
+import { PER_NIGHT, SPACES, type Choice, type Errors, type Hall, type Initial, type Values } from './types'
 
 const LONGEST = 366
 const real = (date: string) => /^[12]\d{3}-\d{2}-\d{2}$/.test(date)
@@ -96,12 +96,38 @@ export function spaceSummary(row: string[], days: string[]): string {
   return [...parts.filter(([number]) => number > 0).map(([number, word]) => plural(number, word)), first === last ? first : `${first} au ${last}`].join(', ')
 }
 
-// Une plateforme en ligne donne son canal au séjour ; en revenir ne touche que
-// ce canal-là, jamais une réservation en ligne ou un import.
-export function withPlatform(source: string, platform: string): Partial<Values> {
-  if (platform === 'airbnb' || platform === 'bookingdotcom') return { platform, source: 'ota' }
-  return source === 'ota' ? { platform, source: 'manual' } : { platform }
+// D'où vient le séjour, en un seul choix (Michael, 2026-12-30). Rails garde ses
+// deux colonnes, le canal du séjour (`source`) et la plateforme de sa
+// réservation (`platform`) : c'est ici qu'on passe de l'un à l'autre.
+type Came = Pick<Values, 'source' | 'platform'>
+const ORIGINS: (Choice & Came)[] = [
+  { value: 'manual', label: 'Saisie manuelle', source: 'manual', platform: 'web' },
+  { value: 'site', label: 'Site web', source: 'reservation', platform: 'web' },
+  { value: 'airbnb', label: 'Airbnb', source: 'ota', platform: 'airbnb' },
+  { value: 'bookingdotcom', label: 'Booking.com', source: 'ota', platform: 'bookingdotcom' },
+]
+// Un séjour sans hébergement ne garde pas sa plateforme : on sait qu'il vient
+// de l'une des deux, pas laquelle.
+const UNSURE = { value: 'ota', label: 'Airbnb ou Booking' }
+
+// La plateforme d'abord : beaucoup d'anciens séjours Airbnb portent le canal
+// « réservation ». Les imports Tally viennent d'un formulaire du site.
+export function originOf({ source, platform }: Came): string {
+  if (platform === 'airbnb' || platform === 'bookingdotcom') return platform
+  return source === 'manual' || source === 'ota' ? source : 'site'
 }
+export const originChoices = (first: Came): Choice[] => [...ORIGINS.map(({ value, label }) => ({ value, label })), ...(originOf(first) === 'ota' ? [UNSURE] : [])]
+
+// Revenir au choix de départ rend les valeurs d'origine, telles quelles : un
+// import Tally ou une plateforme « direct » ne se perd pas en route.
+export function withOrigin(first: Came, origin: string): Partial<Values> {
+  const { source, platform } = origin === originOf(first) ? first : (ORIGINS.find(({ value }) => value === origin) ?? first)
+  return { source, platform }
+}
+
+// Un éditeur vidé laisse des balises (« <p><br></p> ») ; une image compte.
+export const hasText = (html: string) =>
+  /<(img|figure|action-text-attachment)\b/i.test(html) || html.replace(/<[^>]*>|&nbsp;|\s/g, '') !== ''
 
 export const isOutside = (date: string, values: Dates) => {
   const days = daysOf(values)
