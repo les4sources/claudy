@@ -460,6 +460,14 @@ module Finance
          "Une opération fausse ne se modifie pas : elle se contre-passe."],
         %w[operation-diverse regularisation extourne contre-passer]
       ),
+      "finance/carried_items" => Page.new(
+        "Les montants reportés : ce que l'année d'avant attendait ou devait encore (comptes 404 et 490 à 493), et ce qui l'a soldé depuis.",
+        ["Choisis la structure et l'exercice que tu prépares à clôturer.",
+         "Sous chaque montant ouvert, Claudy montre les mouvements du même montant dans l'année. Vérifie le nom et la communication, puis « Solder avec ce mouvement ».",
+         "Une charge ou un produit à reporter (490, 493) a déjà été payé : il s'extourne par une opération diverse.",
+         "Ce qui reste ouvert le 31 décembre, c'est ce qu'on attend ou ce qu'on doit vraiment encore."],
+        %w[regularisation extourne a-nouveau operation-diverse]
+      ),
       "finance/bank_reconciliations" => Page.new(
         "Le rapprochement bancaire : à une date, le solde de chaque banque et de la caisse selon le relevé, contre le grand livre.",
         ["Choisis la structure et la date : le 31 décembre pour clôturer.",
