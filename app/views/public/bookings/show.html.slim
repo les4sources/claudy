@@ -143,7 +143,8 @@
                         = room.name
                     p.mt-1.text-base.text-gray-500
                       = room.description
-                  = vite_image_tag "images/rooms/#{room.code}.jpg", alt: "", class: "h-16 w-16 flex-shrink-0 rounded-full bg-gray-300"
+                  - if (photo = room_photo_path(room))
+                    = image_tag photo, alt: "", class: "h-16 w-16 flex-shrink-0 rounded-full bg-gray-300"
 
 - if @booking.confirmed?
   .mt-8.overflow-hidden

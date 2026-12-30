@@ -3,7 +3,7 @@
 // viennent de `RecentActivity::Feed`.
 import { Head } from '@inertiajs/react'
 
-import { Card, Empty, Icon, PageHeader, Rows, type IconName } from '../../components/ui'
+import { Card, Empty, Icon, PageHeader, PLATFORMS, PlatformIcon, Rows, type IconName, type Platform } from '../../components/ui'
 import { familyOf } from '../../components/ui/family'
 
 type Entry = {
@@ -13,6 +13,7 @@ type Entry = {
   before: string | null
   label: string
   href: string | null
+  platform: Platform | null
   after: string | null
   detail: string | null
 }
@@ -58,6 +59,11 @@ function EntryRow({ entry }: { entry: Entry }) {
             </a>
           ) : (
             <b>{entry.label}</b>
+          )}
+          {entry.platform && (
+            <span className="ui-act-ota" title={PLATFORMS[entry.platform]} role="img" aria-label={PLATFORMS[entry.platform]}>
+              <PlatformIcon platform={entry.platform} />
+            </span>
           )}
           {entry.after && ` ${entry.after}`}
         </span>

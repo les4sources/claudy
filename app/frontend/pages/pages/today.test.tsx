@@ -20,10 +20,9 @@ const props: Props = {
   meals: [],
   forMe: null,
   todos: null,
-  roles: [],
-  myRoles: [],
+  roles: { today: [], yesterday: [], tomorrow: [] },
   cycle: null,
-  urls: { newStay: null, newExpenseReport: null, agenda: '/', kitchen: null, dashboard: '/dashboard', planning: null, cycle: null },
+  urls: { newExpenseReport: null, newMissionReport: null, agenda: '/', kitchen: null, dashboard: '/dashboard', planning: null, cycle: null },
 }
 
 const card = (name: string) => screen.getByRole('heading', { name: new RegExp(name) }).closest('section, div.ui-card') as HTMLElement
@@ -55,7 +54,7 @@ describe("Aujourd'hui", () => {
   it('retire les cartes et les boutons que le compte n’ouvre pas', () => {
     renderPage(Today, props)
     for (const title of ['À traiter', 'Pour toi', 'Mon cycle']) expect(screen.queryByRole('heading', { name: new RegExp(title) })).toBeNull()
-    expect(screen.queryByRole('link', { name: 'Nouveau séjour' })).toBeNull()
+    expect(screen.queryByRole('link', { name: /^Note de/ })).toBeNull()
     expect(screen.queryByText('Ouvrir la cuisine')).toBeNull()
   })
 

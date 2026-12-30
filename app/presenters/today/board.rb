@@ -197,17 +197,15 @@ module Today
 
     # ---- Rôles du jour -------------------------------------------------------
 
-    def roles_today
-      @roles_today ||= HumanRole.selected.where(date: @date).includes(:role, :human)
-                                .order(:role_id).to_a
-    end
+    # Qui est au poste aujourd'hui, puis en renfort, et qui l'était hier et le
+    # sera demain (Michael 2026-12-30).
+    def roles_today = roles_around.select { |role| role.date == @date && role.selected? }
+    def roles_yesterday = roles_around.select { |role| role.date == @date - 1 && role.selected? }
+    def roles_tomorrow = roles_around.select { |role| role.date == @date + 1 && role.selected? }
 
-    # Ses prochains rôles du jour, sur deux semaines (demain d'abord).
-    def my_upcoming_roles
-      return [] if human.nil?
-
-      @my_upcoming_roles ||= HumanRole.selected.where(human_id: human.id, date: (@date + 1)..(@date + 14))
-                                      .includes(:role).order(:date, :role_id).limit(3).to_a
+    def backups_today
+      taken = roles_today.map { |role| [role.role_id, role.human_id] }
+      roles_around.select { |role| role.date == @date && role.backup? && taken.exclude?([role.role_id, role.human_id]) }
     end
 
     # ---- Mon cycle -----------------------------------------------------------
@@ -241,6 +239,10 @@ module Today
     end
 
     private
+
+    def roles_around
+      @roles_around ||= HumanRole.where(date: (@date - 1)..(@date + 1)).includes(:role, :human).order(:role_id, :id).to_a
+    end
 
     def cards_in(state)
       @cards.cards.select { |card| card.state == state || (card.state == :dayuse && state == :checkin) }

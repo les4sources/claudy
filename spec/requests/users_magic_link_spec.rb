@@ -22,7 +22,7 @@ RSpec.describe "Connexion par lien e-mail", type: :request, queue_adapter: :test
 
       expect(response).to have_http_status(:ok)
       expect(response.body).to include('name="email"')
-      expect(response.body).to include("Se connecter par e-mail")
+      expect(response.body).to include("Connexion sans mot de passe")
     end
 
     it "renvoie un utilisateur déjà connecté vers la racine" do
@@ -170,7 +170,7 @@ RSpec.describe "Connexion par lien e-mail", type: :request, queue_adapter: :test
       get new_user_session_path
 
       expect(response.body).to include(new_user_magic_link_path)
-      expect(response.body).to include("Se connecter par e-mail")
+      expect(response.body).to include("Connexion sans mot de passe")
     end
   end
 end

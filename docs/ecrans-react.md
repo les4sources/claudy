@@ -6,7 +6,9 @@ Un écran, c'est une adresse, un contrôleur et des services Rails comme partout
 et une page React à la place de la vue Slim.
 
 Hors périmètre : le tunnel public (réservation, bons cadeaux, page séjour du
-client), le portail des artisans, les pages Devise et les emails.
+client), le portail des artisans, les pages Devise et les emails. Les pages Devise
+restent en Slim mais suivent le design system : `devise/shared/_shell`,
+`AccountHelper` et `stylesheets/account.css`.
 
 Une exception (Michael, 2026-12-22) : le formulaire public des mises au vert,
 `/reservation/mise-au-vert`, écrit en React dès le départ. Il ne vit pas dans la

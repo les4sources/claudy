@@ -66,12 +66,10 @@ module Days
       Room.order(:level, :id).group_by(&:level).map do |level, rooms|
         { label: FLOORS.fetch(level, "Autres chambres"),
           rooms: rooms.map do |room|
-            { id: room.id, name: room.name, detail: room.description.presence, photo_url: photo(room), taken: room_uses.fetch(room.id, []) }
+            { id: room.id, name: room.name, detail: room.description.presence, photo_url: view.room_photo_path(room), taken: room_uses.fetch(room.id, []) }
           end }
       end
     end
-
-    def photo(room) = (view.vite_asset_path("images/rooms/#{room.code}.jpg") if room.code.present?)
 
     def room_uses
       @room_uses ||= Reservation.includes(booking: :stay).where(date: date, booking: { status: Stay::BLOCKING_STATUSES })

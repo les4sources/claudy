@@ -58,6 +58,7 @@ function Day({ day, add }: { day: QuarterDay; add: QuarterAdd | null }) {
         )}
       </div>
       <div className="ui-qd-b">
+        {day.today && <span className="ui-qd-now">Aujourd’hui</span>}
         {day.labels.map((label) => (
           <Label key={label.id} label={label} />
         ))}

@@ -1,7 +1,6 @@
 // Le jour choisi, dans un tiroir collé au bas de l'écran (Michael 2026-11-12) :
-// le calendrier garde toute la largeur. Replié, le tiroir ne montre que la date,
-// qui veille et les chambres libres ce soir ; il s'ouvre d'un clic sur sa barre
-// ou sur un jour de la grille, et se ferme par Échap. Aucun montant.
+// le calendrier garde toute la largeur. Il ne paraît que quand on choisit un jour
+// (Michael 2026-12-30), et se ferme par sa croix ou par Échap. Aucun montant.
 import { useEffect, type ReactNode } from 'react'
 
 import { Avatar, Button, Empty, IconButton, OPEN_STAY } from '../ui'
@@ -11,22 +10,17 @@ const EXCERPT = 160
 
 export function DayDrawer({
   day,
-  open,
-  onToggle,
   onClose,
   onNote,
   onNewNote,
 }: {
   day: DayPanel
-  open: boolean
-  onToggle: () => void
   onClose: () => void
   onNote: (note: Note) => void
   // null = lecture seule.
   onNewNote: (() => void) | null
 }) {
   useEffect(() => {
-    if (!open) return
     const onKey = (event: KeyboardEvent) => {
       if (event.key !== 'Escape' || event.defaultPrevented) return
       // Échap ferme d'abord une fenêtre ouverte par-dessus, pas le tiroir.
@@ -35,14 +29,14 @@ export function DayDrawer({
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [open, onClose])
+  }, [onClose])
 
   const { watch } = day
   const isEmpty = [day.groups, day.spaces, day.meals, day.notes].every((list) => list.length === 0)
   return (
-    <aside className={`ui-ag-drawer${open ? ' is-open' : ''}`} aria-label="Le jour choisi">
+    <aside className="ui-ag-drawer" aria-label="Le jour choisi">
       <section className="ui-ag-panel" aria-labelledby="ag-day-title">
-        <div className="ui-ag-drawer-h" onClick={(event) => !(event.target as Element).closest('a') && onToggle()}>
+        <div className="ui-ag-drawer-h">
           <div className="ui-ag-panel-t">
             <h2 className="ui-h2" id="ag-day-title" aria-live="polite">
               {day.title}
@@ -75,88 +69,77 @@ export function DayDrawer({
               </span>
             )}
           </a>
-          {/* Son clic remonte à la barre, qui ouvre ou replie. */}
-          <span className="ui-ag-drawer-btn">
-            <IconButton
-              icon="up"
-              outlined
-              aria-controls="ag-day-body"
-              aria-expanded={open}
-              label={open ? 'Replier le détail du jour' : 'Montrer le détail du jour'}
-            />
-          </span>
+          <IconButton icon="x" outlined label="Fermer le détail du jour" onClick={onClose} />
         </div>
-        <div className="ui-ag-drawer-b" id="ag-day-body">
-          <div className="ui-ag-drawer-in">
-            <div className="ui-ag-drawer-cols">
-              {isEmpty && <Empty>Rien de prévu ce jour-là.</Empty>}
-              {day.groups.map((group) => (
-                <Group key={group.title} title={group.title}>
-                  {group.entries.map((entry, index) => (
-                    <li key={index}>
-                      {entry.stayUrl ? (
-                        <a href={entry.stayUrl} {...OPEN_STAY}>
-                          {entry.label}
-                        </a>
-                      ) : (
-                        <span>{entry.label}</span>
-                      )}
-                      {entry.people && <b>{entry.people}</b>}
-                    </li>
-                  ))}
-                </Group>
-              ))}
-              {day.spaces.length > 0 && (
-                <Group title="Espaces">
-                  {day.spaces.map((space, index) => (
-                    <li key={index}>
-                      <span>{space.label}</span>
-                      {space.when && <b>{space.when}</b>}
-                    </li>
-                  ))}
-                </Group>
-              )}
-              {day.meals.length > 0 && (
-                <Group title="Cuisine">
-                  {day.meals.map((meal) => (
-                    <li key={meal.label}>
-                      <span>{meal.label}</span>
-                      {meal.covers && <b>{meal.covers}</b>}
-                    </li>
-                  ))}
-                </Group>
-              )}
-              {day.notes.length > 0 && (
-                <Group title="Pour l’équipe" list="ui-postits">
-                  {day.notes.map((note) => (
-                    <li key={note.id} className={`ui-postit ui-postit-${note.color}`} title={note.type ?? undefined}>
-                      {note.url ? (
-                        <button type="button" onClick={() => onNote(note)}>
-                          {excerpt(note.body)}
-                        </button>
-                      ) : (
-                        <span>{excerpt(note.body)}</span>
-                      )}
-                    </li>
-                  ))}
-                </Group>
-              )}
-            </div>
-            <div className="ui-ag-panel-act">
-              <Button href={day.sheetUrl}>
-                Ouvrir la journée
+        <div className="ui-ag-drawer-b">
+          <div className="ui-ag-drawer-cols">
+            {isEmpty && <Empty>Rien de prévu ce jour-là.</Empty>}
+            {day.groups.map((group) => (
+              <Group key={group.title} title={group.title}>
+                {group.entries.map((entry, index) => (
+                  <li key={index}>
+                    {entry.stayUrl ? (
+                      <a href={entry.stayUrl} {...OPEN_STAY}>
+                        {entry.label}
+                      </a>
+                    ) : (
+                      <span>{entry.label}</span>
+                    )}
+                    {entry.people && <b>{entry.people}</b>}
+                  </li>
+                ))}
+              </Group>
+            ))}
+            {day.spaces.length > 0 && (
+              <Group title="Espaces">
+                {day.spaces.map((space, index) => (
+                  <li key={index}>
+                    <span>{space.label}</span>
+                    {space.when && <b>{space.when}</b>}
+                  </li>
+                ))}
+              </Group>
+            )}
+            {day.meals.length > 0 && (
+              <Group title="Cuisine">
+                {day.meals.map((meal) => (
+                  <li key={meal.label}>
+                    <span>{meal.label}</span>
+                    {meal.covers && <b>{meal.covers}</b>}
+                  </li>
+                ))}
+              </Group>
+            )}
+            {day.notes.length > 0 && (
+              <Group title="Pour l’équipe" list="ui-postits">
+                {day.notes.map((note) => (
+                  <li key={note.id} className={`ui-postit ui-postit-${note.color}`} title={note.type ?? undefined}>
+                    {note.url ? (
+                      <button type="button" onClick={() => onNote(note)}>
+                        {excerpt(note.body)}
+                      </button>
+                    ) : (
+                      <span>{excerpt(note.body)}</span>
+                    )}
+                  </li>
+                ))}
+              </Group>
+            )}
+          </div>
+          <div className="ui-ag-panel-act">
+            <Button href={day.sheetUrl}>
+              Ouvrir la journée
+            </Button>
+            {onNewNote && (
+              <Button small icon="pencil" onClick={onNewNote}>
+                Note
               </Button>
-              {onNewNote && (
-                <Button small icon="pencil" onClick={onNewNote}>
-                  Note
-                </Button>
-              )}
-              {day.newStayUrl && (
-                <Button small icon="plus" href={day.newStayUrl}>
-                  Séjour ce jour-là
-                </Button>
-              )}
-            </div>
+            )}
+            {day.newStayUrl && (
+              <Button small icon="plus" href={day.newStayUrl}>
+                Séjour ce jour-là
+              </Button>
+            )}
           </div>
         </div>
       </section>

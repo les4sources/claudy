@@ -38,10 +38,11 @@ module InterfaceHelper
         nav_entry(:accounts, "Comptes", :wallet, finance_accounts_path, section_readable?(:accounts))
       ]],
       [nil, [
+        # Le Guide avant la carte (Michael 2026-12-30).
+        nav_entry(:guide, "Guide", :guide, guide_root_path, guide_readable?),
         # La carte du domaine revient dans la barre (Michael 2026-12-22) : une
         # seule interface, la carte interne n'a plus d'autre porte d'entrée.
         nav_entry(:map, "Carte", :map, map_path, section_readable?(:map)),
-        nav_entry(:guide, "Guide", :guide, guide_root_path, guide_readable?),
         nav_entry(:documents, "Documents", :files, documents_path, section_readable?(:documents)),
         # Sortis de Paramètres (Michael 2026-12-30), pour les Sourciers et la Communication.
         nav_entry(:events, "Événements", :ticket, events_path, section_readable?(:events))

@@ -302,7 +302,7 @@ fr:
   # dans une vue.
   users:
     magic_link:
-      title: Se connecter par e-mail
+      title: Connexion sans mot de passe
       intro: Entre ton adresse, on t'envoie un lien de connexion. Pas de mot de passe à retrouver.
       email_label: Adresse email
       submit: M'envoyer un lien

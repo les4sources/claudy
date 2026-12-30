@@ -378,6 +378,7 @@ a.ui-row-t { margin-block: -4px; padding-block: 4px; }
 .ui-row-amt { flex: none; font-weight: 700; font-size: var(--ui-t-body); color: var(--ui-ink); font-variant-numeric: tabular-nums; }
 .ui-btn-s { min-height: 36px; padding: 0 14px; font-size: var(--ui-t-small); }
 .ui-rows-sub { margin-top: 4px; border-top: 1.5px solid var(--ui-line-soft); }
+.ui-rows-sub > .ui-over { margin: 14px 0 0; }
 .ui-card-me .ui-row { flex-wrap: wrap; }
 .ui-card-me .ui-row-act { margin-left: auto; }
 .ui-card-me { border-color: #e2cf7a; box-shadow: 0 0 0 4px var(--ui-yellow-tint); }
@@ -508,6 +509,9 @@ body.ui-v2 .ui-seg-i[aria-current="page"]:focus-visible { outline-color: var(--u
 /* Le chevauchement s'arrête avant les initiales. */
 .ui-avs .ui-av + .ui-av { margin-left: -4px; }
 .ui-avs-s .ui-av + .ui-av { margin-left: -3px; }
+/* Un compte courant : les visages du ménage, puis son nom, tous alignés. */
+.ui-acc-name { display: flex; align-items: center; gap: 12px; }
+.ui-acc-who { flex: none; min-width: 64px; }
 .ui-av-more { background: var(--ui-surface); color: var(--ui-ink2); }
 
 /* Barre d'avancement */
@@ -798,6 +802,8 @@ button.ui-ag-dnote { font-size: 12.5px; line-height: 1.35; }
   border-radius: 50%; background: #fff; box-shadow: 0 0 0 1px rgba(24, 47, 50, .12);
 }
 .ui-rib-ota svg { width: 15px; height: 15px; margin: 0; fill: currentColor; }
+.ui-act-ota { display: inline-block; margin-left: 5px; vertical-align: -3px; color: var(--ui-ink2); }
+.ui-act-ota svg { display: block; }
 .ui-rib-ota.is-airbnb { color: #ff385c; }
 .ui-rib-ota.is-bookingdotcom { color: #003b95; }
 .ui-rib.is-tiny .ui-rib-ota { display: none; }
@@ -845,42 +851,29 @@ button.ui-rib.is-dim:is(:hover, :focus-visible) { opacity: 1; }
 
 /* Le jour choisi dans un tiroir collé au bas de l'écran (Michael 2026-11-12) :
    la grille prend toute la largeur. `position: sticky` le garde à la largeur
-   du contenu, sans calcul de la barre latérale. Replié, seule la barre se voit ;
-   le corps s'ouvre vers le haut (0fr → 1fr) et défile s'il est long. */
+   du contenu, sans calcul de la barre latérale. Le corps défile s'il est long. */
 .ui-ag-drawer {
   position: sticky; bottom: 0; z-index: 20; margin-top: 18px;
   background: #fff; border: 1.5px solid var(--ui-line); border-bottom: 0; border-radius: 18px 18px 0 0;
   box-shadow: 0 -10px 28px -14px rgba(24, 47, 50, .35);
+  animation: ui-ag-drawer-in .25s ease;
 }
+@keyframes ui-ag-drawer-in { from { opacity: 0; transform: translateY(24px); } }
 .ui-ag-drawer-h {
-  display: flex; align-items: center; gap: 12px 24px; padding: 12px 16px 12px 24px; cursor: pointer;
-}
-.ui-ag-drawer-h::before {
-  content: ""; position: absolute; top: 6px; left: 50%; width: 44px; height: 4px; margin-left: -22px;
-  border-radius: 999px; background: var(--ui-line);
+  display: flex; align-items: center; gap: 12px 24px; padding: 12px 16px 12px 24px;
 }
 .ui-ag-drawer-h .ui-ag-panel-t { flex: 1 1 auto; }
 .ui-ag-drawer-h .ui-h2 { font-size: 22px; }
 .ui-ag-drawer-h .ui-ag-free { margin: 0; padding: 0; border: 0; justify-content: flex-start; }
-.ui-ag-drawer-btn { flex: none; }
-.ui-ag-drawer-btn .ui-ico { transition: transform .25s; }
-.ui-ag-drawer.is-open .ui-ag-drawer-btn .ui-ico { transform: rotate(180deg); }
-.ui-ag-drawer-b { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .25s ease; }
-.ui-ag-drawer.is-open .ui-ag-drawer-b { grid-template-rows: 1fr; }
-.ui-ag-drawer-b > .ui-ag-drawer-in {
-  min-height: 0; overflow: hidden; visibility: hidden; transition: visibility 0s linear .25s;
-}
-.ui-ag-drawer.is-open .ui-ag-drawer-in {
-  max-height: min(58vh, 560px); overflow-y: auto; visibility: visible; transition-delay: 0s;
-  padding: 4px 24px 20px; border-top: 1.5px solid var(--ui-line-soft);
-}
+.ui-ag-drawer-h > .ui-ibtn { flex: none; }
+.ui-ag-drawer-b { max-height: min(58vh, 560px); overflow-y: auto; padding: 4px 24px 20px; border-top: 1.5px solid var(--ui-line-soft); }
 .ui-ag-drawer-cols { columns: 260px 4; column-gap: 36px; }
 .ui-ag-grp { break-inside: avoid; padding-top: 4px; }
 .ui-ag-drawer-cols > .ui-empty { margin-top: 14px; }
 .ui-ag-drawer .ui-ag-panel-act { justify-content: flex-end; border-top: 1.5px solid var(--ui-line-soft); padding-top: 14px; }
 .ui-ag-drawer .ui-ag-panel-act > .ui-btn:first-child { flex-basis: auto; }
 @media (prefers-reduced-motion: reduce) {
-  .ui-ag-drawer-b, .ui-ag-drawer-btn .ui-ico { transition: none; }
+  .ui-ag-drawer { animation: none; }
 }
 .ui-ag-tag { display: inline-flex; align-items: center; height: 26px; padding: 0 10px; border-radius: 999px; background: var(--ui-surface); color: var(--ui-ink2); font-size: 12.5px; font-weight: 700; }
 .ui-ag-panel-t { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; min-width: 0; }
@@ -955,11 +948,15 @@ button.ui-rib.is-dim:is(:hover, :focus-visible) { opacity: 1; }
 .ui-qm-h { padding: 13px 14px 12px; border-bottom: 1.5px solid var(--ui-line-soft); }
 .ui-qm-h h2 { font-family: var(--ui-f-d); font-weight: 700; font-size: 21px; line-height: 1.1; color: var(--ui-ink); }
 .ui-qm-days { padding-bottom: 6px; }
-.ui-qd { position: relative; display: grid; grid-template-columns: 54px auto minmax(0, 1fr); min-height: 29px; scroll-margin-top: 90px; }
+.ui-qd { position: relative; display: grid; grid-template-columns: 60px auto minmax(0, 1fr); min-height: 29px; scroll-margin-top: 90px; }
 .ui-qd.is-monday { border-top: 1.5px solid var(--ui-line-soft); }
 .ui-qd.is-monday:first-child { border-top: 0; }
 .ui-qd.is-we { background: var(--ui-paper-2); }
+/* Le jour actuel, comme sur l'agenda de l'accueil (Michael 2026-12-30) : la date
+   en jaune plein, « Aujourd'hui » en toutes lettres, la ligne encadrée. */
 .ui-qd.is-today { background: #fffbe8; }
+.ui-qd.is-today::after { content: ""; position: absolute; z-index: 2; inset: -1px 0; border: 2px solid var(--ui-yellow); pointer-events: none; }
+.ui-qd-now { flex: none; padding: 2px 8px; border-radius: 7px; background: var(--ui-yellow); color: var(--ui-ink); font-size: 13px; font-weight: 700; line-height: 1.25; }
 /* Le cycle en cours : un trait continu au bord du mois. */
 /* La zone sensible (14 px) déborde le trait (4 px), sinon la souris le rate. */
 .ui-qd-cycle { position: absolute; z-index: 1; left: 0; top: -1.5px; bottom: 0; width: 14px; font-style: normal; }
@@ -974,7 +971,8 @@ button.ui-rib.is-dim:is(:hover, :focus-visible) { opacity: 1; }
 .ui-qd-d span { width: 17px; font-size: 12px; font-weight: 600; color: var(--ui-ink3); }
 .ui-qd-d b { font-size: 13.5px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--ui-ink); }
 .ui-qd.is-off .ui-qd-d { background: var(--ui-blue-tint); }
-.ui-qd.is-today .ui-qd-d b { background: linear-gradient(transparent 55%, var(--ui-yellow) 55%, var(--ui-yellow) 92%, transparent 92%); }
+.ui-qd.is-today .ui-qd-d { background: var(--ui-yellow); }
+.ui-qd.is-today .ui-qd-d span { color: var(--ui-ink); }
 .ui-qd.is-past :is(.ui-qd-d, .ui-qd-bars, .ui-ql) { opacity: .55; }
 .ui-qd-bars { display: flex; gap: 3px; padding-left: 6px; }
 .ui-qd-bars:empty { padding: 0; }

@@ -4,10 +4,10 @@ import { Head, Link } from '@inertiajs/react'
 
 import { Balance } from '../../../components/accounts/Balance'
 import type { Account } from '../../../components/accounts/types'
-import { Button, Empty, PageHeader, Segmented, Status, Table, type Segment } from '../../../components/ui'
+import { AvatarStack, Button, Empty, PageHeader, Segmented, Status, Table, type AvatarPerson, type Segment } from '../../../components/ui'
 
 export type Props = {
-  accounts: (Account & { entriesCount: number; lastEntryOn: string | null })[]
+  accounts: (Account & { people: AvatarPerson[] })[]
   filters: Segment[]
   urls: { new: string; households: string }
 }
@@ -44,17 +44,20 @@ export default function Index({ accounts, filters, urls }: Props) {
                 key: 'name',
                 label: 'Compte',
                 render: (account) => (
-                  <>
-                    <Link className="ui-row-t" href={account.url}>
-                      {account.name}
-                    </Link>
-                    <small className="ui-xp-sub">{account.anchor}</small>
-                    {!account.active && <Status kind="off" label="Inactif" />}
-                  </>
+                  <span className="ui-acc-name">
+                    <span className="ui-acc-who">
+                      <AvatarStack people={account.people} />
+                    </span>
+                    <span>
+                      <Link className="ui-row-t" href={account.url}>
+                        {account.name}
+                      </Link>
+                      <small className="ui-xp-sub">{account.anchor}</small>
+                      {!account.active && <Status kind="off" label="Inactif" />}
+                    </span>
+                  </span>
                 ),
               },
-              { key: 'last', label: 'Dernière écriture', render: (account) => account.lastEntryOn ?? 'Aucune' },
-              { key: 'count', label: 'Écritures', align: 'right', mobile: 'hide', render: (account) => account.entriesCount },
               { key: 'balance', label: 'Solde', align: 'right', mobile: 'aside', render: (account) => <Balance cents={account.balanceCents} /> },
             ]}
           />

@@ -1,0 +1,40 @@
+/* Écrans de compte (connexion, lien par e-mail, mots de passe, inscription),
+   au Design System des 4 Sources : le formulaire à gauche, la photo à droite.
+   Les champs, boutons et messages sont ceux de `ui_v2.css` ; ici, seulement la
+   mise en page. Gabarit : `views/devise/shared/_shell.html.slim`. */
+.ui-door { display: flex; min-height: 100dvh; }
+.ui-door-m { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: center; padding: 48px 20px; }
+.ui-door-b { width: 100%; max-width: 384px; margin: 0 auto; }
+/* Le PNG a des coins blancs : `multiply` les fond dans le papier. */
+.ui-door-logo { display: block; width: auto; height: 56px; margin-bottom: 28px; mix-blend-mode: multiply; }
+.ui-door-intro { margin: 12px 0 0; font-size: var(--ui-t-body); line-height: 1.5; color: var(--ui-ink2); text-wrap: pretty; }
+.ui-door-c > .ui-door-intro { margin-top: -16px; }
+.ui-door-out { width: 100%; margin-top: 8px; }
+.ui-door .ui-flash { margin-top: 24px; padding: 12px 14px; align-items: flex-start; }
+.ui-door .ui-flash-ico { margin-top: 4px; }
+.ui-door-c { margin-top: 32px; }
+.ui-door-c .ui-form { gap: 20px; }
+.ui-door .ui-btn { width: 100%; min-height: 48px; }
+.ui-door-errors { margin: 0; padding: 0; list-style: none; }
+.ui-door-link {
+  display: inline-flex; align-items: center; min-height: 44px; font: 600 var(--ui-t-body)/1.3 var(--ui-f-ui); color: var(--ui-ink);
+  text-decoration: underline; text-decoration-color: var(--ui-control); text-underline-offset: 4px;
+}
+.ui-door-link:hover { color: var(--ui-ink); text-decoration-color: var(--ui-yellow); text-decoration-thickness: 2px; }
+/* L'autre porte : un trait et « ou », puis le bouton en contour. */
+.ui-door-or { display: flex; align-items: center; gap: 12px; margin: 20px 0; font-size: var(--ui-t-small); color: var(--ui-ink3); }
+.ui-door-or::before, .ui-door-or::after { content: ''; flex: 1; height: 1px; background: var(--ui-line); }
+.ui-door-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 20px; margin-top: 16px; }
+.ui-door-photo { display: none; }
+@media (min-width: 1024px) {
+  .ui-door-m { flex: none; width: clamp(480px, 40%, 640px); padding: 48px; }
+  .ui-door-photo { display: block; position: relative; flex: 1; min-width: 0; }
+  .ui-door-photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 58% 50%; }
+}
+/* La seconde photo, posée sur la première : 3 s cachée, 2 s visible, sans fondu.
+   Qui a demandé moins de mouvement ne voit que la première. */
+.ui-door-photo .ui-door-wink { opacity: 0; }
+@media (prefers-reduced-motion: no-preference) {
+  .ui-door-photo .ui-door-wink { animation: ui-door-wink 5s step-end infinite; }
+}
+@keyframes ui-door-wink { 0% { opacity: 0; } 60%, 100% { opacity: 1; } }
