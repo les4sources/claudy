@@ -89,7 +89,7 @@ RSpec.describe "Appartenance des contrôleurs Finance::", type: :model do
   COMPTABILITE_REACT = %w[
     allocation_rules allocation_suggestions cash_accounts cash_allocations cash_motifs general_accounts stripe stripe_category_mappings
     budgets fiscal_years fixed_assets accountant_exports accounting amount_details analytic_balance annual_accounts collection_cost cross_check ledger stripe_fee_invoices third_party_balance trial_balance bank_reconciliations carrier_statement_lines carrier_statements cash_counts cash_entries cash_reallocations cash_sheet coda_imports compliance_deadlines compliance_obligations consignment_reports guide journal_entries journal_lines journals letterings
-    liabilities mail_messages manual_entries monthly_close payables purchase_invoices recurring_expenses expense_reports revenue_share_agreements revenue_share_statements sales_invoices third_parties treasury vat_listings vat_returns
+    liabilities mail_messages manual_entries monthly_close payables purchase_invoices recurring_expenses expense_reports revenue_share_agreements revenue_share_statements sales_invoice_sources sales_invoices third_parties treasury vat_listings vat_returns
   ].freeze
 
   # Les écrans React des Comptes des habitants (2026-12-26) : même accès que le
