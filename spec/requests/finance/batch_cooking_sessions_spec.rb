@@ -288,6 +288,63 @@ RSpec.describe "Finances > Batch cooking", type: :request do
     end
   end
 
+  # Les convives chantent merci aux cuisiniers, juste après l'enregistrement.
+  describe "le merci après une nouvelle session" do
+    def names(key) = inertia.props[:thanks][key].map { |person| person["name"] }
+
+    def record(cooks: { membre_stephanie.id => { selected: "1", portions: "3" } }, servings: { compte_cheveche.id => "3" })
+      post finance_batch_cooking_sessions_path, params: payload(servings: servings, cooks: cooks)
+      follow_redirect!
+    end
+
+    before do
+      timeo = Human.create!(name: "Timéo")
+      @membre_timeo = HouseholdMember.create!(household: cheveche, name: "Timéo", kind: "child", human: timeo, started_on: Date.new(2024, 1, 1))
+      HouseholdMember.create!(household: cheveche, name: "Parti", kind: "adult", started_on: Date.new(2024, 1, 1), ended_on: Date.new(2025, 1, 1))
+      HouseholdMember.create!(household: merle, name: "Merlin", kind: "adult", started_on: Date.new(2024, 1, 1))
+    end
+
+    it "réunit les familles servies, présentes ce jour-là, sans les cuisiniers" do
+      record
+
+      expect(names("cooks")).to eq(["Stéphanie"])
+      expect(names("guests")).to contain_exactly("Lou", "Timéo")
+    end
+
+    it "remercie tous les cuisiniers, les adultes d'abord" do
+      record(cooks: { @membre_timeo.id => { selected: "1", portions: "3" }, membre_stephanie.id => { selected: "1", portions: "0" } })
+
+      expect(names("cooks")).to eq(%w[Stéphanie Timéo])
+      expect(names("guests")).to eq(["Lou"])
+    end
+
+    it "compte aussi une personne servie sur son compte personnel" do
+      manon = Human.create!(name: "Manon")
+      compte = MemberAccount.create!(kind: "human", human: manon, name: "Manon")
+
+      record(servings: { compte.id => "1" })
+
+      expect(names("guests")).to eq(["Manon"])
+    end
+
+    it "ne se dit qu'une fois, et pas en corrigeant une session" do
+      record
+      get finance_batch_cooking_sessions_path
+      expect(inertia.props[:thanks]).to be_nil
+
+      patch finance_batch_cooking_session_path(BatchCookingSession.last),
+            params: payload(servings: { compte_cheveche.id => "4" }, cooks: { membre_stephanie.id => { selected: "1", portions: "4" } })
+      follow_redirect!
+      expect(inertia.props[:thanks]).to be_nil
+    end
+
+    it "se tait sans cuisinier" do
+      record(cooks: {})
+
+      expect(inertia.props[:thanks]).to be_nil
+    end
+  end
+
   describe "GET /finance/batch_cooking_sessions" do
     it "liste les sessions avec leurs totaux facturé et dû" do
       post finance_batch_cooking_sessions_path,

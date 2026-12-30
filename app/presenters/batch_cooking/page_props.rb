@@ -7,11 +7,13 @@ module BatchCooking
     end
 
     # `entries` : les écritures de chaque session, `{ id => [AccountEntry] }`.
-    def index(sessions, entries:, payables:)
+    # `thanked` : la session qui vient d'être créée.
+    def index(sessions, entries:, payables:, thanked: nil)
       {
         sessions: sessions.map { |session| session_props(session, entries.fetch(session.id, [])) },
         payables: payables.rows.map { |row| payable_props(row) },
         payables_cents: payables.total_cents,
+        thanks: (Thanks.new(thanked).to_h if thanked),
         urls: { new: view.new_finance_batch_cooking_session_path, unallocated: view.finance_unallocated_cash_entries_path }
       }
     end

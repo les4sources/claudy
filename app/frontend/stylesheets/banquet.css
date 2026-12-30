@@ -1,0 +1,41 @@
+/* La surprise des cuisiniers du batch cooking (2026-12-30), plein écran.
+   Tout ce qui bouge est placé par `components/accounts/banquet/scene.ts`. */
+.bq {
+  position: fixed; inset: 0; z-index: 200; overflow: hidden; background: #eac20b; color: var(--ui-teal);
+  font-family: var(--ui-f-ui); outline: none; animation: bq-in .6s cubic-bezier(.4, 0, .2, 1);
+}
+.bq.is-leaving { clip-path: circle(0 at 50% 70%); transition: clip-path .5s cubic-bezier(.5, 0, .3, 1); animation: none; }
+@keyframes bq-in { from { clip-path: circle(0 at 50% 70%); } to { clip-path: circle(150% at 50% 70%); } }
+.bq:not(.is-leaving) { clip-path: circle(150% at 50% 70%); }
+.bq-scene { position: absolute; inset: 0; user-select: none; -webkit-user-select: none; }
+.bq-scene > * { position: absolute; left: 0; top: 0; will-change: transform; pointer-events: none; }
+.bq-scene svg { display: block; overflow: visible; max-width: none; }
+.bq-scene > .bq-p { pointer-events: auto; cursor: pointer; }
+.bq-av {
+  position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; border-radius: 50%; display: grid; place-items: center;
+  object-fit: cover; font-weight: 700; color: var(--ui-teal); box-shadow: 0 0 0 4px #fff, 0 6px 0 4px rgba(24, 47, 50, .25);
+}
+.bq-p.is-cook .bq-av { box-shadow: 0 0 0 5px #fff, 0 8px 0 5px rgba(24, 47, 50, .25); }
+.bq-toque { position: absolute; }
+.bq-syl { width: 50%; text-align: right; font-family: var(--ui-f-d); font-weight: 700; line-height: 1; color: var(--ui-teal-deep); }
+.bq-syl.is-second { text-align: left; }
+.bq-flag {
+  display: grid; justify-items: center; line-height: 1.25; transform-origin: 50% 0; color: #fff;
+  font-family: var(--ui-f-d); font-weight: 700; clip-path: polygon(0 0, 100% 0, 100% 72%, 50% 100%, 0 72%);
+}
+.bq-line { width: 100%; padding: 0 12px; text-align: center; font-family: var(--ui-f-d); font-weight: 700; line-height: 1.1; color: #fff; }
+.bq-line .is-sung { color: #ffe45c; }
+.bq-x {
+  position: absolute; bottom: max(22px, env(safe-area-inset-bottom)); right: 16px; width: 44px; height: 44px; border-radius: 50%;
+  display: grid; place-items: center; background: rgba(255, 255, 255, .85); color: var(--ui-teal); cursor: pointer;
+}
+.bq-ok {
+  position: absolute; left: 50%; bottom: max(20px, env(safe-area-inset-bottom)); min-width: 160px; min-height: 48px; margin-left: -80px;
+  border-radius: 999px; background: #fff; color: var(--ui-teal); font: 700 18px/1 var(--ui-f-ui); cursor: pointer;
+  box-shadow: 0 5px 0 rgba(24, 47, 50, .3); animation: bq-ok .35s cubic-bezier(.3, 1.6, .6, 1);
+}
+@keyframes bq-ok { from { transform: scale(0); } }
+@media (prefers-reduced-motion: reduce) {
+  .bq, .bq-ok { animation: none; }
+  .bq.is-leaving { transition: none; }
+}
