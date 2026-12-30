@@ -444,6 +444,14 @@ module Finance
         ["Relis le brouillon avant de l'émettre : un relevé émis ne se modifie plus."],
         %w[releve contre-passer]
       ),
+      "finance/year_reviews" => Page.new(
+        "La revue de l'année : tout ce qui a été affecté, compte par compte, et ce qui ne l'est pas encore.",
+        ["Ouvre un compte et lis ses lignes : ce qui n'a rien à y faire se voit vite.",
+         "Un mauvais compte ? Clique dessus, tape le bon, valide : la ligne et sa pièce changent ensemble.",
+         "Le compte est juste ? « Tout est bon » le ferme et ouvre le suivant.",
+         "Si une ligne arrive ensuite sur un compte déjà relu, il revient dans « À relire »."],
+        %w[compte affecter ecriture contre-passer]
+      ),
       "finance/ledger" => Page.new(
         "Le grand livre : toutes les écritures d'un compte, avec le solde qui court.",
         ["Choisis un compte et une période pour retrouver d'où vient un chiffre.",
