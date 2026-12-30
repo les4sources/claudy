@@ -165,11 +165,11 @@ module Coda
     def parse_old_balance(line)
       close_statement
 
-      account_zone = at(line, 6, 42)
+      account_number, currency = account_and_currency(line)
 
       @current = Statement.new(
-        account_number: account_zone[0, 34].to_s.strip,
-        currency: account_zone[34, 3].to_s.strip,
+        account_number: account_number,
+        currency: currency,
         paper_sequence: at(line, 3, 5),
         old_balance_cents: signed_amount(line, sign_position: 43, from: 44, to: 58),
         old_balance_date: date_at(line, 59, 64),
@@ -179,6 +179,24 @@ module Coda
         movements: []
       )
       @movements = []
+    end
+
+    # La zone 6-42 se découpe selon la structure annoncée en position 2 (spec
+    # p. 17-18). En numérotation belge (`0`), le numéro tient sur 12 chiffres et
+    # la suite porte la devise, un code de qualification et le pays
+    # (« 539007547034 EUR0BE ») : lue d'un bloc, elle ajouterait un chiffre au
+    # numéro, et le compte ne serait reconnu par aucun IBAN.
+    def account_and_currency(line)
+      zone = line[5, 37].to_s
+
+      case line[1]
+      when "0"
+        return [zone[0, 12], zone[13, 3].to_s.strip] if zone.match?(/\A\d{12}(\s|\z)/)
+      when "2"
+        return [at(line, 6, 36), at(line, 40, 42)]
+      end
+
+      [at(line, 6, 39), at(line, 40, 42)]
     end
 
     # --- Enregistrements 2.1 / 2.2 / 2.3 — mouvement (spec p. 19-23) ---
