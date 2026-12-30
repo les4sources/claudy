@@ -1,4 +1,5 @@
-# Publication d'une fiche sur le site les4sources.be (événements, activités).
+# Publication d'une fiche sur le site les4sources.be (activités ; les pages
+# des événements s'écrivent sur le site depuis le 2026-12-30).
 #
 # Une fiche est publiée quand `published_at` est posé. Son `slug` est l'URL
 # publique : proposé depuis le contenu (`slug_base`), modifiable tant que la
@@ -11,7 +12,7 @@
 # l'être) demande une reconstruction du site (`WebsiteRebuildJob`).
 #
 # Le modèle hôte définit `slug_base` (String) et `public_path_prefix`
-# (« /evenements », « /catalogue »).
+# (« /catalogue »).
 module Publishable
   extend ActiveSupport::Concern
 

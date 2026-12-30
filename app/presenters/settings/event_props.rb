@@ -2,12 +2,15 @@ module Settings
   # Les événements : la liste, la fiche et son formulaire. L'onglet Comptabilité
   # vient de `Settings::EventAccountsProps`.
   class EventProps < BaseProps
-    STATES = { nil => "Tous", "published" => "Publiés sur le site", "draft" => "Brouillons" }.freeze
+    STATES = { nil => "Tous", "page" => "Avec page web", "sans-page" => "Sans page web" }.freeze
 
     def index(state:)
-      scopes = { nil => Event.all, "published" => Event.published, "draft" => Event.draft }
+      scopes = { nil => Event.all, "page" => Event.with_web_page, "sans-page" => Event.without_web_page }
+      events = scopes.fetch(state).includes(:event_category).order(starts_at: :desc).to_a
       {
-        events: scopes.fetch(state).includes(:event_category).order(starts_at: :desc).map { |event| row(event) },
+        events: events.map { |event| row(event) },
+        # Après la page : Plausible ne retient jamais la liste.
+        visits: deferred_visits { |stats| by_event(events, stats) },
         states: STATES.map { |value, label| { label: label, count: scopes.fetch(value).count, href: view.events_path(state: value), current: value == state } },
         urls: { new: view.new_event_path, categories: view.event_categories_path }
       }
@@ -19,6 +22,7 @@ module Settings
         event: { name: event.name, moment: moment(event), status: Gatherings::Moment.new(event).status, category: category(event.event_category) },
         accounts: (EventAccountsProps.new(view: view, event: event, current_user: current_user).to_h if accounts),
         info: (info(event, current_user) unless accounts),
+        **(!accounts && event.web_page_url ? { visits: deferred_visits { |stats| stats.detail(event.web_page_path) } } : {}),
         urls: {
           index: view.events_path, information: view.event_path(event), accounts: view.event_path(event, tab: "comptabilite"),
           edit: view.edit_event_path(event), duplicate: view.duplicate_event_path(event), destroy: view.event_path(event),
@@ -36,9 +40,7 @@ module Settings
           name: field(event.name), event_category_id: field(event.event_category_id), url: field(event.url),
           **dates(event), attendees: field(event.attendees), sales_amount_cents: event.sales_amount_cents,
           team_id: field(event.team_id), organizer_share_percent: field(event.organizer_share_percent),
-          summary: field(event.summary), location: field(event.location), price_text: field(event.price_text),
-          video_url: field(event.video_url), notes_html: rich_html(event.notes), public_description_html: rich_html(event.public_description),
-          image_url: image_url(source || event), slug: event.persisted? ? event.suggested_slug : field(event.slug)
+          location: field(event.location), web_page_url: field(event.web_page_url), notes_html: rich_html(event.notes)
         },
         # Une ligne plutôt qu'un objet : l'identifiant d'une personne n'est pas une clé.
         organizers: weights.map { |human_id, weight| { id: human_id, weight: weight } },
@@ -46,9 +48,6 @@ module Settings
         categories: EventCategory.order(:name).map { |category| { value: category.id.to_s, label: category.name, color: category.color } },
         teams: records_with(event.team, Team.ordered),
         general_share_percent: Pricing::Catalog.event_organizer_share_percent,
-        summary_max: Event::SUMMARY_MAX_LENGTH,
-        # Publié, son adresse est figée.
-        published_path: (event.public_path if event.published?),
         source: (source && { id: source.id, name: source.name }),
         editor: editor,
         **shell, urls: shell[:urls].merge(back: event.persisted? ? view.event_path(event) : view.events_path)
@@ -60,7 +59,7 @@ module Settings
     def row(event)
       {
         id: event.id, name: event.name, url: view.event_path(event), moment: moment(event), category: category(event.event_category),
-        signup_url: event.url.presence, public_path: (event.public_path if event.published?),
+        signup_url: event.url.presence, web_page_url: event.web_page_url,
         attendees: event.attendees, sales_cents: event.sales_amount_cents
       }
     end
@@ -69,13 +68,27 @@ module Settings
       {
         starts_on: bound(event, event.starts_at), ends_on: bound(event, event.ends_at),
         signup_url: event.url.presence, attendees: event.attendees, sales_cents: event.sales_amount_cents,
-        image_url: image_url(event), notes_html: (event.notes.to_s if event.notes.present?),
-        public: { location: event.location.presence, price: event.price_text.presence, summary: event.summary.presence,
-                  description_html: (event.public_description.to_s if event.public_description.present?), video_url: event.video_url.presence },
-        site: PublicationProps.new(view: view, record: event, stats: current_user.sourcier?,
-                                   publish_url: view.publish_event_path(event), unpublish_url: view.unpublish_event_path(event)).to_h,
+        location: event.location.presence, notes_html: (event.notes.to_s if event.notes.present?),
+        web_page: (event.web_page_url && { url: event.web_page_url, stats_url: Plausible::Client.dashboard_url(event.web_page_path) }),
         thread: Comments::ThreadProps.new(commentable: event, current_user: current_user, view: view).to_h
       }
+    end
+
+    # Ce que Plausible compte, ou la raison pour laquelle il ne compte rien.
+    # Inertia évalue le bloc dans le contrôleur : rien d'ici n'y est appelé.
+    def deferred_visits(&read)
+      InertiaRails.defer do
+        { data: read.call(Plausible::PageVisits.new), error: nil }
+      rescue Plausible::Client::Error => e
+        { data: nil, error: e.message }
+      end
+    end
+
+    # Une ligne plutôt qu'un objet : l'identifiant d'un événement n'est pas une clé.
+    def by_event(events, stats)
+      paged = events.select(&:web_page_url)
+      totals = stats.totals(paged.map(&:web_page_path))
+      paged.map { |event| { id: event.id, visitors: totals.fetch(event.web_page_path) } }
     end
 
     # « Toute la journée » : l'heure n'apprend rien, elle ne s'écrit pas.
@@ -96,6 +109,5 @@ module Settings
     end
 
     def category(category) = category && { name: category.name, color: category.color, url: view.edit_event_category_path(category) }
-    def image_url(event) = (view.url_for(event.image) if event.image.attached?)
   end
 end

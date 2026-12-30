@@ -48,9 +48,6 @@ Rails.application.routes.draw do
     member do
       # Formulaire de création prérempli depuis cet événement (rien en base).
       get :duplicate
-      # Publication sur le site les4sources.be.
-      post :publish
-      delete :publish, action: :unpublish, as: :unpublish
     end
   end
   resources :gathering_categories
