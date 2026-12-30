@@ -2317,6 +2317,8 @@ body.ui-v2 lexxy-editor {
 lexxy-editor {
   --lexxy-toolbar-height: calc((2 * var(--lexxy-toolbar-button-size) + 1.125em) / 3 + 2 * var(--lexxy-toolbar-padding) + var(--lexxy-toolbar-border-size));
 }
+/* Une note courte (`simple`) : la mise en forme et les puces, c'est tout. */
+.gm-editor.is-simple lexxy-toolbar > :not([name="bold"], [name="italic"], [name="strikethrough"], [name="underline"], [name="unordered-list"]) { display: none !important; }
 lexxy-toolbar > .lexxy-editor__toolbar-button,
 lexxy-toolbar > .lexxy-editor__toolbar-dropdown > .lexxy-editor__toolbar-button {
   aspect-ratio: auto; inline-size: calc((var(--lexxy-toolbar-button-size) + var(--lexxy-toolbar-icon-size)) / 2);
@@ -2330,6 +2332,7 @@ lexxy-toolbar > .lexxy-editor__toolbar-dropdown > .lexxy-editor__toolbar-button.
 /* UNE PÉRIODE (`DateRangeField`) : deux champs, un calendrier de deux mois. */
 .ui-dr-w { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .ui-dr { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; }
+.ui-dr.is-lines { grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); }
 .ui-dr-f { text-align: left; white-space: nowrap; cursor: pointer; }
 .ui-dr-f:hover { border-color: var(--ui-teal); }
 .ui-dr-f.is-empty { color: var(--ui-ink3); }

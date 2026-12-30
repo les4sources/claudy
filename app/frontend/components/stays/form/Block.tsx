@@ -3,7 +3,7 @@
 // 2026-12-30).
 import { useId, type ReactNode } from 'react'
 
-export function Block({ title, badge, sub, children }: { title: string; badge?: ReactNode; sub?: string; children: ReactNode }) {
+export function Block({ title, badge, children }: { title: string; badge?: ReactNode; children: ReactNode }) {
   const id = useId()
   return (
     <section className="ui-sf-block" aria-labelledby={id}>
@@ -11,7 +11,6 @@ export function Block({ title, badge, sub, children }: { title: string; badge?: 
         {title}
         {badge && <small>{badge}</small>}
       </h2>
-      {sub && <p className="ui-hint">{sub}</p>}
       {children}
     </section>
   )

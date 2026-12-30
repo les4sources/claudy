@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react'
+import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 
 import { addDays, addMonths, capital, dayLabel, daysBetween, monthLabel, monthOf, monthWeeks, MONTHS, sameDayIn, WEEKDAYS, weekdayOf } from '../../utils/month'
 import { plural } from '../../utils/plural'
@@ -14,7 +14,8 @@ type End = 'from' | 'to'
 // ouverts : l'équipe note aussi après coup.
 //
 // `onFrom` et `onTo` séparés : à l'écran de dire ce que devient le départ quand
-// l'arrivée bouge. Au clavier : flèches, Début, Fin, Page haut et Page bas.
+// l'arrivée bouge. `beside` : un champ à droite de chaque date (son heure),
+// l'arrivée et le départ passent alors chacun sur sa ligne. Au clavier : flèches, Début, Fin, Page haut et Page bas.
 export function DateRangeField({
   from,
   to,
@@ -22,6 +23,7 @@ export function DateRangeField({
   onTo,
   onClear,
   labels = { from: 'Arrivée', to: 'Départ' },
+  beside,
   error,
   today = localToday(),
 }: {
@@ -31,6 +33,7 @@ export function DateRangeField({
   onTo: (date: string) => void
   onClear: () => void
   labels?: { from: string; to: string }
+  beside?: { from: ReactNode; to: ReactNode }
   error?: string
   today?: string
 }) {
@@ -73,9 +76,11 @@ export function DateRangeField({
   )
   return (
     <div className="ui-dr-w">
-      <div className="ui-dr" ref={box}>
+      <div className={beside ? 'ui-dr is-lines' : 'ui-dr'} ref={box}>
         {field('from', from)}
+        {beside?.from}
         {field('to', to)}
+        {beside?.to}
       </div>
       {error && (
         <p id={`${id}-help`} className="ui-error">

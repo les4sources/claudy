@@ -101,7 +101,7 @@ export function spaceSummary(row: string[], days: string[]): string {
 // réservation (`platform`) : c'est ici qu'on passe de l'un à l'autre.
 type Came = Pick<Values, 'source' | 'platform'>
 const ORIGINS: (Choice & Came)[] = [
-  { value: 'manual', label: 'Saisie manuelle', source: 'manual', platform: 'web' },
+  { value: 'manual', label: 'Claudy', source: 'manual', platform: 'web' },
   { value: 'site', label: 'Site web', source: 'reservation', platform: 'web' },
   { value: 'airbnb', label: 'Airbnb', source: 'ota', platform: 'airbnb' },
   { value: 'bookingdotcom', label: 'Booking.com', source: 'ota', platform: 'bookingdotcom' },

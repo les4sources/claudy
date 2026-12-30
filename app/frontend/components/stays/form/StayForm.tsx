@@ -6,7 +6,7 @@ import { router } from '@inertiajs/react'
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 
 import { centsToInput } from '../../../utils/money'
-import { Button, CheckboxField, ChoiceField, FormErrors, Status, UnsavedGuard } from '../../ui'
+import { Button, CheckboxField, ChoiceField, FormErrors, PLATFORMS, PlatformIcon, Status, UnsavedGuard, type Platform } from '../../ui'
 import { fetchJson } from '../sheet'
 import { Block } from './Block'
 import { ClientSection } from './ClientSection'
@@ -86,12 +86,11 @@ export function StayForm({ initial, live: firstLive, options, rates, editor, url
           ) : (
             <ChoiceField label="Statut" options={options.statuses} value={values.status} onChange={(status) => set({ status })} />
           )}
-          <ChoiceField label="Origine" options={originChoices(first)} value={originOf(values)} onChange={(origin) => set(withOrigin(first, origin))} />
+          <ChoiceField label="Origine" options={originChoices(first).map((choice) => ({ ...choice, icon: choice.value in PLATFORMS && <PlatformIcon platform={choice.value as Platform} /> }))} value={originOf(values)} onChange={(origin) => set(withOrigin(first, origin))} />
         </div>
         <ClientSection {...part} url={urls.customers} origin={stay?.origin} />
-        <NotesSection first={first} values={values} set={set} editor={editor} />
         <StaySection {...part} onArrival={retime} />
-        <Block title="Composition" sub="Ouvre ce dont le séjour a besoin. Le reste peut rester vide.">
+        <Block title="Composition">
           <div className="ui-sf-secs">
             <LodgingSection {...part} live={live} />
             <SpacesSection {...part} />
@@ -102,15 +101,18 @@ export function StayForm({ initial, live: firstLive, options, rates, editor, url
             <TerraceSection {...part} rate={rates.terrace} />
           </div>
         </Block>
+        <Block title="Reporting">
+          <ChoiceField label="Catégorie" options={[{ value: '', label: 'Aucune' }, ...options.categories]} value={values.category} onChange={(category) => set({ category })} />
+        </Block>
       </div>
-      <Rail {...part} live={live} stale={stale} creating={creating}>
-        <CheckboxField
-          label="Enregistrer même si ce n’est plus libre"
-          hint="Pour un surbooking voulu, ou un séjour noté après coup."
-          checked={values.forceAvailability}
-          onChange={({ target }) => set({ forceAvailability: target.checked })}
-        />
+      <Rail {...part} live={live} stale={stale} creating={creating} notes={<NotesSection first={first} values={values} set={set} editor={editor} />}>
         <div className="ui-sf-act">
+          <CheckboxField
+            label="Enregistrer même si ce n’est plus libre"
+            hint="Pour un surbooking voulu, ou un séjour noté après coup."
+            checked={values.forceAvailability}
+            onChange={({ target }) => set({ forceAvailability: target.checked })}
+          />
           <Button type="submit" variant="primary" loading={sending}>
             {creating ? 'Créer le séjour' : 'Enregistrer'}
           </Button>

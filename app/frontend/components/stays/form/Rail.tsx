@@ -1,4 +1,4 @@
-// Combien ça coûte, et est-ce que j'enregistre : le devis suit la composition
+// Les notes, combien ça coûte, et est-ce que j'enregistre : le devis suit la composition
 // et reste sous les yeux (Michael, 2026-07-27).
 import type { ReactNode } from 'react'
 
@@ -7,11 +7,12 @@ import { CheckboxField, ChoiceField, MoneyField } from '../../ui'
 import { Block } from './Block'
 import type { Live, Part } from './types'
 
-export function Rail({ values, set, errors, options, live, stale, creating, children }: Part & { live: Live; stale: boolean; creating: boolean; children: ReactNode }) {
+export function Rail({ values, set, errors, options, live, stale, creating, notes, children }: Part & { live: Live; stale: boolean; creating: boolean; notes: ReactNode; children: ReactNode }) {
   const { quote } = live
   const deposit = quote && quote.depositCents > 0 ? centsToInput(quote.depositCents) : ''
   return (
     <aside className="ui-sf-rail">
+      {notes}
       <Block title="Devis">
         <div className="ui-form">
           <div className="ui-sf-quote" aria-live="polite" aria-busy={stale}>

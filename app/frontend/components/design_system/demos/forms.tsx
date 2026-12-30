@@ -245,6 +245,9 @@ export function RichTextDemo({ props }: { props: DsProps }) {
       <Specimen title="Texte seul" note="Sans adresse d’envoi : la mise en forme, sans image ni fichier." code={'<RichTextEditor label="Notes" initialHtml={…} onChange={setNotes} />'}>
         <RichTextEditor label="Notes" initialHtml="<p>Un quart de tour <strong>vers la droite</strong>.</p>" onChange={() => {}} rows="6rem" />
       </Specimen>
+      <Specimen title="Note courte" note="Gras, italique, barré, souligné et puces, rien d’autre : les notes d’un séjour." code={'<RichTextEditor label="Note" simple initialHtml={…} onChange={setNote} />'}>
+        <RichTextEditor label="Note courte" initialHtml="<p>Arrive <strong>tard</strong>.</p>" onChange={() => {}} rows="4rem" simple />
+      </Specimen>
       <Specimen title="Lecture" note="Le HTML déjà assaini par Rails, jamais un texte venu d’ailleurs." code={'<RichTextView html={note} />'}>
         <RichTextView html={html} />
       </Specimen>

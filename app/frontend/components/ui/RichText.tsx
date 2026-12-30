@@ -21,6 +21,9 @@ type EditorProps = {
   autofocus?: boolean
   // Hauteur minimale de la zone d'écriture (variable CSS de Lexxy).
   rows?: string
+  // Une note courte : gras, italique, barré, souligné et liste à puces, rien
+  // d'autre (Michael, 2026-12-30). Un fichier déjà dans la note y reste.
+  simple?: boolean
   className?: string
 }
 
@@ -38,6 +41,7 @@ export function RichTextEditor({
   blobUrlTemplate,
   autofocus = false,
   rows = '10rem',
+  simple = false,
   className,
 }: EditorProps) {
   const host = useRef<HTMLDivElement>(null)
@@ -55,7 +59,8 @@ export function RichTextEditor({
     editor.setAttribute('aria-label', label)
     if (placeholder) editor.setAttribute('placeholder', placeholder)
     if (autofocus) editor.setAttribute('autofocus', '')
-    if (directUploadUrl && blobUrlTemplate) {
+    const files = !simple || initialHtml?.includes('<action-text-attachment')
+    if (files && directUploadUrl && blobUrlTemplate) {
       editor.dataset.directUploadUrl = directUploadUrl
       editor.dataset.blobUrlTemplate = blobUrlTemplate
     } else {
@@ -73,5 +78,5 @@ export function RichTextEditor({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  return <div ref={host} className={['gm-editor', className].filter(Boolean).join(' ')} />
+  return <div ref={host} className={['gm-editor', simple && 'is-simple', className].filter(Boolean).join(' ')} />
 }

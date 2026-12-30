@@ -146,7 +146,7 @@ describe('Le formulaire d’un séjour', () => {
   it('montre une note à la fois, et dit laquelle est remplie', () => {
     renderPage(New, props({ initial: { ...blank, publicNotes: '<p>Bienvenue</p>' } }))
     const [internal, client] = screen.getAllByRole('tab')
-    expect([internal.textContent, client.textContent]).toEqual(['Note interneVide', 'Note pour le clientRemplie'])
+    expect([internal.textContent, client.textContent]).toEqual(['InterneVide', 'ClientRemplie'])
     fireEvent.click(client)
     expect(screen.getByRole('tabpanel').getAttribute('aria-labelledby')).toBe(client.id)
   })
