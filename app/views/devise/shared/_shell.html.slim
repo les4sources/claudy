@@ -18,4 +18,7 @@ main.ui-door
       .ui-door-c
         = yield
   .ui-door-photo
-    = vite_image_tag "images/les-4-sources-chien-bandana.webp", alt: ""
+    / Le chien tire la langue 2 secondes, toutes les 5 secondes (`account.css`).
+      Les deux photos sont recadrées pour que le décor ne bouge pas.
+    = vite_image_tag "images/les-4-sources-chien-calme.webp", alt: ""
+    = vite_image_tag "images/les-4-sources-chien-langue.webp", alt: "", class: "ui-door-wink"

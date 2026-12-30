@@ -29,5 +29,12 @@
 @media (min-width: 1024px) {
   .ui-door-m { flex: none; width: clamp(480px, 40%, 640px); padding: 48px; }
   .ui-door-photo { display: block; position: relative; flex: 1; min-width: 0; }
-  .ui-door-photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 40% 50%; }
+  .ui-door-photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 58% 50%; }
 }
+/* La seconde photo, posée sur la première : 3 s cachée, 2 s visible, sans fondu.
+   Qui a demandé moins de mouvement ne voit que la première. */
+.ui-door-photo .ui-door-wink { opacity: 0; }
+@media (prefers-reduced-motion: no-preference) {
+  .ui-door-photo .ui-door-wink { animation: ui-door-wink 5s step-end infinite; }
+}
+@keyframes ui-door-wink { 0% { opacity: 0; } 60%, 100% { opacity: 1; } }
