@@ -27,7 +27,7 @@ export function DocumentEditor({ document, onDone }: { document: MarkdownDocumen
       <UnsavedGuard dirty={form.isDirty && !form.processing} />
       <FormErrors errors={form.errors} labels={{ text: 'Le document' }} />
       <Suspense fallback={<div className="ui-wr ui-wr-wait" aria-busy="true" aria-label="L’éditeur arrive…" />}>
-        <MarkdownEditor label="Contenu" initial={start.body} levels={[1, 2, 3, 4, 5, 6]} onChange={(text) => form.setData('text', text)} />
+        <MarkdownEditor label="Contenu" initial={start.body} autoFocus={start.body === ''} levels={[1, 2, 3, 4, 5, 6]} onChange={(text) => form.setData('text', text)} />
       </Suspense>
       <FormActions>
         <Button type="submit" variant="primary" loading={form.processing}>

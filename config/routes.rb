@@ -169,6 +169,8 @@ Rails.application.routes.draw do
   namespace :documents do
     resources :folders, path: "dossiers", only: %i[show create update]
     resources :files, path: "fichiers", only: %i[show create update] do
+      # Un document qui naît dans Claudy, vide.
+      post "nouveau", action: :write, as: :write, on: :collection
       member do
         get :download
         # Un document Markdown, en PDF ou en ODT.

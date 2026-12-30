@@ -29,7 +29,7 @@ const props: Props = {
   tree: { nodes: [{ id: 9, name: 'Contrats', url: '/documents/dossiers/9', count: 0, children: [] }], rootCount: 2, trashCount: 0 },
   maxSize: 1000,
   canWrite: true,
-  urls: { root: '/documents', trash: '/documents/corbeille', folders: '/documents/dossiers', upload: '/documents/fichiers', move: '/documents/deplacer', throw: '/documents/jeter' },
+  urls: { root: '/documents', trash: '/documents/corbeille', folders: '/documents/dossiers', upload: '/documents/fichiers', write: '/documents/fichiers/nouveau', move: '/documents/deplacer', throw: '/documents/jeter' },
 }
 
 const sized = (name: string, bytes: number) => new File(['x'.repeat(bytes)], name, { type: 'application/pdf' })
@@ -67,10 +67,21 @@ describe('Un dossier des Documents', () => {
     expect(visit.mock.calls[0]).toMatchObject(['/documents/jeter', { method: 'post', data: { folder_ids: [], file_ids: [1, 2] } }])
   })
 
+  it('crée un document dans le dossier ouvert', () => {
+    const visit = vi.spyOn(router, 'visit').mockImplementation(() => {})
+    renderPage(Show, { ...props, folder: { id: 9, name: 'Contrats', url: '/documents/dossiers/9' }, path: [{ id: 9, name: 'Contrats', url: '/documents/dossiers/9' }] })
+    fireEvent.click(screen.getByRole('button', { name: 'Nouveau document' }))
+    fireEvent.change(screen.getByLabelText('Nom du document'), { target: { value: 'Procédure' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Créer et écrire' }))
+
+    expect(visit.mock.calls[0]).toMatchObject(['/documents/fichiers/nouveau', { method: 'post', data: { name: 'Procédure', folder_id: 9 } }])
+  })
+
   it('sans droit d’écriture, on consulte et on télécharge seulement', () => {
     renderPage(Show, { ...props, canWrite: false })
 
     expect(screen.queryByText('Envoyer des fichiers')).toBeNull()
+    expect(screen.queryByText('Nouveau document')).toBeNull()
     expect(screen.queryByLabelText('Choisir Bail.pdf')).toBeNull()
     expect(screen.getByRole('button', { name: 'Télécharger Bail.pdf' })).toBeTruthy()
   })
