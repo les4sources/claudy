@@ -33,8 +33,7 @@
 #  fk_rails_...  (recorded_by_id => humans.id)
 #
 class Decision < ApplicationRecord
-  include PublicActivity::Model
-  tracked owner: Proc.new { |controller, _model| controller.current_user rescue nil }
+  include TrackedByCurrentUser
 
   # Commentable (epic #242, phase 4) : une décision se discute après coup, et
   # cette discussion doit rester attachée à la décision, pas se perdre ailleurs.

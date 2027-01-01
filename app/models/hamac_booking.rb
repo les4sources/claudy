@@ -68,7 +68,7 @@ class HamacBooking < ApplicationRecord
   # `[from, to)` que `GlobalCapacityBookable`.
   scope :covering, ->(date) { where("from_date <= ? AND to_date > ?", date, date) }
   scope :of_kind, ->(kind) { where(kind: kind.to_s) }
-  scope :current_and_future, -> { where("to_date >= ?", Date.today).order(from_date: :asc) }
+  scope :current_and_future, -> { where("to_date >= ?", Date.current).order(from_date: :asc) }
 
   class << self
     # Stock total de ce type de hamac = `RentalItem#stock`. nil quand l'article

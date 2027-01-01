@@ -3,7 +3,7 @@ module Decisions
     attr_reader :decision
 
     def initialize(recorded_by:)
-      @decision = Decision.new(recorded_by: recorded_by, taken_at: Date.today)
+      @decision = Decision.new(recorded_by: recorded_by, taken_at: Date.current)
       @report_errors = true
     end
 

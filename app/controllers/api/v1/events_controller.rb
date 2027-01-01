@@ -78,8 +78,9 @@ module Api
           next unless attributes.key?(key)
 
           attributes[key] = parse_time(attributes[key], key)
-          return if performed?
+          break if performed?
         end
+        return if performed?
 
         if category.present?
           found = EventCategory.find_by(slug: category.to_s)

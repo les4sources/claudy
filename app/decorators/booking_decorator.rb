@@ -22,7 +22,7 @@ class BookingDecorator < ApplicationDecorator
   # Le rendu FR est inchangé au caractère près.
   def date_range
     if object.from_date.year == object.to_date.year
-      if object.from_date.month == object.to_date.month && object.from_date.year == Date.today.year
+      if object.from_date.month == object.to_date.month && object.from_date.year == Date.current.year
         # Même mois et année en cours
         h.t("date_range.same_month_current_year",
             from_day: object.from_date.day,

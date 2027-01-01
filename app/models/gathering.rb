@@ -24,8 +24,7 @@
 class Gathering < ApplicationRecord
   include Commentable
 
-  include PublicActivity::Model
-  tracked owner: Proc.new { |controller, _model| controller.current_user rescue nil }
+  include TrackedByCurrentUser
 
   # Un type supprimé quitte les choix, pas les rassemblements qui le portent.
   belongs_to :gathering_category, -> { unscope(where: :deleted_at) }

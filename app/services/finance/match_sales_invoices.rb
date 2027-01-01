@@ -46,6 +46,20 @@ module Finance
       end
     end
 
+    # La communication structurée belge : ses 12 chiffres, où qu'ils soient
+    # dans la communication, avec ou sans « +++ », barres ou espaces.
+    def self.reference_cited?(texte, reference)
+      chiffres = reference.to_s.gsub(/\D/, "")
+      return false if texte.blank? || chiffres.length < 10
+
+      texte.gsub(/\D/, "").include?(chiffres)
+    end
+
+    def self.cites?(texte, numero)
+      return false if texte.blank? || numero.to_s.length < 4
+
+      texte.match?(/(?<![\w-])#{Regexp.escape(numero)}(?![\w-])/i)
+    end
     private
 
     def match_for(entry, invoice, clients, texte)
@@ -79,21 +93,6 @@ module Finance
     # Le numéro entier, pas un morceau d'un autre : « 2026-04 » ne doit pas se
     # lire dans « 2026-047 », ni « 047 » dans un montant.
     def numero_cite?(texte, numero) = self.class.cites?(texte, numero)
-
-    # La communication structurée belge : ses 12 chiffres, où qu'ils soient
-    # dans la communication, avec ou sans « +++ », barres ou espaces.
-    def self.reference_cited?(texte, reference)
-      chiffres = reference.to_s.gsub(/\D/, "")
-      return false if texte.blank? || chiffres.length < 10
-
-      texte.gsub(/\D/, "").include?(chiffres)
-    end
-
-    def self.cites?(texte, numero)
-      return false if texte.blank? || numero.to_s.length < 4
-
-      texte.match?(/(?<![\w-])#{Regexp.escape(numero)}(?![\w-])/i)
-    end
 
     # Les clients connus pour l'IBAN de la ligne. Un compte joint peut en
     # désigner plusieurs : `CustomerBankAccount.customers_for` les rend tous

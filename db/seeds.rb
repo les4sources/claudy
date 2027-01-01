@@ -71,27 +71,27 @@ Team.find_or_create_by!(name: "Pole Technique")
 Team.find_or_create_by!(name: "Pole Accueil")
 espaces_verts = Team.find_or_create_by!(name: "Pole Espaces verts")
 
-project = Project.create(name: "Poulailler mobile", due_date: Date.today + 4.months, carriers: [jeanclaude], team: espaces_verts)
+project = Project.create(name: "Poulailler mobile", due_date: Date.current + 4.months, carriers: [jeanclaude], team: espaces_verts)
 
 Task.create(
   name: "Faire les plans détaillés du poulailler", 
   project: project, 
   status: Task::STATUS_IN_PROGRESS,
-  due_date: Date.today + 1.month,
+  due_date: Date.current + 1.month,
   humans: [jeanclaude]
 )
 Task.create(
   name: "Réunir les matériaux nécessaires à la construction", 
   project: project, 
   status: Task::STATUS_OPEN,
-  due_date: Date.today + 2.months,
+  due_date: Date.current + 2.months,
   humans: [jeanclaude, miranda]
 )
 Task.create(
   name: "Construire le poulailler",
   project: project,
   status: Task::STATUS_OPEN,
-  due_date: Date.today + 4.month,
+  due_date: Date.current + 4.month,
   humans: [jeanclaude, miranda]
 )
 

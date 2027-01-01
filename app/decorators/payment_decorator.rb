@@ -102,19 +102,9 @@ class PaymentDecorator < ApplicationDecorator
     h.number_to_currency(stay.total_amount_cents / 100.0)
   end
 
-  def booking_date_range
-    booking.date_range
-  rescue
-    booking = get_deleted_booking(booking_id)
-    booking.date_range
-  end
+  def booking_date_range = booking_even_deleted.date_range
 
-  def booking_name
-    booking.group_or_name
-  rescue
-    booking = get_deleted_booking(booking_id)
-    booking.group_or_name
-  end
+  def booking_name = booking_even_deleted.group_or_name
 
   def created_at(format: :default)
     h.l(object.created_at.to_date, format: format)
@@ -233,7 +223,8 @@ class PaymentDecorator < ApplicationDecorator
 
   private
 
-  def get_deleted_booking(booking_id)
-    Booking.unscoped.find(booking_id)&.decorate
+  # Une réservation supprimée garde ses paiements : on la lit quand même.
+  def booking_even_deleted
+    @booking_even_deleted ||= (object.booking || Booking.unscoped.find(object.booking_id)).decorate
   end
 end

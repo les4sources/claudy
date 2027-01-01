@@ -51,8 +51,8 @@ class CampingBooking < ApplicationRecord
 
   before_create :generate_token
 
-  scope :current_and_future, -> { where("to_date >= ?", Date.today).order(from_date: :asc) }
-  scope :past, -> { where("to_date < ?", Date.today).order(from_date: :desc) }
+  scope :current_and_future, -> { where("to_date >= ?", Date.current).order(from_date: :asc) }
+  scope :past, -> { where("to_date < ?", Date.current).order(from_date: :desc) }
 
   def self.capacity_units_column = :people
 

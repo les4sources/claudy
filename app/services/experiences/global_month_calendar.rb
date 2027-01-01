@@ -8,12 +8,7 @@ module Experiences
 
     def initialize(month: nil, human_id: nil)
       @human_id = human_id
-      base = case month
-             when Date then month
-             when /\A\d{4}-\d{2}\z/ then (Date.parse("#{month}-01") rescue Date.today)
-             else Date.today
-             end
-      @month = base.beginning_of_month
+      @month = (parse_month(month) || Date.current).beginning_of_month
     end
 
     def days
@@ -25,7 +20,7 @@ module Experiences
     def next_month     = @month.next_month
 
     def current_month?
-      @month == Date.today.beginning_of_month
+      @month == Date.current.beginning_of_month
     end
 
     # [[Experience, { date => count }], …] trié par nom — uniquement les
@@ -51,6 +46,17 @@ module Experiences
 
     def any?
       rows.any?
+    end
+
+    private
+
+    # Une date, « AAAA-MM », ou nil quand ça ne se lit pas.
+    def parse_month(value)
+      return value if value.is_a?(Date)
+
+      Date.strptime(value.to_s, "%Y-%m")
+    rescue Date::Error
+      nil
     end
   end
 end

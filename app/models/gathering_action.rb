@@ -23,8 +23,7 @@
 #  fk_rails_...  (gathering_id => gatherings.id)
 #
 class GatheringAction < ApplicationRecord
-  include PublicActivity::Model
-  tracked owner: Proc.new { |controller, _model| controller.current_user rescue nil }
+  include TrackedByCurrentUser
 
   belongs_to :gathering
   has_and_belongs_to_many :assignees,

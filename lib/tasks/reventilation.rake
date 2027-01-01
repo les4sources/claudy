@@ -38,7 +38,7 @@ namespace :claudy do
       puts "Application de #{rows.size} ligne(s) #{dry_run ? '(DRY-RUN)' : '(RÉEL)'}…"
       applier = Reventilation::EmailMatchApplier.new(rows: rows, dry_run: dry_run)
       report = applier.run
-      puts report.to_s
+      puts report
       exit 1 if report.n_errors.positive?
     end
   end

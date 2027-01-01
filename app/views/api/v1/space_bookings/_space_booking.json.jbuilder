@@ -42,7 +42,7 @@ json.url api_v1_space_booking_url(space_booking)
 if detailed
   json.notes space_booking.notes
   json.public_notes space_booking.public_notes.respond_to?(:to_plain_text) ? space_booking.public_notes.to_plain_text : space_booking.public_notes
-  json.space_reservations space_booking.space_reservations.to_a.reject { |r| r.deleted_at.present? } do |reservation|
+  json.space_reservations(space_booking.space_reservations.to_a.reject { |r| r.deleted_at.present? }) do |reservation|
     json.date reservation.date
     json.duration reservation.duration
     json.space { json.partial! "api/v1/shared/ref", record: reservation.space }

@@ -117,7 +117,7 @@ module LegacyBookingMigration
         @report.n_soft_deleted += 1
       elsif record.status == "canceled"
         @report.n_annules += 1
-      elsif record.to_date.present? && record.to_date < Date.today
+      elsif record.to_date.present? && record.to_date < Date.current
         @report.n_passes += 1
       else
         @report.n_actifs += 1

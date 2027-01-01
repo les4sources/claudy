@@ -49,6 +49,19 @@ module Finance
       match
     end
 
+    # Le lot des séjours ouverts couvrant une liste de lignes, et leurs soldes,
+    # calculés UNE fois. À passer à chaque `MatchStay` de la même page.
+    def self.prechargement(cash_entries)
+      dates = cash_entries.map(&:entry_date)
+      return [[], {}] if dates.empty?
+
+      stays = open_stays_scope
+                  .where(departure_date: (dates.min - 1.year)..(dates.max + 6.months))
+                  .includes(:customer).to_a
+      # Le cache des soldes part VIDE : il se remplit à la demande, et seulement
+      # si la cascade descend jusqu'au niveau qui en a besoin.
+      [stays, {}]
+    end
     private
 
     def match
@@ -181,20 +194,6 @@ module Finance
               .includes(:customer).to_a
         end
       end
-    end
-
-    # Le lot des séjours ouverts couvrant une liste de lignes, et leurs soldes,
-    # calculés UNE fois. À passer à chaque `MatchStay` de la même page.
-    def self.prechargement(cash_entries)
-      dates = cash_entries.map(&:entry_date)
-      return [[], {}] if dates.empty?
-
-      stays = open_stays_scope
-                  .where(departure_date: (dates.min - 1.year)..(dates.max + 6.months))
-                  .includes(:customer).to_a
-      # Le cache des soldes part VIDE : il se remplit à la demande, et seulement
-      # si la cascade descend jusqu'au niveau qui en a besoin.
-      [stays, {}]
     end
 
     def customer_label(customer)

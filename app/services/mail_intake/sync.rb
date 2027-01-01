@@ -55,8 +55,12 @@ module MailIntake
       raise
     ensure
       if imap && @imap.nil?
+        # Raccrocher au mieux : la connexion peut déjà être tombée, et c'est
+        # l'erreur de la lecture, pas celle-ci, qui doit remonter.
+        # rubocop:disable Style/RescueModifier
         imap.logout rescue nil
         imap.disconnect rescue nil
+        # rubocop:enable Style/RescueModifier
       end
     end
 

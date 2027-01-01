@@ -44,8 +44,8 @@ div(data-controller="public--avail-modal")
                   label: false,
                   required: true,
                   value: @draft.arrival_date,
-                  min: Date.today.iso8601,
-                  max: (Date.today >> 18).iso8601,
+                  min: Date.current.iso8601,
+                  max: (Date.current >> 18).iso8601,
                   class: "mt-1.5 w-full rounded-xl border-bark bg-white text-base text-ink shadow-sm focus:border-forest focus:ring-forest",
                   data: { "public--dates-nights-target": "arrival",
                           action: "change->public--dates-nights#compute" }
@@ -55,8 +55,8 @@ div(data-controller="public--avail-modal")
                   label: false,
                   required: true,
                   value: @draft.departure_date,
-                  min: ((@draft.arrival_date + 1) if @draft.arrival_date).try(:iso8601) || Date.today.iso8601,
-                  max: (Date.today >> 18).iso8601,
+                  min: ((@draft.arrival_date + 1) if @draft.arrival_date).try(:iso8601) || Date.current.iso8601,
+                  max: (Date.current >> 18).iso8601,
                   class: "mt-1.5 w-full rounded-xl border-bark bg-white text-base text-ink shadow-sm focus:border-forest focus:ring-forest",
                   data: { "public--dates-nights-target": "departure",
                           action: "change->public--dates-nights#compute" }

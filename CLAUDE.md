@@ -18,6 +18,7 @@ Stack: Rails 8.1 · Ruby 3.4.13 · PostgreSQL · Node 24.22.3 · Vite (via `vite
 - `bundle exec rspec` — run tests (RSpec; specs live in `spec/`, currently only `models/` and `components/`).
 - `bundle exec rspec spec/models/booking_spec.rb:42` — run a single test.
 - `bundle exec parallel_rspec spec` — whole suite on every core (as CI does). One-time setup: `bundle exec rake parallel:create parallel:load_schema` (databases `claudy_test`, `claudy_test2`…; never `parallel:setup`, it seeds). Test log is at `warn` level; `RAILS_LOG_LEVEL=debug` brings it back.
+- `bundle exec rubocop` — bug checks only, no style rules (`.rubocop.yml`), run by CI. « Aujourd'hui » s'écrit `Date.current`, jamais `Date.today` (heure du serveur) ; pas de `x rescue y`.
 - `bin/sync-production-database` — dumps prod DB via SSH and restores into `claudy_development` (uses Postgres.app 15 binaries, hardcoded SSH host).
 - `/lookbook` — ViewComponent preview UI, mounted in development only.
 
@@ -26,6 +27,7 @@ Stack: Rails 8.1 · Ruby 3.4.13 · PostgreSQL · Node 24.22.3 · Vite (via `vite
 - **Decorators (Draper)** wrap models for view logic — `app/decorators/*_decorator.rb`. Prefer adding presentation logic here over helpers or model methods.
 - **ViewComponent + Lookbook** for reusable UI — `app/components/` with previews browsable at `/lookbook`.
 - **Services** — `app/services/<resource>/` holds resource-specific service objects (e.g. `bookings/`, `booking_prices/`, `cycle_actions/`).
+- **Erreurs d'un service** : une règle qui refuse lève une erreur à message lisible (`ServiceError` ou une classe à elle). `ServiceBase#catch_error` envoie toujours à Sentry les erreurs de code (`CODE_ERRORS` : `NoMethodError`, `TypeError`…), même sans `@report_errors`, et `error_message` n'en montre jamais le texte.
 - **Slim** is the template engine for what stays outside React: public funnel, partner portal, Devise, print sheets, emails — `.html.slim`, not `.erb`.
 - **Section Événements** (Michael, 2026-12-30) : entrée « Événements » de la barre latérale, sous Documents, et non plus un onglet de Paramètres ; section d'accès `:events` (Sourciers et Communication), concern `EventsReactScreen`. Régler un événement et lier une facture à une part restent réservés aux Sourciers.
 - **Listes déroulantes = toujours cherchables** (Michael, 2026-09-30) : `SearchableSelect` dans les écrans React ; dans les pages publiques en Slim, le contrôleur Stimulus `searchable-select` (`app/frontend/controllers/searchable_select_controller.js`) posé sur le `<select>`, avec le champ de recherche `shared/_searchable_select_search` (`data-searchable-select-clearable-value="true"` pour un choix facultatif). Jamais de `<select>` nu.

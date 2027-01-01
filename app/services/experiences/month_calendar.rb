@@ -16,7 +16,7 @@ module Experiences
     # retombe sur le mois courant : la grille reste toujours affichable.
     def initialize(experience:, month: nil)
       @experience = experience
-      @month_start = parse_month(month) || Date.today.beginning_of_month
+      @month_start = parse_month(month) || Date.current.beginning_of_month
     end
 
     def month_end
@@ -65,7 +65,7 @@ module Experiences
 
     def previous_month = month_start.prev_month
     def next_month = month_start.next_month
-    def current_month? = month_start == Date.today.beginning_of_month
+    def current_month? = month_start == Date.current.beginning_of_month
 
     # Paramètres "YYYY-MM" pour construire les liens de navigation dans le frame.
     def month_param = month_start.strftime("%Y-%m")

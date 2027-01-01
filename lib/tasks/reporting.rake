@@ -1,6 +1,6 @@
 namespace :reporting do
   desc "Nights for a date range"
-  task :nights, ['from', 'to'] => :environment do |task, args|
+  task :nights, ['from', 'to'] => :environment do |_task, args|
     require 'csv'
 
     filename = "claudy-nights-#{args['from']}-#{args['to']}.csv"

@@ -44,7 +44,7 @@ class Comment < ApplicationRecord
   # relecture de sa propre phrase remonterait en tête du fil.
   include PublicActivity::Model
   tracked only: [:create],
-          owner: proc { |controller, model| (controller&.current_user rescue nil) || model.author }
+          owner: ->(controller, comment) { controller.try(:current_user) || comment.author }
 
   has_paper_trail
   has_soft_deletion default_scope: true

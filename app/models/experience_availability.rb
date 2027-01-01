@@ -39,7 +39,7 @@ class ExperienceAvailability < ApplicationRecord
   validate :within_opening_hours
   validate :no_overlap_with_siblings, unless: :for_group?
 
-  scope :upcoming, -> { where("available_on >= ?", Date.today).order(:available_on, :starts_at) }
+  scope :upcoming, -> { where("available_on >= ?", Date.current).order(:available_on, :starts_at) }
   # Ceux que les porteurs ont ouverts : les seuls à proposer au public.
   scope :opened, -> { where(for_group: false) }
   scope :for_date_range, ->(from, to) { where(available_on: from..to) }

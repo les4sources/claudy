@@ -5,7 +5,7 @@
 - nights_count  = @draft.nights.to_i
 - selected_ids  = @draft.lodging_night_ids.presence || []
 - pnr           = @draft.per_night_resources || {}
-- show_hamacs   = (5..10).cover?(Date.today.month)
+- show_hamacs   = (5..10).cover?(Date.current.month)
 - hamac_s_rate  = Pricing::Catalog.hamac_rate("simple")
 - hamac_d_rate  = Pricing::Catalog.hamac_rate("double")
 - tente_rate    = Pricing::Catalog.camping_per_person_night_cents("tente")

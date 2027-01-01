@@ -20,7 +20,7 @@ module FormBuilders
       super(method, merged_opts, checked_value, unchecked_value)
     end
 
-    def check_input(name, *args, &block)
+    def check_input(name, *args)
       options = args.extract_options!
       message = options.fetch(:message, errors(name))
       error = options.fetch(:error, any_errors?(name))
@@ -67,7 +67,7 @@ module FormBuilders
 
     # Sans cette surcharge, `url_field` tombait sur celui d'ActionView : ni
     # libellé ni aide, et `label:` / `hint:` fuyaient en attributs HTML.
-    def url_field(method, options = {}) # rubocop:disable Style/OptionHash
+    def url_field(method, options = {})
       text_field(method, options.merge(type: 'url'))
     end
 
@@ -83,7 +83,7 @@ module FormBuilders
     #
     # Les vues qui passent encore `multipart: true` à la main deviennent
     # redondantes, pas fausses : le drapeau est idempotent.
-    def file_field(method, options = {}) # rubocop:disable Style/OptionHash
+    def file_field(method, options = {})
       merged_options = arguments_with_updated_default_class(
         'block w-full text-sm text-gray-900 border border-gray-300 rounded-lg cursor-pointer bg-gray-50 focus:outline-none',
         **options
@@ -112,10 +112,10 @@ module FormBuilders
       default_class = "block text-sm font-medium text-gray-700"
       options = arguments_with_updated_default_class(default_class, **options)
 
-      super(attribute_name, *[args.first, options], &block)
+      super(attribute_name, args.first, options, &block)
     end
 
-    def text_field(method, options = {}) # rubocop:disable Style/OptionHash
+    def text_field(method, options = {})
       # default_options = { class: input_html_classes(method) }
       # default_options[:class] << (options[:maxlength] ? 'w-20' : 'w-full')
       # merged_options = default_options.merge(options)
@@ -177,7 +177,7 @@ module FormBuilders
       text_field(name, *args, &block)
     end
 
-    def password_field(method, options = {}) # rubocop:disable Style/OptionHash
+    def password_field(method, options = {})
       default_options = { class: input_html_classes(method) }
       default_options[:class] << (options[:maxlength] ? 'w-20' : 'w-full')
       merged_options = default_options.merge(options)
@@ -194,7 +194,7 @@ module FormBuilders
       end
     end
 
-    def date_field(method, options = {}) # rubocop:disable Style/OptionHash
+    def date_field(method, options = {})
       default_options = { class: input_html_classes(method) }
       default_options[:class]['w-full'] = 'w-48'
       default_options[:class]['text-sm'] = 'text-lg'
@@ -216,7 +216,7 @@ module FormBuilders
       end
     end
 
-    def time_field(method, options = {}) # rubocop:disable Style/OptionHash
+    def time_field(method, options = {})
       default_options = { class: input_html_classes(method) }
       default_options[:class]['w-full'] = 'w-24'
       default_options[:class]['text-sm'] = 'text-lg'
@@ -382,7 +382,7 @@ module FormBuilders
     end
 
     def errors(method)
-      return unless object&.errors&.[](method)&.present?
+      return unless object&.errors&.[](method).present?
 
       tag.ul class: 'mt-2 text-sm text-red-500' do
         safe_join(object.errors[method].map { |error| tag.li(error) })

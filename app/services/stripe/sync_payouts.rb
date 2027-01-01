@@ -251,7 +251,7 @@ module Stripe
                               @service.request_options).auto_paging_each.map do |payout|
           { id: payout.id, amount: payout.amount, currency: payout.currency,
             status: payout.status, automatic: payout.try(:automatic),
-            arrival_date: payout.arrival_date ? Time.at(payout.arrival_date).to_date : nil }
+            arrival_date: payout.arrival_date ? Time.zone.at(payout.arrival_date).to_date : nil }
         end
       end
 
@@ -284,8 +284,8 @@ module Stripe
         { id: transaction.id, type: transaction.type, amount: transaction.amount,
           fee: transaction.fee, net: transaction.net,
           description: transaction.description,
-          created: transaction.created ? Time.at(transaction.created) : nil,
-          available_on: transaction.try(:available_on) ? Time.at(transaction.available_on).to_date : nil,
+          created: transaction.created ? Time.zone.at(transaction.created) : nil,
+          available_on: transaction.try(:available_on) ? Time.zone.at(transaction.available_on).to_date : nil,
           source_id: source_id_for(transaction),
           payment_id: metadata["payment_id"].presence, category: metadata["categorie"].presence }
       end

@@ -79,7 +79,7 @@ module Public
       @lodging_availability  = build_stay_availability(@lodgings, @stay_nights)
       release_incomplete_weekend_nights
       @quote                 = @draft.quote
-      @cal_month             = (@draft.arrival_date&.beginning_of_month || Date.today.beginning_of_month)
+      @cal_month             = (@draft.arrival_date&.beginning_of_month || Date.current.beginning_of_month)
       @availability_calendar = build_availability_calendar(@lodgings, month: @cal_month)
       @stay_days             = build_stay_days
     end
@@ -172,9 +172,9 @@ module Public
 
     # Turbo Frame navigation pour le calendrier de disponibilités (1 mois par page).
     def availability_calendar
-      today_month = Date.today.beginning_of_month
+      today_month = Date.current.beginning_of_month
       max_month   = today_month >> 18
-      parsed      = params[:month] ? (Date.parse("#{params[:month]}-01") rescue today_month) : today_month
+      parsed      = month_param || today_month
       @cal_month  = [[parsed, today_month].max, max_month].min.beginning_of_month
       @lodgings   = bookable_lodgings
       @availability_calendar = build_availability_calendar(@lodgings, month: @cal_month)
@@ -280,9 +280,16 @@ module Public
       draft.departure_date <= draft.arrival_date
     end
 
+    # Le mois demandé (« AAAA-MM »), ou nil quand il manque ou ne se lit pas.
+    def month_param
+      Date.strptime(params[:month].to_s, "%Y-%m")
+    rescue Date::Error
+      nil
+    end
+
     def prepare_dates_view
       @lodgings              = bookable_lodgings
-      @cal_month             = (@draft.arrival_date&.beginning_of_month || Date.today.beginning_of_month)
+      @cal_month             = (@draft.arrival_date&.beginning_of_month || Date.current.beginning_of_month)
       @availability_calendar = build_availability_calendar(@lodgings, month: @cal_month)
     end
 
@@ -385,7 +392,7 @@ module Public
     # calendrier annonce au public ce qui est libre, il doit dire la même chose
     # que le veto de `Lodging#available_between?`.
     def build_availability_calendar(lodgings, month: nil)
-      month   = (month || Date.today).beginning_of_month
+      month   = (month || Date.current).beginning_of_month
       start   = month
       finish  = month.end_of_month
       dates   = (start..finish).to_a

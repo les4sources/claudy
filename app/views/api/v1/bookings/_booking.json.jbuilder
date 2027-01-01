@@ -50,7 +50,7 @@ if detailed
   json.notes booking.notes
   json.comments booking.comments
   json.public_notes booking.public_notes.respond_to?(:to_plain_text) ? booking.public_notes.to_plain_text : booking.public_notes
-  json.reservations booking.reservations.to_a.reject { |r| r.deleted_at.present? } do |reservation|
+  json.reservations(booking.reservations.to_a.reject { |r| r.deleted_at.present? }) do |reservation|
     json.date reservation.date
     json.room { json.partial! "api/v1/shared/ref", record: reservation.room }
   end

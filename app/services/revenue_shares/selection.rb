@@ -60,7 +60,7 @@ module RevenueShares
     # c'est justement une réservation d'un trimestre passé dont le prix a bougé
     # qu'on cherche à rattraper.
     def adjustment_lines
-      previous_lines.group_by(&:booking_id).filter_map do |booking_id, lines|
+      previous_lines.group_by(&:booking_id).filter_map do |_booking_id, lines|
         booking = lines.first.booking
         next if booking.blank?
 

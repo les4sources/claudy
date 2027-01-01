@@ -37,9 +37,7 @@
 #  fk_rails_...  (team_id => teams.id)
 #
 class Event < ApplicationRecord
-  # PublicActivity
-  include PublicActivity::Model
-  tracked owner: Proc.new{ |controller, model| controller.current_user rescue nil }
+  include TrackedByCurrentUser
 
   # Commentable (epic #242, phase 4) : un événement se prépare à plusieurs, et
   # ce qui s'échange à son sujet n'a aujourd'hui nulle part où vivre.

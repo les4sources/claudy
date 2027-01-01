@@ -13,7 +13,7 @@ module Guide
       def call(rows)
         rows = Array(rows).map { |row| row.to_h.stringify_keys }
         if @table.rows.count + rows.size > GuideTable::MAX_ROWS
-          raise ActiveRecord::RecordInvalid, @table.tap { |table| table.errors.add(:base, "Un tableau compte #{GuideTable::MAX_ROWS} lignes au plus.") }
+          raise(ActiveRecord::RecordInvalid, @table.tap { |table| table.errors.add(:base, "Un tableau compte #{GuideTable::MAX_ROWS} lignes au plus.") })
         end
 
         people = People.new

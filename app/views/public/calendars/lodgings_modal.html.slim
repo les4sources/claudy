@@ -3,7 +3,7 @@
     / Navigation desktop (wrapper has visibility so our nav display:flex doesn’t override .hidden)
     .hidden.md:block
       .availability-calendar__nav
-        - if Date.today.beginning_of_month != @date.beginning_of_month
+        - if Date.current.beginning_of_month != @date.beginning_of_month
           .flex.justify-start = button_to_previous_month(@date, { "turbo-frame": "modal", "method": "get" })
         - else
           div
@@ -15,7 +15,7 @@
     / Navigation mobile
     .md:hidden
       .availability-calendar__nav.availability-calendar__nav--mobile
-        - if Date.today.beginning_of_month != @date.beginning_of_month
+        - if Date.current.beginning_of_month != @date.beginning_of_month
           = button_to_previous_month(@date, { "turbo-frame": "modal", "method": "get" }, { no_label: true })
         - else
           div

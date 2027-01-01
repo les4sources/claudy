@@ -39,7 +39,7 @@ module CycleLoadHelper
   # before the cycle ends. Returns 0 if no cycle or no time left.
   def cycle_weekly_pace(engaged:, cycle:, completed_hours: 0)
     return 0 unless cycle
-    remaining_days = [(cycle.end_date - Date.today).to_i, 0].max
+    remaining_days = [(cycle.end_date - Date.current).to_i, 0].max
     weeks_remaining = remaining_days / 7.0
     return 0 if weeks_remaining <= 0
     remaining_hours = [engaged.to_f - completed_hours.to_f, 0].max

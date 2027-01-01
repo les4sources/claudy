@@ -57,6 +57,7 @@ module Finance
     def run = catch_error(context: { member_account: @account&.id }) { record }
     def run! = record
 
+    def self.idempotency_key(entry, account) = "settlement:cash_entry:#{entry.id}:account:#{account.id}"
     private
 
     def record
@@ -166,8 +167,6 @@ module Finance
     # `account_entries.idempotency_key` : un garde applicatif se ferait doubler
     # par deux clics simultanés, pas la contrainte.
     def idempotency_key = self.class.idempotency_key(@entry, @account)
-
-    def self.idempotency_key(entry, account) = "settlement:cash_entry:#{entry.id}:account:#{account.id}"
 
     # Le tiers est celui de la PERSONNE, quand le compte en désigne une : c'est
     # la ligne 400000 qu'on lettrera contre ce virement. Un compte de ménage n'a
