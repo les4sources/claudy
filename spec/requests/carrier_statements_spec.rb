@@ -7,6 +7,8 @@ require Rails.root.join("spec/support/finance_builders")
 # la payait. L'invariant qui tient tout : une prestation n'est relevée qu'UNE
 # fois — sinon on paie deux fois le même travail.
 RSpec.describe "Porteurs — relevé de rémunération (epic #244, phase 3)", type: :request do
+  include_context "en décembre 2026"
+
   include Devise::Test::IntegrationHelpers
   include FinanceBuilders
 

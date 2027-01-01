@@ -7,6 +7,8 @@ require Rails.root.join("spec/support/finance_builders")
 # ça crée une VRAIE sortie de caisse. Sans quoi la dette resterait au grand livre
 # alors que l'argent est parti, et la caisse serait fausse d'autant.
 RSpec.describe PurchaseInvoices::PayInCash do
+  include_context "en décembre 2026"
+
   include FinanceBuilders
 
   let!(:entity) { build_legal_entity }

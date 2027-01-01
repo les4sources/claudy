@@ -2,6 +2,8 @@ require "rails_helper"
 
 # Finitions du funnel /reservation (Michael, 2026-10-03).
 RSpec.describe "Public::Reservations — finitions du funnel", type: :request do
+  include_context "en décembre 2026"
+
   include ActiveJob::TestHelper
 
   let!(:hulotte) do

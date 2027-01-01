@@ -7,6 +7,8 @@ require Rails.root.join("spec/support/revenue_share_builders")
 # L'écran du mercredi matin devant Triodos : qu'est-ce que je vire aujourd'hui,
 # à qui, sur quel compte, avec quelle communication.
 RSpec.describe "Comptabilité > À payer", type: :request do
+  include_context "en décembre 2026"
+
   include Devise::Test::IntegrationHelpers
   include FinanceBuilders
   include RevenueShareBuilders

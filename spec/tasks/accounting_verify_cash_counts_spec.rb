@@ -5,6 +5,8 @@ require Rails.root.join("spec/support/finance_builders")
 # Epic #243, phase 3 — le filet du comptage. Un écart lissé ne se voit pas à
 # l'œil nu six mois plus tard : cette tâche est ce qui regarde à notre place.
 RSpec.describe "accounting:verify_cash_counts" do
+  include_context "en décembre 2026"
+
   include FinanceBuilders
   include ActiveSupport::Testing::TimeHelpers
 

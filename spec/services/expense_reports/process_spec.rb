@@ -5,6 +5,8 @@ require Rails.root.join("spec/support/finance_builders")
 # devient un document comptable : numéro de pièce, écriture d'achat, et plus
 # rien de ce qui décrit la dépense ne bouge.
 RSpec.describe ExpenseReports::Process do
+  include_context "en décembre 2026"
+
   include FinanceBuilders
 
   let(:entity) { build_legal_entity(name: "Fondation Les 4 Sources") }

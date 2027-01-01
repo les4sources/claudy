@@ -3,6 +3,8 @@ require Rails.root.join("spec/support/finance_builders")
 
 # Epic #240, phase 4 — payer une facture depuis « À affecter » et depuis la fiche.
 RSpec.describe "Payer une facture d'achat", type: :request do
+  include_context "en décembre 2026"
+
   include Devise::Test::IntegrationHelpers
   include FinanceBuilders
 

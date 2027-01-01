@@ -8,6 +8,8 @@ require Rails.root.join("spec/support/finance_builders")
 # pour pouvoir payer dessus, générer l'écriture, et savoir — sans le cocher —
 # que l'argent est bien parti.
 RSpec.describe "Dépôt-vente — vérification et règlement (epic #248, phase 3)", type: :request do
+  include_context "en décembre 2026"
+
   include Devise::Test::IntegrationHelpers
   include FinanceBuilders
 
