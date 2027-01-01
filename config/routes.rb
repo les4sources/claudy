@@ -968,9 +968,9 @@ Rails.application.routes.draw do
       #   - merge_setup   : lequel garder ;
       #   - merge_preview : aperçu, sans rien écrire (Stays::MergePreview) ;
       #   - merge         : la fusion (Stays::MergeService), puis l'adresse où aller.
-      post :merge_setup
-      post :merge_preview
-      post :merge
+      post :merge_setup, to: "stay_merges#setup"
+      post :merge_preview, to: "stay_merges#preview"
+      post :merge, to: "stay_merges#create"
     end
     member do
       # Action rapide depuis la modale du calendrier (issue #76) : bascule
