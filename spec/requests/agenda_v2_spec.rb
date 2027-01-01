@@ -99,6 +99,10 @@ RSpec.describe "Agenda en rubans", type: :request do
       expect(cuisine.call.first["detail"]).to eq("Cuisine")
       expect(family_of(salle.call)).to eq("room")
       expect(family_of(salle_et_cuisine.call)).to eq("room")
+      # Le dessin : la petite salle, puis la grande.
+      expect(salle.call.first["halls"]).to eq([false, true])
+      expect(salle_et_cuisine.call.first["halls"]).to eq([true, false])
+      expect(cuisine.call.first["halls"]).to eq([])
     end
   end
 

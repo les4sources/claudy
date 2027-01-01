@@ -118,6 +118,8 @@ module Agenda
         start: ribbon.start, span: ribbon.span, lane: ribbon.lane, rows: ribbon.rows,
         # La maison : les étages pris, du plus haut au plus bas ; [] hors des gîtes.
         house: house(ribbon),
+        # La petite salle, puis la grande ; [] si la bande n'en occupe aucune.
+        halls: ribbon.halls,
         cont_left: ribbon.cont_left, cont_right: ribbon.cont_right,
         label: [ribbon.title, ribbon.detail, ("via #{platform}" if platform), Month::STATUS_LABELS[ribbon.status],
                 view.agenda_stay_dates(stay)].compact.join(", "),

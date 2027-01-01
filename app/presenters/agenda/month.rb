@@ -20,7 +20,7 @@ module Agenda
     # Une bande, telle que la grille la dessine dans UNE semaine.
     # `start` et `span` sont en demi-journées depuis le lundi (0..13).
     Ribbon = Struct.new(:key, :kind, :family, :status, :title, :detail, :icon, :start, :span,
-                        :lane, :rows, :gites, :cont_left, :cont_right, :stay, :record, :platform, keyword_init: true)
+                        :lane, :rows, :gites, :halls, :cont_left, :cont_right, :stay, :record, :platform, keyword_init: true)
 
     # Un gîte où personne ne dort : sa ligne le dit (`lane`, `start`, `span`).
     Free = Struct.new(:name, :lane, :start, :span, keyword_init: true)
@@ -39,6 +39,8 @@ module Agenda
 
     TINY_HOUSE = /\Atiny( house)?\z/i
     KITCHEN = /\Acuisine\b/i
+    # Les noms de la petite salle, puis de la grande (le dessin de la bande).
+    HALLS = SpaceComposition::SPACE_NAMES_BY_KEY.values_at("petite_salle", "grande_salle").freeze
 
     STATUS = {
       "confirmed" => :ok,
@@ -215,6 +217,15 @@ module Agenda
       end
     end
 
+    # Quelle salle la bande occupe, la petite puis la grande (Michael,
+    # 2027-01-01) ; [] pour tout le reste, cuisine seule comprise.
+    def halls_of(item)
+      return [] unless family_of(item) == :room
+
+      taken = HALLS.map { |names| (names & Array(item.spaces)).any? }
+      taken.any? ? taken : []
+    end
+
     def only?(names, pattern)
       names.present? && names.all? { |name| name.match?(pattern) }
     end
@@ -359,7 +370,8 @@ module Agenda
         Ribbon.new(key: item.key, kind: item.kind, family: family_of(item), status: item.status, icon: item.icon,
                    title: title, detail: (item.resources - [title]).join(" + ").presence,
                    start: start - low, span: finish - start, cont_left: from < low, cont_right: to > high,
-                   stay: item.stay, record: item.record, platform: item.platform, gites: item.gites || [], rows: 1)
+                   stay: item.stay, record: item.record, platform: item.platform, gites: item.gites || [],
+                   halls: halls_of(item), rows: 1)
       end
     end
 
