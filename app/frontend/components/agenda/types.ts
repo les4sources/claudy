@@ -42,6 +42,8 @@ export type RibbonData = {
   rows: number
   // Les gîtes de la maison, du haut vers le bas : pris ou pas. Vide ailleurs.
   house: boolean[]
+  // La petite salle, puis la grande : prise ou pas. Vide hors des salles.
+  halls: boolean[]
   contLeft: boolean
   contRight: boolean
   label: string

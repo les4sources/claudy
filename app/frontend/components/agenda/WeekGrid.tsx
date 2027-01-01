@@ -7,7 +7,7 @@ import type { CSSProperties } from 'react'
 import { useStayMerge } from '../stays/StayMerge'
 import { Avatar, Icon, OPEN_STAY, PlatformIcon } from '../ui'
 import { AirbnbRow } from './AirbnbRow'
-import { House } from './House'
+import { Halls, House, Tiny } from './House'
 import type { AirbnbReservation, Cell, Note, RibbonData, Week } from './types'
 
 const classes = (...names: (string | false | null)[]) => names.filter(Boolean).join(' ')
@@ -146,6 +146,10 @@ function Ribbon({ ribbon }: { ribbon: RibbonData }) {
         <Icon name="check" size={15} />
       ) : ribbon.house.length > 0 ? (
         <House floors={ribbon.house} />
+      ) : ribbon.halls.length > 0 ? (
+        <Halls halls={ribbon.halls} />
+      ) : ribbon.family === 'tiny' ? (
+        <Tiny />
       ) : (
         ribbon.icon && <Icon name={ribbon.icon} size={15} />
       )}

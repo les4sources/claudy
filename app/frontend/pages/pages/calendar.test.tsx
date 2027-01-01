@@ -32,7 +32,7 @@ afterEach(() => vi.clearAllMocks())
 const NOTE = { id: 7, body: 'Clés au bar', color: 'pink', type: 'Activités', date: '2026-10-21', dayLabel: 'mercredi 21 octobre', url: '/notes/7' }
 const STAY: RibbonData = {
   key: 'stay-12-5', title: 'Famille Exemple', detail: '4 pers.', status: 'pre', family: 'lodging', icon: 'bed', platform: 'airbnb',
-  start: 5, span: 6, lane: 0, rows: 1, house: [], contLeft: false, contRight: true, label: 'Famille Exemple, via Airbnb, Pré-confirmé', href: '/stays/12',
+  start: 5, span: 6, lane: 0, rows: 1, house: [], halls: [], contLeft: false, contRight: true, label: 'Famille Exemple, via Airbnb, Pré-confirmé', href: '/stays/12',
   stay: { id: 12, label: 'Famille Exemple', dates: '21 → 24 oct.' },
 }
 
@@ -236,4 +236,14 @@ it('donne au Grand-Duc ses deux lignes et montre, à la Hulotte seule, la Chevê
   expect(band('Partout').querySelectorAll('.ui-house .is-on')).toHaveLength(2)
   expect(band('En haut').querySelectorAll('.ui-house .is-on')).toHaveLength(1)
   expect(screen.getByText('Chevêche libre').style.gridRow).toBe('2')
+})
+
+it('dessine les deux salles, pleine = réservée, et la Tiny house', () => {
+  const salle = { ...STAY, key: 's', title: 'Atelier', detail: 'Petite Salle', family: 'room', icon: null, halls: [true, false] }
+  const cabane = { ...STAY, key: 't', title: 'Cabane', detail: 'Tiny house', family: 'tiny', lane: 1 }
+  const { container } = render(<Calendar {...props({ weeks: [{ ...week(19, [salle, cabane]), lanes: 2 }] })} />)
+
+  const band = (title: string) => within(container.querySelector('.ui-ag-lanes') as HTMLElement).getByText(title).closest('.ui-rib') as HTMLElement
+  expect([...band('Atelier').querySelectorAll('.ui-house path')].map((hall) => hall.classList.contains('is-on'))).toEqual([true, false])
+  expect(band('Cabane').querySelector('.ui-house')).toBeTruthy()
 })
