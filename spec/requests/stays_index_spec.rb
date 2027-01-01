@@ -49,6 +49,35 @@ RSpec.describe "Index Séjours (/stays)", type: :request, inertia: true do
     end
   end
 
+  # Les espaces se lisent séjour par séjour : sans préchargement, chaque séjour
+  # avec une salle coûtait deux requêtes (Sentry CLAUDY-7C et 7P).
+  describe "nombre de requêtes" do
+    def create_hall_stay(index)
+      start = Date.current.beginning_of_quarter + index.days
+      stay = create_stay(email: "salle#{index}@example.com", arrival: start, departure: start)
+      booking = SpaceBooking.create!(firstname: "Salle", lastname: "Test", phone: "000000", email: "salle#{index}@example.com",
+                                     status: "confirmed", from_date: start, to_date: start)
+      SpaceReservation.create!(space_booking: booking, space: space, date: start, duration: "day")
+      StayItem.create!(stay: stay, bookable: booking)
+    end
+
+    def space_queries
+      count = 0
+      counter = ->(*, payload) { count += 1 if payload[:sql].match?(/FROM "(spaces|space_reservations)"/) }
+      ActiveSupport::Notifications.subscribed(counter, "sql.active_record") { get stays_path(status: "all") }
+      count
+    end
+
+    let(:space) { Space.create!(name: "Grande salle", code: "grande-salle-index") }
+
+    it "ne grandit pas avec le nombre de séjours qui ont une salle" do
+      3.times { |index| create_hall_stay(index) }
+
+      expect(space_queries).to eq(2)
+      expect(inertia.props[:stays].map { |row| row["composition"] }).to all(eq(["hall"]))
+    end
+  end
+
   # Le trimestre EST la page (Michael 2026-07-26) : plus de découpe par nombre.
   describe "pagination trimestrielle" do
     let(:trimestre) { Date.today.beginning_of_quarter }

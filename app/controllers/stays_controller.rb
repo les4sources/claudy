@@ -39,14 +39,14 @@ class StaysController < InertiaController
     # d'usage normal. La navigation trimestrielle s'efface donc pendant une
     # recherche (cf. la vue), sinon on ne trouverait que par hasard.
     @searching = @query.present?
-    @quarter   = requested_quarter
+    quarter    = Stays::Quarter.from_params(params, filter: @filter)
 
     # Un NUMÉRO de séjour (« 718 ») ramène ce séjour seul, quels que soient le
     # statut ou le solde filtrés (Michael, 2026-10-19) : on sait
     # quel séjour on veut, les filtres le cacheraient pour rien.
     @stay_id_match = Stays::Search.stay_id(@query) if @searching
 
-    scope  = @searching ? Stay.all : quarter_scope
+    scope  = @searching ? Stay.all : quarter.stays
     found  = @stay_id_match ? Stay.where(id: @stay_id_match) : @filter.apply_scopes(Stays::Search.new(scope, @query).call)
     @stays = found
              .includes(
@@ -63,13 +63,14 @@ class StaysController < InertiaController
     # Nombre de séjours par trimestre de l'ANNÉE affichée : le sélecteur peut
     # ainsi éteindre les trimestres vides plutôt que de laisser cliquer dans le
     # vide. Une seule requête agrégée, pas de chargement des séjours.
-    counts = @searching ? {} : quarter_counts_for(@quarter.year)
+    counts = @searching ? {} : quarter.counts
 
     @amounts = Stays::IndexAmounts.new(@stays).call
     @stays   = @stays.select { |stay| @filter.keep?(stay, @amounts[stay.id]) } if @filter.balance_due? && !@stay_id_match
+    Stays::PreloadSpaces.call(@stays)
     render inertia: Stays::ListProps.new(view: helpers).index(
       StayDecorator.decorate_collection(@stays),
-      amounts: @amounts, filter: @filter, query: @query, quarter: @quarter, counts: counts, number: @stay_id_match
+      amounts: @amounts, filter: @filter, query: @query, quarter: quarter.first_day, counts: counts, number: @stay_id_match
     )
   end
 
@@ -124,17 +125,17 @@ class StaysController < InertiaController
   end
 
   def create
-    @draft  = build_draft
+    @draft  = form.draft
     builder = Reservations::Builder.new(
       draft:                @draft,
       admin:                true,
-      status:               requested_status,
-      source:               requested_source || "manual",
-      platform:             requested_platform,
-      price_override_cents: requested_price_override_cents,
-      skip_availability:    force_availability?,
-      create_initial_payment:       create_initial_payment?,
-      initial_payment_amount_cents: initial_payment_amount_cents
+      status:               form.status,
+      source:               form.source || "manual",
+      platform:             form.platform,
+      price_override_cents: form.price_override_cents,
+      skip_availability:    form.force_availability?,
+      create_initial_payment:       form.create_initial_payment?,
+      initial_payment_amount_cents: form.initial_payment_amount_cents
     )
 
     if builder.run
@@ -199,15 +200,15 @@ class StaysController < InertiaController
     # vers `confirmed`, jamais sur un simple ré-enregistrement du formulaire
     # d'un séjour déjà confirmé (cf. `Stays::ConfirmationNotifier`).
     was_confirmed = @stay.status == "confirmed"
-    @draft  = build_draft
+    @draft  = form.draft
     updater = Stays::AdminUpdater.new(
       stay:                 @stay,
       draft:                @draft,
-      status:               requested_status,
-      source:               requested_source,
-      platform:             requested_platform,
-      price_override_cents: requested_price_override_cents,
-      skip_availability:    force_availability?,
+      status:               form.status,
+      source:               form.source,
+      platform:             form.platform,
+      price_override_cents: form.price_override_cents,
+      skip_availability:    form.force_availability?,
       user:                 current_user
     )
 
@@ -236,7 +237,7 @@ class StaysController < InertiaController
   # le devis (`Stays::FormLive`). Rien n'est enregistré.
   # `exclude_stay_id` : le séjour modifié, dont les propres nuits sont libres.
   def quote
-    live = Stays::FormLive.new(draft: build_draft, stay: Stay.find_by(id: params[:exclude_stay_id]))
+    live = Stays::FormLive.new(draft: form.draft, stay: Stay.find_by(id: params[:exclude_stay_id]))
     render json: camelize_props(live.to_h)
   end
 
@@ -406,95 +407,7 @@ class StaysController < InertiaController
     redirect_out back || recent_stays_path, notice: "Séjour supprimé."
   end
 
-  # --- Fusion de séjours depuis le calendrier (epic #81, Phase 2) -----------
-  # Trois réponses JSON (`Stays::MergeProps`), pour la fenêtre de fusion de
-  # l'agenda et de la fiche client. Aucune vérité n'est recalculée à l'écran.
-
-  # Lequel garder : les séjours choisis, avec une suggestion motivée.
-  def merge_setup
-    stays = load_merge_stays
-    return render_merge_guard if stays.size < 2
-
-    render json: camelize_props(merge_props.setup(stays))
-  end
-
-  # Ce que donnera la fusion, sans rien écrire. Reçoit `target_id` + `stay_ids[]`.
-  def merge_preview
-    stays = load_merge_stays
-    return render_merge_guard if stays.size < 2
-
-    target = resolve_merge_target(stays)
-    return render_merge_guard(message: "Le séjour à garder ne fait pas partie de la sélection.") if target.nil?
-
-    render json: camelize_props(merge_props.preview(target: target, sources: stays - [target]))
-  end
-
-  # La fusion (Stays::MergeService), puis l'adresse où aller ; le message attend
-  # en flash. En cas d'échec, l'aperçu revient avec l'erreur (422).
-  def merge
-    stays = load_merge_stays
-    return render_merge_guard if stays.size < 2
-
-    target = resolve_merge_target(stays)
-    return render_merge_guard(message: "Le séjour à garder ne fait pas partie de la sélection.") if target.nil?
-    sources = stays - [target]
-
-    service = Stays::MergeService.new(target: target, sources: sources)
-    if service.run
-      target.reload
-      flash[:notice] = merge_success_message(target, sources)
-      render json: { redirect: merge_redirect_url(target) }
-    else
-      render json: camelize_props(merge_props.preview(target: target, sources: sources, error: service.error_message)),
-             status: :unprocessable_entity
-    end
-  end
-
   private
-
-  # Relation de base de l'index selon le filtre actif. « À venir » / « Passés »
-  # réutilisent les scopes du modèle (qui portent DÉJÀ leur propre tri utile :
-  # arrivée asc pour l'à-venir, arrivée desc pour le passé). « Tous » (défaut) :
-  # arrivée la plus récente/future d'abord — les séjours sans date d'arrivée
-  # (activités/repas seuls) rejetés en fin de liste, tri stable sur l'id.
-  # Trimestre demandé, borné à des valeurs saines. Toute entrée fantaisiste
-  # retombe sur le trimestre courant plutôt que de lever.
-  def requested_quarter
-    year    = params[:year].to_i
-    quarter = params[:quarter].to_i
-    return Date.current.beginning_of_quarter unless year.between?(2000, 2100) && quarter.between?(1, 4)
-
-    Date.new(year, (quarter - 1) * 3 + 1, 1)
-  end
-
-  # => { 1 => 12, 2 => 151, 3 => 102, 4 => 41 } pour l'année donnée.
-  # Les comptes suivent les filtres actifs : un trimestre sans séjour filtré
-  # s'éteint, au lieu d'annoncer un nombre qui mènerait à une liste vide.
-  def quarter_counts_for(year)
-    debut = Date.new(year, 1, 1)
-    scope = @filter.apply_scopes(Stay.where(arrival_date: debut..debut.end_of_year))
-    unless @filter.balance_due?
-      return scope.group(Arel.sql("EXTRACT(QUARTER FROM arrival_date)"))
-                  .count
-                  .transform_keys(&:to_i)
-    end
-
-    # Le solde ne se compte pas en SQL (cf. `Stays::IndexFilter`) : on calcule
-    # les montants de l'année en lot, une requête de paiements pour toutes.
-    stays   = scope.includes(*Stays::IndexFilter::AMOUNT_PRELOADS).to_a
-    amounts = Stays::IndexAmounts.new(stays).call
-    stays.select { |stay| @filter.keep?(stay, amounts[stay.id]) }
-         .group_by { |stay| ((stay.arrival_date.month - 1) / 3) + 1 }
-         .transform_values(&:size)
-  end
-
-  # Séjours du trimestre affiché, PLUS ceux sans date d'arrivée : ces derniers
-  # n'appartiennent à aucun trimestre et disparaîtraient sinon complètement de
-  # l'index. Il n'y en a aucun en base aujourd'hui — c'est un garde-fou.
-  def quarter_scope
-    Stay.where(arrival_date: @quarter..@quarter.end_of_quarter)
-        .or(Stay.where(arrival_date: nil))
-  end
 
   # Draft de préremplissage du form NEW (epic #81, Phase 7). Trois cas, dans
   # l'ordre de priorité : duplication d'un séjour, saisie datée d'un espace,
@@ -527,75 +440,11 @@ class StaysController < InertiaController
     Stay.find_by(id: id)
   end
 
-  # Séjours candidats à la fusion, préchargés pour éviter les N+1 des aperçus.
-  def load_merge_stays
-    ids = Array(params[:stay_ids]).map(&:to_i).uniq.reject(&:zero?)
-    stays = Stay.where(id: ids)
-                # `rich_text_internal_notes` : depuis l'issue #313 l'aperçu de fusion teste
-                # la présence d'une note interne sur le texte riche — sans ce préchargement,
-                # une requête par séjour candidat.
-                .includes(:customer, :meal_orders, :rich_text_internal_notes,
-                          experience_bookings: { experience_availability: :experience },
-                          stay_items: :bookable)
-                .order(:arrival_date, :id)
-                .to_a
-    preload_public_notes(stays)
-    stays
-  end
-
-  # `public_notes` est de l'ActionText (`has_rich_text`) porté par Booking et
-  # SpaceBooking UNIQUEMENT. Le `bookable` étant polymorphe (types mixtes —
-  # Camping/Van n'ont pas de rich text), on ne peut pas l'`includes` dans la
-  # requête ci-dessus sans lever une erreur ; on précharge donc le rich text sur
-  # le seul sous-ensemble concerné, pour que la carte de désignation puisse tester
-  # la présence d'une note publique sans N+1.
-  def preload_public_notes(stays)
-    notable = stays.flat_map(&:stay_items)
-                   .map(&:bookable)
-                   .select { |b| b.is_a?(Booking) || b.is_a?(SpaceBooking) }
-    return if notable.empty?
-
-    ActiveRecord::Associations::Preloader.new(
-      records: notable, associations: :rich_text_public_notes
-    ).call
-  end
-
-  # Résout le survivant STRICTEMENT parmi les séjours postés : un `target_id`
-  # forgé hors sélection ne doit jamais retomber silencieusement sur un autre
-  # séjour (le survivant serait choisi à l'insu de l'admin). Sans `target_id`
-  # (ouverture de l'étape B sans passer par A), repli déterministe : plus petit id.
-  def resolve_merge_target(stays)
-    return stays.min_by(&:id) if params[:target_id].blank?
-
-    stays.find { |s| s.id == params[:target_id].to_i }
-  end
-
-  # Garde-fou serveur : moins de 2 séjours résolus = fusion impossible (422).
-  def render_merge_guard(message: "Choisis au moins deux séjours à fusionner.")
-    render json: { error: message }, status: :unprocessable_entity
-  end
-
-  def merge_props = Stays::MergeProps.new(view: helpers)
-
-  # Destination après la fusion : la page d'où elle a été demandée (`return_url`,
-  # la fiche client), sinon l'agenda au mois du séjour gardé. STRICTEMENT un
-  # chemin interne (commence par « / » mais pas « // », ni schéma ni hôte).
-  def merge_redirect_url(target)
-    default = root_path(date: target.arrival_date&.strftime("%Y-%m-%d"))
-    raw = params[:return_url].to_s
-    return default unless raw.start_with?("/") && !raw.start_with?("//")
-
-    uri = URI.parse(raw)
-    uri.scheme.present? || uri.host.present? ? default : uri.to_s
-  rescue URI::InvalidURIError
-    default
-  end
-
   # Retour après l'édition (Michael, 2026-10-18) : on revient TOUJOURS à la vue
   # d'où le formulaire a été ouvert (agenda, liste des séjours, paiements, fiche
   # client…). Le chemin vient du `return_to` du lien — la modale séjour l'ajoute
   # avec `open_stay` pour se rouvrir au retour, cf. stay_details_controller.js —
-  # sinon du Referer. Même garde que `merge_redirect_url` : chemin interne
+  # sinon du Referer. Même garde que `StayMergesController#redirect_url` : chemin interne
   # seulement (pas d'open-redirect). Le formulaire lui-même est écarté (sinon on
   # y reviendrait en boucle), et `modal` est retiré : le fragment de modale n'est
   # pas une page. `drop` retire d'autres paramètres (cf. `destroy`).
@@ -615,13 +464,6 @@ class StaysController < InertiaController
     query.empty? ? path : "#{path}?#{query.to_query}"
   rescue URI::InvalidURIError
     nil
-  end
-
-  def merge_success_message(target, sources)
-    ids = sources.map { |s| "##{s.id}" }.join(" et ")
-    total = helpers.humanized_money_with_symbol(target.total_amount)
-    balance = helpers.humanized_money_with_symbol(Money.new(target.amount_due_cents))
-    "Séjour#{'s' if sources.size > 1} #{ids} fusionné#{'s' if sources.size > 1} dans ##{target.id} — total recalculé : #{total}, solde : #{balance}."
   end
 
   def set_home_view
@@ -708,175 +550,11 @@ class StaysController < InertiaController
     [service.availability_warning, service.space_warning].compact.join(" ").presence
   end
 
-  # Construit un `Reservations::Draft` (contrat commun Builder/PricingModel)
-  # depuis les paramètres du formulaire admin.
-  def build_draft
-    p = stay_params
-    contact = customer_contact(p)
-    Reservations::Draft.new(
-      # Le <select> gîte (mode chambres) OU, à défaut, le 1er gîte sélectionné dans
-      # la grille nuit par nuit (mode gîte entier). Le Builder/AdminUpdater posent
-      # UN Booking par gîte : comme le funnel, un séjour multi-gîtes se ramène au
-      # 1er gîte choisi (limitation assumée du modèle mono-Booking, issue #138).
-      lodging_id:     p[:lodging_id].presence || Array(p[:lodging_night_ids]).map { |v| v.to_s.presence }.compact.first,
-      booking_type:   p[:booking_type],
-      room_ids:       room_ids_param(p),
-      # Grille hébergement nuit par nuit (parité funnel) : le gîte occupé nuit par
-      # nuit. Le Draft dérive `lodging` de la 1re nuit ; DraftReconstructor le
-      # reconstruit depuis les Booking. Absent (mode chambres / select) → nil.
-      lodging_night_ids: p[:lodging_night_ids],
-      arrival_date:   p[:arrival_date],
-      departure_date: p[:departure_date],
-      arrival_time:   p[:arrival_time],
-      departure_time: p[:departure_time],
-      adults:         p[:adults],
-      children:       p[:children],
-      dogs_count:     p[:dogs_count],
-      group_name:     p[:group_name],
-      # Catégorie de séjour (Michael 2026-07-21) : le `<select>` du form admin
-      # circule par le Draft, comme `group_name`, jusqu'au Stay (Builder/Updater).
-      category:       p[:category],
-      customer_id:    contact[:customer_id],
-      first_name:     contact[:first_name],
-      last_name:      contact[:last_name],
-      email:          contact[:email],
-      phone:          contact[:phone],
-      customer_type:     contact[:customer_type],
-      organization_name: contact[:organization_name],
-      experiences:    activity_entries(p),
-      halls:          space_entries(p),
-      # Dehors, nuit par nuit : le Draft en dérive `campings`/`vans`/`hamacs`,
-      # par le même chemin que la réservation en ligne.
-      per_night_resources: p[:per_night_resources],
-      meals:          meal_entries(p),
-      # Draps (epic #260, phase 2) : deux compteurs du bloc « Options », parité
-      # funnel — mêmes clés, même devis, même persistance.
-      linen_single:   p[:linen_single],
-      linen_double:   p[:linen_double],
-      linen_included: p[:linen_included],
-      extra_lodging_id: p[:extra_lodging_id],
-      # Terrasse (ADMIN uniquement, décision Michael 2026-07-20) : lignes datées
-      # {date, people}. Le funnel public ne porte JAMAIS cette clé (non permise
-      # dans le contrôleur public) ; ce contrôleur admin la lit du form.
-      terrasses:      terrace_entries(p),
-      # Espaces date-par-date (issue parité funnel) : grille nuits × espaces,
-      # MÊME représentation que le funnel public (`space_slots[kind][night_idx]`).
-      # Le concern SpaceComposition la fusionne avec `halls` (mutuellement
-      # exclusifs ici : le form rend la grille OU les lignes, jamais les deux).
-      space_slots:    p[:space_slots],
-      # Précision libre du besoin d'espace (textarea de la grille espaces, parité
-      # funnel) : rangée à la création dans la note interne préfixée du
-      # SpaceBooking (SpaceComposition), visible dans la modale admin.
-      spaces_note:    p[:spaces_note]
-    )
-  end
-
-  # Chambres cochées (mode chambres seules, epic #81, Phase 5). Tableau de la
-  # forme stay[room_ids][] ; on ne garde que des entiers exploitables.
-  def room_ids_param(p)
-    Array(p[:room_ids]).map { |id| id.to_i }.reject(&:zero?)
-  end
-
   def parse_form_date(value)
     return nil if value.blank?
     Date.parse(value.to_s)
   rescue ArgumentError, TypeError
     nil
-  end
-
-  # Lignes de cuisine {id, kind, date, moment, people, notes} — on écarte les
-  # lignes incomplètes. L'`id` (champ caché du form) permet la réconciliation en
-  # place : sans lui, éditer un séjour effacerait la validation de la cuisine.
-  def meal_entries(p)
-    rows = p[:meals]
-    rows = rows.respond_to?(:values) ? rows.values : Array(rows)
-    rows.filter_map do |row|
-      kind   = row[:kind].to_s
-      people = row[:people].to_i
-      next if kind.blank? || people < 1
-      { id:     row[:id].presence,
-        kind:   kind,
-        date:   row[:date].to_s.presence,
-        moment: row[:moment].to_s.presence,
-        people: people,
-        notes:  row[:notes].to_s.presence }
-    end
-  end
-
-  # Terrasse datée {date, people} — une ligne par JOUR d'occupation. On écarte les
-  # lignes incomplètes (sans date ou sans personnes). ADMIN uniquement.
-  def terrace_entries(p)
-    rows = p[:terrasses]
-    rows = rows.respond_to?(:values) ? rows.values : Array(rows)
-    rows.filter_map do |row|
-      date   = row[:date].to_s.presence
-      people = row[:people].to_i
-      next if date.blank? || people < 1
-      { date: date, people: people }
-    end
-  end
-
-  # Coordonnées client : soit un client existant sélectionné — on transmet alors
-  # son `customer_id`, seule identité fiable depuis qu'un client peut vivre sans
-  # email (issue #232) — soit un nouveau client saisi à la volée, sans
-  # `customer_id` pour que Builder/Updater créent bien une fiche neuve.
-  def customer_contact(p)
-    if p[:customer_mode].to_s == "new"
-      nc = p[:new_customer] || {}
-      { first_name: nc[:first_name], last_name: nc[:last_name], email: nc[:email], phone: nc[:phone],
-        customer_type: nc[:customer_type], organization_name: nc[:organization_name] }
-    elsif (customer = Customer.find_by(id: p[:customer_id]))
-      { customer_id: customer.id,
-        first_name: customer.first_name, last_name: customer.last_name, email: customer.email, phone: customer.phone,
-        customer_type: customer.customer_type, organization_name: customer.organization_name }
-    else
-      {}
-    end
-  end
-
-  # Entrées d'activités : une ligne déjà enregistrée porte son créneau
-  # (`availability_id`), une nouvelle l'activité, le jour et l'heure convenus
-  # (Michael, 2026-12-30). On borne au périmètre de l'utilisateur. Un jour ou une
-  # heure qui manque n'écarte pas la ligne : l'enregistrement le dit.
-  def activity_entries(p)
-    rows = p[:experiences]
-    rows = rows.respond_to?(:values) ? rows.values : Array(rows)
-    slots = ExperienceAvailability.for_user(current_user).where(id: rows.pluck(:availability_id)).index_by(&:id)
-    experiences = Experience.for_user(current_user).where(id: rows.pluck(:experience_id)).ids
-
-    rows.filter_map do |row|
-      participants = row[:participants].to_i
-      next if participants < 1
-
-      entry = { participants: participants, status: row[:status].presence_in(ExperienceBooking::ADMIN_CREATABLE_STATUSES) }
-      if row[:availability_id].present?
-        slot = slots[row[:availability_id].to_i]
-        entry.merge(id: slot.experience_id, availability_id: slot.id) if slot
-      elsif experiences.include?(row[:experience_id].to_i)
-        entry.merge(id: row[:experience_id].to_i, date: row[:date].to_s, starts_at: row[:starts_at].to_s)
-      end
-    end
-  end
-
-  # Entrées d'espaces (epic #66, Phase 2) : chaque ligne du form porte un espace
-  # (`kind` = clé de pricing grande_salle/petite_salle/cuisine_pro), une `date` et
-  # une `period` (journee/soiree/journee_et_soiree). On écarte les lignes
-  # incomplètes ; le résultat alimente `Reservations::Draft#halls` — commun au
-  # devis (PricingModel) ET à la persistance (SpaceComposition).
-  def space_entries(p)
-    rows = p[:halls]
-    rows = rows.respond_to?(:values) ? rows.values : Array(rows)
-    rows.filter_map do |row|
-      kind   = row[:kind].to_s
-      date   = row[:date].to_s
-      period = row[:period].to_s
-      next if kind.blank? || date.blank? || period.blank?
-      { kind: kind, date: date, period: period }
-    end
-  end
-
-  def requested_status
-    stay_params[:status]
   end
 
   # Email « votre séjour est confirmé » (Malau, 2026-08-20). Tous les garde-fous
@@ -888,56 +566,6 @@ class StaysController < InertiaController
     return if stay.blank?
 
     Stays::ConfirmationNotifier.call(stay)
-  end
-
-  # Canal d'attribution du séjour (epic #81, Phase 3). Validé contre `SOURCES`
-  # (le service borne / préserve ensuite). nil si absent ou forgé — l'appelant
-  # décide du repli (create → "manual" ; update → source d'origine préservée).
-  def requested_source
-    src = stay_params[:source]
-    Stay::SOURCES.include?(src) ? src : nil
-  end
-
-  # Attribution OTA à propager au Booking d'occupation (Airbnb/Booking.com/web).
-  def requested_platform
-    stay_params[:platform].presence
-  end
-
-  # Prix imposé (€ saisis) → cents. Vide = nil (pas d'override → devis B2C).
-  # Tolère la virgule décimale (locale FR) et un éventuel symbole/espaces.
-  def requested_price_override_cents
-    raw = stay_params[:price_override].to_s.strip
-    return nil if raw.blank?
-    normalized = raw.tr(",", ".").delete("^0-9.-")
-    return nil if normalized.blank?
-    cents = (BigDecimal(normalized) * 100).round
-    # Négatif = saisie invalide, jamais un prix (le `min: 0` du champ n'est
-    # qu'un garde-fou client). 0 € reste un override valide.
-    cents.negative? ? nil : cents
-  rescue ArgumentError
-    nil
-  end
-
-  def force_availability?
-    ActiveModel::Type::Boolean.new.cast(stay_params[:force_availability])
-  end
-
-  # Paiement initial en attente (création, refonte 2026-07-22) : case cochée.
-  def create_initial_payment?
-    ActiveModel::Type::Boolean.new.cast(stay_params[:create_initial_payment])
-  end
-
-  # Montant (€ saisis) du paiement initial → cents. Vide/invalide = nil (le Builder
-  # retombe alors sur l'acompte du devis). Même normalisation FR que le prix imposé.
-  def initial_payment_amount_cents
-    raw = stay_params[:initial_payment_amount].to_s.strip
-    return nil if raw.blank?
-    normalized = raw.tr(",", ".").delete("^0-9.-")
-    return nil if normalized.blank?
-    cents = (BigDecimal(normalized) * 100).round
-    cents.positive? ? cents : nil
-  rescue ArgumentError
-    nil
   end
 
   # Montant de l'acompte saisi à la pré-confirmation (€) → cents. Même
@@ -953,6 +581,8 @@ class StaysController < InertiaController
   rescue ArgumentError
     0
   end
+
+  def form = @form ||= Stays::FormParams.new(stay_params, user: current_user)
 
   def stay_params
     params.fetch(:stay, {})

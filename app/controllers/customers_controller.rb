@@ -132,21 +132,10 @@ class CustomersController < InertiaController
 
   # Précharge tout ce dont la liste des séjours a besoin pour afficher le total et
   # la composition SANS N+1 : items→bookable (polymorphe) + activités,
-  # puis — pour les seuls SpaceBooking — leurs espaces (classés salle/cuisine dans
-  # `StaysCompositionHelper`). Le préchargement des espaces est fait à part car il
-  # ne concerne qu'un type de bookable polymorphe (Booking/Camping/Van n'ont pas
-  # d'espaces). Retourne un Array de Stay prêt à décorer.
+  # puis les espaces (`Stays::PreloadSpaces`). Retourne un Array de Stay prêt à décorer.
   def preload_stays_composition(relation)
     stays = relation.includes(:experience_bookings, stay_items: :bookable).to_a
-    space_bookings = stays.flat_map(&:stay_items)
-                          .select { |item| item.bookable_type == "SpaceBooking" }
-                          .filter_map(&:bookable)
-    if space_bookings.any?
-      ActiveRecord::Associations::Preloader.new(
-        records: space_bookings,
-        associations: { space_reservations: :space }
-      ).call
-    end
+    Stays::PreloadSpaces.call(stays)
     stays
   end
 
