@@ -7,6 +7,7 @@ import type { CSSProperties } from 'react'
 import { useStayMerge } from '../stays/StayMerge'
 import { Avatar, Icon, OPEN_STAY, PlatformIcon } from '../ui'
 import { AirbnbRow } from './AirbnbRow'
+import { House } from './House'
 import type { AirbnbReservation, Cell, Note, RibbonData, Week } from './types'
 
 const classes = (...names: (string | false | null)[]) => names.filter(Boolean).join(' ')
@@ -30,7 +31,7 @@ export function WeekGrid({
 }) {
   const state = (day: Cell) => classes(day.today && 'is-today', day.out && 'is-out', day.date === selected && 'is-sel')
   const today = week.days.findIndex((day) => day.today)
-  const notesRow = week.ribbons.length > 0 ? week.lanes + 1 : 1
+  const notesRow = week.ribbons.length + week.free.length > 0 ? week.lanes + 1 : 1
   return (
     <section
       className={classes('ui-ag-week', today >= 0 && 'has-today', today === 0 && 'is-today-first', today === 6 && 'is-today-last')}
@@ -88,6 +89,16 @@ export function WeekGrid({
         ))}
       </div>
       <div className="ui-ag-lanes">
+        {/* Les gîtes ont leur ligne, prise ou pas (Michael, 2027-01-01). */}
+        {week.free.map((gite) => (
+          <span
+            key={`${gite.lane}-${gite.start}`}
+            className="ui-ag-free-g"
+            style={{ gridColumn: `${gite.start + 1} / span ${gite.span}`, gridRow: gite.lane + 1 }}
+          >
+            {gite.span > 1 && `${gite.name} libre`}
+          </span>
+        ))}
         {week.ribbons.map((ribbon) => (
           <Ribbon key={ribbon.key} ribbon={ribbon} />
         ))}
@@ -126,12 +137,18 @@ function Ribbon({ ribbon }: { ribbon: RibbonData }) {
       ribbon.span === 1 && 'is-tiny',
       active && (chosen ? 'is-picked' : 'is-dim'),
     ),
-    style: { gridColumn: `${ribbon.start + 1} / span ${ribbon.span}`, gridRow: ribbon.lane + 1 },
+    style: { gridColumn: `${ribbon.start + 1} / span ${ribbon.span}`, gridRow: `${ribbon.lane + 1} / span ${ribbon.rows}` },
     title: ribbon.label,
   }
   const content = (
     <>
-      {chosen ? <Icon name="check" size={15} /> : ribbon.icon && <Icon name={ribbon.icon} size={15} />}
+      {chosen ? (
+        <Icon name="check" size={15} />
+      ) : ribbon.house.length > 0 ? (
+        <House floors={ribbon.house} />
+      ) : (
+        ribbon.icon && <Icon name={ribbon.icon} size={15} />
+      )}
       <span className="ui-rib-t">
         <b>{ribbon.title}</b>
         {ribbon.detail && <small>{ribbon.detail}</small>}

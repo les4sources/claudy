@@ -38,6 +38,10 @@ export type RibbonData = {
   start: number
   span: number
   lane: number
+  // Le Grand-Duc tient sur les deux lignes des gîtes.
+  rows: number
+  // Les gîtes de la maison, du haut vers le bas : pris ou pas. Vide ailleurs.
+  house: boolean[]
   contLeft: boolean
   contRight: boolean
   label: string
@@ -45,7 +49,10 @@ export type RibbonData = {
   stay: { id: number; label: string | null; dates: string | null } | null
 }
 
-export type Week = { label: string; lanes: number; days: Cell[]; ribbons: RibbonData[] }
+// Un gîte où personne ne dort, sur sa ligne.
+export type FreeGite = { name: string; lane: number; start: number; span: number }
+
+export type Week = { label: string; lanes: number; days: Cell[]; ribbons: RibbonData[]; free: FreeGite[] }
 
 // Une réservation annoncée par Airbnb et pas (bien) encodée : `dates` = encodée
 // à d'autres dates, `missing` = à encoder.

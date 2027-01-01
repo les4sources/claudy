@@ -102,6 +102,86 @@ RSpec.describe "Agenda en rubans", type: :request do
     end
   end
 
+  # Michael, 2027-01-01 : un groupe de la Hulotte avait reçu tout le Grand-Duc.
+  describe "une ligne par gîte" do
+    let(:hulotte) { Lodging.create!(name: "La Hulotte", available_for_bookings: true) }
+    let(:grand_duc) { Lodging.create!(name: "Le Grand-Duc", available_for_bookings: true) }
+    let(:lavande) { Room.create!(name: "Lavande", code: "LAV", level: 2) }
+    let(:origan) { Room.create!(name: "Origan", code: "ORI", level: 2) }
+    let(:cheveche_rooms) { [romarin, balsamine] }
+    let(:hulotte_rooms) { [lavande, origan] }
+    let(:from) { Date.new(2026, 10, 21) }
+
+    before do
+      hulotte_rooms.each { |room| LodgingRoom.create!(lodging: hulotte, room: room) }
+      (cheveche_rooms + hulotte_rooms).each { |room| LodgingRoom.create!(lodging: grand_duc, room: room) }
+      [hulotte, lodging].each { |part| LodgingComposition.create!(composite_lodging: grand_duc, component_lodging: part) }
+    end
+
+    def show = get("/", params: { date: month.iso8601 })
+    def free = inertia.props[:weeks].find { |week| week["days"].first["date"] == "2026-10-19" }["free"]
+    def place(stay) = agenda_ribbons_of(stay).first.values_at("lane", "rows", "house", "family", "detail")
+
+    it "pose la Hulotte en haut, la Chevêche en bas, et le Grand-Duc sur les deux" do
+      haut = stay_in(name: "En haut", arrival: from, departure: from + 1, rooms: hulotte_rooms)
+      bas = stay_in(name: "En bas", arrival: from, departure: from + 1, rooms: cheveche_rooms)
+      tout = stay_in(name: "Partout", arrival: from + 1, departure: from + 3, rooms: cheveche_rooms + hulotte_rooms)
+
+      show
+
+      expect(place(haut)).to eq([0, 1, [true, false], "hulotte", "Hulotte seule"])
+      expect(place(bas)).to eq([1, 1, [false, true], "cheveche", "Chevêche seule"])
+      expect(place(tout)).to eq([0, 2, [true, true], "grandduc", "Grand-Duc entier"])
+    end
+
+    it "nomme les chambres quand le gîte n'est pas pris en entier" do
+      stay = stay_in(name: "Une chambre", arrival: from, departure: from + 1, rooms: [lavande])
+
+      show
+
+      expect(place(stay)).to eq([0, 1, [true, false], "hulotte", "Hulotte · Lavande"])
+    end
+
+    it "dit libre le gîte où personne ne dort, sauf les nuits fermées" do
+      stay_in(name: "En haut", arrival: from, departure: from + 1, rooms: hulotte_rooms)
+      Unavailability.create!(lodging: lodging, date: from)
+
+      show
+
+      expect(free).to include({ "name" => "Hulotte", "lane" => 0, "start" => 0, "span" => 5 },
+                              { "name" => "Hulotte", "lane" => 0, "start" => 7, "span" => 7 },
+                              { "name" => "Chevêche", "lane" => 1, "start" => 0, "span" => 5 },
+                              { "name" => "Chevêche", "lane" => 1, "start" => 7, "span" => 7 })
+    end
+
+    it "laisse la ligne au séjour confirmé et passe dessous une demande pour les mêmes nuits" do
+      attente = stay_in(name: "En attente", arrival: from - 1, departure: from + 1, status: "pending", rooms: cheveche_rooms + hulotte_rooms)
+      confirme = stay_in(name: "Confirmé", arrival: from, departure: from + 2, rooms: hulotte_rooms)
+
+      show
+
+      expect(place(confirme).first(2)).to eq([0, 1])
+      expect(place(attente)).to eq([2, 1, [true, true], "grandduc", "Grand-Duc entier"])
+      # Demandée, même en attente : la Chevêche n'est pas dite libre ces nuits-là.
+      expect(free.select { |gite| gite["lane"] == 1 }.map { |gite| gite.values_at("start", "span") }).to eq([[0, 3], [7, 7]])
+    end
+
+    it "met à part la salle et la Tiny house du même groupe" do
+      tiny = Room.create!(name: "Tiny house", code: "TNY", level: -1)
+      stay = stay_in(name: "Mise au vert", arrival: from, departure: from + 2, rooms: hulotte_rooms)
+      cabane = Booking.create!(firstname: "Mise au vert", from_date: from, to_date: from + 2, adults: 1, children: 0, babies: 0,
+                               status: "confirmed", booking_type: "lodging")
+      [from, from + 1].each { |date| Reservation.create!(booking: cabane, room: tiny, date: date) }
+      StayItem.create!(stay: stay, bookable: cabane)
+
+      show
+
+      expect(agenda_ribbons_of(stay).map { |ribbon| ribbon.values_at("family", "start", "span", "lane") })
+        .to contain_exactly(["hulotte", 5, 4, 0], ["tiny", 5, 4, 2])
+      expect(inertia.props[:strip]["days"].sum { |day| day["dots"] }).to be <= 3
+    end
+  end
+
   it "saute d'un clic jusqu'à trois mois avant ou après le mois affiché" do
     get "/", params: { date: Date.new(2026, 11, 1).iso8601 }
 
