@@ -104,7 +104,7 @@ module Finance
       permitted = part.permit(:general_account_id, :analytic_account_id, :team_id,
                               :legal_entity_id, :label, :amount, :event_id)
       amount = permitted.delete(:amount)
-      permitted[:amount_cents] = Monetize.parse(amount.to_s).cents if amount.present?
+      permitted[:amount_cents] = FormInput.cents(amount) || 0 if amount.present?
 
       # L'événement devient le `document` de l'allocation (epic #245, phase 2).
       # On ne pose PAS le couple polymorphe depuis les paramètres : `document_type`

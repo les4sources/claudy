@@ -16,7 +16,7 @@ module Experiences
     # retombe sur le mois courant : la grille reste toujours affichable.
     def initialize(experience:, month: nil)
       @experience = experience
-      @month_start = parse_month(month) || Date.current.beginning_of_month
+      @month_start = FormInput.month(month) || Date.current.beginning_of_month
     end
 
     def month_end
@@ -72,17 +72,6 @@ module Experiences
 
     def format_minutes(minutes)
       WeekCalendar.format_minutes(minutes)
-    end
-
-    private
-
-    def parse_month(value)
-      return value.beginning_of_month if value.is_a?(Date)
-      return nil if value.blank?
-
-      Date.strptime(value.to_s, "%Y-%m").beginning_of_month
-    rescue ArgumentError, Date::Error
-      nil
     end
   end
 end

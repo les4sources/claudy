@@ -141,7 +141,7 @@ module Finance
       # Sans montant explicite, on solde : c'est le geste courant. Le paramètre
       # existe pour un virement partiel, et c'est lui qui se fait refuser s'il
       # dépasse ce que le compte attend.
-      montant = params[:amount].presence && (params[:amount].to_s.tr(",", ".").to_f * 100).round
+      montant = submitted_amount_cents
 
       Finance::RecordMemberPayout.new(
         member_account: compte, cash_entry: @entry, amount_cents: montant,
@@ -166,7 +166,7 @@ module Finance
       # Sans montant explicite, tout ce qui reste sur la ligne va au poste choisi.
       # Le champ montant de la proposition sert à couper un virement qui paie
       # deux choses.
-      montant = params[:amount].presence && (params[:amount].to_s.tr(",", ".").to_f * 100).round
+      montant = submitted_amount_cents
 
       reglement = Finance::RecordMemberSettlement.new(
         member_account: compte, cash_entry: @entry, amount_cents: montant,
@@ -202,7 +202,7 @@ module Finance
     # La proposition n'a rien écrit : c'est CE clic qui crée l'allocation.
     def pay_invoice
       facture = PurchaseInvoice.find(params[:purchase_invoice_id])
-      montant = params[:amount].presence && (params[:amount].to_s.tr(",", ".").to_f * 100).round
+      montant = submitted_amount_cents
 
       Finance::RecordInvoicePayment.new(
         purchase_invoice: facture, cash_entry: @entry, amount_cents: montant,
@@ -223,7 +223,7 @@ module Finance
     # phase 3). La proposition n'a rien écrit : c'est CE clic qui affecte.
     def pay_expense_report
       note = ExpenseReport.find(params[:expense_report_id])
-      montant = params[:amount].presence && (params[:amount].to_s.tr(",", ".").to_f * 100).round
+      montant = submitted_amount_cents
 
       Finance::RecordExpenseReportPayment.new(
         expense_report: note, cash_entry: @entry, amount_cents: montant,
@@ -247,7 +247,7 @@ module Finance
     # ligne avec le numéro du relevé tapé à la main.
     def pay_carrier_statement
       releve = CarrierStatement.find_by(id: params[:carrier_statement_id].to_s.delete("#")[/\d+/])
-      montant = params[:amount].presence && (params[:amount].to_s.tr(",", ".").to_f * 100).round
+      montant = submitted_amount_cents
 
       Finance::RecordCarrierStatementPayment.new(
         carrier_statement: releve, cash_entry: @entry, amount_cents: montant,
@@ -270,7 +270,7 @@ module Finance
     # (epic #248, phase 3), depuis la proposition de la file.
     def pay_consignment_report
       releve = ConsignmentReport.find_by(id: params[:consignment_report_id].to_s[/(\d+)\z/, 1])
-      montant = params[:amount].presence && (params[:amount].to_s.tr(",", ".").to_f * 100).round
+      montant = submitted_amount_cents
 
       Finance::RecordConsignmentReportPayment.new(
         consignment_report: releve, cash_entry: @entry, amount_cents: montant,
@@ -324,7 +324,7 @@ module Finance
         return apres_affectation(@entry, finance_cash_entry_path(@entry), alert: "Choisis une facture de vente.")
       end
 
-      montant = params[:amount].present? ? (params[:amount].to_s.tr(",", ".").to_f * 100).round : nil
+      montant = submitted_amount_cents
       Finance::RecordSalesInvoicePayment.new(
         sales_invoice: facture, cash_entry: @entry, amount_cents: montant, whodunnit: current_user&.email
       ).run!
@@ -359,7 +359,7 @@ module Finance
       stay = Stay.find_by(id: params[:stay_id])
       return apres_affectation(@entry, finance_cash_entry_path(@entry), alert: "Choisis d'abord un séjour.") unless stay
 
-      montant = Monetize.parse(params[:amount].to_s).cents if params[:amount].present?
+      montant = submitted_amount_cents
       lignes = Finance::RecordStayVentilation.new(stay: stay, cash_entry: @entry, amount_cents: montant,
                                                   whodunnit: current_user&.email).run!
 
@@ -406,6 +406,13 @@ module Finance
 
     def get_entry = @entry = CashEntry.find(params[:id])
 
+    # Le montant tapé, nil s'il n'y en a pas : le service règle alors tout ce
+    # qui reste dû. Un montant illisible n'est PAS une absence de montant, il
+    # vaut zéro et se fait refuser.
+    def submitted_amount_cents
+      params[:amount].presence && (FormInput.cents(params[:amount]) || 0)
+    end
+
     def form_props(entry)
       { guide: guide_props, **Bookkeeping::CashEntryFormProps.new(entry, view: helpers).to_h }
     end
@@ -418,7 +425,7 @@ module Finance
                                                      :counterparty_name, :counterparty_iban, :communication,
                                                      :external_ref, :statement_ref, :amount)
       amount = permitted.delete(:amount)
-      permitted[:amount_cents] = Monetize.parse(amount.to_s).cents if amount.present?
+      permitted[:amount_cents] = FormInput.cents(amount) || 0 if amount.present?
       permitted
     end
 

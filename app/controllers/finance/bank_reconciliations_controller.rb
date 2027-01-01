@@ -11,7 +11,7 @@ module Finance
     def show
       entities = LegalEntity.actives.ordered.to_a
       entity = entities.find { |e| e.id == params[:legal_entity_id].to_i } || entities.first
-      date = parsed_date(params[:date]) || Date.current
+      date = FormInput.date(params[:date]) || Date.current
       reconciliation = entity && Accounting::BankReconciliation.new(legal_entity: entity, date: date)
 
       render inertia: {
@@ -120,12 +120,6 @@ module Finance
     # La fiche de l'écriture ; pour une OD, la sienne.
     def other_url(entry)
       entry.source_type == "ManualEntry" ? finance_manual_entry_path(entry.source_id) : finance_journal_entry_path(entry)
-    end
-
-    def parsed_date(raw)
-      raw.present? ? Date.parse(raw.to_s) : nil
-    rescue Date::Error
-      nil
     end
   end
 end

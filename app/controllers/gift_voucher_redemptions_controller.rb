@@ -48,12 +48,9 @@ class GiftVoucherRedemptionsController < BaseController
 
   # Vide = tout ce que le bon peut payer ici.
   def amount_cents
-    raw = redemption_params[:amount].to_s.tr(",", ".").strip
-    return nil if raw.empty?
+    return nil if redemption_params[:amount].blank?
 
-    (raw.to_d * 100).round.to_i
-  rescue ArgumentError
-    0
+    FormInput.cents(redemption_params[:amount]) || 0
   end
 
   def back_with(**flash)

@@ -410,14 +410,8 @@ module Finance
       scope
     end
 
-    def from_date = parse_date(params[:from])
-    def to_date = parse_date(params[:to])
-
-    def parse_date(raw)
-      raw.present? ? Date.parse(raw) : nil
-    rescue Date::Error
-      nil
-    end
+    def from_date = FormInput.date(params[:from])
+    def to_date = FormInput.date(params[:to])
 
     # Seule une échéance de paiement encore sans facture se lie : sinon un lien
     # rejoué remplacerait en silence la facture déjà rattachée.
@@ -562,6 +556,6 @@ module Finance
       end
     end
 
-    def to_cents(raw) = (raw.to_s.tr(",", ".").to_f * 100).round
+    def to_cents(raw) = FormInput.cents(raw) || 0
   end
 end

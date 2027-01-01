@@ -32,7 +32,7 @@ module Finance
     def new
       entities = LegalEntity.actives.ordered.to_a
       entity = entities.find { |e| e.id == params[:legal_entity_id].to_i } || entities.first
-      date = parsed_date(params[:date]) || Date.current
+      date = FormInput.date(params[:date]) || Date.current
       regularisations = entity && regularisation_lines(entity, date)
       prefill = params[:prefill] == "regularisations" && regularisations.present?
       carried = (carried_line(entity, date) if entity && params[:prefill] == "reporte")
@@ -61,7 +61,7 @@ module Finance
       attrs = params.fetch(:manual_entry, {})
       entity = LegalEntity.find_by(id: attrs[:legal_entity_id])
       entry = Accounting::PostManualEntry.new(
-        legal_entity: entity, entry_date: parsed_date(attrs[:entry_date]), label: attrs[:label], reason: attrs[:reason],
+        legal_entity: entity, entry_date: FormInput.date(attrs[:entry_date]), label: attrs[:label], reason: attrs[:reason],
         lines: lines_param(attrs), user: current_user, piece: attrs[:piece].presence
       ).run!
       redirect_to finance_manual_entry_path(entry), notice: "#{entry.reference} passée au grand livre."
@@ -121,7 +121,7 @@ module Finance
     def reverse
       attrs = params.fetch(:reversal, {})
       mirror = Accounting::ReverseManualEntry.new(
-        manual_entry: @manual_entry, entry_date: parsed_date(attrs[:entry_date]), reason: attrs[:reason], user: current_user
+        manual_entry: @manual_entry, entry_date: FormInput.date(attrs[:entry_date]), reason: attrs[:reason], user: current_user
       ).run!
       redirect_to finance_manual_entry_path(@manual_entry), notice: "Opération contre-passée : #{mirror.reference}."
     rescue Accounting::PostManualEntry::Refused => e
@@ -223,12 +223,6 @@ module Finance
 
     def piece_props
       { name: @manual_entry.piece.filename.to_s, url: rails_blob_path(@manual_entry.piece, disposition: "inline") }
-    end
-
-    def parsed_date(raw)
-      raw.present? ? Date.parse(raw.to_s) : nil
-    rescue Date::Error
-      nil
     end
   end
 end

@@ -84,14 +84,14 @@ module Kitchen
       return checked.map { |date, moment| build(block, date, moment) } if checked.any?
       return [] if block.value(:date).blank?
 
-      [build(block, parse_date(block.value(:date)), block.value(:moment))]
+      [build(block, FormInput.date(block.value(:date)), block.value(:moment))]
     end
 
     # [[Date, "midi"], …] dans l'ordre du séjour, pour que les lignes créées
     # suivent la chronologie.
     def checked_cells(block)
       block.cells_hash.flat_map { |day, moments|
-        date = parse_date(day)
+        date = FormInput.date(day)
         next [] if date.nil?
 
         MOMENTS.filter_map do |moment|
@@ -127,14 +127,6 @@ module Kitchen
       return "gouter" if moment == "gouter" && block.value(:kind).to_s == "repas"
 
       block.value(:kind)
-    end
-
-    def parse_date(value)
-      return value if value.is_a?(Date)
-
-      Date.parse(value.to_s)
-    rescue ArgumentError, TypeError
-      nil
     end
   end
 end

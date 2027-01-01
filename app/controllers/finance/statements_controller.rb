@@ -169,12 +169,7 @@ module Finance
       account.contact_email.blank? && account.human&.email.blank?
     end
 
-    def parsed_month
-      raw = params[:month].presence
-      raw ? Date.parse("#{raw}-01") : Date.current.beginning_of_month
-    rescue Date::Error
-      Date.current.beginning_of_month
-    end
+    def parsed_month = FormInput.month(params[:month]) || Date.current.beginning_of_month
 
     def money(cents) = helpers.number_to_currency(cents / 100.0)
   end

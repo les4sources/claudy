@@ -91,16 +91,9 @@ module Stays
     # Prix imposé (€ saisis) → cents. Vide = nil (pas d'override → devis B2C).
     # Tolère la virgule décimale (locale FR) et un éventuel symbole/espaces.
     def price_override_cents
-      raw = params[:price_override].to_s.strip
-      return nil if raw.blank?
-      normalized = raw.tr(",", ".").delete("^0-9.-")
-      return nil if normalized.blank?
-      cents = (BigDecimal(normalized) * 100).round
       # Négatif = saisie invalide, jamais un prix (le `min: 0` du champ n'est
       # qu'un garde-fou client). 0 € reste un override valide.
-      cents.negative? ? nil : cents
-    rescue ArgumentError
-      nil
+      FormInput.positive_cents(params[:price_override])
     end
 
     def force_availability?
@@ -115,14 +108,8 @@ module Stays
     # Montant (€ saisis) du paiement initial → cents. Vide/invalide = nil (le Builder
     # retombe alors sur l'acompte du devis). Même normalisation FR que le prix imposé.
     def initial_payment_amount_cents
-      raw = params[:initial_payment_amount].to_s.strip
-      return nil if raw.blank?
-      normalized = raw.tr(",", ".").delete("^0-9.-")
-      return nil if normalized.blank?
-      cents = (BigDecimal(normalized) * 100).round
-      cents.positive? ? cents : nil
-    rescue ArgumentError
-      nil
+      cents = FormInput.cents(params[:initial_payment_amount])
+      cents if cents&.positive?
     end
 
     private

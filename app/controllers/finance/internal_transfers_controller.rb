@@ -10,7 +10,7 @@ module Finance
     def index
       entities = LegalEntity.actives.ordered.to_a
       entity = entities.find { |e| e.id == params[:legal_entity_id].to_i } || entities.first
-      date = parsed_date(params[:date]) || Date.current
+      date = FormInput.date(params[:date]) || Date.current
       screen = entity && Bookkeeping::InternalTransferProps.new(view: helpers).index(Accounting::InternalTransfers.new(legal_entity: entity, date: date))
 
       render inertia: {
@@ -34,12 +34,6 @@ module Finance
         { label: day == Date.current ? "Aujourd'hui" : long_date(day),
           href: finance_internal_transfers_path(legal_entity_id: entity.id, date: day), current: day == date }
       end
-    end
-
-    def parsed_date(raw)
-      raw.present? ? Date.parse(raw.to_s) : nil
-    rescue Date::Error
-      nil
     end
   end
 end

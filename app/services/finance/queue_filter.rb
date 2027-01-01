@@ -20,8 +20,8 @@ module Finance
       @q = params[:q].to_s.strip.presence
       @account = CashAccount.find_by(id: params[:cash_account_id]) if params[:cash_account_id].present?
       @kind = params[:kind].presence if CashAccount::KINDS.include?(params[:kind])
-      @from = parse_date(params[:from])
-      @to = parse_date(params[:to])
+      @from = FormInput.date(params[:from])
+      @to = FormInput.date(params[:to])
       @sens = params[:sens].presence if SENS.key?(params[:sens])
       @min_cents = parse_cents(params[:min])
       @max_cents = parse_cents(params[:max])
@@ -68,20 +68,9 @@ module Finance
 
     private
 
-    def parse_date(raw)
-      raw.present? ? Date.parse(raw.to_s) : nil
-    rescue Date::Error
-      nil
-    end
-
     # « 12,50 », « 12.50 » ou « 12 » ; le signe ne compte pas, la fourchette
     # se lit en valeur absolue.
-    def parse_cents(raw)
-      texte = raw.to_s.strip.delete(" ").tr(",", ".")
-      return nil unless texte.match?(/\A-?\d+(\.\d{1,2})?\z/)
-
-      (texte.to_d * 100).round.to_i.abs
-    end
+    def parse_cents(raw) = FormInput.cents(raw)&.abs
 
     def format_amount(cents) = format("%.2f", cents / 100.0).tr(".", ",")
 

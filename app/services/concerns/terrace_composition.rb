@@ -28,7 +28,7 @@ module TerraceComposition
     Array(draft.terrasses).filter_map do |raw|
       entry  = raw.respond_to?(:symbolize_keys) ? raw.symbolize_keys : raw
       people = entry[:people].to_i
-      date   = parse_terrace_date(entry[:date])
+      date   = FormInput.date(entry[:date])
       next if people < 1 || date.nil?
       { date: date, people: people }
     end
@@ -77,13 +77,5 @@ module TerraceComposition
   def reconcile_terrace!(stay, draft)
     detach_terrace_bookings!(stay)
     persist_terrace_bookings!(stay: stay, draft: draft, status: stay.status) if draft_has_terrace?(draft)
-  end
-
-  def parse_terrace_date(value)
-    return nil if value.blank?
-    return value if value.is_a?(Date)
-    Date.parse(value.to_s)
-  rescue ArgumentError, TypeError
-    nil
   end
 end

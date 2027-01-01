@@ -61,7 +61,7 @@ module Workshops
     def arrival
       return @arrival if defined?(@arrival)
 
-      @arrival = flexible? ? months_days.find { |day| free?(day) } : parse_date(@params["arrival"])
+      @arrival = flexible? ? months_days.find { |day| free?(day) } : FormInput.date(@params["arrival"])
     end
 
     # Pour le prix seulement : une date plausible quand aucune n'est retenue.
@@ -76,7 +76,7 @@ module Workshops
       departure.sunday? ? "18:00" : "17:00"
     end
 
-    def months = Array(@params["months"]).filter_map { |month| parse_date("#{month}-01") }.uniq.sort.first(12)
+    def months = Array(@params["months"]).filter_map { |month| FormInput.month(month) }.uniq.sort.first(12)
 
     def moment = Retreats::Catalog::MOMENTS.key?(@params["moment"]) ? @params["moment"] : "egal"
 
@@ -154,12 +154,6 @@ module Workshops
     def truthy?(value) = ActiveModel::Type::Boolean.new.cast(value) || false
     def number(key, min, max) = @params[key].to_i.clamp(min, max)
     def linen(key) = overnight? && truthy?(@params["linen"]) ? number(key, 0, sleepers) : 0
-
-    def parse_date(value)
-      Date.iso8601(value.to_s)
-    rescue Date::Error
-      nil
-    end
 
     def full_package_lodging?
       lodging&.name == Catalog::FULL_PACKAGE_LODGING && nights >= Pricing::FullPackage::MINIMUM_NIGHTS

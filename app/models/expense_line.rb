@@ -156,7 +156,7 @@ class ExpenseLine < ApplicationRecord
   end
 
   def amount_in_euros=(value)
-    self.amount_cents = value.present? ? Monetize.parse(value.to_s.tr(",", ".")).cents : nil
+    self.amount_cents = value.present? ? (FormInput.cents(value) || 0) : nil
   end
 
   private

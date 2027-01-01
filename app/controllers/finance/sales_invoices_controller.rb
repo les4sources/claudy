@@ -20,8 +20,8 @@ module Finance
     def index
       load_entity_filter
       @status = params[:status].presence_in(SalesInvoice::STATUSES)
-      @from = parsed_date(params[:from])
-      @to = parsed_date(params[:to])
+      @from = FormInput.date(params[:from])
+      @to = FormInput.date(params[:to])
       @query = params[:q].presence
       @kind = params[:type].presence_in(SalesInvoice::KINDS)
       @third_party = ThirdParty.find_by(id: params[:third_party_id])
@@ -283,20 +283,10 @@ module Finance
       source.try(:total_amount_cents) || source.try(:price_cents) || 0
     end
 
-    def cents_from(value)
-      return 0 if value.blank?
-
-      (value.to_s.tr(",", ".").to_f * 100).round
-    end
+    def cents_from(raw) = FormInput.cents(raw) || 0
 
     def default_entity
       LegalEntity.actives.ordered.first
-    end
-
-    def parsed_date(value)
-      Date.parse(value.to_s)
-    rescue ArgumentError, TypeError
-      nil
     end
   end
 end

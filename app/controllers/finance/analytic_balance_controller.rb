@@ -12,8 +12,8 @@ module Finance
     def index
       @entities = LegalEntity.ordered
       @entity = LegalEntity.find_by(id: params[:legal_entity_id])
-      @from = parsed_date(params[:from]) || Date.current.beginning_of_year
-      @to = parsed_date(params[:to]) || Date.current.end_of_year
+      @from = FormInput.date(params[:from]) || Date.current.beginning_of_year
+      @to = FormInput.date(params[:to]) || Date.current.end_of_year
 
       scope = JournalLine.joins(:journal_entry, :general_account)
                          .where(journal_entries: { entry_date: @from..@to })
@@ -52,12 +52,6 @@ module Finance
         amount_detail("ecritures", classes: classes, pole: team&.id || "aucun", structures: @entity&.id, du: @from.iso8601, au: @to.iso8601, sens: sens)
       end
       { revenue: url.call("7", "credit"), charges: url.call("6", nil), net: url.call("6,7", "credit") }
-    end
-
-    def parsed_date(raw)
-      raw.present? ? Date.parse(raw) : nil
-    rescue Date::Error
-      nil
     end
   end
 end

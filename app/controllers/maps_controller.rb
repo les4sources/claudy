@@ -30,7 +30,7 @@ class MapsController < InertiaController
     MapLayer.for_kind(:biodiversity)
     render inertia: Maps::ShellProps.new(
       base_layers: base_layers, base_layer: base_layer, layers: MapLayer.ordered.to_a,
-      date: parse_date(params[:date]), focus: focus, view: helpers
+      date: (FormInput.date(params[:date]) || Date.current), focus: focus, view: helpers
     ).to_h
   end
 
@@ -43,7 +43,7 @@ class MapsController < InertiaController
       return render json: { error: "Mode de recherche inconnu" }, status: :unprocessable_content
     end
 
-    ids = Maps::Search.new(mode: mode, query: params[:q], date: parse_date(params[:date]),
+    ids = Maps::Search.new(mode: mode, query: params[:q], date: (FormInput.date(params[:date]) || Date.current),
                            layer_id: params[:layer_id].to_s[/\A\d+\z/]).feature_ids
     render json: { mode: mode, count: ids.size, feature_ids: ids }
   end
@@ -54,12 +54,6 @@ class MapsController < InertiaController
   # l'objet, fiche ouverte. Seul l'id d'un objet VIVANT part vers la page ; un
   # id inconnu, supprimé ou illisible est ignoré.
   def focus = MapFeature.where(id: params[:feature].to_s[/\A\d+\z/]).pick(:id)
-
-  def parse_date(value)
-    Date.iso8601(value.to_s)
-  rescue Date::Error
-    Date.current
-  end
 
   # La carte prend tout l'écran (`layouts/application`).
   def set_presenters

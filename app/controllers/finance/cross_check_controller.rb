@@ -67,11 +67,6 @@ module Finance
       end.sort_by { |row| row[:team]&.name || "zzz" }
     end
 
-    def parsed_month
-      raw = params[:month].presence
-      raw ? Date.parse("#{raw}-01") : Date.current.beginning_of_month
-    rescue Date::Error
-      Date.current.beginning_of_month
-    end
+    def parsed_month = FormInput.month(params[:month]) || Date.current.beginning_of_month
   end
 end

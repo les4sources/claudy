@@ -44,7 +44,7 @@ module Retreats
     def arrival
       return @arrival if defined?(@arrival)
 
-      @arrival = flexible? ? months_days.find { |day| free?(day) } : parse_date(@params["arrival"])
+      @arrival = flexible? ? months_days.find { |day| free?(day) } : FormInput.date(@params["arrival"])
     end
 
     # Pour le prix seulement : une date plausible quand aucune n'est retenue.
@@ -53,7 +53,7 @@ module Retreats
     def departure = arrival && arrival + formula.nights
 
     def months
-      Array(@params["months"]).filter_map { |month| parse_date("#{month}-01") }.uniq.sort.first(12)
+      Array(@params["months"]).filter_map { |month| FormInput.month(month) }.uniq.sort.first(12)
     end
 
     def moment = Catalog::MOMENTS.key?(@params["moment"]) ? @params["moment"] : "egal"
@@ -120,12 +120,6 @@ module Retreats
     private
 
     def truthy?(value) = ActiveModel::Type::Boolean.new.cast(value) || false
-
-    def parse_date(value)
-      Date.iso8601(value.to_s)
-    rescue Date::Error
-      nil
-    end
 
     def period(parts) = parts.include?("soir") ? "journee_et_soiree" : "journee"
 

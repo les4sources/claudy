@@ -41,7 +41,7 @@ class TeamBudget < ApplicationRecord
     define_method(field) { public_send(:"#{field}_cents") / 100.0 }
 
     define_method(:"#{field}=") do |value|
-      cents = Liability.parse_euros(value)
+      cents = FormInput.cents(value)
       (@unreadable ||= []) << field if cents.nil? && value.to_s.strip.present?
       public_send(:"#{field}_cents=", cents || 0)
     end

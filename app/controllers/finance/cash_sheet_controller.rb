@@ -124,16 +124,11 @@ module Finance
       @entry = CashEntry.where(cash_account_id: @account&.id).find(params[:id])
     end
 
-    def parsed_month(raw = params[:month])
-      raw.present? ? Date.parse(raw.length == 7 ? "#{raw}-01" : raw).beginning_of_month : Date.current.beginning_of_month
-    rescue Date::Error
-      Date.current.beginning_of_month
-    end
+    # Un mois (« AAAA-MM ») ou une date, dont on prend le mois.
+    def parsed_month(raw = params[:month]) = (FormInput.month(raw) || FormInput.date(raw) || Date.current).beginning_of_month
 
     # Montant saisi en euros, virgule tolérée, signe ignoré : c'est le motif qui
     # décide du sens.
-    def euros_to_cents(raw)
-      (raw.to_s.tr(",", ".").to_f * 100).round.abs
-    end
+    def euros_to_cents(raw) = (FormInput.cents(raw) || 0).abs
   end
 end

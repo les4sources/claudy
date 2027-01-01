@@ -172,12 +172,7 @@ module Finance
 
     def fiches = @fiches ||= Households::LinkMembersToHumans.new
 
-    def portions_of(raw)
-      value = raw.to_s.strip.tr(",", ".")
-      return 0 unless value.match?(/\A\d+(\.\d+)?\z/)
-
-      BigDecimal(value)
-    end
+    def portions_of(raw) = [FormInput.decimal(raw) || 0, 0].max
 
     # Ce que le formulaire propose : les comptes de ménage actifs, puis les
     # comptes personnels actifs, et les membres de ménage présents à la date de

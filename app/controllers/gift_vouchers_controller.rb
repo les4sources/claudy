@@ -55,8 +55,7 @@ class GiftVouchersController < InertiaController
   def voucher_attributes
     attributes = params.require(:gift_voucher).permit(:buyer_name, :buyer_email, :recipient_name, :message,
                                                       :payment_method, :notes, :amount_euros)
-    euros = attributes.delete(:amount_euros).to_s.tr(",", ".")
-    attributes.merge(amount_cents: (euros.to_d * 100).round.to_i)
+    attributes.merge(amount_cents: FormInput.cents(attributes.delete(:amount_euros)) || 0)
   end
 
   # Un message par champ. `amount_cents` se tape dans le champ « Montant ».

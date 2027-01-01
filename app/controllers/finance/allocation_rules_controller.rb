@@ -80,7 +80,7 @@ module Finance
       )
       %w[min max].each do |borne|
         valeur = permitted.delete(:"#{borne}_amount")
-        permitted[:"#{borne}_amount_cents"] = valeur.present? ? Monetize.parse(valeur.to_s).cents : nil
+        permitted[:"#{borne}_amount_cents"] = valeur.present? ? (FormInput.cents(valeur) || 0) : nil
       end
       permitted
     end

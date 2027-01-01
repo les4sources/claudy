@@ -74,7 +74,7 @@ module Mcp
           raise Error, "#{compte.code} n'est pas un compte de charges ou de produits." unless BudgetLine::CLASSES.include?(compte.klass)
 
           brut = ligne["montant"].to_s.strip
-          cents = brut.empty? ? nil : Liability.parse_euros(brut.delete("€"))
+          cents = brut.empty? ? nil : FormInput.cents(brut.delete("€"))
           raise Error, "Montant illisible « #{ligne['montant']} »." if cents.nil? && brut.present?
           raise Error, "Un budget s'écrit en positif : c'est le compte qui dit charge ou produit." if cents&.negative?
 
@@ -88,7 +88,7 @@ module Mcp
           compte = row&.account || GeneralAccount.find(account_id)
           pole = row ? (row.team&.name || "Sans pôle") : (team_id.zero? ? "Sans pôle" : Team.find(team_id).name)
           avant = row&.line ? euros(row.line.amount_cents) : "rien"
-          apres = valeur.empty? ? "retirée" : euros(Liability.parse_euros(valeur))
+          apres = valeur.empty? ? "retirée" : euros(FormInput.cents(valeur))
           "  #{pole} · #{compte.code} #{compte.name} : #{avant} → #{apres}"
         end
       end

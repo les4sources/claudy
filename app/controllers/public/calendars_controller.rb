@@ -33,7 +33,7 @@ class Public::CalendarsController < Public::BaseController
 
   def set_dates
     # get the date from params if there is one - for display AND to limit our query
-    @date = params[:date] ? Date.parse(params[:date]) : Date.tomorrow
+    @date = FormInput.date(params[:date]) || Date.tomorrow
     if @date < Date.tomorrow
       @date = Date.tomorrow
     end

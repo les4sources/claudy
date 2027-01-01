@@ -21,7 +21,7 @@ module ConsignmentReportForm
 
       lines.each_value do |line|
         euros = line.delete(:unit_price_euros)
-        line[:unit_price_cents] = (euros.to_s.tr(",", ".").to_f * 100).round if euros.present?
+        line[:unit_price_cents] = (FormInput.cents(euros) || 0) if euros.present?
       end
     end
   end

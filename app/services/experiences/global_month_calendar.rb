@@ -8,7 +8,7 @@ module Experiences
 
     def initialize(month: nil, human_id: nil)
       @human_id = human_id
-      @month = (parse_month(month) || Date.current).beginning_of_month
+      @month = FormInput.month(month) || Date.current.beginning_of_month
     end
 
     def days
@@ -48,15 +48,5 @@ module Experiences
       rows.any?
     end
 
-    private
-
-    # Une date, « AAAA-MM », ou nil quand ça ne se lit pas.
-    def parse_month(value)
-      return value if value.is_a?(Date)
-
-      Date.strptime(value.to_s, "%Y-%m")
-    rescue Date::Error
-      nil
-    end
   end
 end

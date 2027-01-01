@@ -217,7 +217,7 @@ module SpaceComposition
       period = hall[:period].to_s
       next unless SPACE_NAMES_BY_KEY.key?(key)
       next if period.blank?
-      date = parse_space_date(hall[:date])
+      date = FormInput.date(hall[:date])
       next if date.nil?
       entries << { key: key, date: date, duration: canonical_duration(period) }
     end
@@ -248,12 +248,5 @@ module SpaceComposition
 
     names = SPACE_NAMES_BY_KEY[key]
     names && Space.where(name: names).min_by { |s| names.index(s.name) || 99 }
-  end
-
-  def parse_space_date(value)
-    return value if value.is_a?(Date)
-    Date.parse(value.to_s)
-  rescue ArgumentError, TypeError
-    nil
   end
 end

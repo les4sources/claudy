@@ -241,7 +241,7 @@ module Kitchen
       return nil if raw.nil?
       return "" if raw.to_s.strip.blank? # `compact` ne l'enlève pas : on veut bien effacer l'override
 
-      (raw.to_s.tr(",", ".").to_f * 100).round
+      FormInput.cents(raw) || 0
     end
 
     # Le texte libre « Pour qui ? » d'une saisie sans séjour. Vide dès qu'un
@@ -335,7 +335,7 @@ module Kitchen
     def price_cents(raw)
       return nil if raw.to_s.strip.blank?
 
-      (raw.to_s.tr(",", ".").to_f * 100).round
+      FormInput.cents(raw) || 0
     end
 
     # Ni type ni responsable préremplis à la saisie : le type l'était par le

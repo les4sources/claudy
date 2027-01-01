@@ -11,8 +11,8 @@ module Finance
     include AccountingReactScreen
 
     def index
-      @from = parsed_date(params[:from]) || Date.current.beginning_of_year
-      @to = parsed_date(params[:to]) || Date.current.end_of_year
+      @from = FormInput.date(params[:from]) || Date.current.beginning_of_year
+      @to = FormInput.date(params[:to]) || Date.current.end_of_year
 
       # Le calcul vit dans `Finance::CollectionCost` : le connecteur Claude lit
       # le même chiffre que cet écran.
@@ -61,12 +61,6 @@ module Finance
         document_url: (rails_blob_path(invoice.document, disposition: "inline") if row.document?),
         remove_url: (finance_stripe_fee_invoice_path(invoice) if row.document?)
       }
-    end
-
-    def parsed_date(raw)
-      raw.present? ? Date.parse(raw) : nil
-    rescue Date::Error
-      nil
     end
   end
 end

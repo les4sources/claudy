@@ -28,7 +28,7 @@ module MealComposition
 
       { id:     entry[:id].presence&.to_i,
         kind:   kind,
-        date:   parse_meal_date(entry[:date]),
+        date:   FormInput.date(entry[:date]),
         moment: parse_meal_moment(entry[:moment]),
         people: people,
         notes:  entry[:notes].presence }
@@ -101,14 +101,6 @@ module MealComposition
     stay.meal_orders.create!(
       entry.slice(:kind, :date, :moment, :people, :notes).merge(origin: "client")
     )
-  end
-
-  def parse_meal_date(value)
-    return nil if value.blank?
-    return value if value.is_a?(Date)
-    Date.parse(value.to_s)
-  rescue ArgumentError, TypeError
-    nil
   end
 
   def parse_meal_moment(value)

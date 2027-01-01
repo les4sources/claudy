@@ -32,7 +32,7 @@ module Finance
       journal = @book&.find(params[:id])
       return redirect_to(finance_journals_path(fiscal_year_id: @year&.id), alert: "Ce journal n'a pas d'écriture sur cet exercice.") if journal.nil?
 
-      month = parsed_month
+      month = FormInput.month(params[:mois])
       scope = @book.entries(journal, month: month, query: params[:q])
       total = scope.count
       pages = [(total / PER_PAGE.to_f).ceil, 1].max
@@ -115,12 +115,6 @@ module Finance
             debit_cents: line.debit_cents, credit_cents: line.credit_cents }
         end
       }
-    end
-
-    def parsed_month
-      params[:mois].present? ? Date.strptime(params[:mois].to_s, "%Y-%m") : nil
-    rescue Date::Error
-      nil
     end
   end
 end

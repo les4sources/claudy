@@ -217,7 +217,7 @@ class PagesController < InertiaController
   # La fenêtre chargée s'étend pour couvrir la veille de ce jour et la semaine
   # qui le suit : la liste du téléphone en lit sept.
   def agenda_window
-    requested = Date.parse(params[:jour]) if params[:jour].present?
+    requested = FormInput.date(params[:jour])
     @date = requested if requested && params[:date].blank?
     month = @date.beginning_of_month
     shown = month.beginning_of_week..month.end_of_month.end_of_week
@@ -266,7 +266,7 @@ class PagesController < InertiaController
 
   def set_dates
     # get the date from params if there is one - for display AND to limit our query
-    @date = params[:date] ? Date.parse(params[:date]) : Date.current
+    @date = FormInput.date(params[:date]) || Date.current
     @first = @date.beginning_of_month.beginning_of_day - 7.days
     @last = @date.end_of_month.end_of_day + 7.days
     # @dates = (@date.beginning_of_month..@date.end_of_month).map(&:to_date)

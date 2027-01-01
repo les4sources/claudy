@@ -47,9 +47,7 @@ class EventCostsController < InertiaController
   end
 
   # Saisie en euros, virgule tolérée — c'est celle qu'on tape en français.
-  def euros_to_cents(value)
-    (value.to_s.strip.tr(",", ".").to_f * 100).round
-  end
+  def euros_to_cents(value) = FormInput.cents(value) || 0
 
   def booking_label(booking)
     dates = [booking.from_date, booking.to_date].compact.map { |d| l(d, format: :short) }.uniq
