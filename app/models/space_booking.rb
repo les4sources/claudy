@@ -46,9 +46,7 @@
 class SpaceBooking < ApplicationRecord
   include CountedAsRevenue
 
-  # PublicActivity
-  include PublicActivity::Model
-  tracked owner: Proc.new{ |controller, model| controller.current_user rescue nil }
+  include TrackedByCurrentUser
 
   # Relationships
   has_many :space_reservations, dependent: :destroy
@@ -70,8 +68,8 @@ class SpaceBooking < ApplicationRecord
 
   has_rich_text :public_notes
 
-  scope :current_and_future, -> { where("to_date >= ?", Date.today).order(from_date: :asc) }
-  scope :past, -> { where("to_date < ?", Date.today).order(from_date: :desc) }
+  scope :current_and_future, -> { where("to_date >= ?", Date.current).order(from_date: :asc) }
+  scope :past, -> { where("to_date < ?", Date.current).order(from_date: :desc) }
 
   attr_accessor :space_ids
   attr_accessor :newsletter_subscription
@@ -122,7 +120,7 @@ class SpaceBooking < ApplicationRecord
   end
 
   def current?
-    (from_date..to_date).cover?(Date.today)
+    (from_date..to_date).cover?(Date.current)
   end
 
   def declined?
@@ -134,12 +132,11 @@ class SpaceBooking < ApplicationRecord
   end
 
   def generate_token
-    validity = Proc.new { |token| SpaceBooking.where(token: token).first.nil? }
-    begin
-      generated_token = SecureRandom.hex(8)[0, 8]
-      generated_token = generated_token.encode("UTF-8")
-    end while validity[generated_token] == false
-    self.token = generated_token
+    loop do
+      self.token = SecureRandom.hex(4)
+      # Supprimées comprises : leur jeton circule encore dans d'anciens emails.
+      break unless SpaceBooking.unscoped.exists?(token: token)
+    end
   end
 
   # Formule d'appel des emails : « Bonjour Marie, », « Bonjour École de Godinne, »
@@ -165,26 +162,6 @@ class SpaceBooking < ApplicationRecord
   def contact_identity_present
     return if [firstname, lastname, group_name].any?(&:present?)
     errors.add(:base, "Veuillez préciser un prénom, un nom ou un nom de groupe")
-  end
-
-  def notify_customer_on_update
-    # status notification
-    if saved_change_to_status == ["pending", "confirmed"]
-      # if booking is confirmed
-      SpaceBookingMailer.space_booking_confirmed(self).deliver_now
-    elsif saved_change_to_status? && status == "declined"
-      # if booking is declined
-      SpaceBookingMailer.space_booking_declined(self).deliver_now
-    elsif saved_change_to_status? && status == "canceled"
-      # if booking is canceled
-      SpaceBookingMailer.space_booking_canceled(self).deliver_now
-    end
-    # payment notification
-    if saved_change_to_payment_status? && payment_status == "partially_paid"
-      SpaceBookingMailer.space_booking_partially_paid(self).deliver_now
-    # elsif saved_change_to_payment_status? && payment_status == "paid"
-      # SpaceBookingMailer.space_booking_paid(self).deliver_now
-    end
   end
 
   def notify_customer_on_update
@@ -218,13 +195,9 @@ class SpaceBooking < ApplicationRecord
   end
 
   def paid_percent
-    paid_amount / price * 100
-  rescue
-    0
-  end
+    return 0 unless price_cents.to_i.positive?
 
-  def paid?
-    payment_status == "paid"
+    paid_amount_cents.to_i * 100.0 / price_cents
   end
 
   def pending?

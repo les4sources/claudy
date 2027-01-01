@@ -9,8 +9,8 @@ namespace :activity_emails do
     # récupère quand même le séjour. L'idempotence (colonne
     # `balance_reminder_sent_at`) empêche tout second envoi, la fenêtre large
     # est donc sans risque de doublon.
-    window_start = Date.today + 12
-    window_end   = Date.today + 14
+    window_start = Date.current + 12
+    window_end   = Date.current + 14
 
     # CONFIRMÉS SEULEMENT (Michael 2026-12-16, séjour #651) : l'email dit « il
     # reste un solde » et « votre réservation reste bien confirmée ». Une

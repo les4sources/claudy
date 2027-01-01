@@ -462,7 +462,7 @@ class StaysController < InertiaController
   def requested_quarter
     year    = params[:year].to_i
     quarter = params[:quarter].to_i
-    return Date.today.beginning_of_quarter unless year.between?(2000, 2100) && quarter.between?(1, 4)
+    return Date.current.beginning_of_quarter unless year.between?(2000, 2100) && quarter.between?(1, 4)
 
     Date.new(year, (quarter - 1) * 3 + 1, 1)
   end

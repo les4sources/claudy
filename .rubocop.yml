@@ -1,0 +1,53 @@
+# RuboCop, réglé pour attraper des BUGS, pas des goûts : aucune règle de mise en
+# page ni de style. Lancé par la CI avant RSpec ; `bundle exec rubocop` en local.
+plugins:
+  - rubocop-rails
+
+AllCops:
+  DisabledByDefault: true
+  NewCops: disable
+  SuggestExtensions: false
+  TargetRubyVersion: 3.4
+  TargetRailsVersion: 8.1
+  Exclude:
+    - "bin/**/*"
+    - "db/**/*"
+    - "node_modules/**/*"
+    - "spec/**/*"
+    - "test/**/*"
+    - "tmp/**/*"
+    - "vendor/**/*"
+
+Lint:
+  Enabled: true
+
+Security:
+  Enabled: true
+
+# « Aujourd'hui » se dit `Date.current`, à l'heure belge. `Date.today` prend
+# l'heure du serveur : entre minuit et 2h, c'est encore la veille.
+Rails/Date:
+  Enabled: true
+Rails/TimeZone:
+  Enabled: true
+
+# `x rescue y` avale aussi les fautes de frappe.
+Style/RescueModifier:
+  Enabled: true
+
+# Un présentateur ou un service n'a rien à demander à son parent.
+Lint/MissingSuper:
+  Enabled: false
+
+# `Struct.new(:count, :entries…)` : des noms de métier, lus comme tels.
+Lint/StructNewOverride:
+  Enabled: false
+
+# Deux classes dites côte à côte valent mieux qu'une seule qui couvre l'autre.
+Lint/ShadowedException:
+  Enabled: false
+
+# Constantes posées dans un `namespace` rake : elles n'ont pas d'autre lecteur.
+Lint/ConstantDefinitionInBlock:
+  Exclude:
+    - "lib/tasks/**/*"

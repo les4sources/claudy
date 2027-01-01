@@ -50,7 +50,7 @@ module BookingPrices
         night_price = 4500
       end
       nights_count = 0
-      (@booking.from_date..@booking.to_date.yesterday).each do |date|
+      (@booking.from_date..@booking.to_date.yesterday).each do |_date|
         nights_count = nights_count + 1
         if nights_count > 2
           night_amount = night_price * 0.8 # 20% discount

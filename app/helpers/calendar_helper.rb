@@ -68,7 +68,7 @@ module CalendarHelper
   end
 
   # calls the calendar service to build the actual calender
-  # def calendar(date = Date.today, from = "public", &block)
+  # def calendar(date = Date.current, from = "public", &block)
   #   Calendar.new(self, date, from, block).table
   # end
 

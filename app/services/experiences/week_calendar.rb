@@ -11,7 +11,7 @@ module Experiences
 
     def initialize(experience:, week_start: nil)
       @experience = experience
-      @week_start = (week_start.presence || Date.today).beginning_of_week(:monday)
+      @week_start = (week_start.presence || Date.current).beginning_of_week(:monday)
     end
 
     def days
@@ -55,7 +55,7 @@ module Experiences
 
     def previous_week = week_start - 7
     def next_week = week_start + 7
-    def current_week? = week_start == Date.today.beginning_of_week(:monday)
+    def current_week? = week_start == Date.current.beginning_of_week(:monday)
 
     def self.format_minutes(minutes)
       format("%02d:%02d", minutes / 60, minutes % 60)

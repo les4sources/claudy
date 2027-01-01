@@ -6,8 +6,21 @@ class ServiceBase
   attr_reader :error
   attr_writer :report_errors, :report_level
 
-  def error_message(default: "Houston, we have a problem.")
-    error.respond_to?(:message) ? error.message : default
+  # Les erreurs qui ne peuvent venir que du code : aucune règle métier ne lève
+  # un `undefined method … for nil`. Un service ne les tait jamais.
+  CODE_ERRORS = [NameError, TypeError, KeyError, ZeroDivisionError, FrozenError, ActiveRecord::StatementInvalid].freeze
+  # Deux cas que leur classe range avec les précédentes, mais qu'une saisie
+  # suffit à provoquer : un paramètre absent et un doublon refusé par la base.
+  INPUT_ERRORS = [ActionController::ParameterMissing, ActiveRecord::RecordNotUnique].freeze
+
+  UNEXPECTED_ERROR_MESSAGE = "Une erreur inattendue s'est produite. Elle a été signalée à l'équipe technique.".freeze
+
+  # Ce qu'on montre à la personne : le message de la règle qui refuse, jamais
+  # celui d'un bug, qui ne lui apprend rien.
+  def error_message(default: UNEXPECTED_ERROR_MESSAGE)
+    return default if error.nil? || code_error?(error)
+
+    error.message
   end
 
   def set_error_message(message)
@@ -24,12 +37,16 @@ class ServiceBase
   def catch_error(context: {})
     block_given? ? yield : false
   rescue => e
-    Sentry.capture_exception(e) if report_errors?
-    Rails.logger.debug("#{e.class.name} - #{e.message}")
-    Rails.logger.debug("CONTEXT: #{context}")
-    e.backtrace.each { |trace| Rails.logger.debug(trace) }
+    Sentry.capture_exception(e) if report_errors? || code_error?(e)
+    Rails.logger.public_send(code_error?(e) ? :error : :debug, "#{self.class.name} : #{e.class.name} - #{e.message}")
+    Rails.logger.debug { "CONTEXT: #{context}" }
+    Rails.logger.debug { Array(e.backtrace).join("\n") }
     @error = e
     false
+  end
+
+  def code_error?(error)
+    CODE_ERRORS.any? { |type| error.is_a?(type) } && INPUT_ERRORS.none? { |type| error.is_a?(type) }
   end
 
   def report_errors?

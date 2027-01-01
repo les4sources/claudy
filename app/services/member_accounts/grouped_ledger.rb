@@ -14,6 +14,15 @@ module MemberAccounts
   #    événement daté qu'on vient vérifier ; fondu dans un total mensuel, il
   #    devient précisément ce qu'on ne peut plus retrouver.
   class GroupedLedger
+    # Un règlement n'a PAS de canal. Un virement de 345 € n'est ni du bar ni
+    # des charges : il éteint ce qu'il trouve de plus ancien, et il peut très
+    # bien couvrir trois postes à la fois. `RecordSettlement` lui pose donc
+    # `flow: "other"`, ce qui affichait « Divers » — un mot qui n'apprend rien
+    # là où « Règlement » dit exactement ce qu'on regarde (Michael,
+    # 2026-09-20). On nomme la NATURE de l'écriture quand elle n'a pas de
+    # poste ; pour tout le reste, le canal reste le canal.
+    SANS_CANAL = %w[settlement payout reversal].freeze
+
     Groupe = Struct.new(:cle, :month, :flow, :amount_cents, :entries, keyword_init: true) do
       # Un groupe d'une seule écriture n'est pas un groupe : l'afficher replié
       # ajouterait un clic pour révéler la ligne qu'on voyait déjà.
@@ -26,15 +35,6 @@ module MemberAccounts
 
         libelle_canal
       end
-
-      # Un règlement n'a PAS de canal. Un virement de 345 € n'est ni du bar ni
-      # des charges : il éteint ce qu'il trouve de plus ancien, et il peut très
-      # bien couvrir trois postes à la fois. `RecordSettlement` lui pose donc
-      # `flow: "other"`, ce qui affichait « Divers » — un mot qui n'apprend rien
-      # là où « Règlement » dit exactement ce qu'on regarde (Michael,
-      # 2026-09-20). On nomme la NATURE de l'écriture quand elle n'a pas de
-      # poste ; pour tout le reste, le canal reste le canal.
-      SANS_CANAL = %w[settlement payout reversal].freeze
 
       def libelle_canal
         return AccountEntry::KIND_LABELS.fetch(entree.kind) if sans_canal?

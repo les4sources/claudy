@@ -16,5 +16,5 @@
 # end
 
 ActiveSupport::Inflector.inflections(:en) do |inflect|
-  inflect.plural /^human$/i , "humans"
+  inflect.plural(/^human$/i , "humans")
 end

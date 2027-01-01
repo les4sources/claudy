@@ -1,5 +1,4 @@
 class Button::Component < ViewComponent::Base
-  # rubocop:disable Style/MultilineMethodSignature, Metrics/ParameterLists
   def initialize(
     path: nil,
     title: nil,
@@ -8,7 +7,6 @@ class Button::Component < ViewComponent::Base
     style: :primary,
     options: {}
   )
-    # rubocop:enable Style/MultilineMethodSignature, Metrics/ParameterLists
     super()
 
     if title.nil? && icon.nil?

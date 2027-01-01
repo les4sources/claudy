@@ -11,7 +11,7 @@ module Api
                                    .includes(:human, :rich_text_description)
                                    .order(:name, :id)
                                    .to_a
-          horizon = Date.today..(Date.today + AVAILABILITY_HORIZON)
+          horizon = Date.current..(Date.current + AVAILABILITY_HORIZON)
           @availabilities = ExperienceAvailability.opened
                             .where(experience_id: @experiences.map(&:id), available_on: horizon)
                             .includes(:experience_bookings)

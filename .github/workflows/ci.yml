@@ -38,6 +38,22 @@ jobs:
           NODE_OPTIONS: --max-old-space-size=1536
         run: node node_modules/vite/bin/vite.js build --mode production
 
+  # Chasse aux bugs, sans règle de style : .rubocop.yml dit ce qu'on y cherche.
+  rubocop:
+    name: RuboCop
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Installer Ruby et les gems
+        uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: .ruby-version
+          bundler-cache: true
+
+      - name: RuboCop
+        run: bundle exec rubocop
+
   rspec:
     name: RSpec
     runs-on: ubuntu-latest

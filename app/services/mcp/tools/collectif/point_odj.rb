@@ -92,7 +92,7 @@ module Mcp
                    donnees: { geste: "ajouter", rassemblement: gathering.id, attributs: attributs })
         end
 
-        def plan_modifier(point, arguments)
+        def plan_modifier(_point, arguments)
           attributs = attributs_point(arguments)
           attributs[:title] = arguments["titre"].to_s.strip if arguments["titre"].present?
           raise Error, "Rien à changer : titre, description, liste ou porteur." if attributs.empty?

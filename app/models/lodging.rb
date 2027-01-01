@@ -173,23 +173,11 @@ class Lodging < ApplicationRecord
   end
 
   def average_booking_duration(start_date, end_date)
-    selected_bookings = bookings_for_date_range(start_date, end_date)
-    durations = selected_bookings.map do |booking|
-      (booking.to_date - booking.from_date).to_i
-    end
-    (durations.sum / durations.size)
-  rescue
-    0.0
+    average(bookings_for_date_range(start_date, end_date).map { |booking| (booking.to_date - booking.from_date).to_i })
   end
 
   def average_booking_people(start_date, end_date)
-    selected_bookings = bookings_for_date_range(start_date, end_date)
-    people_count = selected_bookings.map do |booking|
-      booking.adults + booking.children
-    end
-    (people_count.sum / people_count.size)
-  rescue
-    0.0
+    average(bookings_for_date_range(start_date, end_date).map { |booking| booking.adults.to_i + booking.children.to_i })
   end
 
   def average_booking_revenue(start_date, end_date)
@@ -241,7 +229,7 @@ class Lodging < ApplicationRecord
 
   def count_people(start_date, end_date)
     bookings_for_date_range(start_date, end_date).collect { |b|
-      b.adults + b.children
+      b.adults.to_i + b.children.to_i
     }.sum
   end
 
@@ -333,6 +321,11 @@ class Lodging < ApplicationRecord
     return if airbnb_ical_url.nil? || Airbnb::Feed.valid_url?(airbnb_ical_url)
 
     errors.add(:airbnb_ical_url, "Colle le lien d’exportation d’Airbnb : il commence par https://www.airbnb et finit par .ics, avec parfois un code derrière.")
+  end
+
+  # Moyenne entière, 0 quand il n'y a rien à moyenner.
+  def average(values)
+    values.empty? ? 0 : values.sum / values.size
   end
 
   def count_weekend_days(start_date, end_date)

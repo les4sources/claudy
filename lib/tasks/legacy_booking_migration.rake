@@ -11,7 +11,7 @@ namespace :claudy do
       runner = LegacyBookingMigration::Runner.new(dry_run: dry_run, logger: Rails.logger)
       report = runner.run
 
-      puts report.to_s
+      puts report
 
       if runner.error.present?
         warn "ÉCHEC : #{runner.error_message}"

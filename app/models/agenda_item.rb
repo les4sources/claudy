@@ -29,8 +29,7 @@
 #  fk_rails_...  (gathering_id => gatherings.id)
 #
 class AgendaItem < ApplicationRecord
-  include PublicActivity::Model
-  tracked owner: Proc.new { |controller, _model| controller.current_user rescue nil }
+  include TrackedByCurrentUser
 
   belongs_to :gathering
   belongs_to :author, class_name: "Human"

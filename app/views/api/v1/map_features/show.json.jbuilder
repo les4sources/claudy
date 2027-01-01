@@ -6,7 +6,7 @@ json.data do
   json.photos @map_feature.photos do |photo|
     json.partial! "api/v1/map_photos/photo", photo: photo
   end
-  json.tasks @map_feature.map_tasks.sort_by { |task| [task.position.to_i, task.id] } do |task|
+  json.tasks(@map_feature.map_tasks.sort_by { |task| [task.position.to_i, task.id] }) do |task|
     json.partial! "api/v1/map_tasks/map_task", map_task: task
   end
 end

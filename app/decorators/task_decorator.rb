@@ -4,7 +4,7 @@ class TaskDecorator < ApplicationDecorator
     decorates_association :human
 
     def due_date
-      l(object.due_date, format: :short) rescue "-"
+      object.due_date ? l(object.due_date, format: :short) : "-"
     end
 end
   

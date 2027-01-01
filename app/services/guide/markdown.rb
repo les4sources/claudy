@@ -39,7 +39,7 @@ module Guide
     end
 
     def to_html
-      document.to_html.html_safe # rubocop:disable Rails/OutputSafety -- HTML brut refusé par CommonMark (`unsafe: false`)
+      document.to_html.html_safe # sûr : HTML brut refusé par CommonMark (`unsafe: false`)
     end
 
     # Les titres de niveau 2 et 3, dans l'ordre : la table des matières.

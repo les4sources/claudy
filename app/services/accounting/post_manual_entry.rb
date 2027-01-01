@@ -59,6 +59,7 @@ module Accounting
       ["#{I18n.l(entry_date, format: '%B %Y').capitalize} est déjà arrêté : l'opération en change les chiffres."]
     end
 
+    def self.treasury_account_ids = CashAccount.distinct.pluck(:general_account_id)
     private
 
     # Le connecteur Claude signe lui-même (`claude:<e-mail> — <motif>`).
@@ -154,8 +155,6 @@ module Accounting
     end
 
     def treasury_account_ids = @treasury_account_ids ||= self.class.treasury_account_ids
-
-    def self.treasury_account_ids = CashAccount.distinct.pluck(:general_account_id)
 
     def euros(cents) = ActiveSupport::NumberHelper.number_to_currency(cents / 100.0, unit: "€", format: "%n %u", separator: ",", delimiter: " ")
   end

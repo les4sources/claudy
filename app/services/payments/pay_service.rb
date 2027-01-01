@@ -20,7 +20,7 @@ module Payments
       end
     end
 
-    def run!(params = {})
+    def run!(_params = {})
       raise "Ce paiement a déjà été effectué" if @payment.paid?
       @checkout_session_url = stripe_checkout.url
       true

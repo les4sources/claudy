@@ -1,6 +1,6 @@
 / Contenu du turbo-frame "avail_cal" — navigation + grille Gantt.
 / @cal_month est une variable d'instance du controller.
-- today_month = Date.today.beginning_of_month
+- today_month = Date.current.beginning_of_month
 - m = @cal_month
 - prev_m = m.month == 1 ? Date.new(m.year - 1, 12, 1) : Date.new(m.year, m.month - 1, 1)
 - next_m = m.month == 12 ? Date.new(m.year + 1, 1, 1) : Date.new(m.year, m.month + 1, 1)

@@ -14,9 +14,9 @@
           - weekdays.each do |day|
             - day_cell_class = "availability-calendar__day-cell relative py-2 px-3 bg-white"
             - day_cell_class += " availability-calendar__day-cell--outside" if day.month != displayed_month
-            - day_cell_class += " availability-calendar__day-cell--today" if day == Date.today
+            - day_cell_class += " availability-calendar__day-cell--today" if day == Date.current
             div(class=day_cell_class)
-              - if day == Date.today
+              - if day == Date.current
                 - time_classes = "flex h-7 w-7 items-center justify-center rounded-full font-semibold text-white"
               - else
                 - time_classes = ""
@@ -34,12 +34,12 @@
     .md:hidden
       - date_range.each_slice(7).with_index do |weekdays, index|
         - weekdays.each do |day|
-          - if day > Date.today
+          - if day > Date.current
             - day_cell_class = "availability-calendar__day-cell relative py-2 bg-white"
             - day_cell_class += " availability-calendar__day-cell--outside" if day.month != displayed_month
-            - day_cell_class += " availability-calendar__day-cell--today" if day == Date.today
+            - day_cell_class += " availability-calendar__day-cell--today" if day == Date.current
             div(class=day_cell_class)
-              - if day == Date.today
+              - if day == Date.current
                 - time_classes = "flex h-7 w-7 items-center justify-center rounded-full font-semibold text-white"
               - else
                 - time_classes = ""

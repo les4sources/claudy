@@ -51,10 +51,8 @@
 #  fk_rails_...  (lodging_id => lodgings.id)
 #
 class Booking < ApplicationRecord
-  # PublicActivity
-  include PublicActivity::Model
+  include TrackedByCurrentUser
   include CountedAsRevenue
-  tracked owner: Proc.new{ |controller, model| controller.current_user rescue nil }
 
   # Relationships
   has_many :reservations, dependent: :destroy
@@ -82,8 +80,8 @@ class Booking < ApplicationRecord
 
   has_rich_text :public_notes
 
-  scope :current_and_future, -> { where("to_date >= ?", Date.today).order(from_date: :asc) }
-  scope :past, -> { where("to_date < ?", Date.today).order(from_date: :desc) }
+  scope :current_and_future, -> { where("to_date >= ?", Date.current).order(from_date: :asc) }
+  scope :past, -> { where("to_date < ?", Date.current).order(from_date: :desc) }
 
   attr_accessor :invoice_wanted
   attr_accessor :room_ids
@@ -156,7 +154,7 @@ class Booking < ApplicationRecord
   end
 
   def current?
-    (from_date..to_date).cover?(Date.today)
+    (from_date..to_date).cover?(Date.current)
   end
 
   def declined?
@@ -203,12 +201,11 @@ class Booking < ApplicationRecord
   end
 
   def generate_token
-    validity = Proc.new { |token| Booking.where(token: token).first.nil? }
-    begin
-      generated_token = SecureRandom.hex(8)[0, 8]
-      generated_token = generated_token.encode("UTF-8")
-    end while validity[generated_token] == false
-    self.token = generated_token
+    loop do
+      self.token = SecureRandom.hex(4)
+      # Supprimées comprises : leur jeton circule encore dans d'anciens emails.
+      break unless Booking.unscoped.exists?(token: token)
+    end
   end
 
   # Formule d'appel des emails : « Bonjour Marie, », « Bonjour École de Godinne, »
