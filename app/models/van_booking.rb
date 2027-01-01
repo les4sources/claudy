@@ -29,6 +29,7 @@
 # `vehicles` véhicules contre une CAPACITÉ GLOBALE (nombre de places véhicules du
 # domaine). Tarif forfait/nuit/véhicule (`Pricing::Catalog::VAN_PER_NIGHT_CENTS`).
 class VanBooking < ApplicationRecord
+  include HasPublicToken
   include GlobalCapacityBookable
 
   # Capacité totale en VÉHICULES. DÉFAUT provisoire, surchargeable sans
@@ -47,7 +48,7 @@ class VanBooking < ApplicationRecord
 
   validates :vehicles, numericality: { only_integer: true, greater_than: 0 }
 
-  before_create :generate_token
+  has_public_token { SecureRandom.hex(8) }
 
   scope :current_and_future, -> { where("to_date >= ?", Date.current).order(from_date: :asc) }
   scope :past, -> { where("to_date < ?", Date.current).order(from_date: :desc) }
@@ -60,12 +61,4 @@ class VanBooking < ApplicationRecord
   def pending?   = status == "pending"
 
   def name = "#{firstname} #{lastname}".strip
-
-  def generate_token
-    return if token.present?
-    loop do
-      self.token = SecureRandom.hex(8)
-      break unless VanBooking.unscoped.exists?(token: token)
-    end
-  end
 end

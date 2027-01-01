@@ -26,7 +26,8 @@ Stack: Rails 8.1 · Ruby 3.4.13 · PostgreSQL · Node 24.22.3 · Vite (via `vite
 
 - **Decorators (Draper)** wrap models for view logic — `app/decorators/*_decorator.rb`. Prefer adding presentation logic here over helpers or model methods.
 - **ViewComponent + Lookbook** for reusable UI — `app/components/` with previews browsable at `/lookbook`.
-- **Services** — `app/services/<resource>/` holds resource-specific service objects (e.g. `bookings/`, `booking_prices/`, `cycle_actions/`).
+- **Services** — `app/services/<resource>/` holds resource-specific service objects (e.g. `reservations/`, `stays/`, `cycle_actions/`). Une fiche simple se crée et se modifie par une seule classe, `X::SaveService < SaveRecordService` (champs permis par `saves`, règles dans `before_save` / `after_save`), jamais par deux jumelles.
+- **Jeton d'une page publique** : `has_public_token { … }` (`HasPublicToken`). Ce que `Booking` et `SpaceBooking` partagent vit dans `ReservedByContact`.
 - **Erreurs d'un service** : une règle qui refuse lève une erreur à message lisible (`ServiceError` ou une classe à elle). `ServiceBase#catch_error` envoie toujours à Sentry les erreurs de code (`CODE_ERRORS` : `NoMethodError`, `TypeError`…), même sans `@report_errors`, et `error_message` n'en montre jamais le texte.
 - **Slim** is the template engine for what stays outside React: public funnel, partner portal, Devise, print sheets, emails — `.html.slim`, not `.erb`.
 - **Section Événements** (Michael, 2026-12-30) : entrée « Événements » de la barre latérale, sous Documents, et non plus un onglet de Paramètres ; section d'accès `:events` (Sourciers et Communication), concern `EventsReactScreen`. Régler un événement et lier une facture à une part restent réservés aux Sourciers.

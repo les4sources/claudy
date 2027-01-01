@@ -36,8 +36,6 @@ module Finance
                   expense_reports, carrier_statements, payables, stripe_fee_invoices, monthly_close].compact
     end
 
-    def todo_count = items.count(&:todo?)
-
     private
 
     include Rails.application.routes.url_helpers

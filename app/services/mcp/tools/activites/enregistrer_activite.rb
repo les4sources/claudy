@@ -1,7 +1,7 @@
 module Mcp
   module Tools
     module Activites
-      # Le formulaire d'une activité (Experiences::CreateService / UpdateService) :
+      # Le formulaire d'une activité (`Experiences::SaveService`) :
       # sans `activite`, on en crée une ; avec, on la modifie.
       class EnregistrerActivite < Ecriture
         include Commun
@@ -61,7 +61,7 @@ module Mcp
 
         def appliquer(plan)
           parametres = ActionController::Parameters.new(experience: plan.donnees[:attributs])
-          service = plan.donnees[:id] ? Experiences::UpdateService.new(experience: activite!(plan.donnees[:id])) : Experiences::CreateService.new
+          service = Experiences::SaveService.new(experience: plan.donnees[:id] && activite!(plan.donnees[:id]))
           raise Error, service.error_message(default: "L'activité n'a pas pu être enregistrée.") unless service.run(parametres)
 
           "Activité ##{service.experience.id} enregistrée : #{resume(service.experience)}."

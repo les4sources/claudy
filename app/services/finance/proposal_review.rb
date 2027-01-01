@@ -24,7 +24,6 @@ module Finance
       def size = rows.size
       def total_cents = rows.sum { |row| row.suggestion.amount_cents }
       def min_confidence = rows.map { |row| row.suggestion.confidence }.min
-      def checked_count = rows.count(&:checked?)
       def dom_id = "lot-#{key}"
     end
 

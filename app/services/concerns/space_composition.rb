@@ -7,7 +7,7 @@
 #
 # Réutilisation maximale (décision figée) :
 #   - la disponibilité reste CAPACITY-AWARE via `Space#available_on?` (source
-#     unique de vérité, comme `SpaceBookable#available?`) ;
+#     unique de vérité) ;
 #   - le montant de l'espace vient du devis B2C (`PricingModel`, part `:space`),
 #     jamais recalculé ici.
 #

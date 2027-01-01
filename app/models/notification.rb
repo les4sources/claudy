@@ -30,6 +30,4 @@ class Notification < ApplicationRecord
 
     update_column(:read_at, Time.current)
   end
-
-  def emailed? = emailed_at.present?
 end

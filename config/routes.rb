@@ -59,7 +59,6 @@ Rails.application.routes.draw do
     mount Lookbook::Engine, at: "/lookbook"
   end
 
-  resources :booking_prices, only: [:create]
   resources :bundles, only: %i[create update destroy]
   resources :event_categories
   # Événements (epic #245). Les frais fixes vivent sous l'événement : ils

@@ -7,14 +7,14 @@ class CycleActionsController < InertiaController
   before_action :ensure_open_cycle, except: COLLECTION
 
   def create
-    service = CycleActions::CreateService.new
+    service = CycleActions::SaveService.new
     ok = service.run(params)
     @cycle_action = service.cycle_action
     answer(ok ? {} : refusal(service))
   end
 
   def update
-    service = CycleActions::UpdateService.new(cycle_action: @cycle_action)
+    service = CycleActions::SaveService.new(cycle_action: @cycle_action)
     answer(service.run(params) ? {} : refusal(service))
   end
 

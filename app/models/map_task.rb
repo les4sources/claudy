@@ -48,9 +48,6 @@ class MapTask < ApplicationRecord
   # juin et juillet la partagent.
   def self.month_abbr(month) = I18n.t("date.abbr_month_names", locale: :fr)[month].to_s
 
-  # L'initiale du mois, pour les douze pastilles (le nom complet en infobulle).
-  def self.month_initial(month) = month_name(month).first
-
   def sector_label = SECTORS.fetch(sector, sector)
 
   def subject_name

@@ -84,20 +84,4 @@ class Project < ApplicationRecord
 
   def status_label = STATUS_LABELS.fetch(status, status)
   def done? = status == "done"
-
-  def tasks_canceled
-    tasks.where(status: Task::STATUS_CANCELED)
-  end
-
-  def tasks_closed
-    tasks.where(status: Task::STATUS_CLOSED)
-  end
-
-  def tasks_in_progress
-    tasks.where(status: Task::STATUS_IN_PROGRESS)
-  end
-
-  def tasks_open
-    tasks.where(status: Task::STATUS_OPEN)
-  end
 end

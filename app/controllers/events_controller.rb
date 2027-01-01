@@ -28,7 +28,7 @@ class EventsController < InertiaController
   end
 
   def create
-    service = Events::CreateService.new
+    service = Events::SaveService.new
     if service.run(params)
       redirect_to event_path(service.event), notice: "L'événement « #{service.event.name} » est ajouté."
     else
@@ -42,7 +42,7 @@ class EventsController < InertiaController
   end
 
   def update
-    service = Events::UpdateService.new(event: @event)
+    service = Events::SaveService.new(event: @event)
     if service.run(params)
       redirect_to event_path(@event), notice: "L'événement est à jour."
     else

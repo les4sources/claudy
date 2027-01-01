@@ -18,7 +18,7 @@ class SpacesController < InertiaController
   end
 
   def create
-    operation = Spaces::CreateService.new
+    operation = Spaces::SaveService.new
     if operation.run(params)
       redirect_to spaces_path, notice: "L’espace « #{operation.space.name} » a été ajouté."
     else
@@ -31,7 +31,7 @@ class SpacesController < InertiaController
   end
 
   def update
-    operation = Spaces::UpdateService.new(space: @space)
+    operation = Spaces::SaveService.new(space: @space)
     if operation.run(params)
       redirect_to spaces_path, notice: "L’espace « #{@space.name} » a été mis à jour."
     else

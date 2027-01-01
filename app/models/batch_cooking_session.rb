@@ -94,12 +94,6 @@ class BatchCookingSession < ApplicationRecord
   # Les portions réellement servies : chaque famille prend tous les repas.
   def portions_served = meals_count.to_i * people_served
 
-  def portions_cooked = cooks.sum(&:portions)
-
-  # Ce que la session facture aux ménages, au tarif figé sur les écritures
-  # quand elles existent — sinon au tarif du jour de la session.
-  def households_count = servings.size
-
   def cooks_count = cooks.size
 
   # Une session se nomme par sa DATE. Le nom de plat a été retiré de la saisie

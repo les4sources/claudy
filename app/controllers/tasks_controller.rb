@@ -15,7 +15,7 @@ class TasksController < InertiaController
   def create
     project = Project.find(params.dig(:task, :project_id))
     params[:task][:bundle_id] = project.default_bundle.id if params[:task][:bundle_id].blank?
-    service = Tasks::CreateService.new
+    service = Tasks::SaveService.new
     path = back(project_path(project))
     service.run(params) ? redirect_to(path, notice: "Tâche ajoutée.") : refuse_to(path, service.task, service.error_message)
   end
@@ -26,7 +26,7 @@ class TasksController < InertiaController
 
   # Cocher une tâche (`status` seul) laisse sur la page où on l'a cochée.
   def update
-    service = Tasks::UpdateService.new(task: @task)
+    service = Tasks::SaveService.new(task: @task)
     if service.run(params)
       return redirect_to(back(task_place(@task))) if params[:task].keys == %w[status]
 

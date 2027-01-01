@@ -19,7 +19,7 @@ class GatheringsController < InertiaController
   end
 
   def create
-    service = Gatherings::CreateService.new
+    service = Gatherings::SaveService.new
     if service.run(params)
       redirect_to gathering_path(service.gathering), notice: "Le rassemblement a été ajouté."
     else
@@ -32,7 +32,7 @@ class GatheringsController < InertiaController
   end
 
   def update
-    service = Gatherings::UpdateService.new(gathering: @gathering)
+    service = Gatherings::SaveService.new(gathering: @gathering)
     if service.run(params)
       redirect_to gathering_path(@gathering), notice: "Le rassemblement a été mis à jour."
     else

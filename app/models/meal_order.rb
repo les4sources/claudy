@@ -200,8 +200,6 @@ class MealOrder < ApplicationRecord
   def validation_label = VALIDATION_LABELS[validation.to_s]
   def origin_label = self.class.origin_label_for(origin)
   def origin_short_label = ORIGIN_SHORT_LABELS[origin.to_s] || origin.to_s
-  def from_client? = origin.to_s == "client"
-  def from_reception? = origin.to_s == "reception"
 
   STATUSES.each { |s| define_method("#{s}?") { status.to_s == s } }
   VALIDATIONS.each { |v| define_method("#{v}?") { validation.to_s == v } }
@@ -268,8 +266,6 @@ class MealOrder < ApplicationRecord
 
     "planned"
   end
-
-  def board_status_label = BOARD_STATUS_LABELS[board_status]
 
   # Tarif €/pers effectivement appliqué : l'override de la ligne d'abord, le
   # barème (table `rates`, puis constante) ensuite.

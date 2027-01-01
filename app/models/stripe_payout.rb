@@ -77,11 +77,6 @@ class StripePayout < ApplicationRecord
   def transactions_net_cents = component_transactions.sum(:net_cents)
   def balanced? = ledger? || transactions_net_cents == amount_cents
   def gross_cents = component_transactions.revenue.sum(:gross_cents)
-  def unbalanced_reason
-    return nil if balanced?
-
-    "transactions à #{transactions_net_cents} pour un net de #{amount_cents}"
-  end
 
   # Les frais sont de deux natures : la commission prélevée sur chaque
   # encaissement (`fee`), et les frais facturés à part (`stripe_fee`, dont le net

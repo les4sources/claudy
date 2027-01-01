@@ -18,7 +18,7 @@ class RentalItemsController < InertiaController
   end
 
   def create
-    operation = RentalItems::CreateService.new
+    operation = RentalItems::SaveService.new
     if operation.run(params)
       redirect_to rental_items_path, notice: "L’objet « #{operation.rental_item.name} » a été ajouté."
     else
@@ -31,7 +31,7 @@ class RentalItemsController < InertiaController
   end
 
   def update
-    operation = RentalItems::UpdateService.new(rental_item: @rental_item)
+    operation = RentalItems::SaveService.new(rental_item: @rental_item)
     if operation.run(params)
       redirect_to rental_items_path, notice: "L’objet « #{@rental_item.name} » a été mis à jour."
     else

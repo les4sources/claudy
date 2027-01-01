@@ -17,7 +17,7 @@ class GatheringCategoriesController < InertiaController
   end
 
   def create
-    service = GatheringCategories::CreateService.new
+    service = GatheringCategories::SaveService.new
     if service.run(params)
       redirect_to gathering_categories_path, notice: "Le type « #{service.gathering_category.name} » a été créé."
     else
@@ -30,7 +30,7 @@ class GatheringCategoriesController < InertiaController
   end
 
   def update
-    service = GatheringCategories::UpdateService.new(gathering_category: @gathering_category)
+    service = GatheringCategories::SaveService.new(gathering_category: @gathering_category)
     if service.run(params)
       redirect_to gathering_categories_path, notice: "Le type « #{@gathering_category.name} » a été mis à jour."
     else

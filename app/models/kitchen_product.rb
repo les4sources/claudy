@@ -56,8 +56,6 @@ class KitchenProduct < ApplicationRecord
   # Les types concernés, dans l'ordre canonique et non dans celui du jsonb.
   def kinds = KINDS & quantities.keys
 
-  def kind_labels = kinds.map { |kind| MealOrder.label_for(kind) }
-
   # Libellé court, pour les listes : « 80 g », « 0,5 pièce ». Le zéro décimal
   # inutile est retiré — une quantité par personne se lit d'un coup d'œil.
   def quantity_label(kind)

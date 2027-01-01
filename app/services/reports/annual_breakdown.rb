@@ -104,8 +104,6 @@ module Reports
       ]
     end
 
-    def activities_total_cents = activity_slices.sum { |slice| slice.amount_cents }
-
     private
 
     def year_range = Date.new(year, 1, 1)..Date.new(year, 12, 31)

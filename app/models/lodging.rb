@@ -132,10 +132,6 @@ class Lodging < ApplicationRecord
                ).none? && unavailabilities.where(date: from_date..to_date).none?
   end
 
-  def self_available_on?(date)
-    self_available_between?(date, date)
-  end
-
   # Disponibilité d'un SOUS-ENSEMBLE de chambres de ce gîte (epic #81, Phase 5 —
   # chambres seules). Mêmes sémantiques de dates (inclusives) et d'indisponibilité
   # que `self_available_between?`, mais bornées aux chambres passées plutôt qu'à
@@ -164,12 +160,6 @@ class Lodging < ApplicationRecord
     Reservation.includes(:booking)
                .where(date: from_date..last_night, room: scoped, booking: { status: Stay::BLOCKING_STATUSES })
                .none? && unavailabilities.where(date: from_date..to_date).none?
-  end
-
-  # The set of lodgings whose occupancy entangles with this one (self + its
-  # components if composite, self + its composites if component).
-  def entangled_lodgings_including_self
-    ([self] + composed_of_lodgings.to_a + part_of_lodgings.to_a).uniq
   end
 
   def average_booking_duration(start_date, end_date)
@@ -247,10 +237,6 @@ class Lodging < ApplicationRecord
 
   def is_grand_duc?
     self.name == "Le Grand-Duc"
-  end
-
-  def is_tiny?
-    self.name == "Tiny house"
   end
 
   # def occupancy_nights(start_date, end_date)

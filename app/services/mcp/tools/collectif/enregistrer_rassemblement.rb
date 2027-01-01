@@ -56,7 +56,7 @@ module Mcp
 
         def appliquer_attributs(gathering, attributs)
           params = ActionController::Parameters.new(gathering: attributs[:gathering])
-          service = gathering ? Gatherings::UpdateService.new(gathering: gathering) : Gatherings::CreateService.new
+          service = Gatherings::SaveService.new(gathering: gathering)
           service! { service.run!(params) }
           cible = service.gathering
           cible.update!(report: html(attributs[:compte_rendu])) if attributs[:compte_rendu]

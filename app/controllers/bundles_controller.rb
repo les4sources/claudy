@@ -3,13 +3,13 @@ class BundlesController < InertiaController
   before_action :get_bundle, only: %i[update destroy]
 
   def create
-    service = Bundles::CreateService.new
+    service = Bundles::SaveService.new
     refusal = service.error_message unless service.run(params)
     redirect_to path_for(service.bundle), alert: refusal
   end
 
   def update
-    service = Bundles::UpdateService.new(bundle: @bundle)
+    service = Bundles::SaveService.new(bundle: @bundle)
     refusal = service.error_message unless service.run(params)
     redirect_to path_for(@bundle), alert: refusal
   end

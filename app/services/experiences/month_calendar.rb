@@ -69,8 +69,6 @@ module Experiences
 
     # Paramètres "YYYY-MM" pour construire les liens de navigation dans le frame.
     def month_param = month_start.strftime("%Y-%m")
-    def previous_month_param = previous_month.strftime("%Y-%m")
-    def next_month_param = next_month.strftime("%Y-%m")
 
     def format_minutes(minutes)
       WeekCalendar.format_minutes(minutes)

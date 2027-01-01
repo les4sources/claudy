@@ -184,8 +184,6 @@ class SalesInvoice < ApplicationRecord
 
   def remaining_cents = [total_cents.to_i - settled_cents, 0].max
 
-  # Les totaux des lignes, HTVA et TVA.
-  def lines_net_cents = sales_invoice_lines.reject(&:marked_for_destruction?).sum(&:net_amount_cents)
   def lines_vat_cents = sales_invoice_lines.reject(&:marked_for_destruction?).sum { |line| line.vat_cents.to_i }
 
   # L'entité ventile-t-elle la TVA en 451000 ? La fondation est exemptée : tout

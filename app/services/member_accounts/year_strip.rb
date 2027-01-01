@@ -31,7 +31,6 @@ module MemberAccounts
 
     Case = Struct.new(:flow, :mois, :etat, :facture_cents, :reste_cents, :avance_cents, keyword_init: true) do
       def regle_cents = facture_cents - reste_cents
-      def etat_label = ETATS.fetch(etat)
       # Une case vide ou à venir n'a rien à montrer derrière un clic.
       def detail? = facture_cents.positive?
     end

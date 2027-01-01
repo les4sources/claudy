@@ -130,7 +130,6 @@ class ExpenseReport < ApplicationRecord
 
   def kind_label = KIND_LABELS.fetch(kind, kind)
   def status_label = STATUS_LABELS.fetch(status, status)
-  def status_badge_classes = STATUS_BADGE_CLASSES.fetch(status, "bg-gray-100 text-gray-700")
   def reference_prefix = REFERENCE_PREFIXES.fetch(kind, "NF")
 
   def recorded?   = status == "recorded"
