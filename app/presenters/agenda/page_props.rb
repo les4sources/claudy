@@ -81,7 +81,8 @@ module Agenda
         label: "Semaine du #{l(week.days.first, '%-d %B')}",
         lanes: week.lanes,
         days: week.days.map { |date| cell(date) },
-        ribbons: week.ribbons.map { |ribbon| ribbon_props(ribbon) }
+        ribbons: week.ribbons.map { |ribbon| ribbon_props(ribbon) },
+        free: week.free.map { |gite| { name: gite.name, lane: gite.lane, start: gite.start, span: gite.span } }
       }
     end
 
@@ -114,7 +115,9 @@ module Agenda
         family: ribbon.family.to_s,
         icon: ribbon.icon&.to_s,
         platform: (ribbon.platform if platform),
-        start: ribbon.start, span: ribbon.span, lane: ribbon.lane,
+        start: ribbon.start, span: ribbon.span, lane: ribbon.lane, rows: ribbon.rows,
+        # La maison : les étages pris, du plus haut au plus bas ; [] hors des gîtes.
+        house: house(ribbon),
         cont_left: ribbon.cont_left, cont_right: ribbon.cont_right,
         label: [ribbon.title, ribbon.detail, ("via #{platform}" if platform), Month::STATUS_LABELS[ribbon.status],
                 view.agenda_stay_dates(stay)].compact.join(", "),
@@ -122,6 +125,12 @@ module Agenda
         # Ce que lit le mode fusion (`stays/StayMerge`).
         stay: stay && { id: stay.id, label: view.stay_short_label(stay), dates: view.stay_short_dates(stay) }
       }
+    end
+
+    def house(ribbon)
+      return [] if ribbon.gites.empty?
+
+      Array.new(agenda.gite_count) { |index| ribbon.gites.include?(index) }
     end
 
     def note_props(note)

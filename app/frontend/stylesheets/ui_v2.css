@@ -815,10 +815,21 @@ button.ui-ag-dnote { font-size: 12.5px; line-height: 1.35; }
 .ui-rib.is-cl { margin-left: 0; border-top-left-radius: 0; border-bottom-left-radius: 0; border-left-width: 0; }
 .ui-rib.is-cr { margin-right: 0; border-top-right-radius: 0; border-bottom-right-radius: 0; border-right-width: 0; }
 a.ui-rib:hover { box-shadow: 0 6px 16px -8px rgba(24, 47, 50, .55); color: inherit; }
-/* La couleur dit le lieu (Michael 2026-12-22) : hébergements, Tiny house,
-   cuisine, salles. La forme dit le statut, dans la couleur du lieu : plein,
+/* La maison des gîtes : plein = réservé, pointillé = pas réservé. */
+.ui-house { flex: none; width: 27px; height: 29px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; stroke-dasharray: 2.6 2.2; }
+.ui-house .is-on { fill: currentColor; stroke-dasharray: none; }
+.ui-rib:is(.ui-rib-pre, .ui-rib-wait) .ui-house { color: var(--rib); }
+.ui-rib.is-tiny .ui-house, .ui-rib.is-short .ui-house { width: 20px; height: 22px; }
+.ui-rib.is-tiny { padding: 0 5px; gap: 5px; }
+/* La ligne d'un gîte où personne ne dort. */
+.ui-ag-free-g { display: flex; align-items: center; min-width: 0; margin: 0 3px; padding: 0 10px; overflow: hidden; border-radius: 9px; background: rgba(34, 66, 70, .045); color: var(--ui-ink3); font-size: 12px; font-weight: 600; white-space: nowrap; }
+/* La couleur dit le lieu (Michael 2026-12-22) : chaque gîte la sienne
+   (2027-01-01), Tiny house, cuisine, salles ; tentes et vans en gris. La forme dit le statut, dans la couleur du lieu : plein,
    hachuré, pointillé. */
-.ui-rib { --rib: var(--ui-teal); --rib-tint: var(--ui-stay-tint); }
+.ui-rib { --rib: var(--ui-ink3); --rib-tint: #e6ebeb; }
+.ui-rib-k-grandduc { --rib: var(--ui-teal); --rib-tint: var(--ui-stay-tint); }
+.ui-rib-k-hulotte { --rib: var(--ui-blue-ink); --rib-tint: var(--ui-blue-tint); }
+.ui-rib-k-cheveche { --rib: var(--ui-green-ink); --rib-tint: var(--ui-green-tint); }
 .ui-rib-k-tiny { --rib: var(--ui-wood-ink); --rib-tint: var(--ui-wood-tint); }
 .ui-rib-k-kitchen { --rib: var(--ui-orange-ink); --rib-tint: var(--ui-orange-tint); }
 .ui-rib-k-room { --rib: var(--ui-plum-ink); --rib-tint: var(--ui-plum-tint); }

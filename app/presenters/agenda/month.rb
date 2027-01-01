@@ -20,15 +20,19 @@ module Agenda
     # Une bande, telle que la grille la dessine dans UNE semaine.
     # `start` et `span` sont en demi-journées depuis le lundi (0..13).
     Ribbon = Struct.new(:key, :kind, :family, :status, :title, :detail, :icon, :start, :span,
-                        :lane, :cont_left, :cont_right, :stay, :record, :platform, keyword_init: true)
+                        :lane, :rows, :gites, :cont_left, :cont_right, :stay, :record, :platform, keyword_init: true)
 
-    Week = Struct.new(:days, :ribbons, :lanes, keyword_init: true)
+    # Un gîte où personne ne dort : sa ligne le dit (`lane`, `start`, `span`).
+    Free = Struct.new(:name, :lane, :start, :span, keyword_init: true)
+
+    Week = Struct.new(:days, :ribbons, :lanes, :free, keyword_init: true)
 
     # Ce qu'on accumule pour un séjour (ou une occupation sans séjour) avant de
     # le découper en bandes. `beds` : où l'on dort ; `spaces` : ce qu'on occupe
-    # de jour. Ils donnent la couleur de la bande (`family_of`).
+    # de jour. Ils donnent la couleur de la bande (`family_of`). `gites` : les
+    # lignes fixes qu'il occupe (`Agenda::Gites`), vide pour tout le reste.
     Item = Struct.new(:key, :kind, :status, :title, :resources, :halves, :stay, :record, :icon,
-                      :beds, :spaces, :platform, keyword_init: true)
+                      :beds, :spaces, :platform, :gites, :family, keyword_init: true)
 
     KINDS = %i[lodging room activity meal].freeze
     KIND_ORDER = { lodging: 0, room: 1, activity: 2, meal: 3 }.freeze
@@ -63,15 +67,19 @@ module Agenda
       @weeks ||= days.each_slice(7).each_with_index.map do |week_days, index|
         ribbons = items.flat_map { |item| ribbons_for(item, index) }
         lanes = pack(ribbons)
-        Week.new(days: week_days, ribbons: ribbons, lanes: lanes)
+        Week.new(days: week_days, ribbons: ribbons, lanes: lanes, free: free_gites(ribbons, week_days))
       end
     end
 
+    def gite_count = gites.rows.size
+
     # Combien de choses se passent ce jour-là (les points de la bande des
-    # jours, sur téléphone) : séjours, occupations, événements, repas seuls.
+    # jours, sur téléphone) : séjours, occupations, événements, repas seuls. Un
+    # séjour qui a son gîte et sa salle sur deux bandes ne compte qu'une fois.
     def count_on(date)
       index = (date - @first_day).to_i
-      items.count { |item| item.halves.include?(2 * index) || item.halves.include?((2 * index) + 1) }
+      items.select { |item| item.halves.include?(2 * index) || item.halves.include?((2 * index) + 1) }
+           .uniq { |item| item.stay ? "stay-#{item.stay.id}" : item.key }.size
     end
 
     # Les notes du jour (sous les bandes de chaque jour, comme l'ancien
@@ -85,6 +93,8 @@ module Agenda
     end
 
     private
+
+    def gites = @gites ||= Gites.new
 
     def notes_by_date
       @notes_by_date ||= Note.where(date: @first_day..@last_day).order(:created_at).group_by(&:date)
@@ -103,7 +113,10 @@ module Agenda
         ((@first_day - 1)..@last_day).each do |date|
           index = (date - @first_day).to_i
           blocks = Calendar::DayStayBlocks.new(date, **block_sources)
-          blocks.stay_blocks.each { |block| add_stay_block(by_key, block, index) }
+          blocks.stay_blocks.each do |block|
+            rest = add_gites(by_key, block, index)
+            add_stay_block(by_key, rest, index) if rest
+          end
           blocks.no_stay_booking_groups.each { |group| add_orphan_booking(by_key, group, index) }
           blocks.no_stay_space_groups.each { |group| add_orphan_space(by_key, group, index) }
           blocks.no_stay_camping.each { |camping| add_orphan_global(by_key, camping, "Tentes", :tent, index) }
@@ -121,6 +134,34 @@ module Agenda
       @sources.slice(:grouped_reservations, :grouped_space_reservations, :grouped_camping_bookings,
                      :grouped_van_bookings, :grouped_hamac_bookings, :grouped_activity_only_bookings,
                      :grouped_bare_stays)
+    end
+
+    # Le gîte d'un séjour a sa propre bande, sur ses lignes et sur ses seules
+    # nuits ; la salle, les tentes ou la Tiny house du même groupe restent à
+    # part (Michael, 2027-01-01). Rend ce qui reste à dessiner du bloc, ou nil.
+    def add_gites(by_key, block, index)
+      inside, outside = block.booking_groups.partition { |group| in_gites?(group) }
+      return block if inside.empty?
+
+      stay = block.stay
+      add_gite_night(by_key, "stay-#{stay.id}", inside, index, stay: stay, record: stay, status: status_for(stay.status))
+      rest = block.dup.tap { |copy| copy.booking_groups = outside }
+      rest if rest.overnight? || rest.space_groups.any? || rest.terrace_bookings.any? || rest.activity_bookings.any?
+    end
+
+    def in_gites?(group)
+      group.reservations.any? { |reservation| gites.room_ids.include?(reservation.room_id) }
+    end
+
+    # Une bande par façon d'occuper la maison : un groupe qui passe de la
+    # Hulotte au Grand-Duc en cours de séjour en a deux.
+    def add_gite_night(by_key, key, groups, index, **attributes)
+      stretch = gites.stretch(groups.flat_map(&:reservations).select { |reservation| gites.room_ids.include?(reservation.room_id) })
+      item = (by_key["#{key}-gite-#{stretch.label}"] ||= Item.new(key: "#{key}-gite-#{stretch.label.parameterize}", kind: :lodging,
+                                                                resources: [stretch.label], gites: stretch.rows,
+                                                                family: stretch.family, halves: Set.new, **attributes))
+      add_halves(item, (2 * index) + 1, (2 * index) + 3)
+      item.platform ||= groups.filter_map { |group| ota_platform(group.booking) }.first
     end
 
     def add_stay_block(by_key, block, index)
@@ -162,8 +203,11 @@ module Agenda
 
     # La couleur de la bande (Michael 2026-12-22) : Tiny house, hébergements,
     # cuisine et salles ont chacun la leur. Un séjour qui mêle la Tiny house et
-    # un gîte est un hébergement ; la cuisine louée avec une salle, une salle.
+    # des tentes est un hébergement ; la cuisine louée avec une salle, une salle.
+    # Chaque gîte a la sienne (Michael, 2027-01-01), donnée par `Agenda::Gites`.
     def family_of(item)
+      return item.family if item.family
+
       case item.kind
       when :lodging then only?(item.beds, TINY_HOUSE) ? :tiny : :lodging
       when :room then only?(item.spaces, KITCHEN) ? :kitchen : :room
@@ -215,6 +259,11 @@ module Agenda
     def add_orphan_booking(by_key, group, index)
       booking = group.booking.object
       key = "booking-#{booking.id}"
+      if in_gites?(group)
+        return add_gite_night(by_key, key, [group], index, record: booking, status: status_for(booking.status),
+                                                           title: booking.group_name.presence || booking.name)
+      end
+
       item = (by_key[key] ||= Item.new(key: key, kind: :lodging, record: booking, icon: :bed,
                                        status: status_for(booking.status), resources: [], halves: Set.new,
                                        title: booking.group_name.presence || booking.name))
@@ -310,7 +359,7 @@ module Agenda
         Ribbon.new(key: item.key, kind: item.kind, family: family_of(item), status: item.status, icon: item.icon,
                    title: title, detail: (item.resources - [title]).join(" + ").presence,
                    start: start - low, span: finish - start, cont_left: from < low, cont_right: to > high,
-                   stay: item.stay, record: item.record, platform: item.platform)
+                   stay: item.stay, record: item.record, platform: item.platform, gites: item.gites || [], rows: 1)
       end
     end
 
@@ -324,20 +373,57 @@ module Agenda
       halves.slice_when { |a, b| b != a + 1 }.map { |run| [run.first, run.last + 1] }
     end
 
-    # Rangement sur des lignes : les hébergements d'abord (en haut, ce que
-    # l'Accueil lit en premier), puis le reste ; dans chaque groupe par jour
-    # de début, la plus longue d'abord, chaque bande sur la première ligne
-    # libre. Un départ du matin et une arrivée de l'après-midi tiennent sur
-    # la même ligne.
+    # Rangement sur des lignes : d'abord celles des gîtes, toujours là et
+    # toujours dans le même ordre ; puis les autres hébergements, puis le reste ;
+    # dans chaque groupe par jour de début, la plus longue d'abord, chaque bande
+    # sur la première ligne libre. Un départ du matin et une arrivée de
+    # l'après-midi tiennent sur la même ligne.
     def pack(ribbons)
-      lanes = []
-      ribbons.sort_by { |r| [r.kind == :lodging ? 0 : 1, r.start, -r.span, r.title.to_s] }.each do |ribbon|
-        finish = ribbon.start + ribbon.span
-        lane = lanes.index { |taken| taken.none? { |from, to| from < finish && ribbon.start < to } } || lanes.size
-        (lanes[lane] ||= []) << [ribbon.start, finish]
+      lanes = Array.new(gites.rows.size) { [] }
+      housed, others = ribbons.partition { |ribbon| ribbon.gites.any? }
+      others += housed.sort_by { |r| [STATUS_RANK.fetch(r.status, 3), r.start, -r.span, r.title.to_s] }
+                      .reject { |ribbon| settle(ribbon, lanes) }
+      others.sort_by { |r| [r.kind == :lodging ? 0 : 1, r.start, -r.span, r.title.to_s] }.each do |ribbon|
+        fixed = gites.rows.size
+        lane = (fixed...lanes.size).find { |index| room_on?(lanes[index], ribbon) } || lanes.size
+        (lanes[lane] ||= []) << extent(ribbon)
         ribbon.lane = lane
       end
       [lanes.size, 1].max
+    end
+
+    # Deux demandes pour le même gîte la même nuit : la plus avancée garde la
+    # ligne, l'autre passe dessous, avec sa maison et son nom de gîte.
+    STATUS_RANK = { ok: 0, pre: 1, wait: 2 }.freeze
+
+    def settle(ribbon, lanes)
+      return false unless ribbon.gites.all? { |index| room_on?(lanes[index], ribbon) }
+
+      ribbon.gites.each { |index| lanes[index] << extent(ribbon) }
+      ribbon.lane = ribbon.gites.min
+      ribbon.rows = ribbon.gites.size
+      true
+    end
+
+    def extent(ribbon) = [ribbon.start, ribbon.start + ribbon.span]
+
+    def room_on?(taken, ribbon)
+      start, finish = extent(ribbon)
+      taken.none? { |from, to| from < finish && start < to }
+    end
+
+    # Là où personne ne dort, même en attente : une demande passée sous la ligne
+    # laisse sa nuit vide, sans la dire libre.
+    def free_gites(ribbons, week_days)
+      gites.rows.each_index.flat_map do |index|
+        taken = ribbons.select { |ribbon| ribbon.gites.include?(index) }
+                       .flat_map { |ribbon| (ribbon.start...(ribbon.start + ribbon.span)).to_a }
+        taken += gites.closed_nights(index, (week_days.first - 1)..week_days.last)
+                      .flat_map { |date| [(2 * (date - week_days.first).to_i) + 1, (2 * (date - week_days.first).to_i) + 2] }
+        runs((0...14).to_a - taken).map do |from, to|
+          Free.new(name: gites.name_of(index), lane: index, start: from, span: to - from)
+        end
+      end
     end
   end
 end

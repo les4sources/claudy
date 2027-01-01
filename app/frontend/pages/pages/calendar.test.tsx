@@ -32,7 +32,7 @@ afterEach(() => vi.clearAllMocks())
 const NOTE = { id: 7, body: 'Clés au bar', color: 'pink', type: 'Activités', date: '2026-10-21', dayLabel: 'mercredi 21 octobre', url: '/notes/7' }
 const STAY: RibbonData = {
   key: 'stay-12-5', title: 'Famille Exemple', detail: '4 pers.', status: 'pre', family: 'lodging', icon: 'bed', platform: 'airbnb',
-  start: 5, span: 6, lane: 0, contLeft: false, contRight: true, label: 'Famille Exemple, via Airbnb, Pré-confirmé', href: '/stays/12',
+  start: 5, span: 6, lane: 0, rows: 1, house: [], contLeft: false, contRight: true, label: 'Famille Exemple, via Airbnb, Pré-confirmé', href: '/stays/12',
   stay: { id: 12, label: 'Famille Exemple', dates: '21 → 24 oct.' },
 }
 
@@ -40,6 +40,7 @@ const week = (first: number, ribbons: RibbonData[] = []): Week => ({
   label: `Semaine du ${first} octobre`,
   lanes: ribbons.length,
   ribbons,
+  free: [],
   days: Array.from({ length: 7 }, (_, index): Cell => {
     const number = first + index
     const date = `2026-10-${String(number).padStart(2, '0')}`
@@ -222,4 +223,17 @@ it('dit sur téléphone qui veille chaque jour, et qui est en renfort au clic', 
   const nobody = screen.getByRole('button', { name: /^Veille : Personne/ })
   fireEvent.click(nobody)
   expect(within(document.getElementById(nobody.getAttribute('aria-controls')!)!).getByText('Personne')).toBeTruthy()
+})
+
+it('donne au Grand-Duc ses deux lignes et montre, à la Hulotte seule, la Chevêche vide', () => {
+  const hulotte = { ...STAY, key: 'h', title: 'En haut', detail: 'Hulotte seule', family: 'hulotte', house: [true, false] }
+  const tout = { ...STAY, key: 'g', title: 'Partout', detail: 'Grand-Duc entier', family: 'grandduc', start: 11, span: 2, rows: 2, house: [true, true] }
+  const free = [{ name: 'Chevêche', lane: 1, start: 0, span: 11 }]
+  const { container } = render(<Calendar {...props({ weeks: [{ ...week(19, [hulotte, tout]), lanes: 2, free }] })} />)
+
+  const band = (title: string) => within(container.querySelector('.ui-ag-lanes') as HTMLElement).getByText(title).closest('.ui-rib') as HTMLElement
+  expect(band('Partout').style.gridRow).toBe('1 / span 2')
+  expect(band('Partout').querySelectorAll('.ui-house .is-on')).toHaveLength(2)
+  expect(band('En haut').querySelectorAll('.ui-house .is-on')).toHaveLength(1)
+  expect(screen.getByText('Chevêche libre').style.gridRow).toBe('2')
 })
