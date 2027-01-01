@@ -19,8 +19,6 @@ module Reservations
       PricingModel.new(draft).orphan_weekend_nights.sort
     end
 
-    def violated?(draft) = orphans(draft).any?
-
     def message_for(draft)
       found = orphans(draft)
       return nil if found.empty?

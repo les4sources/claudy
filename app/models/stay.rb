@@ -47,6 +47,7 @@
 #  fk_rails_...  (customer_id => customers.id)
 #
 class Stay < ApplicationRecord
+  include HasPublicToken
   include Commentable
 
   # Canal d'attribution (Q9 / AC-T2-22). DISTINCT de `legacy_origin` (clé
@@ -245,7 +246,7 @@ class Stay < ApplicationRecord
   monetize :price_override_cents, allow_nil: true
 
   before_create :generate_activity_token
-  before_create :generate_token
+  has_public_token { SecureRandom.urlsafe_base64(20) }
 
   validates :source, inclusion: { in: SOURCES, message: "Canal d'attribution invalide" }
   # Défense en profondeur : le contrôleur rejette déjà le négatif, mais aucun
@@ -546,18 +547,6 @@ class Stay < ApplicationRecord
     loop do
       self.activity_selection_token = SecureRandom.urlsafe_base64(20)
       break unless Stay.exists?(activity_selection_token: activity_selection_token)
-    end
-  end
-
-  # Jeton public général du séjour — support de la page client /sejour/:token.
-  # Distinct de `activity_selection_token` (jeton d'usage unique pour le choix
-  # des activités), qu'on ne réutilise pas pour ne pas élargir sa portée.
-  def generate_token
-    return if token.present?
-
-    loop do
-      self.token = SecureRandom.urlsafe_base64(20)
-      break unless Stay.unscoped.exists?(token: token)
     end
   end
 

@@ -18,7 +18,7 @@ class RolesController < InertiaController
   end
 
   def create
-    operation = Roles::CreateService.new
+    operation = Roles::SaveService.new
     if operation.run(params)
       redirect_to roles_path, notice: "Le rôle « #{operation.role.name} » a été ajouté."
     else
@@ -31,7 +31,7 @@ class RolesController < InertiaController
   end
 
   def update
-    operation = Roles::UpdateService.new(role: @role)
+    operation = Roles::SaveService.new(role: @role)
     if operation.run(params)
       redirect_to roles_path, notice: "Le rôle « #{@role.name} » a été mis à jour."
     else

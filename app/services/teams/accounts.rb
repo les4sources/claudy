@@ -199,8 +199,6 @@ module Teams
 
     def budgets_by_team = @budgets_by_team ||= self.class.budgets_by_team(team_ids, year)
 
-    def own_budget = TeamBudget.find_by(team_id: team.id, year: year)
-
     # Le résultat que le budget prévoit à ce stade de l'année, au prorata. Un
     # pôle saisonnier s'en écarte ; la page le dit.
     def expected_net_cents

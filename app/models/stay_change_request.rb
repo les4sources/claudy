@@ -68,7 +68,6 @@ class StayChangeRequest < ApplicationRecord
   def refused?  = status == "refused"
 
   def increase? = delta_cents.to_i.positive?
-  def decrease? = delta_cents.to_i.negative?
 
   # Trop-perçu : le client a déjà payé plus que le nouveau total. C'est LE cas
   # qui déclenche l'exigence d'un IBAN.

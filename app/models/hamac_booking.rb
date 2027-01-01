@@ -38,6 +38,7 @@
 # « Hamac double », colonne `stock`). Stock non renseigné (nil) = aucune limite —
 # on ne bloque jamais une réservation sur une donnée de catalogue absente.
 class HamacBooking < ApplicationRecord
+  include HasPublicToken
   KINDS = %w[simple double].freeze
 
   # Nom du `RentalItem` porteur du stock ET du tarif de chaque type de hamac.
@@ -58,7 +59,7 @@ class HamacBooking < ApplicationRecord
   validates :kind, inclusion: { in: KINDS }
   validates :count, numericality: { only_integer: true, greater_than: 0 }
 
-  before_create :generate_token
+  has_public_token { SecureRandom.hex(8) }
 
   scope :confirmed, -> { where(status: "confirmed") }
   # Statuts qui MOBILISENT un hamac (Michael 2026-09-08) : `confirmed` ET
@@ -113,12 +114,4 @@ class HamacBooking < ApplicationRecord
   def label = self.class.label_for(kind)
 
   def name = "#{firstname} #{lastname}".strip
-
-  def generate_token
-    return if token.present?
-    loop do
-      self.token = SecureRandom.hex(8)
-      break unless HamacBooking.unscoped.exists?(token: token)
-    end
-  end
 end

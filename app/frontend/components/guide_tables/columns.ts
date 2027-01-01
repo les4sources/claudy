@@ -1,6 +1,5 @@
 // Les types de colonne d'un tableau du Guide : libellé, largeur par défaut et
 // pictogramme (tracés 24×24, comme la maquette validée).
-import { fold } from '../../utils/fold'
 import type { ChoiceOption, Column, ColumnType, Tint } from './types'
 
 export const COLUMN_TYPES: { id: ColumnType; label: string; width: number; icon: string }[] = [
@@ -69,5 +68,3 @@ export function stickyOffsets(columns: Column[], frozen: number): number[] {
   })
   return offsets
 }
-
-export const sameText = (a: string, b: string) => fold(a) === fold(b)

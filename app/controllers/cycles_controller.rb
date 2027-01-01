@@ -31,7 +31,7 @@ class CyclesController < InertiaController
   end
 
   def create
-    service = Cycles::CreateService.new
+    service = Cycles::SaveService.new
     return refuse(service, new_cycle_path) unless service.run(params)
 
     redirect_to cycles_path, notice: "Le cycle a été créé."
@@ -42,7 +42,7 @@ class CyclesController < InertiaController
   end
 
   def update
-    service = Cycles::UpdateService.new(cycle: @cycle)
+    service = Cycles::SaveService.new(cycle: @cycle)
     return refuse(service, edit_cycle_path(@cycle)) unless service.run(params)
 
     redirect_to cycles_path, notice: "Le cycle a été mis à jour."

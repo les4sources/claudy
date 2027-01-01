@@ -53,10 +53,6 @@ module Experiences
       availabilities_index[[day, self.class.format_minutes(minutes)]]
     end
 
-    def previous_week = week_start - 7
-    def next_week = week_start + 7
-    def current_week? = week_start == Date.current.beginning_of_week(:monday)
-
     def self.format_minutes(minutes)
       format("%02d:%02d", minutes / 60, minutes % 60)
     end

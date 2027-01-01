@@ -16,7 +16,6 @@ module Finance
     NUMBER = /\b20\d{2}-\d{3}\b/
 
     Invoice = Struct.new(:id, :group, :number, :date, :label, :net_cents, :vat_cents, :linked_net_cents, :linked_vat_cents, keyword_init: true) do
-      def open_net_cents = net_cents - linked_net_cents
       def open_vat_cents = vat_cents - linked_vat_cents
     end
 

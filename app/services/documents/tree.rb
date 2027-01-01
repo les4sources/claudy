@@ -37,9 +37,6 @@ module Documents
 
     def path(id) = chain(id).map(&:name).join(" › ")
 
-    # Les dossiers qu'il faut ouvrir pour voir celui-ci dans l'arbre.
-    def open_ids(id) = chain(id).map(&:id).to_set
-
     def subtree_ids(id)
       ids = [id]
       queue = [id]

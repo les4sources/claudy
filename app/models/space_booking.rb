@@ -44,6 +44,8 @@
 #  fk_rails_...  (event_id => events.id)
 #
 class SpaceBooking < ApplicationRecord
+  include HasPublicToken
+  include ReservedByContact
   include CountedAsRevenue
 
   include TrackedByCurrentUser
@@ -58,6 +60,7 @@ class SpaceBooking < ApplicationRecord
   has_one :stay, through: :stay_item
 
   # Versioning
+  has_public_token { SecureRandom.hex(4) }
   has_paper_trail
   has_soft_deletion default_scope: true
 
@@ -68,112 +71,16 @@ class SpaceBooking < ApplicationRecord
 
   has_rich_text :public_notes
 
-  scope :current_and_future, -> { where("to_date >= ?", Date.current).order(from_date: :asc) }
-  scope :past, -> { where("to_date < ?", Date.current).order(from_date: :desc) }
-
-  attr_accessor :space_ids
-  attr_accessor :newsletter_subscription
-  attr_accessor :duration
-
-  # Miroir de `Booking#contact_identity_present` : une organisation n'a pas de
-  # prénom, elle se nomme par son groupe.
-  validate :contact_identity_present
   validates_presence_of :from_date,
                         message: "Veuillez préciser la date d'arrivée"
   validates_presence_of :to_date,
                         message: "Veuillez préciser la date de départ"
-  validates :email,
-            email_format: { message: "L'adresse email fournie ne semble pas valide" },
-            allow_blank: true
-
-  before_create :generate_token
-  # Coupe-circuit des emails client (miroir de `Booking`). Posé par les services
-  # qui propagent un statut DEPUIS le séjour (`Stays::QuickStatusUpdater`) : un
-  # toggle interne ne notifie jamais le client — le séjour porte son propre
-  # email de confirmation (`Stays::ConfirmationNotifier`), et l'annulation est
-  # silencieuse par contrat.
-  attr_accessor :skip_customer_notification
-
-  after_update :notify_customer_on_update
-
-  def self.search(query)
-    return none if query.blank?
-    if query.match?(/\A-?\d+(\.\d+)?\z/) # numeric
-      normalized_price_query = query.gsub(',', '.')
-      price_query = normalized_price_query.to_f.round(2) * 100
-    else
-      price_query = -9999
-    end
-    where(
-      "group_name ILIKE :query OR email ILIKE :query OR firstname ILIKE :query OR lastname ILIKE :query OR token ILIKE :query OR price_cents = :price_query", 
-      query: "%#{query}%", 
-      price_query: price_query
-    ).order(from_date: :desc)
-  end
-
-  def canceled?
-    status == "canceled"
-  end
-
-  def confirmed?
-    status == "confirmed"
-  end
-
-  def current?
-    (from_date..to_date).cover?(Date.current)
-  end
-
-  def declined?
-    status == "declined"
-  end
-
-  def filled_duration
-    space_reservations&.first&.duration
-  end
-
-  def generate_token
-    loop do
-      self.token = SecureRandom.hex(4)
-      # Supprimées comprises : leur jeton circule encore dans d'anciens emails.
-      break unless SpaceBooking.unscoped.exists?(token: token)
-    end
-  end
-
-  # Formule d'appel des emails : « Bonjour Marie, », « Bonjour École de Godinne, »
-  # pour une organisation sans prénom, « Bonjour, » quand on n'a rien — jamais
-  # « Bonjour , ».
-  def greeting
-    contact = [firstname.presence, group_name.presence].compact.first
-    contact.present? ? "Bonjour #{contact}," : "Bonjour,"
-  end
 
   def has_options?
     option_kitchenware? || option_beamer? || option_wifi? || option_tables?
   end
 
-  # Jamais vide : une organisation n'a ni prénom ni nom, elle se désigne par son
-  # nom de groupe.
-  def name
-    [firstname, lastname].compact_blank.join(" ").presence ||
-      group_name.presence ||
-      "Réservation d'espace"
-  end
-
-  def contact_identity_present
-    return if [firstname, lastname, group_name].any?(&:present?)
-    errors.add(:base, "Veuillez préciser un prénom, un nom ou un nom de groupe")
-  end
-
-  def notify_customer_on_update
-    return if skip_customer_notification
-    notify_on_status_change if saved_change_to_status? || saved_change_to_email?
-    # notify_on_payment_status_change if saved_change_to_payment_status? || saved_change_to_email?
-  end
-
-  # def notify_on_payment_status_change
-  #   SpaceBookingMailer.space_booking_partially_paid(self).deliver_now if partially_paid?
-  #   SpaceBookingMailer.space_booking_paid(self).deliver_now if paid?
-  # end
+  def unnamed_label = "Réservation d'espace"
 
   def notify_on_status_change
     SpaceBookingMailer.space_booking_confirmed(self).deliver_now if confirmed?
@@ -182,25 +89,9 @@ class SpaceBooking < ApplicationRecord
     AdminMailer.space_booking_canceled(self).deliver_now if canceled?
   end
 
-  def paid?
-    payment_status == "paid"
-  end
-
-  def partially_paid?
-    payment_status == "partially_paid"
-  end
-
-  def outstanding_balance
-    price - paid_amount
-  end
-
   def paid_percent
     return 0 unless price_cents.to_i.positive?
 
     paid_amount_cents.to_i * 100.0 / price_cents
-  end
-
-  def pending?
-    status == "pending"
   end
 end

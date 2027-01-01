@@ -22,13 +22,6 @@ module Reservations
     include MealComposition
     include TerraceComposition
     include ExtraLodgingComposition
-    # Reservations de chambres de l'hébergement (epic #66, Phase 6) : on réutilise
-    # `build_reservations` + `get_rooms` du concern Bookable — SOURCE UNIQUE
-    # partagée avec Bookings::CreateService — plutôt que de dupliquer la logique.
-    # On n'appelle PAS `available?` du concern (le Builder fait sa propre
-    # validation de dispo, avec force-dispo admin) ni `set_tier`/`set_price` (le
-    # prix du Booking d'occupation est piloté par le devis, Phase 3 — intact).
-    include Bookable
 
     class DraftInvalid < StandardError; end
 
@@ -671,8 +664,7 @@ module Reservations
     end
 
     # Crée les Reservation {booking, room, date} de l'occupation d'hébergement :
-    # une par chambre du lodging (`get_rooms` → `lodging.rooms`) et par nuit sur
-    # [arrivée, départ) (`build_reservations`, concern Bookable). C'est ce qui rend
+    # une par chambre du lodging et par nuit sur [arrivée, départ). C'est ce qui rend
     # le séjour VISIBLE au calendrier (dès `pending`) et, une fois `confirmed`, pose
     # le veto de `Lodging#available_between?`. Aucune écriture de prix/tier ici :
     # l'invariant de prix (Phase 3) est préservé. Idempotent : no-op si le Booking
@@ -681,14 +673,15 @@ module Reservations
       return if @booking.reservations.any?
       rooms = reservation_rooms
       return if rooms.blank?
-      build_reservations(rooms)
+      rooms.each do |room|
+        (@booking.from_date...@booking.to_date).each { |date| @booking.reservations.build(room: room, date: date) }
+      end
       @booking.save!
     end
 
     # Chambres à réserver pour l'occupation d'hébergement. En mode "rooms" (epic
     # #81, Phase 5) : le SOUS-ENSEMBLE coché, borné aux chambres du gîte
-    # (anti-injection cross-gîte). Sinon : toutes les chambres du gîte (== ce que
-    # `get_rooms` renvoie en mode lodging — comportement historique inchangé).
+    # (anti-injection cross-gîte). Sinon : toutes les chambres du gîte.
     def reservation_rooms
       return Room.none if draft.lodging.blank?
       if draft.rooms_mode?

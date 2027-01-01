@@ -21,11 +21,6 @@ export function longDay(day: string): string {
   return `${WEEKDAYS[date.getUTCDay()]} ${number} ${MONTHS[date.getUTCMonth()]}`
 }
 
-export function shortDay(day: string): string {
-  const date = parse(day)
-  return `${capitalize(WEEKDAYS[date.getUTCDay()].slice(0, 3))} ${date.getUTCDate()}/${date.getUTCMonth() + 1}`
-}
-
 export const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1)
 
 export function monthName(month: string): string {

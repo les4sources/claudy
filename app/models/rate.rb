@@ -82,8 +82,6 @@ class Rate < ApplicationRecord
     end
   end
 
-  def current_version = version_on(Date.current)
-
   # Historique affiché sur l'écran Tarifs : la plus récente en tête.
   def versions_history
     rate_versions.loaded? ? rate_versions.sort_by(&:active_from).reverse

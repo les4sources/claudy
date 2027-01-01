@@ -57,7 +57,7 @@ module Mcp
 
         def enregistrer(action, attributs)
           params = ActionController::Parameters.new(cycle_action: attributs)
-          service = action ? CycleActions::UpdateService.new(cycle_action: action) : CycleActions::CreateService.new
+          service = CycleActions::SaveService.new(cycle_action: action)
           service! { service.run!(params) }
           ligne_action_cycle(CycleAction.includes(:team).find(service.cycle_action.id))
         rescue ActiveRecord::RecordInvalid => e

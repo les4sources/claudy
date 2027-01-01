@@ -79,11 +79,6 @@ class CoworkingPack < ApplicationRecord
     expires_at.to_date < on
   end
 
-  # Nombre de jours (calendaires) avant expiration à partir d'une date donnée.
-  def days_until_expiry(on = Date.current)
-    (expires_at.to_date - on).to_i
-  end
-
   # Le pack va bientôt périmer alors qu'il reste des crédits payés à consommer :
   # c'est ce qui déclenche à la fois le signalement dans le portail et le rappel
   # email J-30. Un pack déjà expiré, non payé ou sans crédit n'est pas concerné.

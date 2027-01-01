@@ -18,7 +18,7 @@ class ServicesController < InertiaController
   end
 
   def create
-    operation = Services::CreateService.new
+    operation = Services::SaveService.new
     if operation.run(params)
       redirect_to services_path, notice: "Le service « #{operation.service.name} » a été ajouté."
     else
@@ -31,7 +31,7 @@ class ServicesController < InertiaController
   end
 
   def update
-    operation = Services::UpdateService.new(service: @service)
+    operation = Services::SaveService.new(service: @service)
     if operation.run(params)
       redirect_to services_path, notice: "Le service « #{@service.name} » a été mis à jour."
     else

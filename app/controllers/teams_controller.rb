@@ -19,7 +19,7 @@ class TeamsController < InertiaController
   end
 
   def create
-    service = Teams::CreateService.new
+    service = Teams::SaveService.new
     if service.run(params)
       redirect_to team_path(service.team), notice: "Le pôle « #{service.team.name} » est créé."
     else
@@ -32,7 +32,7 @@ class TeamsController < InertiaController
   end
 
   def update
-    service = Teams::UpdateService.new(team: @team)
+    service = Teams::SaveService.new(team: @team)
     if service.run(params)
       redirect_to team_path(@team), notice: "Le pôle « #{@team.name} » est à jour."
     else

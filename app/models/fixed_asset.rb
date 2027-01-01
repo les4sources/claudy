@@ -52,8 +52,6 @@ class FixedAsset < ApplicationRecord
 
   scope :ordered, -> { order(:acquired_on, :name) }
 
-  def disposed? = disposed_on.present?
-
   def annuity_cents = (acquisition_cents.to_r / useful_life_years).round
 
   # Ce que le plan d'amortissement a consommé au soir d'une date : un mois

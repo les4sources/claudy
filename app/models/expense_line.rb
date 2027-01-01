@@ -144,13 +144,6 @@ class ExpenseLine < ApplicationRecord
     self.distance_km = value.present? ? value.to_s.tr(",", ".").to_f : nil
   end
 
-  # Le taux appliqué à CETTE ligne, en euros — pour l'afficher à côté du montant.
-  def rate_per_km_money
-    return nil if rate_cents_per_km.blank?
-
-    Money.new(rate_cents_per_km, "EUR")
-  end
-
   # Le montant tel qu'il se tape : « 24,90 ». Money-rails accepte déjà `amount=`,
   # mais pas la virgule décimale d'un clavier belge — et c'est comme ça que la
   # compta tape. Une saisie refusée pour une virgule serait absurde.

@@ -96,7 +96,7 @@ RSpec.describe "Actions de cycle — activité économique (epic #330, phase 1)"
         cycle_action: { label: "Prestation", hours: 3, category: "ponctuelle",
                         human_id: human.id, cycle_id: cycle.id, economic: "1" }
       )
-      service = CycleActions::CreateService.new
+      service = CycleActions::SaveService.new
       expect(service.run(params)).to be(true)
       expect(service.cycle_action).to be_economic
     end
@@ -105,7 +105,7 @@ RSpec.describe "Actions de cycle — activité économique (epic #330, phase 1)"
       ca = action(hours: 3)
       params = ActionController::Parameters.new(cycle_action: { economic: "1" })
 
-      expect(CycleActions::UpdateService.new(cycle_action: ca).run(params)).to be(true)
+      expect(CycleActions::SaveService.new(cycle_action: ca).run(params)).to be(true)
       expect(ca.reload).to be_economic
     end
   end

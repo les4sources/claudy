@@ -63,14 +63,6 @@ module TerraceComposition
     end
   end
 
-  # Tous les CampingBooking terrasse du séjour (une occupation par jour possible).
-  def existing_terrace_bookings(stay)
-    stay.stay_items
-        .select { |i| i.bookable_type == "CampingBooking" }
-        .filter_map(&:bookable)
-        .select { |b| b.kind == TERRACE_KIND }
-  end
-
   # Détache + soft-delete toutes les terrasses du séjour (rebuild à l'édition).
   def detach_terrace_bookings!(stay)
     stay.stay_items.where(bookable_type: "CampingBooking").each do |item|

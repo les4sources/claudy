@@ -23,7 +23,7 @@ class ExperiencesController < InertiaController
   end
 
   def create
-    service = Experiences::CreateService.new
+    service = Experiences::SaveService.new
     if service.run(params)
       redirect_to experience_path(service.experience), notice: "« #{service.experience.name} » est ajoutée."
     else
@@ -36,7 +36,7 @@ class ExperiencesController < InertiaController
   end
 
   def update
-    service = Experiences::UpdateService.new(experience: @experience)
+    service = Experiences::SaveService.new(experience: @experience)
     if service.run(params)
       redirect_to experience_path(service.experience), notice: "L'activité est mise à jour."
     else

@@ -51,6 +51,8 @@
 #  fk_rails_...  (lodging_id => lodgings.id)
 #
 class Booking < ApplicationRecord
+  include HasPublicToken
+  include ReservedByContact
   include TrackedByCurrentUser
   include CountedAsRevenue
 
@@ -75,90 +77,25 @@ class Booking < ApplicationRecord
 
   monetize :price_cents, allow_nil: true
 
+  has_public_token { SecureRandom.hex(4) }
   has_paper_trail
   has_soft_deletion default_scope: true
 
   has_rich_text :public_notes
 
-  scope :current_and_future, -> { where("to_date >= ?", Date.current).order(from_date: :asc) }
-  scope :past, -> { where("to_date < ?", Date.current).order(from_date: :desc) }
-
-  attr_accessor :invoice_wanted
-  attr_accessor :room_ids
-  # `booking_type` (lodging || rooms) est désormais une COLONNE (epic #81,
-  # Phase 5) : le mode d'occupation est persisté à la création, la dérivation
-  # depuis les Reservation (`rooms_only_occupation?`) ne sert plus que de
-  # secours pour le legacy (colonne nil).
-  attr_accessor :tier_lodgings
-  attr_accessor :tier_rooms
-  attr_accessor :terms_approval
-  attr_accessor :newsletter_subscription
-  # Coupe l'email client au prochain update (issue #76) : la propagation de statut
-  # depuis les actions rapides admin ne doit pas spammer le client — même
-  # philosophie anti-email que `Stays::AdminUpdater`.
-  attr_accessor :skip_customer_notification
-
-  # Identité du réservataire : un PRÉNOM pour un particulier, mais une
-  # organisation (« École de Godinne ») n'en a pas — son identité, c'est son nom
-  # de groupe. On exige donc au moins un des trois champs d'identité plutôt que
-  # d'obliger l'équipe à inventer un prénom pour satisfaire le formulaire.
-  validate :contact_identity_present
   validates_presence_of :from_date,
                         message: "Veuillez préciser votre date d'arrivée"
   validates_presence_of :to_date,
                         message: "Veuillez préciser votre date de départ"
-  validates :email,
-            email_format: { message: "L'adresse email fournie ne semble pas valide" },
-            allow_blank: true
   validates :adults, 
             numericality: { greater_than: 0, message: "Veuillez préciser le nombre d'adultes" }
-  # validates_presence_of :lastname,
-  #                       message: "Veuillez préciser votre nom"
-  # validates_presence_of :email,
-  #                       message: "Veuillez préciser votre adresse email"
-  # validates_presence_of :payment_method,
-  #                       message: "Veuillez spécifier votre moyen de paiement"
-
-  before_create :generate_token
-  after_update :notify_customer_on_update
 
   accepts_nested_attributes_for :payments, 
                                 allow_destroy: true,
                                 reject_if: lambda { |attributes| attributes['amount'].to_f.zero? }
 
-  def self.search(query)
-    return none if query.blank?
-    if query.match?(/\A-?\d+(\.\d+)?\z/) # numeric
-      normalized_price_query = query.gsub(',', '.')
-      price_query = normalized_price_query.to_f.round(2) * 100
-    else
-      price_query = -9999
-    end
-    where(
-      "group_name ILIKE :query OR email ILIKE :query OR firstname ILIKE :query OR lastname ILIKE :query OR token ILIKE :query OR price_cents = :price_query", 
-      query: "%#{query}%", 
-      price_query: price_query
-    ).order(from_date: :desc)
-  end
-
   def beds_count
     adults + children
-  end
-
-  def canceled?
-    status == "canceled"
-  end
-
-  def confirmed?
-    status == "confirmed"
-  end
-
-  def current?
-    (from_date..to_date).cover?(Date.current)
-  end
-
-  def declined?
-    status == "declined"
   end
 
   def for_rooms?
@@ -200,53 +137,15 @@ class Booking < ApplicationRecord
     platform == "web"
   end
 
-  def generate_token
-    loop do
-      self.token = SecureRandom.hex(4)
-      # Supprimées comprises : leur jeton circule encore dans d'anciens emails.
-      break unless Booking.unscoped.exists?(token: token)
-    end
-  end
-
-  # Formule d'appel des emails : « Bonjour Marie, », « Bonjour École de Godinne, »
-  # pour une organisation sans prénom, « Bonjour, » quand on n'a rien — jamais
-  # « Bonjour , ».
-  def greeting
-    contact = [firstname.presence, group_name.presence].compact.first
-    contact.present? ? "Bonjour #{contact}," : "Bonjour,"
-  end
-
   def has_options?
     option_partyhall? || option_pizza_party? || option_bread? || option_babysitting? || option_discgolf?
-  end
-
-  # Ne renvoie JAMAIS une chaîne vide : une organisation n'a ni prénom ni nom,
-  # elle se désigne par son nom de groupe (cf. `contact_identity_present`).
-  def name
-    [firstname, lastname].compact_blank.join(" ").presence ||
-      group_name.presence ||
-      "Réservation"
   end
 
   def nights_count
     (self.to_date - self.from_date).to_i
   end
 
-  def contact_identity_present
-    return if [firstname, lastname, group_name].any?(&:present?)
-    errors.add(:base, "Veuillez préciser un prénom, un nom ou un nom de groupe")
-  end
-
-  def notify_customer_on_update
-    return if skip_customer_notification
-    notify_on_status_change if saved_change_to_status? || saved_change_to_email?
-    # notify_on_payment_status_change if saved_change_to_payment_status? || saved_change_to_email?
-  end
-
-  # def notify_on_payment_status_change
-  #   BookingMailer.booking_partially_paid(self).deliver_now if partially_paid?
-  #   BookingMailer.booking_paid(self).deliver_now if paid?
-  # end
+  def unnamed_label = "Réservation"
 
   def notify_on_status_change
     BookingMailer.booking_confirmed(self).deliver_now if confirmed?
@@ -255,30 +154,16 @@ class Booking < ApplicationRecord
     AdminMailer.booking_canceled(self).deliver_now if canceled?
   end
 
-  def paid?
-    payment_status == "paid"
-  end
-
-  def partially_paid?
-    payment_status == "partially_paid"
-  end
-
-  def pending?
-    status == "pending"
+  def set_payment_status
+    paid_cents = payments.paid.sum(:amount_cents)
+    settled = if paid_cents >= price_cents then "paid"
+              elsif paid_cents.positive? then "partially_paid"
+              else "pending"
+              end
+    update(payment_status: settled)
   end
 
   def undefined_price?
     tier == "non défini"
-  end
-
-  def set_payment_status
-    if self.payments.paid.sum(:amount_cents) >= self.price_cents
-      status = "paid"
-    elsif self.payments.paid.sum(:amount_cents) > 0.0
-      status = "partially_paid"
-    else
-      status = "pending"
-    end
-    self.update(payment_status: status)
   end
 end

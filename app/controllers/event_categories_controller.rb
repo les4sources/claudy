@@ -19,7 +19,7 @@ class EventCategoriesController < InertiaController
   end
 
   def create
-    operation = EventCategories::CreateService.new
+    operation = EventCategories::SaveService.new
     if operation.run(params)
       redirect_to event_categories_path, notice: "Le type « #{operation.event_category.name} » a été ajouté."
     else
@@ -32,7 +32,7 @@ class EventCategoriesController < InertiaController
   end
 
   def update
-    operation = EventCategories::UpdateService.new(event_category: @event_category)
+    operation = EventCategories::SaveService.new(event_category: @event_category)
     if operation.run(params)
       redirect_to event_categories_path, notice: "Le type « #{@event_category.name} » a été mis à jour."
     else

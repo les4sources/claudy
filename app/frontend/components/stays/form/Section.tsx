@@ -56,5 +56,3 @@ export function Grid({ label, columns, rows }: { label: string; columns: Column[
 }
 
 export const NoDates = ({ what }: { what: string }) => <p className="ui-hint">Choisis d’abord les dates du séjour pour composer {what}.</p>
-
-export type SetValues = (values: string[]) => void

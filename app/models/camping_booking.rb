@@ -30,6 +30,7 @@
 # consomme `people` personnes contre la CAPACITÉ GLOBALE du terrain (pas
 # d'emplacements nommés — décision figée). Tarif €/pers/nuit (`Pricing::Catalog`).
 class CampingBooking < ApplicationRecord
+  include HasPublicToken
   include GlobalCapacityBookable
 
   # Capacité totale du terrain de camping, en PERSONNES. DÉFAUT provisoire,
@@ -49,7 +50,7 @@ class CampingBooking < ApplicationRecord
 
   validates :people, numericality: { only_integer: true, greater_than: 0 }
 
-  before_create :generate_token
+  has_public_token { SecureRandom.hex(8) }
 
   scope :current_and_future, -> { where("to_date >= ?", Date.current).order(from_date: :asc) }
   scope :past, -> { where("to_date < ?", Date.current).order(from_date: :desc) }
@@ -63,12 +64,4 @@ class CampingBooking < ApplicationRecord
   def pending?   = status == "pending"
 
   def name = "#{firstname} #{lastname}".strip
-
-  def generate_token
-    return if token.present?
-    loop do
-      self.token = SecureRandom.hex(8)
-      break unless CampingBooking.unscoped.exists?(token: token)
-    end
-  end
 end

@@ -1,7 +1,5 @@
 module Humans
   class UpdateService < ServiceBase
-    PreconditionFailedError = Class.new(StandardError)
-
     attr_reader :human
 
     def initialize(human:)

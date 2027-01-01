@@ -20,46 +20,6 @@ module FormBuilders
       super(method, merged_opts, checked_value, unchecked_value)
     end
 
-    def check_input(name, *args)
-      options = args.extract_options!
-      message = options.fetch(:message, errors(name))
-      error = options.fetch(:error, any_errors?(name))
-
-      @template.content_tag(:div, class: 'relative flex items-start', id: "field-#{name}") do
-        @template.concat(@template.content_tag(:div, { class: 'flex h-5 items-center' }) do
-          @template.concat(check_box(name, {class: 'h-4 w-4 rounded border-gray-500 text-indigo-600 focus:ring-indigo-500' + (error ? ' invalid-input' : '') }.merge(options)))
-        end)
-        @template.concat(@template.content_tag(:div, { class: 'ml-3 text-sm' }) do
-          @template.concat(label(name, label_text(name, options), { class: 'font-medium text-gray-900' }))
-          @template.concat(hint_message(message, error))
-        end)
-      end
-    end
-
-    def collection_check_boxes(method, collection, value_method, text_method, options = {}, html_options = {}, &block)
-      super(
-        method,
-        collection,
-        value_method,
-        text_method,
-        options,
-        html_options,
-        &block
-      )
-    end
-
-    def collection_radio_buttons(method, collection, value_method, text_method, options = {}, html_options = {}, &block)
-      super(
-        method,
-        collection,
-        value_method,
-        text_method,
-        options,
-        html_options.reverse_merge(class: "focus:ring-indigo-500 h-4 w-4 text-indigo-600 border-gray-300"),
-        &block
-      )
-    end
-
     def email_field(name, *args, &block)
       args[0].merge!({ type: 'email' }) if args.any?
       text_field(name, *args, &block)
@@ -214,31 +174,6 @@ module FormBuilders
           super(method, merged_options) + hint_message(errors(method) || hint, any_errors?(method))
         end
       end
-    end
-
-    def time_field(method, options = {})
-      default_options = { class: input_html_classes(method) }
-      default_options[:class]['w-full'] = 'w-24'
-      default_options[:class]['text-sm'] = 'text-lg'
-      merged_options = default_options.merge(options)
-      show_label = merged_options.delete(:label) != false
-
-      tag.div class: 'form-control' do
-        if show_label
-          label(method, class: 'label') do
-            tag.span(label_text(method, options), class: 'label-text')
-          end + super(method, merged_options) + errors(method)
-        else
-          super(method, merged_options) + errors(method)
-        end
-      end
-    end
-
-    def collection_select_field(name, collection, value_method, text_method, options = {}, html_options = {})
-      html_options = arguments_with_updated_default_class(
-        "mt-1 block w-full rounded-md border-gray-500 py-2 pl-3 pr-10 text-base focus:border-indigo-500 focus:outline-none focus:ring-indigo-500 sm:text-sm", **html_options
-      )
-      collection_select(name, collection, value_method, text_method, options, html_options)
     end
 
     # Ce `select` était un simple passe-plat vers `super` : il avalait sans rien

@@ -1,4 +1,3 @@
-import type { AvatarPerson } from '../ui'
 
 // Ce que `Chat::Payload` envoie (JSON, clés déjà en camelCase).
 export type Person = { id: number; name: string; initials: string; tone: string; photo: string | null; roles: string[]; active: boolean }
@@ -57,5 +56,3 @@ export type Sync = State & { stale: boolean; messages: Message[]; people?: Perso
 export type Page = { messages: Message[]; more: boolean }
 export type ThreadPage = { root: Message; replies: Message[] }
 export type ThreadCard = { root: Message; tail: Message[] }
-
-export const asAvatar = (person: Person): AvatarPerson => ({ name: person.name, initials: person.initials, tone: person.tone, photoUrl: person.photo })

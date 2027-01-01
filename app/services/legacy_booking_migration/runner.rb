@@ -25,9 +25,6 @@ module LegacyBookingMigration
       :n_already_migrated, :n_bookings_seen, :n_space_bookings_seen,
       keyword_init: true
     ) do
-      def to_h_report
-        to_h
-      end
 
       def to_s
         lines = []

@@ -30,7 +30,6 @@ module Accounting
     Journal = Struct.new(:journal, :cash_account_id, :cash_account_name, :entries, :total_cents, keyword_init: true) do
       def key = JournalBook.key_for(journal, cash_account_id)
       def count = entries.size
-      def first_date = entries.first&.entry_date
       def last_date = entries.last&.entry_date
 
       def label

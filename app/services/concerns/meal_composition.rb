@@ -39,11 +39,6 @@ module MealComposition
     draft_meal_entries(draft).any?
   end
 
-  # Prix TVAC d'une entrée (source unique = Catalog, comme `meal_lines`).
-  def meal_entry_price_cents(entry)
-    Pricing::Catalog.meal_per_person_cents(entry[:kind]).to_i * entry[:people].to_i
-  end
-
   # Crée les MealOrder du séjour depuis les entrées du draft. Retourne la somme
   # des montants créés. Le prix est recalculé par le modèle (`before_save`).
   def create_meal_orders!(stay, draft)

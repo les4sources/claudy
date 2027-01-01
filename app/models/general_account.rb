@@ -119,10 +119,6 @@ class GeneralAccount < ApplicationRecord
   def nature_label = NATURE_LABELS.fetch(nature, nature)
   def to_s = "#{code} #{name}"
 
-  # Un produit et un passif augmentent au crédit ; un actif et une charge
-  # augmentent au débit. C'est ce qui donne au solde son signe lisible.
-  def credit_natured? = %w[liability equity revenue].include?(nature)
-
   def appropriation? = code.to_s.start_with?(*APPROPRIATION_PREFIXES)
 
   private

@@ -131,12 +131,6 @@ class Human < ApplicationRecord
     user.present?
   end
 
-  # Peut recevoir un compte d'accès (un email est nécessaire et aucun compte
-  # n'existe encore).
-  def account_possible?
-    email.present? && user.blank?
-  end
-
   private
 
   def normalize_iban

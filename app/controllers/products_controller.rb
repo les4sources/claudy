@@ -18,7 +18,7 @@ class ProductsController < InertiaController
   end
 
   def create
-    operation = Products::CreateService.new
+    operation = Products::SaveService.new
     if operation.run(params)
       redirect_to products_path, notice: "Le produit « #{operation.product.name} » a été ajouté."
     else
@@ -31,7 +31,7 @@ class ProductsController < InertiaController
   end
 
   def update
-    operation = Products::UpdateService.new(product: @product)
+    operation = Products::SaveService.new(product: @product)
     if operation.run(params)
       redirect_to products_path, notice: "Le produit « #{@product.name} » a été mis à jour."
     else
