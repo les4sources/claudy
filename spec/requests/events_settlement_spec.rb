@@ -3,6 +3,8 @@ require Rails.root.join("spec/support/finance_builders")
 
 # Epic #245, phase 3 — l'onglet comptable, le règlement et « À payer ».
 RSpec.describe "Événements — page comptable et règlement (epic #245, phase 3)", type: :request do
+  include_context "en décembre 2026"
+
   include Devise::Test::IntegrationHelpers
   include FinanceBuilders
 

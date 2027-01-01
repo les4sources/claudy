@@ -4,6 +4,8 @@ require Rails.root.join("spec/support/finance_builders")
 # Un organisateur payé via une société, comme pour ses activités (Michael,
 # 2026-12-29, initiations soudure).
 RSpec.describe "Événements — organisateur payé via une société", type: :request do
+  include_context "en décembre 2026"
+
   include Devise::Test::IntegrationHelpers
   include FinanceBuilders
 

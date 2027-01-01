@@ -45,6 +45,7 @@ require Rails.root.join('spec', 'support', 'default_access_roles')
 require Rails.root.join('spec', 'support', 'agenda_ribbons')
 require Rails.root.join('spec', 'support', 'shell_helpers')
 require Rails.root.join('spec', 'support', 'chat_helpers')
+require Rails.root.join('spec', 'support', 'fixed_year')
 
 # Checks for pending migrations and applies them before tests are run.
 # If you are not using ActiveRecord, you can remove these lines.

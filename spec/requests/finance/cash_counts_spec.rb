@@ -3,6 +3,8 @@ require Rails.root.join("spec/support/finance_builders")
 
 # Epic #243, phase 3 — l'écran de comptage, la liste et le rappel des 7 jours.
 RSpec.describe "Comptabilité > Caisse — le comptage", type: :request do
+  include_context "en décembre 2026"
+
   include Devise::Test::IntegrationHelpers
   include FinanceBuilders
 

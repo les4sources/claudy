@@ -7,6 +7,8 @@ require Rails.root.join("spec/support/revenue_share_builders")
 # revenus. Aperçu d'abord, accord ensuite ; émettre un relevé écrit à la
 # personne, et l'aperçu le dit.
 RSpec.describe Mcp::Server, "finances : reversements" do
+  include_context "en décembre 2026"
+
   include FinanceBuilders
   include RevenueShareBuilders
 

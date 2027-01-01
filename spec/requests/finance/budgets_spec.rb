@@ -3,6 +3,8 @@ require Rails.root.join("spec/support/finance_builders")
 
 # Comptabilité › Budget (étape 4 du redressement, 2026-10-18).
 RSpec.describe "Finances > Budget", type: :request do
+  include_context "en décembre 2026"
+
   include FinanceBuilders
 
   let(:user) { User.create!(email: "compta-budget@les4sources.be", password: "password123") }

@@ -3,6 +3,8 @@ require Rails.root.join("spec/support/finance_builders")
 
 # Epic #245, phase 3 — le règlement d'un événement : le partage FIGÉ.
 RSpec.describe Events::Settle do
+  include_context "en décembre 2026"
+
   include FinanceBuilders
 
   let!(:entity) { build_legal_entity }

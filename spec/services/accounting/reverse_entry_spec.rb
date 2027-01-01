@@ -4,6 +4,8 @@ require Rails.root.join("spec/support/finance_builders")
 # Une écriture passée ne disparaît jamais, elle se contre-passe. C'est la seule
 # façon de garder une numérotation sans trou tout en corrigeant une erreur.
 RSpec.describe Accounting::ReverseEntry do
+  include_context "en décembre 2026"
+
   include FinanceBuilders
 
   let(:entity) { build_legal_entity }

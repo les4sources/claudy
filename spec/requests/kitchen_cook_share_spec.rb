@@ -4,6 +4,8 @@ require Rails.root.join("spec/support/finance_builders")
 # Ce qu'on doit à la personne qui cuisine (Michael, 2026-12-29) : relevé et payé
 # avec les relevés des porteurs. Un service n'est payé qu'UNE fois.
 RSpec.describe "Cuisine — la part de qui cuisine", type: :request do
+  include_context "en décembre 2026"
+
   include Devise::Test::IntegrationHelpers
   include FinanceBuilders
 

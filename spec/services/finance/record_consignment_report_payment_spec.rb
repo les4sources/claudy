@@ -5,6 +5,8 @@ require Rails.root.join("spec/support/finance_builders")
 # virement. Ligne #12216 (Eline, octobre 2026) : la file proposait la
 # suggestion de Jev (619105) et jamais le relevé, qui restait dû.
 RSpec.describe Finance::RecordConsignmentReportPayment do
+  include_context "en décembre 2026"
+
   include FinanceBuilders
 
   let!(:fondation) { build_legal_entity(name: "Fondation Les 4 Sources") }

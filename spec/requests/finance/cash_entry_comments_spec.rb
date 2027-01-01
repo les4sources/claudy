@@ -6,6 +6,8 @@ require Rails.root.join("spec/support/queue_helpers")
 # 3 000 € sont un acompte sur le loyer T3, le solde suit ». La ligne ne se
 # réécrit pas ; ce qu'on en sait se discute, et se repère dans les listes.
 RSpec.describe "Comptabilité — commentaires sur une ligne de trésorerie", type: :request do
+  include_context "en décembre 2026"
+
   include Devise::Test::IntegrationHelpers
   include FinanceBuilders
   include QueueHelpers
