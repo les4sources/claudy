@@ -78,6 +78,9 @@
   /* Les salles, dans l'agenda. */
   --ui-plum-tint: #f0e2ee;
   --ui-plum-ink: #7a3f73;
+  /* La Tiny house, dans l'agenda : elle est en bois (Michael 2027-01-01). */
+  --ui-wood-tint: #efe3d3;
+  --ui-wood-ink: #6f4a2a;
   /* Les quatre familles : de quoi on parle, jamais un état. */
   --ui-stay-tint: #d6e4e2;
   --ui-stay-ink: var(--ui-teal);
@@ -816,7 +819,7 @@ a.ui-rib:hover { box-shadow: 0 6px 16px -8px rgba(24, 47, 50, .55); color: inher
    cuisine, salles. La forme dit le statut, dans la couleur du lieu : plein,
    hachuré, pointillé. */
 .ui-rib { --rib: var(--ui-teal); --rib-tint: var(--ui-stay-tint); }
-.ui-rib-k-tiny { --rib: var(--ui-blue-ink); --rib-tint: var(--ui-blue-tint); }
+.ui-rib-k-tiny { --rib: var(--ui-wood-ink); --rib-tint: var(--ui-wood-tint); }
 .ui-rib-k-kitchen { --rib: var(--ui-orange-ink); --rib-tint: var(--ui-orange-tint); }
 .ui-rib-k-room { --rib: var(--ui-plum-ink); --rib-tint: var(--ui-plum-tint); }
 .ui-rib-ok { background: var(--rib); border-color: var(--rib); color: #fff; }
