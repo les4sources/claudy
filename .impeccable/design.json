@@ -1,0 +1,636 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-21T20:40:58.690Z",
+  "title": "Design System: Claudy",
+  "extensions": {
+    "colorMeta": {
+      "teal": {
+        "role": "primary",
+        "displayName": "Encre du domaine",
+        "canonical": "#224246",
+        "tonalRamp": [
+          "oklch(15% 0.019 206)",
+          "oklch(26% 0.029 206)",
+          "oklch(38% 0.038 206)",
+          "oklch(50% 0.038 206)",
+          "oklch(61% 0.035 206)",
+          "oklch(73% 0.027 206)",
+          "oklch(84% 0.017 206)",
+          "oklch(95% 0.008 206)"
+        ]
+      },
+      "teal-soft": {
+        "role": "primary",
+        "displayName": "Encre au survol",
+        "canonical": "#2e585d",
+        "tonalRamp": [
+          "oklch(15% 0.024 206)",
+          "oklch(26% 0.036 206)",
+          "oklch(38% 0.048 206)",
+          "oklch(50% 0.048 206)",
+          "oklch(61% 0.043 206)",
+          "oklch(73% 0.033 206)",
+          "oklch(84% 0.021 206)",
+          "oklch(95% 0.010 206)"
+        ]
+      },
+      "teal-deep": {
+        "role": "primary",
+        "displayName": "Encre profonde",
+        "canonical": "#182f32",
+        "tonalRamp": [
+          "oklch(15% 0.015 206)",
+          "oklch(26% 0.022 206)",
+          "oklch(38% 0.029 206)",
+          "oklch(50% 0.029 206)",
+          "oklch(61% 0.027 206)",
+          "oklch(73% 0.021 206)",
+          "oklch(84% 0.013 206)",
+          "oklch(95% 0.006 206)"
+        ]
+      },
+      "paper": {
+        "role": "neutral",
+        "displayName": "Papier",
+        "canonical": "#faf6f0",
+        "tonalRamp": [
+          "oklch(15% 0.005 78)",
+          "oklch(26% 0.007 78)",
+          "oklch(38% 0.009 78)",
+          "oklch(50% 0.009 78)",
+          "oklch(61% 0.008 78)",
+          "oklch(73% 0.006 78)",
+          "oklch(84% 0.004 78)",
+          "oklch(95% 0.002 78)"
+        ]
+      },
+      "paper-2": {
+        "role": "neutral",
+        "displayName": "Papier calme",
+        "canonical": "#fbf9f5",
+        "tonalRamp": [
+          "oklch(15% 0.003 85)",
+          "oklch(26% 0.004 85)",
+          "oklch(38% 0.006 85)",
+          "oklch(50% 0.006 85)",
+          "oklch(61% 0.005 85)",
+          "oklch(73% 0.004 85)",
+          "oklch(84% 0.003 85)",
+          "oklch(95% 0.001 85)"
+        ]
+      },
+      "surface": {
+        "role": "neutral",
+        "displayName": "Brume",
+        "canonical": "#f3f6f5",
+        "tonalRamp": [
+          "oklch(15% 0.002 174)",
+          "oklch(26% 0.003 174)",
+          "oklch(38% 0.003 174)",
+          "oklch(50% 0.003 174)",
+          "oklch(61% 0.003 174)",
+          "oklch(73% 0.002 174)",
+          "oklch(84% 0.002 174)",
+          "oklch(95% 0.001 174)"
+        ]
+      },
+      "white": {
+        "role": "neutral",
+        "displayName": "Blanc",
+        "canonical": "#ffffff",
+        "tonalRamp": [
+          "oklch(15% 0.000 90)",
+          "oklch(26% 0.000 90)",
+          "oklch(38% 0.000 90)",
+          "oklch(50% 0.000 90)",
+          "oklch(61% 0.000 90)",
+          "oklch(73% 0.000 90)",
+          "oklch(84% 0.000 90)",
+          "oklch(95% 0.000 90)"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Encre",
+        "canonical": "#224246",
+        "tonalRamp": [
+          "oklch(15% 0.019 206)",
+          "oklch(26% 0.029 206)",
+          "oklch(38% 0.038 206)",
+          "oklch(50% 0.038 206)",
+          "oklch(61% 0.035 206)",
+          "oklch(73% 0.027 206)",
+          "oklch(84% 0.017 206)",
+          "oklch(95% 0.008 206)"
+        ]
+      },
+      "ink2": {
+        "role": "neutral",
+        "displayName": "Encre secondaire",
+        "canonical": "#4b6265",
+        "tonalRamp": [
+          "oklch(15% 0.014 206)",
+          "oklch(26% 0.021 206)",
+          "oklch(38% 0.028 206)",
+          "oklch(50% 0.028 206)",
+          "oklch(61% 0.025 206)",
+          "oklch(73% 0.020 206)",
+          "oklch(84% 0.013 206)",
+          "oklch(95% 0.006 206)"
+        ]
+      },
+      "ink3": {
+        "role": "neutral",
+        "displayName": "Encre discrète",
+        "canonical": "#5c6f72",
+        "tonalRamp": [
+          "oklch(15% 0.012 208)",
+          "oklch(26% 0.017 208)",
+          "oklch(38% 0.023 208)",
+          "oklch(50% 0.023 208)",
+          "oklch(61% 0.021 208)",
+          "oklch(73% 0.016 208)",
+          "oklch(84% 0.010 208)",
+          "oklch(95% 0.005 208)"
+        ]
+      },
+      "line": {
+        "role": "neutral",
+        "displayName": "Bord sable",
+        "canonical": "#e7dfd2",
+        "tonalRamp": [
+          "oklch(15% 0.010 80)",
+          "oklch(26% 0.015 80)",
+          "oklch(38% 0.020 80)",
+          "oklch(50% 0.020 80)",
+          "oklch(61% 0.018 80)",
+          "oklch(73% 0.014 80)",
+          "oklch(84% 0.009 80)",
+          "oklch(95% 0.004 80)"
+        ]
+      },
+      "line-soft": {
+        "role": "neutral",
+        "displayName": "Séparateur",
+        "canonical": "#efe9df",
+        "tonalRamp": [
+          "oklch(15% 0.007 81)",
+          "oklch(26% 0.011 81)",
+          "oklch(38% 0.015 81)",
+          "oklch(50% 0.015 81)",
+          "oklch(61% 0.013 81)",
+          "oklch(73% 0.010 81)",
+          "oklch(84% 0.007 81)",
+          "oklch(95% 0.003 81)"
+        ]
+      },
+      "control": {
+        "role": "neutral",
+        "displayName": "Bord des contrôles",
+        "canonical": "#7a8d8f",
+        "tonalRamp": [
+          "oklch(15% 0.011 204)",
+          "oklch(26% 0.017 204)",
+          "oklch(38% 0.022 204)",
+          "oklch(50% 0.022 204)",
+          "oklch(61% 0.020 204)",
+          "oklch(73% 0.015 204)",
+          "oklch(84% 0.010 204)",
+          "oklch(95% 0.004 204)"
+        ]
+      },
+      "side-muted": {
+        "role": "neutral",
+        "displayName": "Texte discret sur teal",
+        "canonical": "#c1cacb",
+        "tonalRamp": [
+          "oklch(15% 0.005 205)",
+          "oklch(26% 0.007 205)",
+          "oklch(38% 0.010 205)",
+          "oklch(50% 0.010 205)",
+          "oklch(61% 0.009 205)",
+          "oklch(73% 0.007 205)",
+          "oklch(84% 0.004 205)",
+          "oklch(95% 0.002 205)"
+        ]
+      },
+      "yellow": {
+        "role": "secondary",
+        "displayName": "Jaune feutre",
+        "canonical": "#eac20b",
+        "tonalRamp": [
+          "oklch(15% 0.084 94)",
+          "oklch(26% 0.126 94)",
+          "oklch(38% 0.168 94)",
+          "oklch(50% 0.168 94)",
+          "oklch(61% 0.151 94)",
+          "oklch(73% 0.117 94)",
+          "oklch(84% 0.075 94)",
+          "oklch(95% 0.034 94)"
+        ]
+      },
+      "yellow-tint": {
+        "role": "tertiary",
+        "displayName": "À faire, fond",
+        "canonical": "#fcf4cc",
+        "tonalRamp": [
+          "oklch(15% 0.026 98)",
+          "oklch(26% 0.039 98)",
+          "oklch(38% 0.053 98)",
+          "oklch(50% 0.053 98)",
+          "oklch(61% 0.047 98)",
+          "oklch(73% 0.037 98)",
+          "oklch(84% 0.024 98)",
+          "oklch(95% 0.011 98)"
+        ]
+      },
+      "warn-ink": {
+        "role": "tertiary",
+        "displayName": "À faire, encre",
+        "canonical": "#6f5b00",
+        "tonalRamp": [
+          "oklch(15% 0.049 94)",
+          "oklch(26% 0.073 94)",
+          "oklch(38% 0.098 94)",
+          "oklch(50% 0.098 94)",
+          "oklch(61% 0.088 94)",
+          "oklch(73% 0.068 94)",
+          "oklch(84% 0.044 94)",
+          "oklch(95% 0.020 94)"
+        ]
+      },
+      "red-tint": {
+        "role": "tertiary",
+        "displayName": "Refus, fond",
+        "canonical": "#fbe6e2",
+        "tonalRamp": [
+          "oklch(15% 0.012 30)",
+          "oklch(26% 0.018 30)",
+          "oklch(38% 0.024 30)",
+          "oklch(50% 0.024 30)",
+          "oklch(61% 0.021 30)",
+          "oklch(73% 0.017 30)",
+          "oklch(84% 0.011 30)",
+          "oklch(95% 0.005 30)"
+        ]
+      },
+      "red-ink": {
+        "role": "tertiary",
+        "displayName": "Refus, encre",
+        "canonical": "#b83a2a",
+        "tonalRamp": [
+          "oklch(15% 0.082 30)",
+          "oklch(26% 0.124 30)",
+          "oklch(38% 0.165 30)",
+          "oklch(50% 0.165 30)",
+          "oklch(61% 0.148 30)",
+          "oklch(73% 0.115 30)",
+          "oklch(84% 0.074 30)",
+          "oklch(95% 0.033 30)"
+        ]
+      },
+      "green": {
+        "role": "tertiary",
+        "displayName": "Vert plein",
+        "canonical": "#00a96d",
+        "tonalRamp": [
+          "oklch(15% 0.074 159)",
+          "oklch(26% 0.111 159)",
+          "oklch(38% 0.148 159)",
+          "oklch(50% 0.148 159)",
+          "oklch(61% 0.133 159)",
+          "oklch(73% 0.104 159)",
+          "oklch(84% 0.067 159)",
+          "oklch(95% 0.030 159)"
+        ]
+      },
+      "green-tint": {
+        "role": "tertiary",
+        "displayName": "Fait, fond",
+        "canonical": "#dcf3ea",
+        "tonalRamp": [
+          "oklch(15% 0.013 170)",
+          "oklch(26% 0.020 170)",
+          "oklch(38% 0.027 170)",
+          "oklch(50% 0.027 170)",
+          "oklch(61% 0.024 170)",
+          "oklch(73% 0.019 170)",
+          "oklch(84% 0.012 170)",
+          "oklch(95% 0.005 170)"
+        ]
+      },
+      "green-ink": {
+        "role": "tertiary",
+        "displayName": "Fait, encre",
+        "canonical": "#00744b",
+        "tonalRamp": [
+          "oklch(15% 0.056 160)",
+          "oklch(26% 0.083 160)",
+          "oklch(38% 0.111 160)",
+          "oklch(50% 0.111 160)",
+          "oklch(61% 0.100 160)",
+          "oklch(73% 0.078 160)",
+          "oklch(84% 0.050 160)",
+          "oklch(95% 0.022 160)"
+        ]
+      },
+      "blue-tint": {
+        "role": "tertiary",
+        "displayName": "En cours, fond",
+        "canonical": "#e4ecff",
+        "tonalRamp": [
+          "oklch(15% 0.014 268)",
+          "oklch(26% 0.020 268)",
+          "oklch(38% 0.027 268)",
+          "oklch(50% 0.027 268)",
+          "oklch(61% 0.024 268)",
+          "oklch(73% 0.019 268)",
+          "oklch(84% 0.012 268)",
+          "oklch(95% 0.005 268)"
+        ]
+      },
+      "blue-ink": {
+        "role": "tertiary",
+        "displayName": "En cours, encre",
+        "canonical": "#3a63b8",
+        "tonalRamp": [
+          "oklch(15% 0.071 263)",
+          "oklch(26% 0.106 263)",
+          "oklch(38% 0.142 263)",
+          "oklch(50% 0.142 263)",
+          "oklch(61% 0.128 263)",
+          "oklch(73% 0.099 263)",
+          "oklch(84% 0.064 263)",
+          "oklch(95% 0.028 263)"
+        ]
+      },
+      "orange-tint": {
+        "role": "tertiary",
+        "displayName": "Étiquette, fond",
+        "canonical": "#ffe6db",
+        "tonalRamp": [
+          "oklch(15% 0.016 45)",
+          "oklch(26% 0.023 45)",
+          "oklch(38% 0.031 45)",
+          "oklch(50% 0.031 45)",
+          "oklch(61% 0.028 45)",
+          "oklch(73% 0.022 45)",
+          "oklch(84% 0.014 45)",
+          "oklch(95% 0.006 45)"
+        ]
+      },
+      "orange-ink": {
+        "role": "tertiary",
+        "displayName": "Étiquette, encre",
+        "canonical": "#a2431f",
+        "tonalRamp": [
+          "oklch(15% 0.068 40)",
+          "oklch(26% 0.101 40)",
+          "oklch(38% 0.135 40)",
+          "oklch(50% 0.135 40)",
+          "oklch(61% 0.122 40)",
+          "oklch(73% 0.095 40)",
+          "oklch(84% 0.061 40)",
+          "oklch(95% 0.027 40)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "display",
+        "purpose": "Titre de l'écran"
+      },
+      "phrase": {
+        "displayName": "phrase",
+        "purpose": "Phrase sous le titre"
+      },
+      "figure": {
+        "displayName": "figure",
+        "purpose": "Chiffres clés"
+      },
+      "headline": {
+        "displayName": "headline",
+        "purpose": "Titre de partie"
+      },
+      "title": {
+        "displayName": "title",
+        "purpose": "Titre de carte"
+      },
+      "body": {
+        "displayName": "body",
+        "purpose": "Texte courant et champs"
+      },
+      "action": {
+        "displayName": "action",
+        "purpose": "Boutons"
+      },
+      "small": {
+        "displayName": "small",
+        "purpose": "Aides, sous-lignes, dates"
+      },
+      "label": {
+        "displayName": "label",
+        "purpose": "Surtitres et en-têtes de colonne"
+      }
+    },
+    "shadows": [
+      {
+        "name": "Liste et menu",
+        "value": "0 14px 32px -14px rgba(24, 47, 50, .35)",
+        "purpose": "liste cherchable, menu ⋯."
+      },
+      {
+        "name": "Message",
+        "value": "0 14px 36px -12px rgba(24, 47, 50, .6)",
+        "purpose": "le message en bas d'écran."
+      },
+      {
+        "name": "Fenêtre",
+        "value": "0 24px 60px -24px rgba(24, 47, 50, .5)",
+        "purpose": "la fenêtre centrée."
+      },
+      {
+        "name": "Panneau",
+        "value": "-18px 0 40px -18px rgba(24, 47, 50, .45)",
+        "purpose": "le panneau qui entre par la droite."
+      },
+      {
+        "name": "Post-it",
+        "value": "0 1px 1px rgba(24, 47, 50, .08), 0 6px 12px -8px rgba(24, 47, 50, .45)",
+        "purpose": "l'exception, une note posée sur la page."
+      }
+    ],
+    "motion": [
+      {
+        "name": "state",
+        "value": ".15s",
+        "purpose": "Changement d'état"
+      },
+      {
+        "name": "panel-in",
+        "value": ".22s ease-out",
+        "purpose": "Entrée d'un panneau"
+      },
+      {
+        "name": "toast-in",
+        "value": ".2s ease-out",
+        "purpose": "Entrée du message"
+      },
+      {
+        "name": "drawer",
+        "value": ".25s ease",
+        "purpose": "Tiroir de l'agenda"
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "phone",
+        "value": "760px"
+      },
+      {
+        "name": "table",
+        "value": "768px"
+      },
+      {
+        "name": "rail",
+        "value": "1100px"
+      },
+      {
+        "name": "narrow",
+        "value": "1280px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Bouton principal",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "L'action de l'écran, une seule.",
+      "html": "<button class=\"ds-btn-p\">Confirmer le séjour</button>",
+      "css": ".ds-btn-p{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 18px;border-radius:999px;border:1.5px solid var(--ui-teal);background:var(--ui-teal);color:#fff;font:600 14.5px/1 var(--ui-f-ui);cursor:pointer;white-space:nowrap}.ds-btn-p:hover,.ds-btn-p:active{background:var(--ui-teal-soft)}.ds-btn-p:focus-visible{outline:2px solid var(--ui-teal);outline-offset:2px}"
+    },
+    {
+      "name": "Bouton secondaire",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Toute autre action.",
+      "html": "<button class=\"ds-btn-s\">Modifier</button>",
+      "css": ".ds-btn-s{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 18px;border-radius:999px;border:1.5px solid var(--ui-control);background:#fff;color:var(--ui-ink);font:600 14.5px/1 var(--ui-f-ui);cursor:pointer;white-space:nowrap}.ds-btn-s:hover,.ds-btn-s:active{background:var(--ui-surface)}.ds-btn-s:focus-visible{outline:2px solid var(--ui-teal);outline-offset:2px}"
+    },
+    {
+      "name": "Bouton danger",
+      "kind": "button",
+      "refersTo": "button-danger",
+      "description": "Ce qui supprime.",
+      "html": "<button class=\"ds-btn-d\">Supprimer</button>",
+      "css": ".ds-btn-d{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 18px;border-radius:999px;border:1.5px solid var(--ui-red-ink);background:var(--ui-red-ink);color:#fff;font:600 14.5px/1 var(--ui-f-ui);cursor:pointer;white-space:nowrap}.ds-btn-d:hover,.ds-btn-d:active{background:#9c2f21}.ds-btn-d:focus-visible{outline:2px solid var(--ui-teal);outline-offset:2px}"
+    },
+    {
+      "name": "Champ",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Libellé au-dessus, aide dessous.",
+      "html": "<label class=\"ds-field\"><span class=\"ds-label\">Libellé</span><input class=\"ds-input\" value=\"Buffet du samedi\"><span class=\"ds-hint\">Ce que verra la compta.</span></label>",
+      "css": ".ds-field{display:flex;flex-direction:column;gap:6px;font-family:var(--ui-f-ui);}.ds-label{font-size:13.5px;font-weight:600;color:var(--ui-ink)}.ds-input{box-sizing:border-box;width:100%;min-height:44px;padding:8px 12px;border-radius:12px;border:1.5px solid var(--ui-control);background:#fff;color:var(--ui-ink);font:500 15px/1.3 var(--ui-f-ui)}.ds-input:hover{border-color:var(--ui-ink3)}.ds-input:focus-visible{outline:2px solid var(--ui-teal);outline-offset:1px;border-color:var(--ui-teal)}.ds-hint{font-size:13px;color:var(--ui-ink3)}"
+    },
+    {
+      "name": "Statuts",
+      "kind": "chip",
+      "refersTo": "status-ok",
+      "description": "Six états : une forme et un mot.",
+      "html": "<div class=\"ds-sts\"><span class=\"ds-st ds-st-wait\"><svg viewBox=\"0 0 12 12\" width=\"12\" height=\"12\" aria-hidden=\"true\"><circle cx=\"6\" cy=\"6\" r=\"4.5\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-dasharray=\"2.2 1.6\"/></svg>En attente</span><span class=\"ds-st ds-st-pre\"><svg viewBox=\"0 0 12 12\" width=\"12\" height=\"12\" aria-hidden=\"true\"><circle cx=\"6\" cy=\"6\" r=\"4.5\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\"/><path d=\"M6 1.5a4.5 4.5 0 0 1 0 9z\" fill=\"currentColor\"/></svg>Pré-confirmé</span><span class=\"ds-st ds-st-todo\"><svg viewBox=\"0 0 12 12\" width=\"12\" height=\"12\" aria-hidden=\"true\"><path d=\"M6 1 11 10H1z\" fill=\"currentColor\"/><path d=\"M6 4.5v2.5\" stroke=\"#fcf4cc\" stroke-width=\"1.4\" stroke-linecap=\"round\"/><circle cx=\"6\" cy=\"8.6\" r=\".8\" fill=\"#fcf4cc\"/></svg>À valider</span><span class=\"ds-st ds-st-ok\"><svg viewBox=\"0 0 12 12\" width=\"12\" height=\"12\" aria-hidden=\"true\"><circle cx=\"6\" cy=\"6\" r=\"5.5\" fill=\"currentColor\"/><path d=\"M3.6 6.2l1.6 1.6 3.2-3.4\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg>Confirmé</span><span class=\"ds-st ds-st-no\"><svg viewBox=\"0 0 12 12\" width=\"12\" height=\"12\" aria-hidden=\"true\"><rect x=\"1\" y=\"1\" width=\"10\" height=\"10\" rx=\"2.5\" fill=\"currentColor\"/><path d=\"M4 4l4 4M8 4 4 8\" stroke=\"#fbe6e2\" stroke-width=\"1.5\" stroke-linecap=\"round\"/></svg>Annulé</span><span class=\"ds-st ds-st-off\"><svg viewBox=\"0 0 12 12\" width=\"12\" height=\"12\" aria-hidden=\"true\"><circle cx=\"6\" cy=\"6\" r=\"4.5\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\"/><path d=\"M3 9 9 3\" stroke=\"currentColor\" stroke-width=\"1.6\"/></svg>Archivé</span></div>",
+      "css": ".ds-sts{display:flex;flex-wrap:wrap;gap:8px}.ds-st{display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 10px 0 8px;border-radius:999px;border:1.5px solid transparent;box-sizing:border-box;font:700 12.5px/1 var(--ui-f-ui);white-space:nowrap}.ds-st-wait{background:#fff;border:1.5px dashed var(--ui-control);color:var(--ui-ink2)}.ds-st-pre{background:var(--ui-blue-tint);color:var(--ui-blue-ink)}.ds-st-ok{background:var(--ui-green-tint);color:var(--ui-green-ink)}.ds-st-off{background:var(--ui-surface);color:var(--ui-ink3)}.ds-st-todo{background:var(--ui-yellow-tint);color:var(--ui-warn-ink)}.ds-st-no{background:var(--ui-red-tint);color:var(--ui-red-ink)}"
+    },
+    {
+      "name": "Carte",
+      "kind": "card",
+      "refersTo": "card",
+      "description": "Une question, un compteur de ce qui attend.",
+      "html": "<section class=\"ds-card\"><header class=\"ds-card-h\"><h3 class=\"ds-card-t\">À valider</h3><span class=\"ds-cnt\">3</span></header><p class=\"ds-card-b\">Trois séjours attendent une réponse.</p></section>",
+      "css": ".ds-card{background:#fff;border:1.5px solid var(--ui-line);border-radius:18px;color:var(--ui-ink);font-family:var(--ui-f-ui);}.ds-card-h{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 20px 10px}.ds-card-t{margin:0;font-size:15px;font-weight:700}.ds-card-b{margin:0;padding:2px 20px 16px;font-size:15px}.ds-cnt{display:inline-flex;align-items:center;height:22px;padding:0 8px;border-radius:999px;background:var(--ui-yellow);color:var(--ui-teal);font-size:12px;font-weight:700}"
+    },
+    {
+      "name": "Onglets",
+      "kind": "nav",
+      "description": "Les parties d'un écran.",
+      "html": "<nav class=\"ds-tabs\"><a class=\"ds-tab\" href=\"#\" aria-current=\"page\">Général</a><a class=\"ds-tab\" href=\"#\">Horaires</a><a class=\"ds-tab\" href=\"#\">Emails</a></nav>",
+      "css": ".ds-tabs{display:flex;gap:4px 22px;border-bottom:1.5px solid var(--ui-line)}.ds-tab{display:inline-flex;align-items:center;min-height:44px;margin-bottom:-1.5px;padding:0 2px;border-bottom:3px solid transparent;color:var(--ui-ink2);font:600 14.5px/1 var(--ui-f-ui);text-decoration:none}.ds-tab:hover,.ds-tab:active{color:var(--ui-ink);border-bottom-color:var(--ui-line)}.ds-tab[aria-current=page]{color:var(--ui-ink);border-bottom-color:var(--ui-yellow)}.ds-tab:focus-visible{outline:2px solid var(--ui-teal);outline-offset:2px}"
+    },
+    {
+      "name": "Message en bas d'écran",
+      "kind": "custom",
+      "refersTo": "toast",
+      "description": "Ce qui vient de se passer, avec retour en arrière.",
+      "html": "<div class=\"ds-toast\" role=\"status\"><span>Action archivée.</span><button class=\"ds-undo\">Annuler</button></div>",
+      "css": ".ds-toast{display:inline-flex;align-items:center;gap:12px;padding:6px 6px 6px 18px;border-radius:999px;background:var(--ui-teal-deep);color:#fff;font:600 14.5px/1.3 var(--ui-f-ui);box-shadow:0 14px 36px -12px rgba(24,47,50,.6)}.ds-undo{min-height:36px;padding:0 14px;border:0;border-radius:999px;background:var(--ui-yellow);color:var(--ui-teal);font:700 14px/1 var(--ui-f-ui);cursor:pointer}.ds-undo:hover,.ds-undo:active{text-decoration:underline}.ds-undo:focus-visible{outline:2px solid var(--ui-yellow);outline-offset:2px}"
+    },
+    {
+      "name": "Coup de feutre",
+      "kind": "custom",
+      "description": "Le mot qui compte dans la phrase d'en-tête.",
+      "html": "<p class=\"ds-phrase\"><span class=\"ds-hl\">3 arrivées</span> aujourd'hui, dont une à préparer.</p>",
+      "css": ".ds-phrase{margin:0;max-width:44ch;font-family:var(--ui-f-d);font-size:24px;line-height:1.45;color:var(--ui-ink)}.ds-hl{position:relative;isolation:isolate;white-space:nowrap;padding:0 .08em}.ds-hl::before{content:\"\";position:absolute;z-index:-1;inset:0 -.13em -.04em;background:var(--ui-yellow);-webkit-mask:url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 40' preserveAspectRatio='none'%3E%3Cpath fill-opacity='.78' d='M4.500 6.500C30 4 62 5.400 96 3.600S160 3.600 197.500 1C199 8 197.200 13 198.600 19S196 29 196.800 34.600C160 37.800 128 35.600 92 37.600S32 37 2.400 39.400C.8 32 3.200 27 1.600 21S4 12 4.500 6.500Z'/%3E%3Cpath fill-opacity='.7' d='M2.200 23.500C48 20 92 22.600 138 19.600S182 19.600 198.400 17.600C197.200 25 196 29 196.800 34.600C160 37.800 128 35.600 92 37.600S32 37 2.400 39.400C.8 32 3.200 28 2.200 23.500Z'/%3E%3C/svg%3E\") center/100% 100% no-repeat;mask:url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 40' preserveAspectRatio='none'%3E%3Cpath fill-opacity='.78' d='M4.500 6.500C30 4 62 5.400 96 3.600S160 3.600 197.500 1C199 8 197.200 13 198.600 19S196 29 196.800 34.600C160 37.800 128 35.600 92 37.600S32 37 2.400 39.400C.8 32 3.200 27 1.600 21S4 12 4.500 6.500Z'/%3E%3Cpath fill-opacity='.7' d='M2.200 23.500C48 20 92 22.600 138 19.600S182 19.600 198.400 17.600C197.200 25 196 29 196.800 34.600C160 37.800 128 35.600 92 37.600S32 37 2.400 39.400C.8 32 3.200 28 2.200 23.500Z'/%3E%3C/svg%3E\") center/100% 100% no-repeat}"
+    }
+  ],
+  "narrative": {
+    "northStar": "Le carnet du domaine",
+    "overview": "Un carnet partagé, soigné et lisible, que chacun ouvre pour sa journée. Le fond est un papier crème, l'encre est un vert profond, et un coup de feutre jaune marque ce qui compte. Une voix en serif douce s'adresse à la personne ; une linéale nette fait le travail. L'ensemble est calme : la couleur vive est rare, donc elle se voit.\n\nCe fichier décrit la **nouvelle interface** seulement (`body.ui-v2`). L'ancienne interface, le tunnel public et les portails ont leur propre style et ne servent pas de modèle ici. La référence vivante est le catalogue `/design-system` : 33 entrées, avec leurs variantes et leurs états. Les valeurs vivent dans `app/frontend/stylesheets/ui_v2.css`, les composants dans `app/frontend/components/ui`.",
+    "keyCharacteristics": [
+      "Papier crème, cartes blanches, encre verte ; la barre latérale est la seule grande surface sombre.",
+      "Le jaune signale ce qui attend ou ce qui compte, jamais un texte.",
+      "Deux polices, deux rôles : Averia parle, Be Vietnam Pro travaille.",
+      "Un état se lit sans la couleur : une forme et un mot.",
+      "Des actions en pastille, des champs et des cartes aux coins doux.",
+      "Du plat dans la page ; l'ombre pour ce qui flotte au-dessus."
+    ],
+    "rules": [
+      {
+        "name": "The Rare Yellow Rule",
+        "body": "Le jaune dit « regarde ici ». Il ne sert jamais de couleur de texte, ni de décor.",
+        "section": "colors"
+      },
+      {
+        "name": "The Shape and Word Rule",
+        "body": "Un état est une forme et un mot ; la couleur ne fait que confirmer. Test : l'écran reste compréhensible imprimé en noir.",
+        "section": "colors"
+      },
+      {
+        "name": "The Single Teal Action Rule",
+        "body": "Une seule action principale teal par écran.",
+        "section": "colors"
+      },
+      {
+        "name": "The Two Voices Rule",
+        "body": "Averia parle à la personne (titres, phrases, chiffres clés) ; Be Vietnam Pro fait le reste. Jamais Averia dans un bouton, un champ ou un tableau.",
+        "section": "typography"
+      },
+      {
+        "name": "The Tabular Figures Rule",
+        "body": "Montants, compteurs et colonnes de nombres sont en chiffres tabulaires, les montants alignés à droite.",
+        "section": "typography"
+      }
+    ],
+    "dos": [
+      "Do partir du catalogue `/design-system` et de `app/frontend/components/ui` ; un nouveau bloc commun y entre avec sa page.",
+      "Do lire les couleurs dans les jetons `--ui-*`, jamais en dur.",
+      "Do tenir le contraste AA : 4.5:1 pour le texte, 3:1 pour les bords des contrôles.",
+      "Do garder 44px pour ce qui se touche.",
+      "Do nommer le bouton par son geste : « Confirmer le séjour », pas « OK ».",
+      "Do dire l'essentiel en une phrase sous le titre, et tutoyer.",
+      "Do écrire les titres avec une majuscule au premier mot seulement : « Notes de frais ».",
+      "Do laisser filtres, onglets, tri et pages dans l'adresse, pour partager et revenir en arrière."
+    ],
+    "donts": [
+      "Don't mettre deux boutons teal côte à côte.",
+      "Don't écrire en jaune, ni en gris plus pâle que `ink3`.",
+      "Don't reprendre l'indigo ou le bleu Tailwind de l'ancienne interface.",
+      "Don't mettre une ombre sur une carte, ni une carte dans une carte.",
+      "Don't dire un état par la seule couleur.",
+      "Don't utiliser une liste déroulante du navigateur ni son `confirm()`.",
+      "Don't ouvrir une fenêtre depuis une fenêtre.",
+      "Don't mettre le texte d'exemple à la place du libellé.",
+      "Don't ajouter une taille de texte ou un rayon hors du frontmatter : le code en compte déjà trop."
+    ]
+  }
+}
