@@ -35,12 +35,9 @@ module Stays
 
     # « 12,50 », « 12.5 », « 12 » → 1250. Vide → nil (le prix du service).
     def self.cents_from(raw)
-      value = raw.to_s.strip.delete(" €").tr(",", ".")
-      return nil if value.empty?
+      return nil if raw.to_s.strip.empty?
 
-      (BigDecimal(value) * 100).round.to_i
-    rescue ArgumentError
-      raise ServiceError, "Montant illisible : « #{raw} »."
+      FormInput.cents(raw) || raise(ServiceError, "Montant illisible : « #{raw} ».")
     end
   end
 end

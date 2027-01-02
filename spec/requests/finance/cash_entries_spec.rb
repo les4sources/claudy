@@ -29,6 +29,17 @@ RSpec.describe "Finances > Trésorerie", type: :request do
     expect(CashEntry.last.amount_cents).to eq(130_000)
   end
 
+  # Recopié d'une facture, avec son séparateur de milliers.
+  it "lit un montant à milliers comme il est écrit" do
+    ["1 234,56", "1.234,56", "1\u202F234,56 €"].each do |montant|
+      post finance_cash_entries_path,
+           params: { cash_entry: { cash_account_id: cash_account.id, entry_date: "2026-06-15",
+                                   amount: montant, label: "Virement #{montant}" } }
+
+      expect(CashEntry.find_by!(label: "Virement #{montant}").amount_cents).to eq(123_456)
+    end
+  end
+
   # Issue #202 — l'écran faisait, pour CHAQUE ligne en attente, un rapprochement
   # de séjour à plus d'une seconde. À 10 133 lignes reprises, il demandait plus de
   # trois heures et tombait en timeout. Tout le travail est désormais borné à la

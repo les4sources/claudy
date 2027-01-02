@@ -6,7 +6,7 @@ module Finance
     def create
       result = Finance::RecordSettlement.new(
         member_account: @account,
-        amount_cents: cents_from(params.dig(:settlement, :amount)),
+        amount_cents: FormInput.positive_cents(params.dig(:settlement, :amount)) || 0,
         received_on: params.dig(:settlement, :received_on).presence || Date.current,
         method: params.dig(:settlement, :method).presence || "bank_transfer",
         received_channel: params.dig(:settlement, :received_channel).presence || "bank",
@@ -29,13 +29,6 @@ module Finance
 
     def get_account
       @account = MemberAccount.find(params[:account_id])
-    end
-
-    def cents_from(raw)
-      value = raw.to_s.strip.tr(",", ".")
-      return 0 unless value.match?(/\A\d+(\.\d+)?\z/)
-
-      (value.to_f * 100).round
     end
   end
 end

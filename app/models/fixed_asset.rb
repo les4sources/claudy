@@ -27,7 +27,7 @@ class FixedAsset < ApplicationRecord
   has_many :depreciations, class_name: "FixedAssetDepreciation", dependent: :restrict_with_error
 
   # Les montants se saisissent en euros (« 12 000,50 »), comme une dette : la
-  # même lecture que `Liability.parse_euros`. « Amorti avant Claudy » vide
+  # même lecture que `FormInput.cents`. « Amorti avant Claudy » vide
   # vaut zéro.
   %i[acquisition prior_depreciation].each do |field|
     define_method(field) do
@@ -36,7 +36,7 @@ class FixedAsset < ApplicationRecord
     end
 
     define_method(:"#{field}=") do |value|
-      cents = Liability.parse_euros(value)
+      cents = FormInput.cents(value)
       cents = 0 if cents.nil? && field == :prior_depreciation
       public_send(:"#{field}_cents=", cents)
     end

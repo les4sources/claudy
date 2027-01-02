@@ -134,13 +134,7 @@ module Finance
       end
     end
 
-    def parse(raw)
-      value = raw.to_s.strip.tr(",", ".")
-      return nil if value.blank?
-      return nil unless value.match?(/\A-?\d+(\.\d+)?\z/)
-
-      value.to_f
-    end
+    def parse(raw) = FormInput.decimal(raw)&.to_f
 
     def key_for(account_id, item_id) = "sheet:#{@sheet.id}:#{account_id}:#{item_id}"
   end

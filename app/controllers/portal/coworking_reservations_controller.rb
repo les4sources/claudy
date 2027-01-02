@@ -8,7 +8,7 @@ module Portal
     def create
       service = Coworking::ReserveDay.new(
         customer: current_portal_customer,
-        date: parse_date(params[:date])
+        date: FormInput.date(params[:date])
       )
 
       if service.run
@@ -32,12 +32,6 @@ module Portal
     end
 
     private
-
-    def parse_date(raw)
-      Date.iso8601(raw.to_s)
-    rescue ArgumentError
-      nil
-    end
 
     # Revenir sur le mois affiché quand il est fourni, pour ne pas renvoyer le
     # client au mois courant après une action sur un mois futur.

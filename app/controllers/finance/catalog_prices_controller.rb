@@ -96,20 +96,11 @@ module Finance
     def price_params
       params.require(:catalog_price).permit(:active_from, :note, :third_party_id)
             .merge(
-              purchase_price_cents: cents_from(params.dig(:catalog_price, :purchase_price)),
-              reference_price_cents: cents_from(params.dig(:catalog_price, :reference_price)),
-              member_price_cents: cents_from(params.dig(:catalog_price, :member_price)),
-              public_price_cents: cents_from(params.dig(:catalog_price, :public_price))
+              purchase_price_cents: FormInput.positive_cents(params.dig(:catalog_price, :purchase_price)),
+              reference_price_cents: FormInput.positive_cents(params.dig(:catalog_price, :reference_price)),
+              member_price_cents: FormInput.positive_cents(params.dig(:catalog_price, :member_price)),
+              public_price_cents: FormInput.positive_cents(params.dig(:catalog_price, :public_price))
             )
-    end
-
-    # Saisie en euros, virgule tolérée. Une valeur vide reste nil : un article
-    # peut n'avoir ni prix d'achat (don, récupération) ni prix public.
-    def cents_from(raw)
-      value = raw.to_s.strip.tr(",", ".")
-      return nil unless value.match?(/\A\d+(\.\d+)?\z/)
-
-      (value.to_f * 100).round
     end
   end
 end

@@ -102,10 +102,6 @@ module Portal
       }
     end
 
-    def parse_month(raw)
-      Date.strptime(raw.to_s, "%Y-%m").beginning_of_month
-    rescue ArgumentError, TypeError
-      Date.current.beginning_of_month
-    end
+    def parse_month(raw) = FormInput.month(raw) || Date.current.beginning_of_month
   end
 end

@@ -393,7 +393,7 @@ class PricingModel
       period = entry[:period].to_s
       unit   = Pricing::Catalog.hall_rate_cents(key, period)
       next if unit.nil?
-      date = parse_space_date(entry[:date])
+      date = FormInput.date(entry[:date])
       date_label = date&.strftime("%-d/%m")
       next if date_label.nil?
       period_label = PERIOD_LABELS[period] || period
@@ -545,13 +545,6 @@ class PricingModel
     period_label = PERIOD_LABELS[entry[:period]] || entry[:period]
     Line.new(label: "Les 2 salles (duo) — #{entry[:position_label]}, #{period_label}",
              amount_cents: unit, category: :space)
-  end
-
-  def parse_space_date(value)
-    return value if value.is_a?(Date)
-    Date.parse(value.to_s)
-  rescue ArgumentError, TypeError
-    nil
   end
 
   # --- Repas : €/pers ---

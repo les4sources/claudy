@@ -69,6 +69,6 @@ module Shop
       }
     end
 
-    def euros_to_cents(raw) = (raw.to_s.delete(" ").tr(",", ".").to_f * 100).round.abs
+    def euros_to_cents(raw) = (FormInput.cents(raw) || 0).abs
   end
 end

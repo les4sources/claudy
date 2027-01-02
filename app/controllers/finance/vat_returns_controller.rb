@@ -49,7 +49,7 @@ module Finance
     def create
       attrs = params.fetch(:vat_return, {})
       Accounting::Vat::FileReturn.new(period: @period, user: current_user, declared_cents: attrs[:declared_cents].presence&.to_i,
-                                      filed_on: parsed_date(attrs[:filed_on])).run!
+                                      filed_on: FormInput.date(attrs[:filed_on])).run!
       redirect_to period_path, notice: "#{@period.quarter.label} : dépôt noté, les grilles sont figées."
     rescue Accounting::Vat::FileReturn::Refused => e
       redirect_to period_path, alert: e.message
@@ -156,12 +156,6 @@ module Finance
       else
         { filed: false, possible: @period.quarter.over? && @period.pending.empty?, today: Date.current.iso8601 }
       end
-    end
-
-    def parsed_date(raw)
-      raw.present? ? Date.iso8601(raw.to_s) : nil
-    rescue Date::Error
-      nil
     end
   end
 end

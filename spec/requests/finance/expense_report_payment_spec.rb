@@ -208,6 +208,18 @@ RSpec.describe "Comptabilité — paiement d'une note de frais (epic #241, phase
       expect(entry.cash_allocations.reload).to be_empty
     end
 
+    # Un montant vide solde la note ; un montant illisible ne doit rien payer.
+    it "refuse un montant illisible au lieu de tout solder" do
+      report
+      entry = build_cash_entry(banque, amount_cents: -20_000, entry_date: Date.new(2026, 6, 20),
+                               label: "Virement groupé")
+
+      post pay_expense_report_finance_cash_entry_path(entry, expense_report_id: report.id, amount: "abc")
+
+      expect(flash[:alert]).to be_present
+      expect(entry.cash_allocations.reload).to be_empty
+    end
+
     it "laisse une note partiellement rapprochée en traitement" do
       report
       entry = build_cash_entry(banque, amount_cents: -20_000, entry_date: Date.new(2026, 6, 20),

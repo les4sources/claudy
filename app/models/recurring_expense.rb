@@ -93,10 +93,7 @@ class RecurringExpense < ApplicationRecord
   end
 
   def amount=(value)
-    normalized = value.to_s.strip.delete(" ").tr(",", ".")
-    self.amount_cents = normalized.present? ? (BigDecimal(normalized) * 100).round.to_i : nil
-  rescue ArgumentError
-    self.amount_cents = nil
+    self.amount_cents = FormInput.cents(value)
   end
 
   # Les dates d'échéance comprises entre `from` et `to` inclus.

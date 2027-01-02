@@ -96,7 +96,7 @@ module Stays
     def shift_rows(rows, days)
       Array(rows).map do |row|
         row  = row.symbolize_keys if row.respond_to?(:symbolize_keys)
-        date = SpaceGridPrefill.parse_date(row[:date])
+        date = FormInput.date(row[:date])
         row.merge(date: date && (date + days).iso8601).except(:id)
       end
     end
@@ -105,7 +105,7 @@ module Stays
     # Une activité retirée du catalogue n'est pas reprise.
     def copied_experiences(rows)
       Array(rows).select { |row| row[:id] }.map do |row|
-        date = SpaceGridPrefill.parse_date(row[:date])
+        date = FormInput.date(row[:date])
         row.merge(availability_id: nil, date: date && yield(date), status: "pending")
       end
     end

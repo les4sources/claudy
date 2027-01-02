@@ -190,8 +190,8 @@ module Finance
       scope = scope.of_kind(params[:kind]) if params[:kind].presence_in(ExpenseReport::KINDS)
       scope = scope.for_human(params[:human_id]) if params[:human_id].present?
       scope = scope.where(legal_entity_id: params[:legal_entity_id]) if params[:legal_entity_id].present?
-      scope = scope.where(submitted_on: ..parsed_date(params[:to])) if parsed_date(params[:to])
-      scope = scope.where(submitted_on: parsed_date(params[:from])..) if parsed_date(params[:from])
+      scope = scope.where(submitted_on: ..FormInput.date(params[:to])) if FormInput.date(params[:to])
+      scope = scope.where(submitted_on: FormInput.date(params[:from])..) if FormInput.date(params[:from])
       scope
     end
 
@@ -217,12 +217,6 @@ module Finance
 
     def default_entity
       LegalEntity.find_by(name: "Fondation Les 4 Sources") || LegalEntity.actives.ordered.first
-    end
-
-    def parsed_date(raw)
-      raw.present? ? Date.parse(raw) : nil
-    rescue Date::Error
-      nil
     end
 
     def report_params

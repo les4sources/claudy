@@ -164,7 +164,7 @@ module Finance
         Array(permitted[:consignment_report_lines_attributes]&.values).each do |line|
           next if line[:unit_price].blank?
 
-          line[:unit_price_cents] = (line.delete(:unit_price).to_s.tr(",", ".").to_f * 100).round
+          line[:unit_price_cents] = FormInput.cents(line.delete(:unit_price)) || 0
         end
       end
     end
@@ -224,10 +224,7 @@ module Finance
 
     def euros(cents) = format("%.2f", cents.to_i / 100.0).tr(".", ",")
 
-    def parsed_month(raw = params[:month])
-      raw.present? ? Date.parse(raw.length == 7 ? "#{raw}-01" : raw).beginning_of_month : Date.current.beginning_of_month
-    rescue Date::Error
-      Date.current.beginning_of_month
-    end
+    # Un mois (« AAAA-MM ») ou une date, dont on prend le mois.
+    def parsed_month(raw = params[:month]) = (FormInput.month(raw) || FormInput.date(raw) || Date.current).beginning_of_month
   end
 end

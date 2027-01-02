@@ -418,10 +418,10 @@ class StaysController < InertiaController
       # service). Sans elle, le formulaire s'ouvre sans dates et rappelle cette
       # page dès qu'une arrivée est choisie.
       @duplicate_source  = source
-      return Stays::DuplicateService.call(stay: source, arrival_date: parse_form_date(params[:arrival_date]))
+      return Stays::DuplicateService.call(stay: source, arrival_date: FormInput.date(params[:arrival_date]))
     end
 
-    date = parse_form_date(params[:date])
+    date = FormInput.date(params[:date])
     return Reservations::Draft.new if date.nil?
 
     if params[:space].present?
@@ -550,13 +550,6 @@ class StaysController < InertiaController
     [service.availability_warning, service.space_warning].compact.join(" ").presence
   end
 
-  def parse_form_date(value)
-    return nil if value.blank?
-    Date.parse(value.to_s)
-  rescue ArgumentError, TypeError
-    nil
-  end
-
   # Email « votre séjour est confirmé » (Malau, 2026-08-20). Tous les garde-fous
   # vivent dans `Stays::ConfirmationNotifier` — idempotence par
   # `confirmation_email_sent_at`, silence sur un client fourre-tout, sur un
@@ -572,15 +565,7 @@ class StaysController < InertiaController
   # normalisation FR que `#initial_payment_amount_cents` (virgule décimale).
   # Une saisie vide ou illisible donne 0 : c'est `Stays::PreConfirmer` qui
   # refuse et rend le message — le contrôleur ne double pas la validation.
-  def pre_confirmation_amount_cents
-    raw = params[:deposit_amount].to_s.strip
-    return 0 if raw.blank?
-    normalized = raw.tr(",", ".").delete("^0-9.-")
-    return 0 if normalized.blank?
-    (BigDecimal(normalized) * 100).round
-  rescue ArgumentError
-    0
-  end
+  def pre_confirmation_amount_cents = FormInput.cents(params[:deposit_amount]) || 0
 
   def form = @form ||= Stays::FormParams.new(stay_params, user: current_user)
 

@@ -128,7 +128,7 @@ module Finance
       errors = []
       changes = amounts.to_h.filter_map do |key, value|
         team_id, account_id = key.to_s.split("-").map(&:to_i)
-        cents = Liability.parse_euros(value)
+        cents = FormInput.cents(value)
         if cents.nil? && value.to_s.strip.present?
           errors << "« #{value} » n'est pas un montant lisible (exemple : 12 000 ou 1 250,50)."
           next

@@ -119,11 +119,6 @@ module Finance
     end
 
     # Saisi en euros (virgule tolérée), stocké en cents. Vide = 0.
-    def submitted_opening_balance_cents
-      raw = params.dig(:member_account, :opening_balance_euros).to_s.strip.tr(",", ".")
-      return 0 unless raw.match?(/\A-?\d+(\.\d+)?\z/)
-
-      (raw.to_f * 100).round
-    end
+    def submitted_opening_balance_cents = FormInput.cents(params.dig(:member_account, :opening_balance_euros)) || 0
   end
 end

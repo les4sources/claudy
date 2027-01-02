@@ -46,15 +46,9 @@ module Kitchen
     # Une plage à l'envers est retournée plutôt que refusée : c'est une faute de
     # frappe, pas une intention.
     def set_period
-      @from = parse_date(params[:from], Date.current.beginning_of_year)
-      @to   = parse_date(params[:to], Date.current.end_of_year)
+      @from = FormInput.date(params[:from]) || Date.current.beginning_of_year
+      @to   = FormInput.date(params[:to]) || Date.current.end_of_year
       @to, @from = @from, @to if @to < @from
-    end
-
-    def parse_date(value, fallback)
-      Date.parse(value.to_s)
-    rescue ArgumentError, TypeError
-      fallback
     end
   end
 end

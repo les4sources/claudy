@@ -28,7 +28,7 @@ module Consignments
     end
 
     def run!(name:, unit:, price_euros:)
-      price_cents = parse_cents(price_euros)
+      price_cents = FormInput.cents(price_euros)
       raise ServiceError, "Indiquez un prix de vente." if price_cents.nil?
       raise ServiceError, "Le prix ne peut pas être négatif." if price_cents.negative?
 
@@ -59,15 +59,6 @@ module Consignments
       tier = @product.catalog_prices.new(active_from: @on, active_until: until_date,
                                          public_price_cents: price_cents, member_price_cents: price_cents)
       raise ServiceError, validation_errors_for(tier) unless tier.save
-    end
-
-    # « 4,50 » comme « 4.50 » : on tape la virgule au téléphone.
-    def parse_cents(value)
-      normalized = value.to_s.strip.tr(",", ".")
-      return nil if normalized.blank?
-      return nil unless normalized.match?(/\A-?\d+(\.\d{1,2})?\z/)
-
-      (BigDecimal(normalized) * 100).round.to_i
     end
   end
 end

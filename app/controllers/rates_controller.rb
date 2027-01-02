@@ -48,10 +48,10 @@ class RatesController < InertiaController
   # Une saisie vide ou non numérique retombe sur -1 pour déclencher la
   # validation « ≥ 0 » plutôt que de passer silencieusement à zéro.
   def submitted_amount_cents
-    raw = params.dig(:rate, :amount).to_s.strip.tr(",", ".")
-    return -1 unless raw.match?(/\A-?\d+(\.\d+)?\z/)
+    value = FormInput.decimal(params.dig(:rate, :amount))
+    return -1 if value.nil?
 
-    @rate.percent? ? raw.to_f.round : (raw.to_f * 100).round
+    (@rate.percent? ? value : value * 100).round
   end
 
   # « À partir du », facultatif : vide = aujourd'hui, donc le comportement

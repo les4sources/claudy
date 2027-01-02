@@ -8,8 +8,8 @@ module Bookkeeping
       @page = params[:page]
       @account = CashAccount.find_by(id: params[:cash_account_id])
       @status = params[:status].presence
-      @from = parsed_date(params[:from]) || Date.current.beginning_of_year
-      @to = parsed_date(params[:to]) || Date.current.end_of_year
+      @from = FormInput.date(params[:from]) || Date.current.beginning_of_year
+      @to = FormInput.date(params[:to]) || Date.current.end_of_year
       @query = params[:q].to_s.strip
       # La recherche par montant (Michael, 2026-10-19) se lit en valeur
       # absolue : 45,90 trouve l'entrée comme la sortie.
@@ -55,12 +55,6 @@ module Bookkeeping
 
     def kept_params
       { q: @query.presence, amount: @amount.presence, cash_account_id: @account&.id, status: @status, from: @from.iso8601, to: @to.iso8601 }.compact
-    end
-
-    def parsed_date(raw)
-      raw.present? ? Date.parse(raw) : nil
-    rescue Date::Error
-      nil
     end
   end
 end

@@ -13,11 +13,11 @@ module Finance
       return refuse_issued unless @statement.draft?
 
       raw = params[:fee].to_s.strip
-      if raw.blank? || raw.tr(",", ".") !~ /\A\d+(\.\d{1,2})?\z/
+      cents = FormInput.positive_cents(raw)
+      if cents.nil?
         return redirect_to finance_carrier_statement_path(@statement), alert: "Montant illisible : « #{raw} » (exemple : 40 ou 40,50)."
       end
 
-      cents = (BigDecimal(raw.tr(",", ".")) * 100).to_i
       PaperTrail.request(whodunnit: current_user&.email) { @line.correct_fee!(cents) }
       redirect_to finance_carrier_statement_path(@statement),
                   notice: "#{@line.reload.display_label} : #{helpers.humanized_money_with_symbol(@line.fee)}."

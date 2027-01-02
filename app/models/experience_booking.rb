@@ -361,8 +361,7 @@ class ExperienceBooking < ApplicationRecord
   end
 
   def carrier_fee=(value)
-    raw = value.to_s.strip.tr(",", ".")
-    self.carrier_fee_cents = raw.blank? ? nil : (raw.to_f * 100).round
+    self.carrier_fee_cents = value.presence && (FormInput.cents(value) || 0)
   end
 
   # Transition pending → refused. La raison est obligatoire : un motif vide

@@ -99,8 +99,8 @@ module Reservations
       @extra_lodging_id  = attrs[:extra_lodging_id].presence
       @lodging_night_ids = Array(attrs[:lodging_night_ids]).map { |id| id.presence }
       @per_night_resources = parse_per_night_resources(attrs[:per_night_resources])
-      @arrival_date      = parse_date(attrs[:arrival_date])
-      @departure_date    = parse_date(attrs[:departure_date])
+      @arrival_date      = FormInput.date(attrs[:arrival_date])
+      @departure_date    = FormInput.date(attrs[:departure_date])
       @arrival_time      = attrs[:arrival_time].presence
       @departure_time    = attrs[:departure_time].presence
       @dogs_count        = attrs[:dogs_count].to_i
@@ -337,13 +337,6 @@ module Reservations
 
       found = extra_lodging_id.present? ? Lodging.find_by(id: extra_lodging_id) : nil
       @extra_lodging_candidate = found && !Pricing::Catalog.site_lodging?(found.name) ? found : nil
-    end
-
-    def parse_date(value)
-      return value if value.is_a?(Date)
-      Date.parse(value.to_s)
-    rescue ArgumentError, TypeError
-      nil
     end
 
     def symbolize_rows(rows)

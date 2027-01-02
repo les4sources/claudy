@@ -82,7 +82,7 @@ module Finance
     def suggest_price
       proposal = Catalog::BuildPrice.new(
         channel: params[:channel],
-        purchase_price_cents: cents_from(params[:purchase]),
+        purchase_price_cents: FormInput.positive_cents(params[:purchase]),
         on: params[:on].presence&.to_date || Date.current
       ).run!
 
@@ -104,13 +104,6 @@ module Finance
     # inactifs n'y sont pas, sauf celui déjà rattaché à l'article ouvert — sans
     # quoi l'éditer le détacherait en silence.
     def consignors_for(item) = Consignor.actives.ordered.to_a | [item.consignor].compact
-
-    def cents_from(raw)
-      value = raw.to_s.strip.tr(",", ".")
-      return nil unless value.match?(/\A\d+(\.\d+)?\z/)
-
-      (value.to_f * 100).round
-    end
 
     def item_params
       params.require(:catalog_item).permit(:name, :channel, :category, :unit, :reference, :active, :consignor_id)

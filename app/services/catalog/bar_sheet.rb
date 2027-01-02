@@ -35,11 +35,7 @@ module Catalog
 
     attr_reader :month
 
-    def self.parse_month(raw)
-      Date.strptime(raw.to_s, "%Y-%m").beginning_of_month
-    rescue Date::Error
-      Date.current.beginning_of_month
-    end
+    def self.parse_month(raw) = FormInput.month(raw) || Date.current.beginning_of_month
 
     def initialize(month: Date.current)
       @month = month.to_date.beginning_of_month

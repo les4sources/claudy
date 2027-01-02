@@ -114,17 +114,10 @@ class Liability < ApplicationRecord
     end
 
     define_method(:"#{field}=") do |value|
-      cents = self.class.parse_euros(value)
+      cents = FormInput.cents(value)
       cents = 0 if cents.nil? && field == :paid
       public_send(:"#{field}_cents=", cents)
     end
-  end
-
-  def self.parse_euros(value)
-    normalized = value.to_s.strip.delete(" ").delete(" ").delete(" ").tr(",", ".")
-    normalized.present? ? (BigDecimal(normalized) * 100).round.to_i : nil
-  rescue ArgumentError
-    nil
   end
 
   # Les valeurs proposées à la création : le haut de la fourchette, ou à

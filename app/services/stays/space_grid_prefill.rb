@@ -40,7 +40,7 @@ module Stays
         hall   = raw.respond_to?(:symbolize_keys) ? raw.symbolize_keys : raw
         key    = hall[:kind].to_s
         period = hall[:period].to_s
-        date   = parse_date(hall[:date])
+        date   = FormInput.date(hall[:date])
         next if key.blank? || period.blank? || date.nil?
 
         idx = (date - arrival).to_i
@@ -48,15 +48,6 @@ module Stays
 
         (slots[key] ||= Array.new(count, ""))[idx] = period
       end
-    end
-
-    def parse_date(value)
-      return value if value.is_a?(Date)
-      return nil if value.blank?
-
-      Date.parse(value.to_s)
-    rescue ArgumentError, TypeError
-      nil
     end
   end
 end

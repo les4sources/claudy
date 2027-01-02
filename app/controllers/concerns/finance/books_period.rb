@@ -11,8 +11,8 @@ module Finance
     def load_books_period
       @entities = LegalEntity.ordered
       @entity = LegalEntity.find_by(id: params[:legal_entity_id]) || only_entity
-      @from = parsed_date(params[:from]) || Date.current.beginning_of_year
-      @to = parsed_date(params[:to]) || Date.current.end_of_year
+      @from = FormInput.date(params[:from]) || Date.current.beginning_of_year
+      @to = FormInput.date(params[:to]) || Date.current.end_of_year
     end
 
     def books_exportable? = @entity.present? && Accounting::BooksWorkbook.exportable?(@entity, @from, @to)
@@ -50,11 +50,5 @@ module Finance
     end
 
     def send_workbook(content, filename) = send_data(content, type: XLSX, filename: filename)
-
-    def parsed_date(raw)
-      raw.present? ? Date.parse(raw) : nil
-    rescue Date::Error
-      nil
-    end
   end
 end

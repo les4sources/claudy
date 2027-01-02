@@ -31,7 +31,7 @@ module Finance
     # « À payer » pour toujours, prêt à être payé une seconde fois.
     def pay
       entry = CashEntry.find(params[:cash_entry_id])
-      montant = params[:amount].presence && (params[:amount].to_s.tr(",", ".").to_f * 100).round
+      montant = params[:amount].presence && (FormInput.cents(params[:amount]) || 0)
 
       Finance::RecordCarrierStatementPayment.new(
         carrier_statement: @statement, cash_entry: entry, amount_cents: montant,
@@ -97,8 +97,8 @@ module Finance
       human = Human.find(params[:human_id])
       service = CarrierStatements::Generate.new(
         human: human,
-        period_from: parsed_date(params[:period_from]),
-        period_to: parsed_date(params[:period_to]),
+        period_from: FormInput.date(params[:period_from]),
+        period_to: FormInput.date(params[:period_to]),
         whodunnit: current_user&.email
       )
 
@@ -173,12 +173,6 @@ module Finance
     # « qui existe ».
     def carriers
       CarrierStatement.payees.order(:name)
-    end
-
-    def parsed_date(raw)
-      raw.present? ? Date.parse(raw) : nil
-    rescue Date::Error
-      nil
     end
   end
 end

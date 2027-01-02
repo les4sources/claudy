@@ -55,7 +55,7 @@ module Finance
     def part_attributes(part)
       permitted = part.permit(:id, :general_account_id, :team_id, :legal_entity_id, :amount)
       amount = permitted.delete(:amount)
-      permitted[:amount_cents] = amount.present? ? Monetize.parse(amount.to_s).cents : nil
+      permitted[:amount_cents] = amount.present? ? (FormInput.cents(amount) || 0) : nil
       permitted[:team_id] = permitted[:team_id].presence
       permitted.to_h.symbolize_keys
     end

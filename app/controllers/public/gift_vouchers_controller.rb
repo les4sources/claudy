@@ -78,13 +78,6 @@ class Public::GiftVouchersController < Public::BaseController
   end
 
   def chosen_amount_cents
-    euros = if @amount_choice == "other"
-              voucher_params[:custom_amount].to_s.tr(",", ".").to_d
-            else
-              @amount_choice.to_d
-            end
-    (euros * 100).round.to_i
-  rescue ArgumentError
-    0
+    FormInput.cents(@amount_choice == "other" ? voucher_params[:custom_amount] : @amount_choice) || 0
   end
 end

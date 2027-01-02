@@ -174,7 +174,7 @@ module Public
     def availability_calendar
       today_month = Date.current.beginning_of_month
       max_month   = today_month >> 18
-      parsed      = month_param || today_month
+      parsed      = FormInput.month(params[:month]) || today_month
       @cal_month  = [[parsed, today_month].max, max_month].min.beginning_of_month
       @lodgings   = bookable_lodgings
       @availability_calendar = build_availability_calendar(@lodgings, month: @cal_month)
@@ -278,13 +278,6 @@ module Public
       return false if draft.arrival_date.blank? || draft.departure_date.blank?
 
       draft.departure_date <= draft.arrival_date
-    end
-
-    # Le mois demandé (« AAAA-MM »), ou nil quand il manque ou ne se lit pas.
-    def month_param
-      Date.strptime(params[:month].to_s, "%Y-%m")
-    rescue Date::Error
-      nil
     end
 
     def prepare_dates_view

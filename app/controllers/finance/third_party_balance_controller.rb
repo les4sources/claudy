@@ -9,7 +9,7 @@ module Finance
 
     def index
       load_entity_filter
-      @as_of = parsed_date(params[:as_of]) || Date.current
+      @as_of = FormInput.date(params[:as_of]) || Date.current
       show_settled = params[:settled] == "1"
       @balance = Accounting::ThirdPartyBalance.new(
         side: params[:side], as_of: @as_of, entities: @entity ? [@entity] : @entities.to_a
@@ -61,12 +61,6 @@ module Finance
     def ledger_url(row, account)
       finance_ledger_path(general_account_id: account.id, third_party_id: row.third_party&.id || "none", legal_entity_id: @entity&.id,
                           from: @entity ? @balance.period_start(@entity) : @as_of.beginning_of_year, to: @as_of)
-    end
-
-    def parsed_date(raw)
-      raw.present? ? Date.parse(raw) : nil
-    rescue Date::Error
-      nil
     end
   end
 end

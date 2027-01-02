@@ -41,11 +41,6 @@ module Finance
     # Saisi en euros, signé : positif = dû par le compte, négatif = en sa faveur.
     # Une saisie vide ou non numérique retombe sur 0, que la base refuse — plutôt
     # qu'un montant inventé.
-    def submitted_amount_cents
-      raw = params.dig(:account_entry, :amount).to_s.strip.tr(",", ".")
-      return 0 unless raw.match?(/\A-?\d+(\.\d+)?\z/)
-
-      (raw.to_f * 100).round
-    end
+    def submitted_amount_cents = FormInput.cents(params.dig(:account_entry, :amount)) || 0
   end
 end

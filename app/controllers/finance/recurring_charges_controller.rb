@@ -71,12 +71,7 @@ module Finance
       @charge = RecurringCharge.find(params[:id])
     end
 
-    def parsed_month
-      raw = params[:month].presence
-      raw ? Date.parse("#{raw}-01") : Date.current.beginning_of_month
-    rescue Date::Error
-      Date.current.beginning_of_month
-    end
+    def parsed_month = FormInput.month(params[:month]) || Date.current.beginning_of_month
 
     def charge_params
       permitted = params.require(:recurring_charge).permit(
@@ -87,8 +82,7 @@ module Finance
       # Montant saisi en euros. Une saisie vide laisse `amount_cents` nul, ce qui
       # est valide quand une clé de barème est fournie — et refusé sinon par la
       # contrainte, pas par un silence.
-      raw = params.dig(:recurring_charge, :amount_euros).to_s.strip.tr(",", ".")
-      permitted[:amount_cents] = raw.match?(/\A\d+(\.\d+)?\z/) ? (raw.to_f * 100).round : nil
+      permitted[:amount_cents] = FormInput.positive_cents(params.dig(:recurring_charge, :amount_euros))
       # Un périmètre et un compte sont exclusifs : on vide le compte plutôt que
       # de laisser la contrainte de base refuser une saisie compréhensible.
       permitted[:member_account_id] = nil if permitted[:applies_to].present? && permitted[:applies_to] != "account"

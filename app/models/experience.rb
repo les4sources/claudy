@@ -195,8 +195,7 @@ class Experience < ApplicationRecord
   end
 
   def carrier_hourly_rate=(value)
-    raw = value.to_s.strip.tr(",", ".")
-    self.carrier_hourly_rate_cents = raw.blank? ? nil : (raw.to_f * 100).round
+    self.carrier_hourly_rate_cents = value.presence && (FormInput.cents(value) || 0)
   end
 
   # Rémunération d'UNE prestation — par prestation, jamais par participant

@@ -6,7 +6,7 @@ class SourciersAgendaController < InertiaController
   access_section :calendar
 
   def show
-    date = params[:date] ? Date.parse(params[:date]) : Date.current
+    date = FormInput.date(params[:date]) || Date.current
     range = Agenda::GatheringQuarter.range(date)
     gatherings = GatheringDecorator.decorate_collection(
       Gathering.includes(:gathering_category, :rich_text_notes).between_times(range.first.beginning_of_day - 7.days, range.last.end_of_day + 7.days)
